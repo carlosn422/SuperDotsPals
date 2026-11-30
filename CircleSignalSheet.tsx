@@ -7,7 +7,12 @@ import {usePlus} from './PlusStore';
 import {PlusPaywallSheet} from './PlusPaywall';
 import {familyFriend,useCircle} from './CircleStore';
 import {CT,EmptyState,PrimaryButton,cs,useReduceMotion} from './CircleComponents';
-import {PersonAvatar,firstName,personName} from './CircleConversations';
+import {PersonAvatar,firstName,latestMood,personName} from './CircleConversations';
+import {MOOD_TINTS,moodLabel} from './LittleSignalsData';
+import SuperdotMascot from './SuperdotMascot';
+import {SignalCTA,holdCelebrations,recordKindness,POINTS} from './KindnessRewards';
+
+const TILES=['#FFE9EE','#E4F6EA','#F1EAFF','#FFF6D6','#E5F1FF','#FFEEDD'];
 
 // Little Signal picker: choose friends (circles) or whole groups, then a signal. Used as a sheet and as the 'send' page.
 // `locked` hides the Friends/Groups picker when the recipient is already chosen (a family watch).
@@ -33,7 +38,7 @@ export function SignalPicker({initial=[],locked,onSent,onInvite}:{initial?:strin
  const first=(id:string)=>firstName(personName(store,id).name)||'a friend';
  const limitNote=ready.length?'You’ve selected some friends we can’t send to right now (3 signals per hour). We’ll send it to everyone else.'
   :'We can’t send to the friends you selected right now (3 signals per hour). Try again a little later.';
- const send=()=>{if(!sig||!ready.length)return;Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});store.sendSignal(ready,sig);onSent(sig,ready,limited)};
+ const send=()=>{if(!sig||!ready.length)return;Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});store.sendSignal(ready,sig);recordKindness('signal',{signal:sig});onSent(sig,ready,limited)};
  const seg=(k:'friends'|'groups',label:string,icon:any)=>{const on=tab===k;return <TouchableOpacity key={k} onPress={()=>setTab(k)} accessibilityRole="tab" accessibilityState={{selected:on}}
   style={{flex:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,paddingVertical:9,borderRadius:20,backgroundColor:on?CT.primary:'transparent'}}>
   <Ionicons name={icon} size={17} color={on?'#fff':CT.ink}/><Text style={{fontSize:14,fontWeight:'800',color:on?'#fff':CT.ink}}>{label}</Text></TouchableOpacity>};
@@ -57,13 +62,27 @@ export function SignalPicker({initial=[],locked,onSent,onInvite}:{initial?:strin
     <Ionicons name={on?'checkmark-circle':'ellipse-outline'} size={24} color={on?CT.primary:CT.muted}/>
    </TouchableOpacity>})}
   </View>}</>}
-  <Text style={{fontSize:16,fontWeight:'900',color:CT.ink,marginTop:2}}>Signal</Text>
-  <View style={{flexDirection:'row',flexWrap:'wrap',gap:9}}>{SELECTABLE_LITTLE_SIGNALS.map(s=>{const on=sig===s.id,locked=!isPlus&&isPlusSignal(s.id);return <TouchableOpacity key={s.id} onPress={()=>locked?showPaywall('circles'):setSig(s.id)} accessibilityRole="radio" accessibilityState={{selected:on}} accessibilityLabel={s.label+(locked?', Plus':'')}
-   style={{width:'48%',flexGrow:1,flexDirection:'row',alignItems:'center',gap:9,padding:12,borderRadius:16,borderWidth:1.5,borderColor:on?CT.primary:CT.border,backgroundColor:on?CT.primarySoft:'#fff'}}>
-   <Text style={{fontSize:24,opacity:locked?.5:1}}>{s.emoji}</Text><Text style={{flex:1,fontWeight:'800',fontSize:13,color:locked?CT.muted:CT.ink}}>{s.label}</Text>{locked?<Ionicons name="lock-closed" size={14} color={CT.primary}/>:null}</TouchableOpacity>})}</View>
+  {to.length===1?(()=>{const m=latestMood(store,to[0]);const n=first(to[0]);const tint=m?MOOD_TINTS[m.mood]:{color:'#E76B8A',tint:'#FFF1F4'};
+   return <View accessible accessibilityLabel={'Brighten '+n+'’s day. '+(m?n+' is feeling '+moodLabel(m.mood)+'.':'')+' Pick something to send.'}
+    style={{flexDirection:'row',alignItems:'center',gap:14,backgroundColor:tint.tint,borderRadius:24,padding:14,borderWidth:2,borderColor:tint.color+'33'}}>
+    <View style={{width:72,height:72,borderRadius:36,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',borderWidth:3,borderColor:tint.color}}>
+     {m?<SuperdotMascot id={m.mood} size={64} preview/>:<PersonAvatar store={store} id={to[0]} size={60}/>}
+     <View style={{position:'absolute',right:-6,top:-6,width:28,height:28,borderRadius:14,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',shadowColor:'#000',shadowOpacity:.1,shadowRadius:4,shadowOffset:{width:0,height:2}}}><Text style={{fontSize:15}}>💌</Text></View>
+    </View>
+    <View style={{flex:1,gap:3}}>
+     <Text style={{fontSize:20,fontWeight:'900',color:CT.ink}}>Brighten {n}’s day</Text>
+     {m?<Text style={{fontSize:14,fontWeight:'700',color:CT.ink}}>{n} is feeling <Text style={{fontWeight:'900',color:tint.color}}>{moodLabel(m.mood)}</Text></Text>:null}
+     <Text style={{fontSize:12,fontWeight:'700',color:CT.muted}}>Pick something to send. {n} gets a gentle nudge.</Text>
+    </View>
+   </View>})():<Text style={{fontSize:16,fontWeight:'900',color:CT.ink,marginTop:2}}>Pick a signal</Text>}
+  <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:10}}>{SELECTABLE_LITTLE_SIGNALS.map((s,i)=>{const on=sig===s.id,locked=!isPlus&&isPlusSignal(s.id);return <TouchableOpacity key={s.id} onPress={()=>{Haptics.selectionAsync().catch(()=>{});locked?showPaywall('circles'):setSig(s.id)}} accessibilityRole="radio" accessibilityState={{selected:on}} accessibilityLabel={s.label+(locked?', Plus':'')}
+   style={{width:'31.5%',alignItems:'center',gap:4,paddingVertical:12,paddingHorizontal:4,borderRadius:18,borderWidth:3,borderColor:on?'#FF7A9A':'transparent',backgroundColor:TILES[i%TILES.length],
+    shadowColor:on?'#F4A7BA':'#000',shadowOpacity:on?1:.07,shadowRadius:0,shadowOffset:{width:0,height:4},transform:[{scale:on?1.04:1}]}}>
+   <Text style={{fontSize:30,opacity:locked?.45:1}}>{s.emoji}</Text><Text numberOfLines={2} style={{fontWeight:'800',fontSize:11,textAlign:'center',color:locked?CT.muted:CT.ink}}>{s.label}</Text>
+   {locked?<View style={{position:'absolute',top:6,right:6}}><Ionicons name="lock-closed" size={13} color={CT.primary}/></View>:null}</TouchableOpacity>})}</View>
   {sentToday>=20?<Text style={[cs.muted,{textAlign:'center'}]}>You’ve sent a lot of signals today. Try again tomorrow.</Text>:null}
   {limited.length?<View accessibilityLiveRegion="polite" style={{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#FFF6E5',borderRadius:14,padding:12,borderWidth:1,borderColor:'#F3D9A4'}}><Ionicons name="time-outline" size={20} color="#9A6A00"/><Text style={{flex:1,fontSize:13,fontWeight:'700',color:'#6B4A00'}}>{limitNote}</Text></View>:null}
-  <PrimaryButton label={!to.length?'Choose who to send to':!ready.length?'Try again later':ready.length>1?'Send to '+ready.length+' friends':'Send to '+first(ready[0])} icon="heart" disabled={!ready.length||!sig||sentToday>=20} onPress={send}/>
+  <SignalCTA label={!to.length?'Choose who to send to':!ready.length?'Try again later':!sig?'Pick a signal':ready.length>1?'Send to '+ready.length+' friends':'Send to '+first(ready[0])} points={sig&&ready.length?POINTS.signal:undefined} disabled={!ready.length||!sig||sentToday>=20} onPress={send}/>
  </View>;
 }
 
@@ -94,6 +113,7 @@ export default function CircleSignalSheet({visible,initial,onClose,onInvite}:{vi
  const [sent,setSent]=useState<{signal:SignalId;skipped:string[]}|null>(null);
  const [round,setRound]=useState(0);
  useEffect(()=>{if(visible){setSent(null);setRound(r=>r+1)}},[visible]);
+ useEffect(()=>{if(!visible)return;holdCelebrations(true);return()=>holdCelebrations(false)},[visible]);
  return <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
   <View style={{flex:1,backgroundColor:'#F4FAF6'}}>
    <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:18,paddingTop:16,paddingBottom:8}}>

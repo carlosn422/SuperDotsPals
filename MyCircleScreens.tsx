@@ -10,6 +10,7 @@ import {usePlus} from './PlusStore';
 import {Avatar,CCard,CHeading,CRow,CT,Chip,EmptyState,MoodPalThumb,OfflineBanner,PrimaryButton,SampleDataNote,SignalBurst,SoftButton,ToggleRow,cs} from './CircleComponents';
 import {ConversationScreen,MessagesInbox,conversationRef,conversationsFor} from './CircleConversations';
 import CircleSignalSheet,{SentBubble,SignalPicker} from './CircleSignalSheet';
+import {KindnessCelebrationHost,KindnessChip,KindnessSheet} from './KindnessRewards';
 
 export type CircleRoute=
  |{name:'home'}|{name:'invite';groupId?:string}|{name:'enterCode'}|{name:'requests';groupId?:string;groupName?:string}|{name:'assignGroups';requestId:string;groupId?:string;groupName?:string}
@@ -28,6 +29,7 @@ type HomeTab='messages'|'people';
 export default function CircleNavigator({initial=[{name:'home'}],exitLabel='Settings',onExit,mood,onRouteChange,contentStyle,resetKey=0}:{initial?:CircleRoute[];exitLabel?:string;onExit:()=>void;mood?:string;onRouteChange?:()=>void;contentStyle?:any;resetKey?:number}){
  const [stack,setStack]=useState<CircleRoute[]>(initial);
  const [homeTab,setHomeTab]=useState<HomeTab>('messages');
+ const [kind,setKind]=useState(false);
  const store=useCircle();const {refresh}=store;
  useEffect(()=>{onRouteChange?.();void refresh()},[stack.length,stack[stack.length-1]?.name]);
  useEffect(()=>{setStack(initial)},[JSON.stringify(initial)]);
@@ -46,7 +48,7 @@ export default function CircleNavigator({initial=[{name:'home'}],exitLabel='Sett
  const body=<View style={{gap:14}}>
   {isHome?<View style={{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#E8F5EF',borderRadius:23,padding:18}}>
    <SuperdotMascot id="joy" size={72}/>
-   <View style={{flex:1,gap:4}}><Text style={{fontSize:11,letterSpacing:1,fontWeight:'900',color:'#3B8A6A'}}>MY CIRCLE</Text><Text style={{fontSize:26,fontWeight:'900',color:CT.ink}} accessibilityRole="header">Circle</Text></View>
+   <View style={{flex:1,gap:4}}><Text style={{fontSize:11,letterSpacing:1,fontWeight:'900',color:'#3B8A6A'}}>MY CIRCLE</Text><Text style={{fontSize:26,fontWeight:'900',color:CT.ink}} accessibilityRole="header">Circle</Text><KindnessChip onPress={()=>setKind(true)}/></View>
    <HeaderButton icon="notifications" label={pendingRequests?pendingRequests+' friend request'+(pendingRequests===1?'':'s'):'Requests and invites'} count={pendingRequests} onPress={()=>push({name:'requests'})}/>
   </View>:
   <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'center', position: 'relative'}}>
@@ -59,6 +61,8 @@ export default function CircleNavigator({initial=[{name:'home'}],exitLabel='Sett
   </View>}
   <OfflineBanner/>
   <Screen route={route} nav={nav} mood={mood} homeTab={homeTab} setHomeTab={setHomeTab}/>
+  <KindnessSheet visible={kind} onClose={()=>setKind(false)}/>
+  <KindnessCelebrationHost friendCount={store.friends.length}/>
  </View>;
  return contentStyle?<ScrollView automaticallyAdjustKeyboardInsets key={stack.length+route.name+resetKey} style={{flex:1}} contentContainerStyle={contentStyle} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">{body}</ScrollView>:body;
 }
