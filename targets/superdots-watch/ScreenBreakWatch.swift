@@ -315,14 +315,7 @@ private struct LockPage: View {
                 VStack(spacing: 6) {
                     // Tapping the lock itself locks or unlocks; it animates closed (red) or open (green).
                     Button { run(locked ? "unlock" : "lock") } label: {
-                        BreakLock(locked: locked, size: 80)
-                            .opacity(store.pending != nil ? 0.3 : 1)
-                            .frame(width: 136, height: 136)
-                            .background(Circle().fill((locked ? BreakStyle.red : BreakStyle.green).opacity(0.16)))
-                            // While the iPhone confirms, a spinner sits on top of the lock (no text).
-                            .overlay { if store.pending != nil { ProgressView().scaleEffect(1.6).tint(.white) } }
-                            .animation(.easeInOut(duration: 0.35), value: locked)
-                            .animation(.easeInOut(duration: 0.2), value: store.pending != nil)
+                        BreakLockBubble(locked: locked, waiting: store.pending != nil)
                     }
                     .buttonStyle(.plain)
                     .accessibilityLabel(store.pending != nil ? "Waiting for iPhone" : locked ? "Apps locked. Unlock" : "Apps unlocked. Lock")
@@ -335,7 +328,7 @@ private struct LockPage: View {
         .toolbar { ToolbarItem(placement: .topBarTrailing) { BreakDeviceButton() } }
     }
 
-    /// No text under the lock: a failed lock or unlock gets a failure tap instead.
+    /// A failed lock or unlock gets a failure tap.
     private func run(_ action: String) {
         Task { @MainActor in
             if await store.command(action) == false { WKInterfaceDevice.current().play(.failure) }
@@ -347,6 +340,15 @@ private struct LockPage: View {
 struct WatchFamilyView: View {
     @ObservedObject private var store = WatchScreenBreakStore.shared
     @ObservedObject private var devices = WatchFamilyDevicesStore.shared
+    @ObservedObject private var replies = WatchMoodReplies.shared
+
+    /// Latest mood this family member shared with the Circle, if any.
+    private func mood(of child: WatchBreakChild) -> String? {
+        replies.moods.filter { $0.name == child.name }.max { $0.sharedAt < $1.sharedAt }?.mood
+    }
+    private func running(_ child: WatchBreakChild) -> Bool {
+        devices.device(usedBy: child.id) != nil || (store.session?.isRunning == true && store.session?.childId == child.id)
+    }
 
     var body: some View {
         List {
@@ -357,27 +359,45 @@ struct WatchFamilyView: View {
             }
             ForEach(store.children) { child in
                 NavigationLink(value: child) {
+                    HStack(spacing: 8) {
+                    Group {
+                        if let m = mood(of: child) {
+                            AnimatedMoodMascot(mood: m, size: 30, isActive: false)
+                        } else {
+                            Text(String(child.name.prefix(1))).font(.system(size: 15, weight: .bold, design: .rounded))
+                                .foregroundStyle(.white)
+                                .frame(width: 30, height: 30).background(Circle().fill(BreakStyle.accent.opacity(0.45)))
+                        }
+                    }
+                    .frame(width: 30, height: 30)
+                    .padding(2)
+                    .overlay(Circle().stroke(running(child) ? BreakStyle.accent : .clear, lineWidth: 2.5))
                     VStack(alignment: .leading, spacing: 2) {
                         Text(child.name).font(.headline)
                         if let device = devices.device(usedBy: child.id) {
-                            Text("Timer running on \(device.name)").font(.caption2).foregroundStyle(BreakStyle.green)
+                            Text("Timer running on \(device.name)").font(.caption2).foregroundStyle(BreakStyle.accent)
                         } else if let session = store.session, session.isRunning {
                             Text(session.childId == child.id ? "Timer running" : "Timer running for \(session.childName)")
-                                .font(.caption2).foregroundStyle(BreakStyle.green)
+                                .font(.caption2).foregroundStyle(BreakStyle.accent)
+                        } else {
+                            Text("Ready").font(.caption2).foregroundStyle(.secondary)
                         }
+                    }
                     }
                 }
             }
         }
-        .tint(BreakStyle.green)
+        .tint(BreakStyle.accent)
         .navigationTitle("Timer")
+        .task { await replies.refresh() }
     }
 }
 
 // MARK: - Style (MoodPals green for main actions, soft fills, muted red for destructive)
 
 enum BreakStyle {
-    static let green = Color(red: 0.30, green: 0.73, blue: 0.50)
+    /// Main actions, dials and rings follow the watch theme.
+    static var accent: Color { WatchTheme.loadSaved().accent }
     static let amber = Color(red: 0.95, green: 0.65, blue: 0.44)
     static let red = Color(red: 0.84, green: 0.36, blue: 0.47)
     /// Same orange as the iPhone's End Now button.
@@ -420,7 +440,7 @@ struct BreakButtonStyle: ButtonStyle {
 
         private var fill: Color {
             switch kind {
-            case .primary: return BreakStyle.green
+            case .primary: return BreakStyle.accent
             case .secondary: return BreakStyle.fill
             case .destructive: return BreakStyle.red.opacity(0.85)
             }
@@ -454,7 +474,7 @@ struct DurationDial: View {
                 Circle().stroke(BreakStyle.fill, lineWidth: line)
                 Circle()
                     .trim(from: 0, to: max(0.001, fraction))
-                    .stroke(BreakStyle.green, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                    .stroke(BreakStyle.accent, style: StrokeStyle(lineWidth: line, lineCap: .round))
                     .rotationEffect(.degrees(-90))
                 Circle()
                     .fill(Color.white)
@@ -559,7 +579,7 @@ struct BreakLock: View {
     var body: some View {
         Image(systemName: locked ? "lock.fill" : "lock.open.fill")
             .font(.system(size: size, weight: .semibold))
-            .foregroundStyle(locked ? BreakStyle.red : BreakStyle.green)
+            .foregroundStyle(BreakStyle.accent)
             .contentTransition(.symbolEffect(.replace))
             .scaleEffect(breathe ? 1.06 : 1)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.35), value: locked)
@@ -571,6 +591,49 @@ struct BreakLock: View {
     private func startBreathing() {
         guard !reduceMotion, locked else { breathe = false; return }
         withAnimation(.easeInOut(duration: 1.8).repeatForever(autoreverses: true)) { breathe = true }
+    }
+}
+
+/// Big theme-coloured lock button: solid when locked, soft when open. While the iPhone confirms,
+/// a ring sweeps around it; when the state flips the lock bounces with a click tap.
+struct BreakLockBubble: View {
+    let locked: Bool
+    let waiting: Bool
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+
+    var body: some View {
+        let c = BreakStyle.accent
+        VStack(spacing: 8) {
+            ZStack {
+                if waiting {
+                    TimelineView(.animation(paused: reduceMotion)) { context in
+                        let turn = context.date.timeIntervalSinceReferenceDate.truncatingRemainder(dividingBy: 1.2) / 1.2
+                        Circle().trim(from: 0, to: 0.3)
+                            .stroke(c, style: StrokeStyle(lineWidth: 5, lineCap: .round))
+                            .rotationEffect(.degrees(turn * 360 - 90))
+                    }
+                    .frame(width: 128, height: 128)
+                }
+                Circle()
+                    .fill(locked ? c : c.opacity(0.18))
+                    .overlay(Circle().stroke(c, lineWidth: locked ? 0 : 3))
+                    .background(DuoColor.edge(Circle(), c).offset(y: locked ? 4 : 0).opacity(locked ? 1 : 0))
+                    .frame(width: 108, height: 108)
+                Image(systemName: locked ? "lock.fill" : "lock.open.fill")
+                    .font(.system(size: 46, weight: .bold))
+                    .foregroundStyle(locked ? Color.white : c)
+                    .contentTransition(.symbolEffect(.replace))
+                    .symbolEffect(.bounce, value: locked)
+            }
+            .frame(width: 132, height: 132)
+            Text(waiting ? (locked ? "Unlocking…" : "Locking…") : (locked ? "Locked" : "Open"))
+                .font(.system(size: 12, weight: .heavy, design: .rounded))
+                .foregroundStyle(locked ? Color.white : Color.white.opacity(0.85))
+                .padding(.horizontal, 12).padding(.vertical, 4)
+                .background(Capsule().fill(locked ? c.opacity(0.35) : Color.white.opacity(0.12)))
+        }
+        .animation(reduceMotion ? nil : .spring(response: 0.35, dampingFraction: 0.6), value: locked)
+        .onChange(of: locked) { _, _ in WKInterfaceDevice.current().play(.click) }
     }
 }
 
@@ -652,7 +715,7 @@ struct ScreenBreakControlView: View {
                         Spacer()
                         HStack(spacing: 8) {
                             BreakMemberName(name: child.name)
-                            BreakCornerButton(systemImage: "play.fill", color: BreakStyle.green, busy: store.pending == "start", label: "Start for \(child.name)") { if other != nil { replacing = true } else { start() } }
+                            BreakCornerButton(systemImage: "play.fill", color: BreakStyle.accent, busy: store.pending == "start", label: "Start for \(child.name)") { if other != nil { replacing = true } else { start() } }
                                 .disabled(store.pending != nil)
                         }
                     }
@@ -753,10 +816,10 @@ private struct ActiveBreakView: View {
                     Circle().stroke(BreakStyle.fill, lineWidth: line)
                     // Time already passed is faded; the time left stays solid.
                     Circle().trim(from: 0, to: max(0.001, passed))
-                        .stroke(BreakStyle.green.opacity(0.3), style: StrokeStyle(lineWidth: line, lineCap: .round))
+                        .stroke(BreakStyle.accent.opacity(0.3), style: StrokeStyle(lineWidth: line, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     Circle().trim(from: passed, to: 1)
-                        .stroke(timeUp ? BreakStyle.amber : BreakStyle.green, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                        .stroke(timeUp ? BreakStyle.amber : BreakStyle.accent, style: StrokeStyle(lineWidth: line, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     VStack(spacing: 0) {
                         Text(timeUp ? "0:00" : Self.text(left, seconds: !dimmed))
@@ -766,7 +829,7 @@ private struct ActiveBreakView: View {
                             .minimumScaleFactor(0.5)
                         Text(preview != 0 ? (preview > 0 ? "+\(preview) min" : "−\(-preview) min") : (timeUp ? "Apps paused" : "left"))
                             .font(.footnote)
-                            .foregroundStyle(preview != 0 ? BreakStyle.green : timeUp ? BreakStyle.amber : .secondary)
+                            .foregroundStyle(preview != 0 ? BreakStyle.accent : timeUp ? BreakStyle.amber : .secondary)
                             .lineLimit(1)
                             .minimumScaleFactor(0.7)
                     }
@@ -843,10 +906,19 @@ private struct ActiveBreakView: View {
 }
 
 private struct BreakEndedView: View {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hop = false
     var body: some View {
         VStack(spacing: 6) {
-            Image(systemName: "checkmark.circle.fill").font(.system(size: 36)).foregroundStyle(BreakStyle.green)
-            Text("Break Ended").font(.headline)
+            AnimatedMoodMascot(mood: "Happy", size: 60)
+                .frame(width: 60, height: 60)
+                .scaleEffect(hop ? 1.12 : 1)
+                .offset(y: hop ? -6 : 0)
+                .onAppear {
+                    guard !reduceMotion else { return }
+                    withAnimation(.spring(response: 0.3, dampingFraction: 0.4).repeatCount(2, autoreverses: true)) { hop = true }
+                }
+            Text("Break done!").font(.headline)
             Text("Apps are open again.").font(.caption2).foregroundStyle(.secondary)
         }
         .accessibilityElement(children: .combine)

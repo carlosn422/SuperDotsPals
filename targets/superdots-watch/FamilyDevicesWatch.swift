@@ -236,7 +236,7 @@ struct DeviceChoiceList: View {
                         detail(c.id)
                     }
                     Spacer()
-                    if c.id == store.selectedId { Image(systemName: "checkmark").foregroundStyle(BreakStyle.green) }
+                    if c.id == store.selectedId { Image(systemName: "checkmark").foregroundStyle(BreakStyle.accent) }
                 }
             }
         }
@@ -245,10 +245,10 @@ struct DeviceChoiceList: View {
 
     @ViewBuilder private func detail(_ id: String) -> some View {
         if id == WatchFamilyDevicesStore.phone, let s = phone.session, s.isRunning {
-            (Text("\(s.childName) · ") + Text(s.deadline, style: .timer)).font(.caption2).foregroundStyle(BreakStyle.green)
+            (Text("\(s.childName) · ") + Text(s.deadline, style: .timer)).font(.caption2).foregroundStyle(BreakStyle.accent)
         } else if let s = store.session(on: id) {
             (Text("\(phone.children.first { $0.id == s.childId }?.name ?? "Someone") · ") + Text(s.deadline, style: .timer))
-                .font(.caption2).foregroundStyle(BreakStyle.green)
+                .font(.caption2).foregroundStyle(BreakStyle.accent)
         } else if id == store.defaultId {
             Text("Default").font(.caption2).foregroundStyle(.secondary)
         }
@@ -280,12 +280,7 @@ struct SatelliteLockView: View {
                     Button {
                         store.toggleLock(device)
                     } label: {
-                        BreakLock(locked: locked, size: 80)
-                            .opacity(waiting ? 0.3 : 1)
-                            .frame(width: 136, height: 136)
-                            .background(Circle().fill((locked ? BreakStyle.red : BreakStyle.green).opacity(0.16)))
-                            .overlay { if waiting { ProgressView().scaleEffect(1.6).tint(.white) } }
-                            .animation(.easeInOut(duration: 0.35), value: locked)
+                        BreakLockBubble(locked: locked, waiting: waiting)
                     }
                     .buttonStyle(.plain)
                     .disabled(waiting || store.busy)
@@ -362,7 +357,7 @@ struct RemoteBreakView: View {
                         Spacer()
                         HStack(spacing: 8) {
                             BreakMemberName(name: child.name)
-                            BreakCornerButton(systemImage: "play.fill", color: BreakStyle.green, busy: store.busy, label: "Start for \(child.name) on \(device.name)") {
+                            BreakCornerButton(systemImage: "play.fill", color: BreakStyle.accent, busy: store.busy, label: "Start for \(child.name) on \(device.name)") {
                                 if store.session(on: device.id) != nil { replacing = true } else { start() }
                             }
                             .disabled(store.busy)
