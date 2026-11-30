@@ -105,9 +105,10 @@ struct ContentView: View {
                                 Button {
                                     measuring = true
                                 } label: {
-                                    Label("Measure", systemImage: "heart.fill")
+                                    PulsingHeartBubble(color: purple, size: 34)
                                 }
-                                .buttonStyle(DuoButtonStyle(color: Color(red: 0.94, green: 0.39, blue: 0.53), compact: true))
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Measure stress")
                             }
                             Button { choosingTheme = true } label: {
                                 Circle().fill(purple).frame(width: 20, height: 20)
@@ -120,7 +121,7 @@ struct ContentView: View {
                             }
                             if !sync.moodOnly {
                                 Button { showingFamily = true } label: {
-                                    DuoBubble(systemName: "house.fill", color: Color(red: 0.28, green: 0.55, blue: 0.85), size: 28)
+                                    DuoBubble(systemName: "house.fill", color: purple, size: 28)
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("Screen Break: lock apps or start a timer")

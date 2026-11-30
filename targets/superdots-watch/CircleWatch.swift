@@ -449,7 +449,7 @@ struct CircleButton: View {
 
     var body: some View {
         Button(action: action) {
-            DuoBubble(systemName: "person.2.fill", color: Color(red: 0.91, green: 0.42, blue: 0.54), size: 28)
+            DuoBubble(systemName: "person.2.fill", color: accent, size: 28)
                 .overlay(alignment: .topTrailing) {
                     if unread > 0 {
                         Text(unread > 9 ? "9+" : "\(unread)")
@@ -475,6 +475,38 @@ struct WatchCircleList: View {
     @ObservedObject private var sync = WatchThemeSync.shared
     @State private var page = 0
     @State private var pageChosen = false
+    @State private var day = Calendar.current.startOfDay(for: Date())
+    private let accent = WatchTheme.loadSaved().accent
+
+    private func onDay(_ date: Date) -> Bool { Calendar.current.isDate(date, inSameDayAs: day) }
+    private var isToday: Bool { Calendar.current.isDateInToday(day) }
+    private var dayLabel: String {
+        if isToday { return "Today" }
+        if Calendar.current.isDateInYesterday(day) { return "Yesterday" }
+        return day.formatted(.dateTime.weekday(.abbreviated).day())
+    }
+
+    /// Shows one day at a time; arrows step back up to a week.
+    private var dayPicker: some View {
+        let oldest = Calendar.current.date(byAdding: .day, value: -6, to: Calendar.current.startOfDay(for: Date()))!
+        return HStack {
+            Button { step(-1) } label: { Image(systemName: "chevron.left") }
+                .disabled(day <= oldest).accessibilityLabel("Previous day")
+            Spacer(minLength: 0)
+            Text(dayLabel).font(.system(size: 14, weight: .bold, design: .rounded))
+            Spacer(minLength: 0)
+            Button { step(1) } label: { Image(systemName: "chevron.right") }
+                .disabled(isToday).accessibilityLabel("Next day")
+        }
+        .buttonStyle(.plain)
+        .foregroundStyle(accent)
+        .padding(.horizontal, 8)
+    }
+
+    private func step(_ n: Int) {
+        guard let d = Calendar.current.date(byAdding: .day, value: n, to: day) else { return }
+        withAnimation { day = d }
+    }
 
     /// Unanswered moods first, then newest.
     private var sortedMoods: [WatchFriendMood] {
@@ -512,16 +544,17 @@ struct WatchCircleList: View {
     @ViewBuilder private var inbox: some View {
         if circle.openingFromNotification {
             ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if circle.unread.isEmpty {
+        } else if circle.unread.filter({ onDay($0.at) }).isEmpty {
             VStack(spacing: 6) {
+                if !circle.unread.isEmpty { dayPicker }
                 Text("All caught up! 💚").font(.headline)
-                Text("No new signals or responses.").font(.caption2).foregroundStyle(.secondary)
+                Text(circle.unread.isEmpty ? "No new signals or responses." : "Nothing new \(isToday ? "today" : "this day").").font(.caption2).foregroundStyle(.secondary)
                 if !sync.moodOnly {
                     Button { withAnimation { page = 1 } } label: {
                         Text("Moods ›").font(.footnote.weight(.semibold))
                     }
                     .buttonStyle(.plain)
-                    .foregroundStyle(Color(red: 0.62, green: 0.52, blue: 1))
+                    .foregroundStyle(accent)
                     .padding(.top, 4)
                 }
             }
@@ -529,8 +562,8 @@ struct WatchCircleList: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             List {
-                Section("New") {
-                    ForEach(circle.unread) { reaction in
+                Section {
+                    ForEach(circle.unread.filter { onDay($0.at) }) { reaction in
                         NavigationLink(value: reaction) {
                             HStack(spacing: 6) {
                                 Text(reaction.emoji).font(.system(size: 22))
@@ -548,7 +581,7 @@ struct WatchCircleList: View {
                         }
                         .accessibilityLabel("\(reaction.name) \(reaction.emoji), \(reaction.subtitle), \(Self.ago(reaction.at))")
                     }
-                }
+                } header: { dayPicker }
             }
         }
     }
@@ -563,8 +596,11 @@ struct WatchCircleList: View {
             .frame(maxWidth: .infinity, maxHeight: .infinity)
         } else {
             List {
-                Section("Moods") {
-                    ForEach(sortedMoods) { mood in
+                Section {
+                    if sortedMoods.filter({ onDay($0.sharedAt) }).isEmpty {
+                        Text("No moods \(isToday ? "today" : "this day")").font(.caption2).foregroundStyle(.secondary)
+                    }
+                    ForEach(sortedMoods.filter { onDay($0.sharedAt) }) { mood in
                         // The stack's path is typed [WatchReaction], so a value link for a mood would be ignored.
                         NavigationLink {
                             WatchMoodReplyView(mood: mood)
@@ -591,7 +627,7 @@ struct WatchCircleList: View {
                         }
                         .accessibilityLabel("\(mood.name) is feeling \(MoodLabel.display(mood.mood)). \(mood.myEmoji.map { "You responded \($0)" } ?? "Respond")")
                     }
-                }
+                } header: { dayPicker }
             }
         }
     }

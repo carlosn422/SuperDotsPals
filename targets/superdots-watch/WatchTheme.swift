@@ -87,6 +87,27 @@ struct DuoBubble: View {
     }
 }
 
+/// Round theme-coloured bubble with a heart that gently beats (still with Reduce Motion).
+struct PulsingHeartBubble: View {
+    let color: Color
+    var size: CGFloat = 34
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var beat = false
+    var body: some View {
+        Image(systemName: "heart.fill")
+            .font(.system(size: size * 0.46, weight: .bold))
+            .foregroundStyle(.white)
+            .scaleEffect(beat ? 1.16 : 1)
+            .frame(width: size, height: size)
+            .background(Circle().fill(color))
+            .background(DuoColor.edge(Circle(), color).offset(y: 2.5))
+            .onAppear {
+                guard !reduceMotion else { return }
+                withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) { beat = true }
+            }
+    }
+}
+
 /// Colour-only theme picker.
 struct WatchThemePicker: View {
     @EnvironmentObject private var store: WatchStore
