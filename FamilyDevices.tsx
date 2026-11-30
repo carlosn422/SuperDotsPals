@@ -8,7 +8,7 @@ import {APP_THEME as T} from './MoodMascot';
 import {authenticateGuardian,getBreakState,onBreakState,sendBreakCommand,type BreakState} from './modules/watch-link/screenBreak';
 import {useReduceMotion} from './CircleComponents';
 import {formatDuration,periodStats,periodRange,type SessionRow} from './ScreenBreakInsights';
-import {DeviceArt,DeviceHero,DeviceRoad,LockButton} from './ScreenBreakPath';
+import {DeviceArt,DeviceHero,LockButton} from './ScreenBreakPath';
 
 /** Family devices (iPads / spare iPhones) belong to the parent's family account, never to a child.
  *  The child is chosen per session; the parent's own iPhone is the device id PHONE. */
@@ -125,20 +125,6 @@ export function deviceOrder(devices:FamilyDevice[],defaultId:string):string[]{
 
 export const THIS_PHONE={id:PHONE,name:'This iPhone',device_type:'iphone'} as unknown as FamilyDevice;
 
-/** A device's recent breaks on a winding road, with this week's totals. */
-function DeviceStats({deviceId,childName,deviceName,tablet}:{deviceId:string;childName:(id:string)=>string;deviceName:string;tablet:boolean}){
- const [rows,setRows]=useState<SessionRow[]>([]),[loaded,setLoaded]=useState(false);
- const ws=periodRange('week',new Date()).start.getTime();
- useEffect(()=>{let live=true;setLoaded(false);
-  let q=supabase.from('screen_break_sessions').select('id,child_id,family_device_id,started_at,deadline_at,ended_at,granted_seconds,status,version').gte('deadline_at',new Date(ws).toISOString()).order('started_at',{ascending:false}).limit(500);
-  q=deviceId===PHONE?q.is('family_device_id',null):q.eq('family_device_id',deviceId);
-  void q.then(({data})=>{if(live){setRows((data as SessionRow[])||[]);setLoaded(true)}});
-  return()=>{live=false}},[deviceId,ws]);
- const now=new Date(),day=periodStats(rows,'day',now,now),wk=periodStats(rows,'week',now,now);
- if(!loaded)return null;
- return <DeviceRoad title={'Recent breaks on '+deviceName} rows={rows as any} childName={childName} deviceName={deviceName} tablet={tablet} today={formatDuration(day.seconds)} week={formatDuration(wk.seconds)} breaks={wk.sessions}/>;
-}
-
 /** Scrolls a name that's too long for its card back and forth. */
 function Marquee({text,style,width=60}:{text:string;style:any;width?:number}){
  const reduce=useReduceMotion(),[tw,setTw]=useState(0),x=useRef(new Animated.Value(0)).current,over=Math.ceil(tw-width);
@@ -172,7 +158,6 @@ export function FamilyDevicesScreen({childName,onStart,selectedId,adding,onAddDo
     :phoneState?.session?.status==='active'?<LockButton mode="disabled" note={'You can lock apps once '+childName(phoneState.session.childId)+'’s break ends'}/>
     :<LockButton mode="lock" note="Locks the apps you picked until you unlock" onPress={()=>phoneSend('lock')}/>}/>
   </>:null}
-  {!adding&&loaded?<DeviceStats deviceId={d?d.id:PHONE} childName={childName} deviceName={d?d.name:'This iPhone'} tablet={d?.device_type==='ipad'}/>:null}
   {loaded&&!devices.length&&!adding?<Text style={s.sub}>No family devices yet. On the iPad, install MoodPals and tap “Link as a Family Device.”</Text>:null}
   <Modal visible={!!open} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setSheet(null)}>
    <ScrollView automaticallyAdjustKeyboardInsets style={{flex:1,backgroundColor:T.background}} contentContainerStyle={{padding:20,paddingBottom:48,gap:14}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>

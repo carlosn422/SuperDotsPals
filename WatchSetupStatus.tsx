@@ -104,15 +104,15 @@ export function WatchSetupCard({setup,linked,onLink,onCheckAgain}:{setup:WatchSe
 }
 
 const st=StyleSheet.create({
- card:{backgroundColor:'white',borderRadius:22,padding:16,gap:12,borderWidth:1,borderColor:'#ECE6F7'},
+ card:{backgroundColor:'white',borderRadius:22,padding:16,gap:12,borderWidth:2,borderColor:'#F1EDFB',shadowColor:'#E3DCF2',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  row:{flexDirection:'row',alignItems:'center',gap:12},
- icon:{width:46,height:46,borderRadius:16,alignItems:'center',justifyContent:'center'},
+ icon:{width:50,height:50,borderRadius:25,alignItems:'center',justifyContent:'center'},
  title:{fontWeight:'900',fontSize:16,color:ink},
  body:{fontSize:13,lineHeight:19,color:'#6F6684'},
  note:{fontSize:12,lineHeight:18,color:'#8A819E'},
  num:{width:20,height:20,borderRadius:10,backgroundColor:'#F0ECFA',alignItems:'center',justifyContent:'center',marginTop:0},
  numText:{fontSize:11,fontWeight:'900',color:purple},
- primary:{backgroundColor:purple,borderRadius:14,minHeight:46,alignItems:'center',justifyContent:'center'},
+ primary:{backgroundColor:purple,borderRadius:18,minHeight:52,alignItems:'center',justifyContent:'center',shadowColor:'#4B39A0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:5}},
  primaryText:{color:'white',fontWeight:'900'},
  secondary:{alignSelf:'flex-start',borderRadius:12,borderWidth:1,borderColor:'#DCD5EA',paddingHorizontal:16,minHeight:40,justifyContent:'center'},
  secondaryText:{color:purple,fontWeight:'800'},

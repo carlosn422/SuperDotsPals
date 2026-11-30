@@ -29,14 +29,14 @@ export default function WatchShareGroup({kind,id}:{kind:'watch'|'family';id:stri
   if(e){setCurrent(prev);setError(e.message||'Couldn’t save. Try again.');}
   setSaving(null);
  }
- return <View style={{backgroundColor:'#fff',borderRadius:22,padding:16,gap:6}}>
+ return <View style={{backgroundColor:'#fff',borderRadius:22,padding:16,gap:8,shadowColor:'#DCE8E1',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}}}>
   <Text accessibilityRole="header" style={{fontSize:16,fontWeight:'900',color:ink}}>Mood updates go to</Text>
   <Text style={{fontSize:12,color:muted,lineHeight:17}}>Moods picked on this watch are shared with this group.</Text>
   {!groups.length&&!error?<ActivityIndicator color={green} style={{marginVertical:10}}/>:null}
   {groups.map(g=>{const on=g.id===current;const locked=!g.is_default&&!isPlus;const n=g.circle_group_members?.length||0;
    return <TouchableOpacity key={g.id} onPress={()=>void pick(g)} accessibilityRole="radio" accessibilityState={{selected:on}} accessibilityLabel={g.name+(locked?', requires Plus':'')}
-    style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:10,borderTopWidth:1,borderTopColor:'#EEF3F0'}}>
-    <View style={{width:38,height:38,borderRadius:13,backgroundColor:(g.color||green)+'22',alignItems:'center',justifyContent:'center'}}><Ionicons name={(g.icon||'people') as any} size={19} color={g.color||green}/></View>
+    style={{flexDirection:'row',alignItems:'center',gap:12,padding:10,borderRadius:18,borderWidth:2,borderColor:on?green:'#EEF3F0',backgroundColor:on?'#F0FAF4':'#fff'}}>
+    <View style={{width:40,height:40,borderRadius:20,backgroundColor:(g.color||green)+'22',alignItems:'center',justifyContent:'center'}}><Ionicons name={(g.icon||'people') as any} size={19} color={g.color||green}/></View>
     <View style={{flex:1}}><Text style={{fontWeight:'800',color:ink,fontSize:14}}>{g.name}</Text><Text style={{fontSize:11,color:muted}}>{n} {n===1?'member':'members'}{g.is_default?' · Default':''}</Text></View>
     {locked?<View style={{backgroundColor:'#F1EAFF',borderRadius:10,paddingHorizontal:8,paddingVertical:3}}><Text style={{fontSize:11,fontWeight:'900',color:'#7139E9'}}>Plus</Text></View>
      :saving===g.id?<ActivityIndicator color={green}/>:<Ionicons name={on?'checkmark-circle':'ellipse-outline'} size={24} color={on?green:'#C9D2CE'}/>}

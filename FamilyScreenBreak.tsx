@@ -191,7 +191,7 @@ export default function FamilyScreenBreak({onBack,backLabel='Settings',target,on
  const [devSel,setDevSel]=useState<string|null>(null),[addingDevice,setAddingDevice]=useState(false),[watchesOpen,setWatchesOpen]=useState(false);
  const showDock=!guest&&route.name==='list'&&!loading&&!error&&(section==='devices'||members.length>0);
  const dockRow=section==='devices'?<DeviceDock devices={family.devices} defaultId={family.defaultId} sessions={family.sessions} selected={devSel} adding={addingDevice} onSelect={id=>{void Haptics.selectionAsync();setAddingDevice(false);setDevSel(id)}} onAdd={()=>setAddingDevice(a=>!a)}/>:<ProfileRow members={members} selected={current?.id} adding={adding} onSelect={id=>{setAdding(false);if(id!==current?.id)tapped.current=true;setSelected(id)}} onAdd={()=>tryAdd()} sessions={family.sessions}/>;
- const dock=<View style={st.dockShell}><MintWave edge="bottom"/><View style={st.dockInner}>{dockRow}</View></View>;
+ const dock=<View style={st.dockShell}><View style={st.dockInner}>{dockRow}</View></View>;
  const dockKey=section+'|'+devSel+'|'+addingDevice+'|'+family.defaultId+'|'+family.devices.map(d=>d.id+d.name+d.device_type).join()+'|'+members.map(c=>c.id+c.name).join()+'|'+current?.id+'|'+adding+'|'+family.sessions.map(x=>x.id+x.deadline_at+x.granted_seconds).join();
  useEffect(()=>{onDock?.(showDock?dock:null)},[onDock,showDock,dockKey]);
  useEffect(()=>()=>onDock?.(null),[onDock]);
@@ -1234,7 +1234,7 @@ const st=StyleSheet.create({
  memberCard:{width:80,minHeight:86,paddingVertical:8,borderRadius:20,alignItems:'center',justifyContent:'center',gap:6,backgroundColor:'#fff',borderWidth:0,shadowColor:'#DCE8E1',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  watchBtn:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#fff',borderRadius:24,borderWidth:2,borderColor:'#E3D6FF',padding:12,minHeight:74,shadowColor:'#C9B4F5',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:5}},
  sheetClose:{width:40,height:40,borderRadius:20,backgroundColor:'#fff',alignItems:'center',justifyContent:'center'},
- dockShell:{paddingTop:18,paddingHorizontal:20,paddingBottom:0,gap:8},
+ dockShell:{paddingTop:10,paddingHorizontal:20,paddingBottom:4,gap:8},
  dockWave:{position:'absolute',top:0,left:0,right:0,bottom:0,overflow:'hidden'},
  dockHead:{flexDirection:'row',alignItems:'center',gap:7,paddingHorizontal:4},
  dockLabel:{color:'#0F4D3A',fontSize:17,fontWeight:'900'},

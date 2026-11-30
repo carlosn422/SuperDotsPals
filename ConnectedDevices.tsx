@@ -9,7 +9,7 @@ import {WatchSetupCard,useWatchSetup} from './WatchSetupStatus';
 import {SettingsItem} from './SettingsComponents';
 import WatchShareGroup from './WatchShareGroup';
 import {Ionicons} from '@expo/vector-icons';
-import {COLOR_NOTE,SectionHeader,WatchColor,WatchColorGrid,WatchColorSheet,WatchImage,WatchRow,colorName,isWatchColor} from './WatchArt';
+import {COLOR_NOTE,SectionHeader,WATCH_CARD,WATCH_DANGER,WATCH_HERO,WATCH_ROW,WatchColor,WatchColorGrid,WatchColorSheet,WatchImage,WatchRow,colorName,isWatchColor} from './WatchArt';
 
 type Device={id:string;name:string;platform:string;linked_at:string;last_seen_at:string|null;revoked_at:string|null;watch_color:string|null};
 type Pending={action:'self'}|{action:'approve_code';code:string};
@@ -99,7 +99,7 @@ export default function ConnectedDevices({focused=true,onOpenThemes,onCreateAcco
   {message&&!adding?<Text style={[styles.sub,{fontWeight:'700'}]}>{message}</Text>:null}
   {!isGuest?<>
   <SectionHeader title="My Watches" action="Add Watch" disabled={isGuest} onAction={()=>{setMessage('');setAdding('mine')}}/>
-  <View style={styles.card}>
+  <View style={{gap:10}}>
    {loading&&!devices.length?<ActivityIndicator color={purple}/>:null}
    {!loading&&!watches.length?<Text style={[styles.sub,{paddingVertical:8}]}>No watch linked yet. Open MoodPals on your watch, or tap Add Watch to enter the code it shows.</Text>:null}
    {watches.map((d,i)=><WatchRow key={d.id} last={i===watches.length-1} color={isWatchColor(d.watch_color)?d.watch_color:null} name={shortProfileName(deviceName(d))} title={deviceName(d)} label={'Device details for '+deviceName(d)}
@@ -142,14 +142,14 @@ export default function ConnectedDevices({focused=true,onOpenThemes,onCreateAcco
   <Modal visible={!!details} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setDetails(null)}>
    {details?<ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{backgroundColor:'#F4FAF6'}} contentContainerStyle={{padding:20,gap:12}}>
     <TouchableOpacity onPress={()=>setDetails(null)} accessibilityRole="button" style={{flexDirection:'row',alignItems:'center',gap:2}}><Ionicons name="chevron-back" size={22} color="#1D2B33"/><Text style={{color:'#1D2B33',fontWeight:'800',fontSize:16}}>Watches</Text></TouchableOpacity>
-    <View style={{alignItems:'center',gap:6}}><WatchImage color={isWatchColor(details.watch_color)?details.watch_color:null} name={shortProfileName(deviceName(details))} width={130}/><Text style={styles.title}>{deviceName(details)}</Text></View>
-    <View style={{backgroundColor:'#fff',borderRadius:22,padding:16,gap:8}}>
+    <View style={WATCH_HERO}><WatchImage color={isWatchColor(details.watch_color)?details.watch_color:null} name={shortProfileName(deviceName(details))} width={130}/><Text style={styles.title}>{deviceName(details)}</Text></View>
+    <View style={WATCH_CARD}>
      <Text style={{color:'#6E7D86',fontSize:13}}>Profile  <Text style={{color:'#1D2B33',fontWeight:'700'}}>Your account</Text></Text>
      <Text style={{color:'#6E7D86',fontSize:13}}>Status  <Text style={{color:'#1D2B33',fontWeight:'700'}}>{deviceStatus(details)}</Text></Text>
     </View>
     <WatchShareGroup kind="watch" id={details.id}/>
-    <TouchableOpacity accessibilityRole="button" onPress={()=>setRecoloring(true)} style={{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#fff',borderRadius:18,paddingVertical:14,paddingHorizontal:16}}><Ionicons name="color-palette-outline" size={20} color="#34B37E"/><Text style={{flex:1,fontWeight:'800',color:'#1D2B33'}}>Watch color</Text><Text style={{color:'#6E7D86'}}>{isWatchColor(details.watch_color)?colorName(details.watch_color):'Choose'}</Text><Ionicons name="chevron-forward" size={17} color="#6E7D86"/></TouchableOpacity>
-    <TouchableOpacity accessibilityRole="button" onPress={()=>void remove(details)} style={{alignItems:'center',paddingVertical:14}}><Text style={{color:red,fontWeight:'800'}}>Remove Watch</Text></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" onPress={()=>setRecoloring(true)} style={WATCH_ROW}><Ionicons name="color-palette-outline" size={20} color="#34B37E" style={{width:36,height:36,borderRadius:18,backgroundColor:'#E4F6EA',textAlign:'center',lineHeight:36,overflow:'hidden'}}/><Text style={{flex:1,fontWeight:'800',color:'#1D2B33'}}>Watch color</Text><Text style={{color:'#6E7D86'}}>{isWatchColor(details.watch_color)?colorName(details.watch_color):'Choose'}</Text><Ionicons name="chevron-forward" size={17} color="#6E7D86"/></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" onPress={()=>void remove(details)} style={WATCH_DANGER}><Ionicons name="trash-outline" size={18} color={red}/><Text style={{color:red,fontWeight:'900',fontSize:15}}>Remove Watch</Text></TouchableOpacity>
     <WatchColorSheet visible={recoloring} name={shortProfileName(deviceName(details))} initial={isWatchColor(details.watch_color)?details.watch_color:null} onSave={c=>saveColor(details,c)} onClose={()=>setRecoloring(false)}/>
    </ScrollView>:null}
   </Modal>
