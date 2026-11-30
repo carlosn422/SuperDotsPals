@@ -263,6 +263,72 @@ struct CircleComplication: Widget {
     }
 }
 
+/// Running Screen Break timer, saved by the watch app (ScreenBreakWatch.swift). The countdown and ring are drawn by the system, so no extra refreshes are needed.
+struct TimerEntry: TimelineEntry { let date: Date; let child: String?; let start: Date; let end: Date }
+struct TimerProvider: TimelineProvider {
+    private func load(_ now: Date) -> TimerEntry {
+        let d = UserDefaults(suiteName: "group.com.superdotspals.wellnest.watch")
+        let end = Date(timeIntervalSince1970: d?.double(forKey: "breakDeadline") ?? 0)
+        let start = Date(timeIntervalSince1970: d?.double(forKey: "breakStart") ?? 0)
+        guard end > now, let child = d?.string(forKey: "breakChild") else { return TimerEntry(date: now, child: nil, start: now, end: now) }
+        return TimerEntry(date: now, child: child, start: min(start, now), end: end)
+    }
+    func placeholder(in context: Context) -> TimerEntry { TimerEntry(date: .now, child: "Mia", start: .now, end: .now.addingTimeInterval(1500)) }
+    func getSnapshot(in context: Context, completion: @escaping (TimerEntry) -> Void) { completion(context.isPreview ? placeholder(in: context) : load(.now)) }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<TimerEntry>) -> Void) {
+        let e = load(.now)
+        var entries = [e]
+        if e.child != nil { entries.append(TimerEntry(date: e.end, child: nil, start: e.end, end: e.end)) }
+        completion(Timeline(entries: entries, policy: .never))
+    }
+}
+
+struct TimerComplicationView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: TimerEntry
+    private let green = Color(red: 0.35, green: 0.80, blue: 0.01)
+    var body: some View {
+        if let child = entry.child {
+            switch family {
+            case .accessoryInline:
+                Text("\(child) · \(Text(timerInterval: entry.start...entry.end, countsDown: true))")
+            case .accessoryRectangular:
+                VStack(alignment: .leading, spacing: 2) {
+                    Label(child, systemImage: "hourglass").font(.headline).foregroundStyle(green).widgetAccentable()
+                    Text(timerInterval: entry.start...entry.end, countsDown: true).font(.title3.bold()).monospacedDigit()
+                    ProgressView(timerInterval: entry.start...entry.end, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
+                        .tint(green)
+                }
+            default:
+                ProgressView(timerInterval: entry.start...entry.end, countsDown: true) { Text(child.prefix(1)) } currentValueLabel: {
+                    Text(child.prefix(1)).font(.headline.bold())
+                }
+                .progressViewStyle(.circular).tint(green).widgetAccentable()
+            }
+        } else {
+            switch family {
+            case .accessoryInline: Label("No timer running", systemImage: "hourglass")
+            case .accessoryRectangular:
+                Label("No timer running", systemImage: "hourglass").font(.headline)
+            default:
+                ZStack { AccessoryWidgetBackground(); Image(systemName: "hourglass").font(.system(size: 18, weight: .bold)) }
+            }
+        }
+    }
+}
+
+struct TimerComplication: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "MoodPalsScreenTime", provider: TimerProvider()) { entry in
+            TimerComplicationView(entry: entry).containerBackground(.clear, for: .widget)
+                .accessibilityLabel(entry.child.map { "\($0)'s screen time is running" } ?? "No screen-time timer running")
+        }
+        .configurationDisplayName("Screen time")
+        .description("Time left on a running Screen Break timer.")
+        .supportedFamilies([.accessoryCircular, .accessoryRectangular, .accessoryInline])
+    }
+}
+
 @main
 struct MoodPalsComplications: WidgetBundle {
     var body: some Widget {
@@ -270,6 +336,7 @@ struct MoodPalsComplications: WidgetBundle {
         StressComplication()
         StressScoreComplication()
         CircleComplication()
+        TimerComplication()
         LogWaterComplication()
         LogCaffeineComplication()
     }

@@ -1,4 +1,5 @@
 import SwiftUI
+import WidgetKit
 import WatchKit
 import WatchConnectivity
 import UserNotifications
@@ -93,7 +94,21 @@ final class WatchScreenBreakStore: ObservableObject {
             session = nil
         }
         if persist { UserDefaults.standard.set(state, forKey: storageKey) }
+        shareWithComplication()
         scheduleReminders()
+    }
+
+    /// The running timer for the Screen Time complication (StressComplication.swift).
+    private func shareWithComplication() {
+        guard let d = UserDefaults(suiteName: "group.com.superdotspals.wellnest.watch") else { return }
+        let running = session.flatMap { $0.status == "active" && $0.deadline > Date() ? $0 : nil }
+        let old = d.double(forKey: "breakDeadline")
+        let new = running?.deadline.timeIntervalSince1970 ?? 0
+        guard old != new || d.string(forKey: "breakChild") != running?.childName else { return }
+        d.set(running?.childName, forKey: "breakChild")
+        d.set(running?.startedAt.timeIntervalSince1970 ?? 0, forKey: "breakStart")
+        d.set(new, forKey: "breakDeadline")
+        WidgetCenter.shared.reloadTimelines(ofKind: "MoodPalsScreenTime")
     }
 
     func openFromNotification() {
