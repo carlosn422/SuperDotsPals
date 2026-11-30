@@ -154,8 +154,9 @@ function updatedLabel(at:string){
  if(diff===1)return 'Yesterday '+time;
  return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})+', '+time;
 }
-export function FamilyLocation({profileId,name,tick}:{profileId:string;name:string;tick:number}){
+export function FamilyLocation({profileId,name,tick,requestFresh=false}:{profileId:string;name:string;tick:number;requestFresh?:boolean}){
  const [loc,setLoc]=useState<WatchLocation|null|undefined>(undefined);
+ const [fresh,setFresh]=useState<'idle'|'updating'|'done'|'missed'>('idle');
  useEffect(()=>{
   let live=true;
   void supabase.rpc('family_watch_location',{p_profile:profileId}).then(({data,error})=>{
@@ -163,8 +164,29 @@ export function FamilyLocation({profileId,name,tick}:{profileId:string;name:stri
   });
   return()=>{live=false};
  },[profileId,tick]);
+ // Opening the profile asks the kid's watch for a new GPS point. The watch answers while its app is open; the last spot stays until then.
+ useEffect(()=>{
+  if(!requestFresh)return;
+  let live=true,timer:ReturnType<typeof setTimeout>|undefined;
+  const askedAt=Date.now();
+  void supabase.rpc('family_watch_request_location',{p_profile:profileId}).then(({error})=>{
+   if(!live||error)return;
+   setFresh('updating');
+   const poll=(n:number)=>{timer=setTimeout(async()=>{
+    const {data}=await supabase.rpc('family_watch_location',{p_profile:profileId});
+    if(!live)return;
+    const row=((data as WatchLocation[])||[])[0];
+    if(row&&Date.parse(row.recorded_at)>=askedAt-5000){setLoc(row);setFresh('done');return}
+    if(n>=12){setFresh('missed');return}
+    poll(n+1);
+   },5000)};
+   poll(1);
+  });
+  return()=>{live=false;if(timer)clearTimeout(timer)};
+ },[profileId,requestFresh]);
  if(loc===undefined)return null;
- const note='Location from '+name+"'s last mood change or when the app was opened.";
+ const note=fresh==='updating'?'Asking '+name+"'s watch for a new spot…":fresh==='done'?'Just updated from '+name+"'s watch.":fresh==='missed'?name+"'s watch didn't answer. It updates when the MoodPals app is open on it.":'Location from '+name+"'s last mood change or when the app was opened.";
+ const openFindMy=()=>{void Linking.openURL('findmy://').catch(()=>{})};
  const openInMaps=()=>{if(loc)void Linking.openURL('https://maps.apple.com/?ll='+loc.latitude+','+loc.longitude+'&q='+encodeURIComponent(name)).catch(()=>{})};
  return <View style={[styles.card,{gap:10}]}>
   {loc&&Maps?<View style={{height:220,borderRadius:16,overflow:'hidden'}}>
@@ -175,7 +197,13 @@ export function FamilyLocation({profileId,name,tick}:{profileId:string;name:stri
   </View>:null}
   {loc?<Text style={[styles.sub,{fontWeight:'700',color:'#2E2A44'}]}>Last updated {updatedLabel(loc.recorded_at)}</Text>
    :<Text style={[styles.sub,{fontWeight:'700',color:'#2E2A44'}]}>No location yet</Text>}
-  <Text style={styles.sub}>{note}{loc&&Maps?' Tap the map for the address and directions.':''}</Text>
+   <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
+   {fresh==='updating'?<ActivityIndicator size="small" color={purple}/>:null}
+   <Text style={[styles.sub,{flex:1}]}>{note}{loc&&Maps&&fresh!=='updating'?' Tap the map for the address and directions.':''}</Text>
+  </View>
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Find My" onPress={openFindMy} style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,minHeight:44,borderRadius:22,backgroundColor:'#F1ECFF'}}>
+   <Ionicons name="locate" size={18} color={purple}/><Text style={{fontWeight:'900',color:purple,fontSize:15}}>Open Find My</Text>
+  </TouchableOpacity>
  </View>;
 }
 

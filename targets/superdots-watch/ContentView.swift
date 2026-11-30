@@ -221,7 +221,10 @@ struct ContentView: View {
             while !Task.isCancelled && sync.connected {
                 do { try await Task.sleep(for: .seconds(30)) }
                 catch { break }
-                if scenePhase == .active { await sync.refresh(store: store) }
+                if scenePhase == .active {
+                    await sync.refresh(store: store)
+                    await sync.answerLocationRequest()
+                }
             }
         }
         .onChange(of: scenePhase) { _, phase in
@@ -229,6 +232,7 @@ struct ContentView: View {
                 Task {
                     await sync.refresh(store: store)
                     await sync.reportLocation()
+                    await sync.answerLocationRequest()
                 }
             }
         }

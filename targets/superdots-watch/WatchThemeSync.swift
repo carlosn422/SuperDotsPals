@@ -261,6 +261,14 @@ final class WatchThemeSync: ObservableObject {
         } catch { NSLog("[WatchSync] Location upload failed: %@", error.localizedDescription) }
     }
 
+    /// Answers a parent's "where are you?" request (sent when they open this kid's profile) with a fresh location.
+    func answerLocationRequest() async {
+        guard moodOnly, connected else { return }
+        guard let data = try? await rpc("family_watch_location_requested", [:]),
+              (try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])) as? Bool == true else { return }
+        await reportLocation(force: true)
+    }
+
     /// Saves a theme picked on the watch so the iPhone shows the same choice.
     func saveTheme(_ id: String) async throws {
         guard connected, !userId.isEmpty else { return }

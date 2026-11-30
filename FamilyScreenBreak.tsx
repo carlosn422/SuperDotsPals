@@ -221,7 +221,7 @@ export default function FamilyScreenBreak({onBack,backLabel='Settings',target,on
     {!loading&&!error&&members.length?dockRow:null}
     {adding||(!loading&&!error&&!members.length)?<AddChild onAdded={id=>{setAdding(false);void load().then(()=>{if(id)setSelected(id)});familyChildrenChanged()}}/>:null}
     {current&&!adding?<ChartScrubContext.Provider value={scrubCtx}><Animated.View style={{opacity:fade,transform:[{translateY:fade.interpolate({inputRange:[0,1],outputRange:[10,0]})}]}}><ScrollView ref={pager} horizontal pagingEnabled scrollEnabled={!scrub} showsHorizontalScrollIndicator={false} contentOffset={{x:index*screenW,y:0}} onMomentumScrollEnd={e=>{const c=members[Math.round(e.nativeEvent.contentOffset.x/screenW)];if(c&&c.id!==current.id){void Haptics.selectionAsync();setSelected(c.id)}}} style={{marginHorizontal:-20}}>
-     {members.map((c,i)=><View key={c.id} style={{width:screenW,paddingHorizontal:20}}>{Math.abs(i-index)<=1?<ChildScreen inline onScrollTo={onScrollTo} onChat={onChat} onSignal={onSignal} onSwitch={id=>{tapped.current=true;setSelected(id)}} child={c} children={children} onBack={()=>{}} onInsights={()=>setInsightsId(c.id)} onChanged={()=>{void load();familyChildrenChanged()}} onRemoved={()=>{setSelected(null);void load()}} onAddWatch={onAddWatch} onOpen={select}/>:<View style={{minHeight:420}}/>}</View>)}
+     {members.map((c,i)=><View key={c.id} style={{width:screenW,paddingHorizontal:20}}>{Math.abs(i-index)<=1?<ChildScreen inline active={focused&&i===index} onScrollTo={onScrollTo} onChat={onChat} onSignal={onSignal} onSwitch={id=>{tapped.current=true;setSelected(id)}} child={c} children={children} onBack={()=>{}} onInsights={()=>setInsightsId(c.id)} onChanged={()=>{void load();familyChildrenChanged()}} onRemoved={()=>{setSelected(null);void load()}} onAddWatch={onAddWatch} onOpen={select}/>:<View style={{minHeight:420}}/>}</View>)}
     </ScrollView></Animated.View></ChartScrubContext.Provider>:null}
    </>}
   </>}
@@ -462,7 +462,7 @@ function AddChild({onAdded}:{onAdded:(id?:string)=>void}){
  </View>;
 }
 
-function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAddWatch,onOpen,inline,onSwitch,onChat,onSignal,onScrollTo}:{onChat?:(profileId:string)=>void;onSignal?:(profileId:string)=>void;onScrollTo?:(windowY:number)=>void;onSwitch?:(id:string)=>void;inline?:boolean;child:FamilyChild;children:FamilyChild[];onBack:()=>void;onInsights:()=>void;onChanged:()=>void;onRemoved:()=>void;onAddWatch?:()=>void;onOpen?:(id:string)=>void}){
+function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAddWatch,onOpen,inline,active,onSwitch,onChat,onSignal,onScrollTo}:{active?:boolean;onChat?:(profileId:string)=>void;onSignal?:(profileId:string)=>void;onScrollTo?:(windowY:number)=>void;onSwitch?:(id:string)=>void;inline?:boolean;child:FamilyChild;children:FamilyChild[];onBack:()=>void;onInsights:()=>void;onChanged:()=>void;onRemoved:()=>void;onAddWatch?:()=>void;onOpen?:(id:string)=>void}){
  const [watchOpen,setWatchOpen]=useState(false);
  const breakRef=useRef<View>(null);
  const [state,setState]=useBreakState();
@@ -590,7 +590,7 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
   <TouchableOpacity accessibilityRole="button" onPress={onInsights} style={st.linkRow}><IconTile icon="bar-chart" color={TINT_INK[2]}/><Text style={[st.rowTitle,{flex:1}]}>Screen Time Insights</Text><Ionicons name="chevron-forward" size={18} color={T.muted}/></TouchableOpacity>
   <MemberWatch child={child} children={children} onChanged={onChanged} onRemoved={onRemoved}/>
   </>}
-  {inline&&child.profile_user_id?<FamilyLocation profileId={child.profile_user_id} name={shortProfileName(child.name)} tick={0}/>:null}
+  {inline&&child.profile_user_id?<FamilyLocation profileId={child.profile_user_id} name={shortProfileName(child.name)} tick={0} requestFresh={!!active}/>:null}
   {inline?<ChildStats child={child} onPress={onInsights}/>:null}
  </View>;
 }
