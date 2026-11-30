@@ -1,6 +1,7 @@
 import React,{useCallback,useEffect,useState} from 'react';
 import {moodLabel} from './LittleSignalsData';
 import {View,Text,TouchableOpacity,ActivityIndicator,Switch,StyleSheet,AppState} from 'react-native';
+import {CARD_EDGE} from './MoodMascot';
 import {supabase} from './supabase';
 import SuperdotMascot from './SuperdotMascot';
 import {usePlus} from './PlusStore';
@@ -80,7 +81,7 @@ export default function FamilyTab({onAdd}:{onAdd:()=>void}){
 }
 
 const styles=StyleSheet.create({
- card:{backgroundColor:'white',borderRadius:22,padding:16,gap:8,borderWidth:1,borderColor:'#ECE6F7'},
+ card:{backgroundColor:'white',borderRadius:22,padding:16,gap:8,...CARD_EDGE},
  title:{fontWeight:'900',fontSize:20,color:'#251C45'},
  heading:{fontWeight:'800',color:ink,marginTop:6},
  sub:{fontSize:12,lineHeight:18,color:'#807694'},

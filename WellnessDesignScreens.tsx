@@ -3,7 +3,7 @@ import {View,Text,TouchableOpacity,StyleSheet} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import SuperdotMascot from './SuperdotMascot';
 import {Image as RNImage} from 'react-native';
-import {APP_THEME} from './MoodMascot';
+import {APP_THEME,CARD_EDGE} from './MoodMascot';
 import {supabase} from './supabase';
 import {usePlus} from './PlusStore';
 import {useScreenTimeToday} from './SocialHrv';
@@ -49,7 +49,7 @@ const moodGuides=[
  {mood:'Calm',id:'disgust',detail:'Calm and balanced'},
 ] as const;
 export function MeetYourMoods({onCheckin}:{onCheckin:()=>void}){
- return <View style={{backgroundColor:'#FFFFFF',borderRadius:24,padding:17,gap:11,borderWidth:1,borderColor:APP_THEME.border}}>
+ return <View style={{backgroundColor:'#FFFFFF',borderRadius:24,padding:17,gap:11,...CARD_EDGE}}>
    <Text style={{fontSize:19,fontWeight:'900',color:INK}}>Meet your MoodPals</Text>
    <Text style={{fontSize:12,color:MUTED,lineHeight:18}}>Your MoodPal changes with how you're feeling. Check in to see the companion that matches your mood.</Text>
    <View style={{flexDirection:'row',justifyContent:'space-between',gap:2}}>
@@ -75,7 +75,7 @@ export function WellnessToday({companion,accent,water,caffeine,mood,onCheckin,on
   <View style={{gap:9}}><SectionHeading title="Body & recovery" detail="Apple Health"/><TodayHealthDays accent={accent} onBreathing={onBreathing} onChat={onChat}/><EnergyCard/><HrvTrendCard/><HeartRateCard/></View>
   {dayRow}
   {screenCard}
-  {stressHigh?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Breathing for Calm. Start a one-minute breathing exercise" onPress={onBreathing} activeOpacity={0.85} style={{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#FFFFFF',borderRadius:24,padding:17,shadowColor:'#2D4A3E',shadowOpacity:0.06,shadowRadius:14,shadowOffset:{width:0,height:5},elevation:2}}>
+  {stressHigh?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Breathing for Calm. Start a one-minute breathing exercise" onPress={onBreathing} activeOpacity={0.85} style={{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#FFFFFF',borderRadius:24,padding:17,...CARD_EDGE}}>
    <View style={{width:78,height:78,borderRadius:39,borderWidth:9,borderColor:'rgba(58,170,176,0.18)',backgroundColor:'#E6F7F8',alignItems:'center',justifyContent:'center'}}><SuperdotMascot id="calm" size={48} animate={false}/></View>
    <View style={{flex:1,gap:4}}>
     <Text style={{fontSize:19,fontWeight:'800',color:INK}}>Breathing <Text style={{color:'#3AAAB0'}}>1 min</Text></Text>
@@ -87,9 +87,9 @@ export function WellnessToday({companion,accent,water,caffeine,mood,onCheckin,on
   <LockedPreviewCard title="Mood & Stress Trends" feature="trends" body="See how your mood and stress change over 30 days."/>
   <View style={{gap:10}}>
    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{fontWeight:'900',fontSize:19,color:INK}}>Daily essentials</Text><Text style={{color:MUTED,fontSize:12}}>{date}</Text></View>
-   <View style={{borderRadius:20,overflow:'hidden',borderColor:APP_THEME.border,borderWidth:1}}>
+   <View style={{borderRadius:20,backgroundColor:'#FFFFFF',...CARD_EDGE}}><View style={{borderRadius:18,overflow:'hidden'}}>
     <DrinkQuickRow kind="water" label="Water" detail={water+' of '+drinkGoals.water+' oz'} value={water} goal={drinkGoals.water} onOpen={onActions} onAdd={onAddWater} adding={addingWater}/>
-    <DrinkQuickRow kind="caffeine" label="Caffeine" detail={caffeine+' of '+drinkGoals.caffeine+' mg limit'} value={caffeine} goal={drinkGoals.caffeine} onOpen={onCaffeine} onAdd={onAddCaffeine} adding={addingCaffeine}/>
+    <DrinkQuickRow kind="caffeine" label="Caffeine" detail={caffeine+' of '+drinkGoals.caffeine+' mg limit'} value={caffeine} goal={drinkGoals.caffeine} onOpen={onCaffeine} onAdd={onAddCaffeine} adding={addingCaffeine}/></View>
    </View>
   </View>
   {socialCard}
@@ -215,8 +215,8 @@ const s=StyleSheet.create({
  hero:{borderRadius:26,backgroundColor:APP_THEME.mint,padding:20,flexDirection:'row',minHeight:202,alignItems:'center',overflow:'hidden'},heroTitle:{fontSize:29,lineHeight:34,fontWeight:'900',color:INK},heroText:{fontSize:13,lineHeight:19,color:MUTED},heroButton:{alignSelf:'stretch',minHeight:56,paddingVertical:14,paddingHorizontal:16,borderRadius:15,alignItems:'center',justifyContent:'center'},
  heading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:5},headingText:{fontSize:22,fontWeight:'900',color:INK},headingDetail:{fontSize:11,color:P},
  celebrate:{borderRadius:24,padding:18,flexDirection:'row',gap:10,alignItems:'center'},celebrateTitle:{fontWeight:'900',fontSize:20,color:INK,lineHeight:24},body:{color:MUTED,fontSize:12,lineHeight:18},
- grid:{flexDirection:'row',flexWrap:'wrap',gap:10},stat:{backgroundColor:'#fff',borderRadius:21,padding:15,width:'48%',minHeight:137,gap:6},statIcon:{width:38,height:38,borderRadius:20,alignItems:'center',justifyContent:'center'},statTitle:{fontSize:12,fontWeight:'800',color:INK},statValue:{fontWeight:'900',fontSize:18,color:INK},statDetail:{fontSize:11,color:MUTED},
+ grid:{flexDirection:'row',flexWrap:'wrap',gap:10},stat:{backgroundColor:'#fff',borderRadius:21,padding:15,width:'48%',minHeight:137,gap:6,...CARD_EDGE},statIcon:{width:38,height:38,borderRadius:20,alignItems:'center',justifyContent:'center'},statTitle:{fontSize:12,fontWeight:'800',color:INK},statValue:{fontWeight:'900',fontSize:18,color:INK},statDetail:{fontSize:11,color:MUTED},
  chat:{borderRadius:23,padding:16,backgroundColor:'#EAE6FA',flexDirection:'row',gap:10,alignItems:'center'},
  action:{width:'48%',minHeight:135,borderRadius:21,padding:15,gap:7},actionEmoji:{fontSize:32},actionTitle:{fontSize:16,fontWeight:'900',color:INK},actionText:{fontSize:11,lineHeight:16,color:MUTED},
- segment:{flexDirection:'row',backgroundColor:'#EFEAFA',padding:5,borderRadius:25},seg:{flex:1,borderRadius:22,padding:11,alignItems:'center'},white:{backgroundColor:'#fff',borderRadius:22,padding:19,gap:9},cardTitle:{fontSize:15,fontWeight:'900',color:INK},big:{fontSize:23,fontWeight:'900',color:P},bars:{height:95,flexDirection:'row',alignItems:'flex-end',justifyContent:'space-around'},bar:{width:22,borderRadius:10},caption:{fontSize:11,color:MUTED}
+ segment:{flexDirection:'row',backgroundColor:'#EFEAFA',padding:5,borderRadius:25},seg:{flex:1,borderRadius:22,padding:11,alignItems:'center'},white:{backgroundColor:'#fff',borderRadius:22,padding:19,gap:9,...CARD_EDGE},cardTitle:{fontSize:15,fontWeight:'900',color:INK},big:{fontSize:23,fontWeight:'900',color:P},bars:{height:95,flexDirection:'row',alignItems:'flex-end',justifyContent:'space-around'},bar:{width:22,borderRadius:10},caption:{fontSize:11,color:MUTED}
 });

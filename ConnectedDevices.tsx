@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {View,Text,TouchableOpacity,ActivityIndicator,Alert,StyleSheet,TextInput,AppState,Modal,ScrollView} from 'react-native';
+import {CARD_EDGE} from './MoodMascot';
 import {supabase} from './supabase';
 import {useIsGuest} from './Account';
 import FamilyWatches,{familyProfilesChanged,shortProfileName} from './FamilyWatches';
@@ -160,4 +161,4 @@ export default function ConnectedDevices({focused=true,onOpenThemes,onCreateAcco
   </Modal>
  </View>;
 }
-const styles=StyleSheet.create({title:{fontWeight:'900',fontSize:20,color:'#251C45'},sub:{fontSize:12,lineHeight:19,color:'#807694'},button:{backgroundColor:purple,borderRadius:14,padding:14,alignItems:'center'},buttonText:{color:'white',fontWeight:'900'},card:{backgroundColor:'white',borderRadius:18,paddingHorizontal:15,paddingVertical:6,gap:10,borderWidth:1,borderColor:'#EDE9F3'},small:{backgroundColor:purple,borderRadius:12,paddingHorizontal:20,minHeight:44,minWidth:72,alignItems:'center',justifyContent:'center'},code:{flex:1,minHeight:48,borderRadius:12,borderWidth:1,borderColor:'#DCD5EA',paddingHorizontal:14,fontSize:24,letterSpacing:6,fontWeight:'800',color:'#271C49',fontVariant:['tabular-nums']}});
+const styles=StyleSheet.create({title:{fontWeight:'900',fontSize:20,color:'#251C45'},sub:{fontSize:12,lineHeight:19,color:'#807694'},button:{backgroundColor:purple,borderRadius:14,padding:14,alignItems:'center'},buttonText:{color:'white',fontWeight:'900'},card:{backgroundColor:'white',borderRadius:18,paddingHorizontal:15,paddingVertical:6,gap:10,...CARD_EDGE},small:{backgroundColor:purple,borderRadius:12,paddingHorizontal:20,minHeight:44,minWidth:72,alignItems:'center',justifyContent:'center'},code:{flex:1,minHeight:48,borderRadius:12,borderWidth:1,borderColor:'#DCD5EA',paddingHorizontal:14,fontSize:24,letterSpacing:6,fontWeight:'800',color:'#271C49',fontVariant:['tabular-nums']}});

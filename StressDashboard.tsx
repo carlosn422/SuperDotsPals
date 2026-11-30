@@ -1,5 +1,6 @@
 import React,{createContext,useContext,useEffect,useMemo,useState} from 'react';
 import {View,Text,TouchableOpacity,StyleSheet,ActivityIndicator,Alert} from 'react-native';
+import {CARD_EDGE} from './MoodMascot';
 import Svg,{Circle,Line,Path,Rect} from 'react-native-svg';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -240,7 +241,7 @@ const st=StyleSheet.create({
  scaleDot:{position:'absolute',width:20,height:20,borderRadius:10,backgroundColor:'#fff',borderWidth:5,marginLeft:-10,top:-3},
  heroDetail:{fontSize:13,lineHeight:19,color:SW.ink,textAlign:'center',paddingHorizontal:8},heroUpdated:{fontSize:11,color:SW.muted},
  heroButton:{minHeight:52,borderRadius:16,alignItems:'center',justifyContent:'center'},heroButtonText:{color:'#fff',fontWeight:'800',fontSize:15},
- card:{backgroundColor:SW.card,borderRadius:24,padding:17,gap:12,shadowColor:'#2D4A3E',shadowOpacity:0.06,shadowRadius:14,shadowOffset:{width:0,height:5},elevation:2},
+ card:{backgroundColor:SW.card,borderRadius:24,padding:17,gap:12,...CARD_EDGE},
  cardTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},cardTitle:{fontSize:19,fontWeight:'800',color:SW.ink},
  pill:{flexDirection:'row',gap:7,alignItems:'center',backgroundColor:SW.bg,borderRadius:14,paddingVertical:7,paddingHorizontal:10},pillTitle:{fontSize:14,fontWeight:'800'},pillSub:{fontSize:11,color:SW.muted},
  dot:{width:10,height:10,borderRadius:5},muted:{fontSize:11,lineHeight:16,color:SW.muted},

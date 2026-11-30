@@ -1,5 +1,6 @@
 import React,{useMemo,useState} from 'react';
 import {View,Text,TouchableOpacity,StyleSheet} from 'react-native';
+import {CARD_EDGE} from './MoodMascot';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {CIRCLE_MOODS,CircleMood,MOOD_TINTS,moodLabel} from './LittleSignalsData';
 import {MoodPalThumb} from './CircleComponents';
@@ -110,7 +111,7 @@ export default function FamilyTimeline({name,moods,reactions,onDay,openKey,onOpe
 
 const st=StyleSheet.create({
  title:{fontWeight:'900',fontSize:20,color:ink},sub:{fontSize:12,lineHeight:18,color:muted},
- card:{backgroundColor:'white',borderRadius:16,padding:12,gap:8,borderWidth:1,borderColor:'#EDE9F3'},
+ card:{backgroundColor:'white',borderRadius:16,padding:12,gap:8,...CARD_EDGE},
  back:{width:40,height:40,borderRadius:20,backgroundColor:'white',alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:'#EDE9F3'},
  chip:{flexDirection:'row',alignItems:'center',gap:4,backgroundColor:'#F4F1FA',borderRadius:14,paddingHorizontal:10,paddingVertical:4},
  chipText:{fontWeight:'800',fontSize:13,color:'#5B5275'},

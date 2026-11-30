@@ -3,7 +3,7 @@ import {ActivityIndicator,AppState,StyleSheet,Text,TouchableOpacity,View} from '
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Svg,{Circle} from 'react-native-svg';
 import {supabase} from './supabase';
-import {APP_THEME as T} from './MoodMascot';
+import {APP_THEME as T,CARD_EDGE} from './MoodMascot';
 import {useStress} from './StressDashboard';
 import {requestScreenTimeAccess} from './modules/watch-link/screenBreak';
 import {SocialAppLabel,configureSocialTrack,getSocialState,pickTrackedApps,socialDaily,socialMarks,socialTrackSupported,type DailyUse,type SocialMark,type SocialState} from './modules/watch-link/socialTrack';
@@ -268,7 +268,7 @@ export function SocialHrvTodayCard({onOpen}:{onOpen:()=>void}){
 }
 
 const st=StyleSheet.create({
- todayCard:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#FFFFFF',borderRadius:24,padding:17,borderWidth:2,borderColor:'#E9EEF0',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
+ todayCard:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#FFFFFF',borderRadius:24,padding:17,...CARD_EDGE},
  title:{fontSize:30,fontWeight:'900',color:T.ink},
  heading:{fontSize:16,fontWeight:'900',color:T.ink},
  rowTitle:{fontSize:15,fontWeight:'800',color:T.ink},
@@ -278,7 +278,7 @@ const st=StyleSheet.create({
  link:{fontSize:14,fontWeight:'800',color:T.primary},
  trial:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#F1ECFF',borderRadius:16,paddingVertical:8,paddingLeft:14,paddingRight:8,borderWidth:1,borderColor:'#D9CCFA'},
  plusTag:{color:T.primary,fontWeight:'900',fontSize:12},
- card:{backgroundColor:T.surface,borderRadius:20,padding:16,gap:10,borderWidth:1,borderColor:T.border},
+ card:{backgroundColor:T.surface,borderRadius:20,padding:16,gap:10,...CARD_EDGE},
  row:{flexDirection:'row',alignItems:'center',gap:8},
  appRow:{gap:4,paddingVertical:8,borderTopWidth:1,borderTopColor:T.border},
  minutes:{fontSize:13,fontWeight:'800',color:T.muted},
@@ -289,7 +289,7 @@ const st=StyleSheet.create({
  heroValue:{fontSize:40,fontWeight:'900',color:T.ink},
  ringValue:{fontSize:18,fontWeight:'900',color:T.ink},
  ringLabel:{fontSize:13,fontWeight:'700',color:T.muted},
- tile:{flex:1,alignItems:'center',justifyContent:'center',gap:8,minHeight:96,backgroundColor:T.surface,borderRadius:18,borderWidth:1,borderColor:T.border,paddingHorizontal:4},
+ tile:{flex:1,alignItems:'center',justifyContent:'center',gap:8,minHeight:96,backgroundColor:T.surface,borderRadius:18,...CARD_EDGE,paddingHorizontal:4},
  tileText:{fontSize:14,fontWeight:'800',color:T.ink,textAlign:'center'},
  segment:{flexDirection:'row',backgroundColor:'#EEF2F0',borderRadius:18,padding:3},
  segItem:{paddingHorizontal:16,paddingVertical:7,borderRadius:15},

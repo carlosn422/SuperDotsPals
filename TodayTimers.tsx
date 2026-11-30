@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {AppState,Text,TouchableOpacity,View} from 'react-native';
+import {CARD_EDGE} from './MoodMascot';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {supabase} from './supabase';
 
@@ -27,7 +28,7 @@ export function TodayTimers({focused,onOpen}:{focused:boolean;onOpen:(childId:st
  },[focused]);
  const shown=rows.filter(r=>new Date(r.deadline_at).getTime()>now);
  if(!shown.length)return null;
- return <View style={{backgroundColor:'#fff',borderRadius:22,borderWidth:2,borderColor:'#E5E5E5',borderBottomWidth:5,padding:12,marginBottom:14,gap:8}}>
+ return <View style={{backgroundColor:'#fff',borderRadius:22,...CARD_EDGE,padding:12,marginBottom:14,gap:8}}>
   <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
    <View style={{width:30,height:30,borderRadius:15,backgroundColor:'#58CC02',alignItems:'center',justifyContent:'center'}}><Ionicons name="hourglass" size={16} color="#fff"/></View>
    <Text style={{fontSize:16,fontWeight:'800',color:'#3C3C3C'}}>Screen time running</Text>

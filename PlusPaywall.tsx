@@ -1,7 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {Alert,Image,Linking,Modal,ScrollView,StyleSheet,Text,TouchableOpacity,View} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import {APP_THEME as T} from './MoodMascot';
+import {APP_THEME as T,CARD_EDGE} from './MoodMascot';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import {FEATURE_COPY,PLAN_FEATURES,PLUS_MOCKUP,PlusFeature,PlusPlan,usePlus} from './PlusStore';
 import {CreateAccountScreen,useIsGuest} from './Account';
@@ -135,7 +135,7 @@ const s=StyleSheet.create({
  kicker:{fontSize:12,fontWeight:'900',color:T.primary,letterSpacing:1,textTransform:'uppercase'},
  title:{fontSize:26,fontWeight:'900',color:T.ink,textAlign:'center'},
  body:{fontSize:15,color:T.muted,textAlign:'center',lineHeight:21,paddingHorizontal:10},
- card:{backgroundColor:T.surface,borderRadius:20,padding:16,gap:12,alignSelf:'stretch',borderWidth:1,borderColor:T.border},
+ card:{backgroundColor:T.surface,borderRadius:20,padding:16,gap:12,alignSelf:'stretch',...CARD_EDGE},
  benefit:{flexDirection:'row',alignItems:'center',gap:12},
  benefitIcon:{width:32,height:32,borderRadius:11,backgroundColor:T.primarySoft,alignItems:'center',justifyContent:'center'},
  benefitText:{flex:1,fontSize:14,fontWeight:'700',color:T.ink},

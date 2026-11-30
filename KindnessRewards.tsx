@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState,useSyncExternalStore} from 'react';
 import {Animated,Easing,Modal,ScrollView,StyleSheet,Text,TouchableOpacity,View} from 'react-native';
+import {CARD_EDGE} from './MoodMascot';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Svg,{Defs,LinearGradient,Path,Rect,Stop} from 'react-native-svg';
 import {Ionicons} from '@expo/vector-icons';
@@ -119,7 +120,7 @@ export function KindnessSheet({visible,badge,onClose}:{visible:boolean;badge?:Ba
   </View>
  </Modal>;
 }
-const card={alignSelf:'stretch' as const,backgroundColor:'#fff',borderRadius:18,padding:14,shadowColor:'#000',shadowOpacity:.05,shadowRadius:10,shadowOffset:{width:0,height:4}};
+const card={alignSelf:'stretch' as const,backgroundColor:'#fff',borderRadius:18,padding:14,...CARD_EDGE};
 
 // Only the most recently mounted host shows a celebration, so stacked Circle screens never show two.
 const hosts:number[]=[];let nextHost=1;

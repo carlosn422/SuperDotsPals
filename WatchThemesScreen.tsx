@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
 import {ActivityIndicator,Alert,Text,TouchableOpacity,View} from 'react-native';
+import {CARD_EDGE} from './MoodMascot';
 import {Ionicons} from '@expo/vector-icons';
 import SuperdotMascot from './SuperdotMascot';
 import {supabase} from './supabase';
@@ -25,7 +26,7 @@ export const WATCH_THEMES=[
 type WatchTheme=typeof WATCH_THEMES[number];
 const FREE_WATCH_THEMES:string[]=['purple','pink','blue','gold'];
 const ink='#1D2B33',muted='#6E7D86';
-const card={backgroundColor:'#fff',borderRadius:22,padding:16,shadowColor:'#1D2B33',shadowOpacity:.06,shadowRadius:12,shadowOffset:{width:0,height:4}} as const;
+const card={backgroundColor:'#fff',borderRadius:22,padding:16,...CARD_EDGE} as const;
 
 // Mirrors the watch home screen (ContentView.swift): accent glow, mascot, mood, stress line, compact Measure now, colour dot.
 function WatchMock({theme,width=150}:{theme:WatchTheme;width?:number}){

@@ -4,7 +4,7 @@ import {ActionSheetIOS,ActivityIndicator,Alert,Animated,AppState,Modal,ScrollVie
 import Svg,{Circle} from 'react-native-svg';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {supabase} from './supabase';
-import {APP_THEME as T} from './MoodMascot';
+import {APP_THEME as T,CARD_EDGE} from './MoodMascot';
 import {authenticateGuardian,getBreakState,onBreakState,sendBreakCommand,type BreakState} from './modules/watch-link/screenBreak';
 import {useReduceMotion} from './CircleComponents';
 import {formatDuration,periodStats,periodRange,type SessionRow} from './ScreenBreakInsights';
@@ -330,7 +330,7 @@ const s=StyleSheet.create({
  title:{fontSize:28,fontWeight:'900',color:T.ink},
  sub:{fontSize:12,lineHeight:17,color:T.muted},
  kicker:{fontSize:12,fontWeight:'800',color:T.muted,textTransform:'uppercase'},
- card:{backgroundColor:T.surface,borderRadius:20,padding:16,gap:10,borderWidth:1,borderColor:T.border},
+ card:{backgroundColor:T.surface,borderRadius:20,padding:16,gap:10,...CARD_EDGE},
  row:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12},
  line:{borderTopWidth:1,borderTopColor:T.border},
  rowTitle:{fontSize:16,fontWeight:'800',color:T.ink},
@@ -352,7 +352,7 @@ const s=StyleSheet.create({
  sheet:{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,padding:22,paddingBottom:40,gap:10,maxHeight:'85%'},
  dockCard:{width:80,minHeight:86,paddingVertical:8,borderRadius:20,alignItems:'center',justifyContent:'center',gap:6,backgroundColor:'#fff',borderWidth:0,shadowColor:'#DCE8E1',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  dockName:{fontSize:12,fontWeight:'800'},
- statBox:{backgroundColor:'#fff',borderRadius:24,padding:16,gap:12,flexDirection:'row',alignItems:'center',shadowColor:'#2D4A3E',shadowOpacity:.06,shadowRadius:12,shadowOffset:{width:0,height:4}},
+ statBox:{backgroundColor:'#fff',borderRadius:24,padding:16,gap:12,flexDirection:'row',alignItems:'center',...CARD_EDGE},
  statNum:{fontSize:19,fontWeight:'900',color:T.ink},
  statOrb:{width:46,height:46,borderRadius:23,alignItems:'center',justifyContent:'center'},
  showAll:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,alignSelf:'center',minHeight:44,paddingHorizontal:16},

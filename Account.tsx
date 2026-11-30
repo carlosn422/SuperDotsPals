@@ -8,7 +8,7 @@ import type {User} from '@supabase/supabase-js';
 import {appleAvailable,appleCredential,hasApple,linkApple} from './AppleAuth';
 import {openManageSubscriptions} from './PlusPaywall';
 import {usePlus} from './PlusStore';
-import {APP_THEME as T} from './MoodMascot';
+import {APP_THEME as T,CARD_EDGE} from './MoodMascot';
 
 const CALM=require('./assets/mascot-animations/disgust/preview400/frame_000.png');
 
@@ -261,7 +261,7 @@ const s=StyleSheet.create({
  orLine:{flex:1,height:1,backgroundColor:T.border},
  iconBubble:{width:88,height:88,borderRadius:44,alignItems:'center',justifyContent:'center'},
  back:{flexDirection:'row',alignItems:'center',gap:4,marginBottom:4},
- card:{backgroundColor:T.surface,borderRadius:20,padding:18,gap:8,borderWidth:1,borderColor:T.border},
+ card:{backgroundColor:T.surface,borderRadius:20,padding:18,gap:8,...CARD_EDGE},
  mascot:{width:96,height:96},
  title:{fontSize:22,fontWeight:'900',color:T.ink,textAlign:'center'},
  body:{fontSize:14,color:T.muted,textAlign:'center',lineHeight:20},

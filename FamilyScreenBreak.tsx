@@ -7,7 +7,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import {supabase} from './supabase';
-import {APP_THEME as T} from './MoodMascot';
+import {APP_THEME as T,CARD_EDGE} from './MoodMascot';
 import {useReduceMotion} from './CircleComponents';
 import SuperdotMascot from './SuperdotMascot';
 import {usePlus} from './PlusStore';
@@ -1252,7 +1252,7 @@ const st=StyleSheet.create({
  waveBack:{position:'absolute',top:-10,left:-20,right:-20,height:560},
  roundBtn:{width:44,height:44,borderRadius:22,backgroundColor:'#fff',borderWidth:2,borderColor:'#D5EEDF',alignItems:'center',justifyContent:'center'},
  roundLabel:{fontSize:12,fontWeight:'800',color:T.ink},
- statBox:{backgroundColor:'#fff',borderRadius:24,padding:16,gap:10,flexDirection:'row',alignItems:'center',shadowColor:'#2D4A3E',shadowOpacity:.06,shadowRadius:12,shadowOffset:{width:0,height:4}},
+ statBox:{backgroundColor:'#fff',borderRadius:24,padding:16,gap:10,flexDirection:'row',alignItems:'center',...CARD_EDGE},
  statHead:{fontSize:17,fontWeight:'900',color:T.ink},
  statNum:{fontSize:20,fontWeight:'900',color:T.ink},
  statBig:{fontSize:26,fontWeight:'900',color:T.ink},
@@ -1271,7 +1271,7 @@ const st=StyleSheet.create({
  heroRound:{width:42,height:42,borderRadius:21,borderWidth:2,borderColor:'#9ED9BC',backgroundColor:'rgba(255,255,255,.6)',alignItems:'center',justifyContent:'center'},
  heroMain:{width:56,height:56,borderRadius:28,alignItems:'center',justifyContent:'center',borderWidth:3,borderColor:'#fff',shadowOpacity:.35,shadowRadius:12,shadowOffset:{width:0,height:5}},
  frost:{paddingHorizontal:40,paddingVertical:14,borderRadius:999,backgroundColor:'rgba(255,255,255,.55)',borderWidth:1.5,borderColor:'rgba(255,255,255,.95)',alignItems:'center',shadowColor:'#34B37E',shadowOpacity:.16,shadowRadius:24,shadowOffset:{width:0,height:8}},
- heroInfo:{backgroundColor:'#fff',borderRadius:22,padding:16,gap:6,shadowColor:'#1D2B33',shadowOpacity:.08,shadowRadius:12,shadowOffset:{width:0,height:4}},
+ heroInfo:{backgroundColor:'#fff',borderRadius:22,padding:16,gap:6,...CARD_EDGE},
  barTrack:{height:8,borderRadius:4,backgroundColor:'#EEF2F0',overflow:'hidden',marginTop:4},
  barFill:{height:8,borderRadius:4},
  back:{flexDirection:'row',alignItems:'center',gap:4,marginBottom:4},
@@ -1283,7 +1283,7 @@ const st=StyleSheet.create({
  kicker:{fontSize:12,fontWeight:'900',color:T.muted,letterSpacing:0.6,textTransform:'uppercase'},
  body:{fontSize:14,lineHeight:20,color:T.ink},
  sub:{fontSize:12,lineHeight:17,color:T.muted},
- card:{backgroundColor:T.surface,borderRadius:20,padding:16,gap:10,borderWidth:1,borderColor:T.border},
+ card:{backgroundColor:T.surface,borderRadius:20,padding:16,gap:10,...CARD_EDGE},
  row:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12},
  rowLine:{borderTopWidth:1,borderTopColor:T.border},
  rowTitle:{fontSize:15,fontWeight:'800',color:T.ink},
@@ -1320,7 +1320,7 @@ const st=StyleSheet.create({
  trialTitle:{fontSize:15,fontWeight:'900',color:'#4B3A99'},
  note:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:T.primarySoft,borderRadius:16,padding:12},
  link:{color:T.primary,fontWeight:'800',fontSize:14},
- linkRow:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:T.surface,borderRadius:18,padding:16,borderWidth:1,borderColor:T.border},
+ linkRow:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:T.surface,borderRadius:18,padding:16,...CARD_EDGE},
  segment:{flexDirection:'row',backgroundColor:T.surface,borderRadius:18,padding:4,borderWidth:1,borderColor:T.border},
  segBtn:{flex:1,alignItems:'center',paddingVertical:9,borderRadius:14},
  segOn:{backgroundColor:T.primary},
@@ -1347,7 +1347,7 @@ const st=StyleSheet.create({
  navRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
  navBtn:{width:36,height:36,borderRadius:18,backgroundColor:T.surface,alignItems:'center',justifyContent:'center',borderWidth:1,borderColor:T.border},
  grid:{flexDirection:'row',flexWrap:'wrap',gap:10},
- stat:{flexBasis:'47%',flexGrow:1,backgroundColor:T.surface,borderRadius:18,padding:14,gap:3,borderWidth:1,borderColor:T.border},
+ stat:{flexBasis:'47%',flexGrow:1,backgroundColor:T.surface,borderRadius:18,padding:14,gap:3,...CARD_EDGE},
  statLabel:{fontSize:12,fontWeight:'800',color:T.muted},
  statValue:{fontSize:24,fontWeight:'900',color:T.ink},
  chart:{flexDirection:'row',alignItems:'flex-end',gap:2},
