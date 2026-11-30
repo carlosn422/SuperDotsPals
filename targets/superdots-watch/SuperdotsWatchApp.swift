@@ -11,7 +11,14 @@ final class WatchAppDelegate: NSObject, WKApplicationDelegate, UNUserNotificatio
     }
 
     func userNotificationCenter(_ center: UNUserNotificationCenter, willPresent notification: UNNotification) async -> UNNotificationPresentationOptions {
-        [.banner, .list, .sound]
+        let info = notification.request.content.userInfo
+        let data = (info["body"] as? [String: Any]) ?? (info as? [String: Any]) ?? [:]
+        // A friend's mood while MoodPals is open pops their pal in instead of showing a banner.
+        if data["action"] as? String == "circle", let ref = data["ref"] as? String, !ref.isEmpty,
+           await WatchCircleStore.shared.popInMood(ref: ref) {
+            return [.list]
+        }
+        return [.banner, .list, .sound]
     }
 
     /// Circle pushes (`{action:"circle",route,ref}`; Expo nests custom data under "body") open the watch Circle screen.

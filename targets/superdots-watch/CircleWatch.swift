@@ -53,6 +53,10 @@ final class WatchCircleStore: ObservableObject {
     }
     /// True while a notification tap waits for its item, so the list shows a spinner instead of "All caught up".
     @Published private(set) var openingFromNotification = false
+    /// Friend's mood a notification or pop-in asked Circle to open.
+    @Published var openMoodRef: String?
+    /// Friend's mood that arrived while the app is open.
+    @Published var popIn: WatchFriendMood?
 
     /// True while the mood picker or a sheet covers the home screen; animations wait until it clears.
     var hold = false {
@@ -219,6 +223,28 @@ final class WatchCircleStore: ObservableObject {
         }
     }
 
+    /// A Circle push while the app is open: a friend's mood pops in instead of a banner. False shows the banner.
+    func popInMood(ref: String) async -> Bool {
+        guard WKApplication.shared().applicationState == .active, !hold else { return false }
+        await WatchMoodReplies.shared.refresh()
+        guard let mood = WatchMoodReplies.shared.moods.first(where: { $0.id == ref }) else { return false }
+        WKInterfaceDevice.current().play(.notification)
+        popIn = mood
+        Task { @MainActor in
+            try? await Task.sleep(for: .seconds(3.5))
+            if self.popIn?.id == mood.id { self.popIn = nil }
+        }
+        return true
+    }
+
+    /// Opens Circle on one friend's mood.
+    func openMood(_ id: String) {
+        popIn = nil
+        path = []
+        openMoodRef = id
+        openRequest += 1
+    }
+
     /// Marks one item read; the server call is retried until it succeeds.
     func markRead(_ item: WatchReaction) {
         let key = item.readKey
@@ -256,8 +282,13 @@ final class WatchCircleStore: ObservableObject {
         var item = unread.first(where: match)
         if item == nil, let data = try? await sync.rpc("circle_watch_inbox", ["p_unread_only": false, "p_limit": 50]) {
             item = Self.parse(data).first(where: match)
-            // Server answered without it: stop retrying.
-            if item == nil { pendingOpenRef = nil; return true }
+            // Not a signal or response: it may be a friend's mood. Otherwise stop retrying.
+            if item == nil {
+                await WatchMoodReplies.shared.refresh()
+                if WatchMoodReplies.shared.moods.contains(where: { $0.id == ref }) { openMoodRef = ref }
+                pendingOpenRef = nil
+                return true
+            }
         }
         guard let item, pendingOpenRef == ref else { return false }
         pendingOpenRef = nil
@@ -469,14 +500,40 @@ struct CircleButton: View {
 
 /// Unread responses and Little Signals (opened or floated ones drop out), plus friends' moods to respond to.
 /// Family watches only read: they get no Moods section.
+struct WatchCirclePerson: Identifiable, Hashable {
+    /// Profile id; empty for someone known only from an inbox item.
+    let id: String
+    let name: String
+}
+
+/// Free Little Signals (same ids as LittleSignalsData.ts).
+enum WatchSignals {
+    static let free: [(id: String, emoji: String, label: String)] = [
+        ("thinking", "❤️", "Thinking of you"), ("hug", "🤗", "Sending a hug"), ("here", "🫶", "Here for you"),
+        ("gotthis", "💪", "You've got this"), ("calm", "🌿", "Sending calm"), ("sunshine", "☀️", "Sending sunshine"),
+    ]
+}
+
+/// One Circle screen: friends' pals across the top, then one day of signals, responses and moods.
+/// Family watches only read: they get no moods.
 struct WatchCircleList: View {
     @ObservedObject private var circle = WatchCircleStore.shared
     @ObservedObject private var replies = WatchMoodReplies.shared
     @ObservedObject private var sync = WatchThemeSync.shared
-    @State private var page = 0
-    @State private var pageChosen = false
     @State private var day = Calendar.current.startOfDay(for: Date())
+    @State private var openMood: WatchFriendMood?
+    @State private var openPerson: WatchCirclePerson?
     private let accent = WatchTheme.loadSaved().accent
+
+    private enum Item: Identifiable {
+        case reaction(WatchReaction), mood(WatchFriendMood)
+        var id: String {
+            switch self { case .reaction(let r): return "r" + r.id; case .mood(let m): return "m" + m.id }
+        }
+        var at: Date {
+            switch self { case .reaction(let r): return r.at; case .mood(let m): return m.sharedAt }
+        }
+    }
 
     private func onDay(_ date: Date) -> Bool { Calendar.current.isDate(date, inSameDayAs: day) }
     private var isToday: Bool { Calendar.current.isDateInToday(day) }
@@ -484,6 +541,74 @@ struct WatchCircleList: View {
         if isToday { return "Today" }
         if Calendar.current.isDateInYesterday(day) { return "Yesterday" }
         return day.formatted(.dateTime.weekday(.abbreviated).day())
+    }
+
+    private var items: [Item] {
+        let r = circle.unread.filter { onDay($0.at) }.map(Item.reaction)
+        let m = sync.moodOnly ? [] : replies.moods.filter { onDay($0.sharedAt) }.map(Item.mood)
+        return (r + m).sorted { $0.at > $1.at }
+    }
+
+    private var people: [WatchCirclePerson] {
+        var list = replies.people
+        for r in circle.unread where !list.contains(where: { $0.name == r.name }) {
+            list.append(WatchCirclePerson(id: "", name: r.name))
+        }
+        return list.sorted { a, b in
+            let na = replies.hasNew(a, unread: circle.unread), nb = replies.hasNew(b, unread: circle.unread)
+            if na != nb { return na }
+            return (replies.latestMood(a)?.sharedAt ?? .distantPast) > (replies.latestMood(b)?.sharedAt ?? .distantPast)
+        }
+    }
+
+    var body: some View {
+        Group {
+            if circle.openingFromNotification {
+                ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
+            } else {
+                List {
+                    if !people.isEmpty {
+                        Section { faces }
+                            .listRowBackground(Color.clear)
+                            .listRowInsets(EdgeInsets(top: 0, leading: 0, bottom: 0, trailing: 0))
+                    }
+                    Section {
+                        if items.isEmpty { caughtUp } else { ForEach(items) { row($0) } }
+                    } header: { dayPicker }
+                }
+            }
+        }
+        .navigationTitle("Circle")
+        .navigationDestination(for: WatchReaction.self) { WatchReactionDetail(reaction: $0) }
+        .navigationDestination(item: $openMood) { WatchMoodReplyView(mood: $0) }
+        .navigationDestination(item: $openPerson) { WatchFriendCard(person: $0) }
+        .task { await replies.refresh() }
+        .onChange(of: circle.openMoodRef, initial: true) { _, ref in
+            guard let ref, let mood = replies.moods.first(where: { $0.id == ref }) else { return }
+            circle.openMoodRef = nil
+            openMood = mood
+        }
+    }
+
+    private var faces: some View {
+        ScrollView(.horizontal, showsIndicators: false) {
+            HStack(spacing: 6) {
+                ForEach(people) { person in
+                    let new = replies.hasNew(person, unread: circle.unread)
+                    Button { openPerson = person } label: {
+                        WatchPersonAvatar(person: person, mood: replies.latestMood(person)?.mood, size: 34, accent: accent)
+                            .padding(2)
+                            .overlay(Circle().stroke(new ? accent : .clear, lineWidth: 2))
+                            .overlay(alignment: .topTrailing) {
+                                if new { Circle().fill(Color.red).frame(width: 9, height: 9).overlay(Circle().stroke(.black, lineWidth: 1.5)) }
+                            }
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel(person.name + (new ? ", new" : ""))
+                }
+            }
+            .padding(.horizontal, 6).padding(.vertical, 2)
+        }
     }
 
     /// Shows one day at a time; arrows step back up to a week.
@@ -508,127 +633,50 @@ struct WatchCircleList: View {
         withAnimation { day = d }
     }
 
-    /// Unanswered moods first, then newest.
-    private var sortedMoods: [WatchFriendMood] {
-        replies.moods.sorted { a, b in
-            (a.myEmoji == nil) != (b.myEmoji == nil) ? a.myEmoji == nil : a.sharedAt > b.sharedAt
+    private var caughtUp: some View {
+        VStack(spacing: 4) {
+            AnimatedMoodMascot(mood: "Happy", size: 44, isActive: false).frame(width: 44, height: 44)
+            Text("All caught up 💚").font(.headline)
+            Text(people.isEmpty ? "No new signals or moods." : "Tap a friend to say hi")
+                .font(.caption2).foregroundStyle(.secondary)
+        }
+        .multilineTextAlignment(.center)
+        .frame(maxWidth: .infinity)
+        .listRowBackground(Color.clear)
+    }
+
+    @ViewBuilder private func row(_ item: Item) -> some View {
+        switch item {
+        case .reaction(let reaction):
+            NavigationLink(value: reaction) {
+                rowLabel(emoji: reaction.emoji, mood: nil, name: reaction.name, detail: "\(reaction.subtitle) · \(Self.ago(reaction.at))", new: true)
+            }
+            .listRowBackground(RoundedRectangle(cornerRadius: 12).fill(accent.opacity(0.28)))
+            .accessibilityLabel("\(reaction.name) \(reaction.emoji), \(reaction.subtitle), \(Self.ago(reaction.at))")
+        case .mood(let mood):
+            let new = mood.myEmoji == nil && !replies.seen.contains(mood.id)
+            Button { openMood = mood } label: {
+                rowLabel(emoji: nil, mood: mood.mood, name: mood.name,
+                         detail: "Feels \(MoodLabel.display(mood.mood))" + (mood.myEmoji.map { " · you sent \($0)" } ?? " · \(Self.ago(mood.sharedAt))"), new: new)
+            }
+            .listRowBackground(RoundedRectangle(cornerRadius: 12).fill(new ? accent.opacity(0.28) : Color.white.opacity(0.1)))
+            .accessibilityLabel("\(mood.name) is feeling \(MoodLabel.display(mood.mood)). \(mood.myEmoji.map { "You responded \($0)" } ?? "Respond")")
         }
     }
 
-    var body: some View {
-        Group {
-            if sync.moodOnly {
-                // Family watches only receive; they never get the Moods page.
-                inbox
+    private func rowLabel(emoji: String?, mood: String?, name: String, detail: String, new: Bool) -> some View {
+        HStack(spacing: 6) {
+            if let mood {
+                AnimatedMoodMascot(mood: mood, size: 28, isActive: false).frame(width: 28, height: 28)
             } else {
-                TabView(selection: $page) {
-                    inbox.tag(0)
-                    moodsPage.tag(1)
-                }
-                .tabViewStyle(.page)
+                Text(emoji ?? "").font(.system(size: 22))
             }
-        }
-        .navigationTitle("Circle")
-        .navigationDestination(for: WatchReaction.self) { WatchReactionDetail(reaction: $0) }
-        .task {
-            await replies.refresh()
-            // With nothing new but moods waiting, open straight on Moods (once, never after the user swipes).
-            if !pageChosen && !circle.openingFromNotification && circle.unread.isEmpty && !replies.moods.isEmpty {
-                page = 1
+            VStack(alignment: .leading, spacing: 1) {
+                Text(name).font(.system(size: 15, weight: .semibold)).lineLimit(1)
+                Text(detail).font(.system(size: 11)).foregroundStyle(.secondary).lineLimit(1)
             }
-            pageChosen = true
-        }
-        .onChange(of: page) { _, _ in pageChosen = true }
-    }
-
-    @ViewBuilder private var inbox: some View {
-        if circle.openingFromNotification {
-            ProgressView().frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else if circle.unread.filter({ onDay($0.at) }).isEmpty {
-            VStack(spacing: 6) {
-                if !circle.unread.isEmpty { dayPicker }
-                Text("All caught up! 💚").font(.headline)
-                Text(circle.unread.isEmpty ? "No new signals or responses." : "Nothing new \(isToday ? "today" : "this day").").font(.caption2).foregroundStyle(.secondary)
-                if !sync.moodOnly {
-                    Button { withAnimation { page = 1 } } label: {
-                        Text("Moods ›").font(.footnote.weight(.semibold))
-                    }
-                    .buttonStyle(.plain)
-                    .foregroundStyle(accent)
-                    .padding(.top, 4)
-                }
-            }
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            List {
-                Section {
-                    ForEach(circle.unread.filter { onDay($0.at) }) { reaction in
-                        NavigationLink(value: reaction) {
-                            HStack(spacing: 6) {
-                                Text(reaction.emoji).font(.system(size: 22))
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(reaction.name)
-                                        .font(.system(size: 15, weight: .semibold))
-                                        .lineLimit(1)
-                                    Text("\(reaction.subtitle) · \(Self.ago(reaction.at))")
-                                        .font(.system(size: 11))
-                                        .foregroundStyle(.secondary)
-                                        .lineLimit(1)
-                                }
-                                Spacer(minLength: 0)
-                            }
-                        }
-                        .accessibilityLabel("\(reaction.name) \(reaction.emoji), \(reaction.subtitle), \(Self.ago(reaction.at))")
-                    }
-                } header: { dayPicker }
-            }
-        }
-    }
-
-    @ViewBuilder private var moodsPage: some View {
-        if replies.moods.isEmpty {
-            VStack(spacing: 4) {
-                Text("No moods yet").font(.headline)
-                Text("Moods your friends and family share show here.").font(.caption2).foregroundStyle(.secondary)
-            }
-            .multilineTextAlignment(.center)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
-        } else {
-            List {
-                Section {
-                    if sortedMoods.filter({ onDay($0.sharedAt) }).isEmpty {
-                        Text("No moods \(isToday ? "today" : "this day")").font(.caption2).foregroundStyle(.secondary)
-                    }
-                    ForEach(sortedMoods.filter { onDay($0.sharedAt) }) { mood in
-                        // The stack's path is typed [WatchReaction], so a value link for a mood would be ignored.
-                        NavigationLink {
-                            WatchMoodReplyView(mood: mood)
-                        } label: {
-                            HStack(spacing: 6) {
-                                AnimatedMoodMascot(mood: mood.mood, size: 30, isActive: false)
-                                    .frame(width: 30, height: 30)
-                                VStack(alignment: .leading, spacing: 1) {
-                                    Text(mood.name)
-                                        .font(.system(size: 15, weight: .semibold))
-                                        .lineLimit(1)
-                                    Text("\(MoodLabel.display(mood.mood)) · \(Self.ago(mood.sharedAt))")
-                                        .font(.system(size: 11))
-                                        .foregroundStyle(.secondary)
-                                        .lineLimit(1)
-                                }
-                                Spacer(minLength: 2)
-                                if let mine = mood.myEmoji {
-                                    Text(mine).font(.system(size: 22))
-                                } else {
-                                    Image(systemName: "face.smiling").foregroundStyle(.secondary)
-                                }
-                            }
-                        }
-                        .accessibilityLabel("\(mood.name) is feeling \(MoodLabel.display(mood.mood)). \(mood.myEmoji.map { "You responded \($0)" } ?? "Respond")")
-                    }
-                } header: { dayPicker }
-            }
+            Spacer(minLength: 0)
+            if new { Circle().fill(accent).frame(width: 7, height: 7) }
         }
     }
 
@@ -638,6 +686,186 @@ struct WatchCircleList: View {
         if seconds < 3600 { return "\(seconds / 60)m" }
         if seconds < 86400 { return "\(seconds / 3600)h" }
         return "\(seconds / 86400)d"
+    }
+}
+
+/// A friend's MoodPal for their latest mood, or their initial.
+struct WatchPersonAvatar: View {
+    let person: WatchCirclePerson
+    let mood: String?
+    let size: CGFloat
+    let accent: Color
+    var body: some View {
+        Group {
+            if let mood {
+                AnimatedMoodMascot(mood: mood, size: size, isActive: false)
+            } else {
+                Text(String(person.name.prefix(1)).uppercased())
+                    .font(.system(size: size * 0.45, weight: .bold, design: .rounded))
+                    .foregroundStyle(.white)
+                    .frame(width: size, height: size)
+                    .background(Circle().fill(accent.opacity(0.5)))
+            }
+        }
+        .frame(width: size, height: size)
+    }
+}
+
+/// One friend: their pal and mood, anything new from them, one-tap replies and Little Signals.
+struct WatchFriendCard: View {
+    let person: WatchCirclePerson
+    @ObservedObject private var circle = WatchCircleStore.shared
+    @ObservedObject private var replies = WatchMoodReplies.shared
+    @ObservedObject private var sync = WatchThemeSync.shared
+    @State private var burst: String?
+    @State private var note: String?
+    private let accent = WatchTheme.loadSaved().accent
+
+    private var mood: WatchFriendMood? { replies.latestMood(person) }
+    private var news: [WatchReaction] { circle.unread.filter { $0.name == person.name } }
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                WatchPersonAvatar(person: person, mood: mood?.mood, size: 60, accent: accent)
+                if let mood {
+                    Text("\(person.name) feels \(MoodLabel.display(mood.mood))").font(.headline).multilineTextAlignment(.center)
+                    Text(WatchCircleList.ago(mood.sharedAt) == "now" ? "Just now" : "\(WatchCircleList.ago(mood.sharedAt)) ago")
+                        .font(.caption2).foregroundStyle(.secondary)
+                } else {
+                    Text(person.name).font(.headline)
+                }
+                ForEach(news) { r in
+                    NavigationLink(value: r) {
+                        Text("\(r.emoji) \(r.subtitle) · \(WatchCircleList.ago(r.at))")
+                            .font(.system(size: 12, weight: .semibold)).lineLimit(1)
+                            .padding(.horizontal, 10).padding(.vertical, 5)
+                            .background(Capsule().fill(accent.opacity(0.3)))
+                    }
+                    .buttonStyle(.plain)
+                }
+                if let mood, !sync.moodOnly {
+                    HStack(spacing: 5) {
+                        ForEach(Array(WatchMoodReactions.free(for: mood.mood).prefix(4)), id: \.self) { emoji in
+                            Button { react(mood, emoji) } label: {
+                                Text(emoji).font(.system(size: 20))
+                                    .frame(width: 36, height: 36)
+                                    .background(Circle().fill(mood.myEmoji == emoji ? accent.opacity(0.5) : Color.white.opacity(0.14)))
+                            }
+                            .buttonStyle(.plain)
+                            .disabled(replies.sending != nil)
+                            .accessibilityLabel(WatchMoodReactions.labels[emoji] ?? emoji)
+                        }
+                    }
+                    NavigationLink { WatchMoodReplyView(mood: mood) } label: {
+                        Text("More reactions").font(.caption2.weight(.semibold)).foregroundStyle(accent)
+                    }
+                    .buttonStyle(.plain)
+                }
+                if !person.id.isEmpty && !sync.moodOnly {
+                    NavigationLink { WatchSendSignalView(person: person) } label: {
+                        Label("Send a Signal", systemImage: "heart.circle.fill")
+                    }
+                    .buttonStyle(DuoButtonStyle(color: accent))
+                    .padding(.top, 4)
+                }
+                if let note { Text(note).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center) }
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .overlay { if let burst { FloatingEmojiBurst(emojis: [burst], duration: 1.4).allowsHitTesting(false) } }
+        .navigationTitle(person.name)
+        .onAppear { if let mood { replies.markSeen(mood.id) } }
+    }
+
+    private func react(_ mood: WatchFriendMood, _ emoji: String) {
+        Task { @MainActor in
+            if await replies.react(mood, emoji: emoji) {
+                WKInterfaceDevice.current().play(.success)
+                burst = emoji
+                try? await Task.sleep(for: .seconds(1.5))
+                burst = nil
+            } else {
+                WKInterfaceDevice.current().play(.failure)
+                note = "Couldn't send. Check your connection and try again."
+            }
+        }
+    }
+}
+
+/// One-tap Little Signals for one friend.
+struct WatchSendSignalView: View {
+    let person: WatchCirclePerson
+    @ObservedObject private var replies = WatchMoodReplies.shared
+    @Environment(\.dismiss) private var dismiss
+    @State private var burst: String?
+    @State private var note: String?
+    private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 3)
+
+    var body: some View {
+        ScrollView {
+            VStack(spacing: 8) {
+                Text("Send \(person.name) a Signal").font(.footnote.weight(.semibold)).multilineTextAlignment(.center)
+                LazyVGrid(columns: columns, spacing: 6) {
+                    ForEach(WatchSignals.free, id: \.id) { signal in
+                        Button { send(signal.id, signal.emoji) } label: {
+                            Text(signal.emoji).font(.system(size: 24))
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .background(Circle().fill(Color.white.opacity(0.14)))
+                        }
+                        .buttonStyle(.plain)
+                        .disabled(replies.sending != nil)
+                        .accessibilityLabel(signal.label)
+                    }
+                }
+                if let note { Text(note).font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center) }
+            }
+        }
+        .overlay { if let burst { FloatingEmojiBurst(emojis: [burst], duration: 1.2).allowsHitTesting(false) } }
+        .navigationTitle("Signal")
+    }
+
+    private func send(_ id: String, _ emoji: String) {
+        Task { @MainActor in
+            if await replies.sendSignal(to: person.id, signal: id) {
+                WKInterfaceDevice.current().play(.success)
+                burst = emoji
+                note = "Sent to \(person.name)!"
+                try? await Task.sleep(for: .seconds(1.3))
+                dismiss()
+            } else {
+                WKInterfaceDevice.current().play(.failure)
+                note = "Couldn't send. Check your connection and try again."
+            }
+        }
+    }
+}
+
+/// A friend's mood arriving while MoodPals is open: their pal pops in for a few seconds.
+struct WatchMoodPopIn: View {
+    let mood: WatchFriendMood
+    let sayHi: () -> Void
+    let close: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var hop = false
+    private let accent = WatchTheme.loadSaved().accent
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.85).ignoresSafeArea().onTapGesture(perform: close)
+            VStack(spacing: 6) {
+                AnimatedMoodMascot(mood: mood.mood, size: 70).frame(width: 70, height: 70)
+                    .offset(y: hop ? -6 : 0)
+                Text("\(mood.name) is feeling \(MoodLabel.display(mood.mood))")
+                    .font(.headline).multilineTextAlignment(.center)
+                Button("Say hi", action: sayHi).buttonStyle(DuoButtonStyle(color: accent, compact: true))
+            }
+            .padding(.horizontal, 8)
+        }
+        .onAppear {
+            guard !reduceMotion else { return }
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.4).repeatCount(2, autoreverses: true)) { hop = true }
+        }
     }
 }
 
@@ -673,6 +901,7 @@ struct WatchReactionDetail: View {
 
 struct WatchFriendMood: Identifiable, Hashable {
     let id: String
+    var ownerId = ""
     let name: String
     let mood: String
     let sharedAt: Date
@@ -714,7 +943,41 @@ final class WatchMoodReplies: ObservableObject {
     @Published private(set) var moods: [WatchFriendMood] = []
     @Published private(set) var plus = false
     @Published private(set) var sending: String?
+    /// Family and friends, for the faces across the top of Circle.
+    @Published private(set) var people: [WatchCirclePerson] = []
+    /// Moods already opened on this watch (their dot clears).
+    @Published private(set) var seen: Set<String> = Set(UserDefaults.standard.stringArray(forKey: "circle.seenMoods") ?? [])
     private var sync: WatchThemeSync { .shared }
+
+    func latestMood(_ person: WatchCirclePerson) -> WatchFriendMood? {
+        moods.filter { person.id.isEmpty ? $0.name == person.name : $0.ownerId == person.id }.max { $0.sharedAt < $1.sharedAt }
+    }
+
+    func hasNew(_ person: WatchCirclePerson, unread: [WatchReaction]) -> Bool {
+        if unread.contains(where: { $0.name == person.name }) { return true }
+        guard let mood = latestMood(person) else { return false }
+        return mood.myEmoji == nil && !seen.contains(mood.id) && Calendar.current.isDateInToday(mood.sharedAt)
+    }
+
+    func markSeen(_ id: String) {
+        guard !seen.contains(id) else { return }
+        seen.insert(id)
+        UserDefaults.standard.set(Array(seen.suffix(200)), forKey: "circle.seenMoods")
+    }
+
+    /// Same RPC as the iPhone; the server checks the recipient is a friend and the signal is allowed.
+    func sendSignal(to id: String, signal: String) async -> Bool {
+        guard sending == nil, !sync.moodOnly, !id.isEmpty else { return false }
+        sending = id
+        defer { sending = nil }
+        do {
+            _ = try await sync.rpc("circle_send_signal", ["p_recipients": [id], "p_signal": signal])
+            return true
+        } catch {
+            NSLog("[WatchCircle] Signal failed: %@", error.localizedDescription)
+            return false
+        }
+    }
 
     func refresh() async {
         guard !sync.moodOnly, sync.connected, !sync.accountId.isEmpty else { moods = []; return }
@@ -728,14 +991,19 @@ final class WatchMoodReplies: ObservableObject {
             async let entitlement = sync.restRequest("/rest/v1/plus_entitlements?select=is_active,expires_at&user_id=eq.\(uid)&limit=1", method: "GET")
             let (sharedData, mineData, friendData, familyData, plusData) = try await (shared, mine, friends, family, entitlement)
             var names: [String: String] = [:]
-            for row in Self.rows(familyData) { if let id = row["profile_id"] as? String, let n = row["display_name"] as? String { names[id] = n } }
-            for row in Self.rows(friendData) { if let id = row["friend_id"] as? String, let n = row["display_name"] as? String { names[id] = n } }
+            var everyone: [WatchCirclePerson] = []
+            for row in Self.rows(familyData) + Self.rows(friendData) {
+                guard let id = (row["profile_id"] ?? row["friend_id"]) as? String, let n = row["display_name"] as? String else { continue }
+                if names[id] == nil { everyone.append(WatchCirclePerson(id: id, name: n)) }
+                names[id] = n
+            }
+            people = everyone
             var reacted: [String: String] = [:]
             for row in Self.rows(mineData) { if let id = row["shared_mood_id"] as? String, let e = row["emoji"] as? String { reacted[id] = e } }
             moods = Self.rows(sharedData).compactMap { row in
                 guard let id = row["id"] as? String, let mood = row["mood"] as? String else { return nil }
                 let owner = row["owner_id"] as? String ?? ""
-                return WatchFriendMood(id: id, name: names[owner] ?? "A friend", mood: mood,
+                return WatchFriendMood(id: id, ownerId: owner, name: names[owner] ?? "A friend", mood: mood,
                                        sharedAt: WatchThemeSync.parseTimestamp(row["shared_at"] as? String) ?? Date(),
                                        myEmoji: reacted[id])
             }
@@ -778,6 +1046,7 @@ struct WatchMoodReplyView: View {
     @ObservedObject private var replies = WatchMoodReplies.shared
     @Environment(\.dismiss) private var dismiss
     @State private var note: String?
+    @State private var burst: String?
 
     private var current: String? { replies.moods.first { $0.id == mood.id }?.myEmoji ?? mood.myEmoji }
     private let columns = Array(repeating: GridItem(.flexible(), spacing: 6), count: 3)
@@ -799,7 +1068,9 @@ struct WatchMoodReplyView: View {
                 }
             }
         }
+        .overlay { if let burst { FloatingEmojiBurst(emojis: [burst], duration: 1.2).allowsHitTesting(false) } }
         .navigationTitle("Respond")
+        .onAppear { replies.markSeen(mood.id) }
     }
 
     private func cell(_ emoji: String, locked: Bool) -> some View {
@@ -830,8 +1101,9 @@ struct WatchMoodReplyView: View {
         Task { @MainActor in
             if await replies.react(mood, emoji: emoji) {
                 WKInterfaceDevice.current().play(.success)
-                note = "Sent \(emoji)"
-                try? await Task.sleep(for: .seconds(0.8))
+                burst = emoji
+                note = "Sent to \(mood.name)!"
+                try? await Task.sleep(for: .seconds(1.3))
                 dismiss()
             } else {
                 WKInterfaceDevice.current().play(.failure)

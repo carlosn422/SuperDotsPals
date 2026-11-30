@@ -156,6 +156,13 @@ struct ContentView: View {
         .overlay {
             if let next = store.applyingTheme { ThemeApplyingView(theme: next) }
         }
+        .overlay {
+            if let mood = circle.popIn {
+                WatchMoodPopIn(mood: mood, sayHi: { circle.openMood(mood.id) }, close: { circle.popIn = nil })
+                    .transition(.opacity)
+            }
+        }
+        .animation(.easeInOut(duration: 0.3), value: circle.popIn?.id)
         .sheet(isPresented: $measuring) {
             NavigationStack { MeasureNowView() }
         }
