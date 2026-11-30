@@ -109,31 +109,36 @@ export default function ConnectedDevices({focused=true,onOpenThemes,onCreateAcco
   </>:null}
 
   <Modal visible={!!adding} animationType="slide" presentationStyle="pageSheet" onRequestClose={connecting?undefined:closeAdd}>
-   <ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={{padding:22,gap:14}} keyboardShouldPersistTaps="handled">
-    <TouchableOpacity disabled={connecting} onPress={()=>step==='color'?setStep('link'):closeAdd()}><Text style={{color:purple,fontWeight:'800'}}>‹ {step==='color'?'Back':'Cancel'}</Text></TouchableOpacity>
-    <Text style={styles.title}>{adding==='family'?'Add Family Watch':'Add Watch'}</Text>
+   <ScrollView automaticallyAdjustKeyboardInsets style={{backgroundColor:'#F4FAF6'}} contentContainerStyle={{padding:22,gap:14}} keyboardShouldPersistTaps="handled">
+    <TouchableOpacity disabled={connecting} accessibilityRole="button" onPress={()=>step==='color'?setStep('link'):closeAdd()} style={{flexDirection:'row',alignItems:'center',gap:2,minHeight:44}}><Ionicons name="chevron-back" size={22} color="#1D2B33"/><Text style={{color:'#1D2B33',fontWeight:'800',fontSize:16}}>{step==='color'?'Back':'Cancel'}</Text></TouchableOpacity>
+    <View style={WATCH_HERO}>
+     <WatchImage color={color} name={previewName} width={104}/>
+     <Text accessibilityRole="header" style={[styles.title,{fontSize:24}]}>{adding==='family'?'Add Family Watch':'Add Watch'}</Text>
+     <Text style={{fontSize:13,fontWeight:'700',color:'#3B6B58',textAlign:'center'}}>{step==='link'?'Open MoodPals on the watch to get its code':'Pick the color that looks like the watch'}</Text>
+    </View>
     {step==='link'?<>
-     {adding==='mine'&&watch.paired&&watch.installed?<View style={styles.card}>
-      <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
-       <View style={{flex:1}}><Text style={{fontWeight:'800',color:'#271C49'}}>This iPhone's Apple Watch</Text><Text style={styles.sub}>{ownWatchLinked?'Linked to this account.':'MoodPals is installed on it.'}</Text></View>
-       {ownWatchLinked?<Text style={{fontWeight:'800',color:'#2E9E6A'}}>Linked</Text>:<TouchableOpacity accessibilityRole="button" accessibilityLabel="Link this iPhone's Apple Watch" onPress={()=>{setMessage('');setPending({action:'self'});setStep('color')}} style={styles.small}><Text style={styles.buttonText}>Link</Text></TouchableOpacity>}
-      </View>
+     {adding==='mine'&&watch.paired&&watch.installed?<View style={[WATCH_CARD,{flexDirection:'row',alignItems:'center',gap:12}]}>
+      <View style={{width:46,height:46,borderRadius:23,backgroundColor:'#F1EDFB',alignItems:'center',justifyContent:'center'}}><Ionicons name="watch" size={24} color={purple}/></View>
+      <View style={{flex:1}}><Text style={{fontWeight:'900',color:'#271C49',fontSize:15}}>This iPhone's Apple Watch</Text><Text style={styles.sub}>{ownWatchLinked?'Linked to this account.':'MoodPals is installed on it.'}</Text></View>
+      {ownWatchLinked?<View style={{flexDirection:'row',alignItems:'center',gap:4,backgroundColor:'#E4F6EA',borderRadius:12,paddingHorizontal:10,paddingVertical:5}}><Ionicons name="checkmark-circle" size={15} color="#23966A"/><Text style={{fontWeight:'900',color:'#23966A',fontSize:13}}>Linked</Text></View>
+       :<TouchableOpacity accessibilityRole="button" accessibilityLabel="Link this iPhone's Apple Watch" onPress={()=>{setMessage('');setPending({action:'self'});setStep('color')}} style={[styles.small,{borderRadius:16,shadowColor:'#4B39A0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}}]}><Text style={styles.buttonText}>Link</Text></TouchableOpacity>}
      </View>:null}
-     <View style={styles.card}>
-      <Text style={{fontWeight:'800',color:'#271C49'}}>Enter watch code</Text>
-      <Text style={styles.sub}>{adding==='family'?'Open MoodPals on the family watch and type the 6-digit code it shows.':'Open MoodPals on the watch and type the 6-digit code it shows.'}</Text>
-      <View style={{flexDirection:'row',gap:10,alignItems:'center'}}>
-       <TextInput value={code} onChangeText={t=>setCode(t.replace(/\D/g,'').slice(0,6))} placeholder="000000" placeholderTextColor="#C9C2D8" keyboardType="number-pad" textContentType="oneTimeCode" maxLength={6} accessibilityLabel="Watch code" style={styles.code} onSubmitEditing={()=>{if(digits.length===6){setPending({action:'approve_code',code:digits});setStep('color')}}}/>
-       <TouchableOpacity accessibilityRole="button" disabled={digits.length!==6} onPress={()=>{setMessage('');setPending({action:'approve_code',code:digits});setStep('color')}} style={[styles.small,digits.length!==6&&{opacity:.4}]}><Text style={styles.buttonText}>Next</Text></TouchableOpacity>
+     <View style={[WATCH_CARD,{gap:12}]}>
+      <Text style={{fontWeight:'900',color:'#271C49',fontSize:16}}>Enter watch code</Text>
+      <Text style={styles.sub}>{adding==='family'?'Type the 6-digit code shown on the family watch.':'Type the 6-digit code shown on the watch.'}</Text>
+      <View style={{height:60}}>
+       <View pointerEvents="none" style={{flexDirection:'row',gap:6,height:60}}>{[0,1,2,3,4,5].map(i=>{const ch=code[i],cur=i===Math.min(code.length,5);return <View key={i} style={{flex:1,borderRadius:14,borderWidth:2,borderColor:ch?purple:cur?'#B9A7F0':'#E3DCF2',backgroundColor:ch?'#F1EDFB':'#fff',alignItems:'center',justifyContent:'center',shadowColor:ch?'#C9B4F5':'#EEEAF4',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}}}><Text style={{fontSize:26,fontWeight:'900',color:'#271C49'}}>{ch||''}</Text></View>})}</View>
+       <TextInput value={code} onChangeText={t=>setCode(t.replace(/\D/g,'').slice(0,6))} keyboardType="number-pad" textContentType="oneTimeCode" maxLength={6} accessibilityLabel="Watch code" caretHidden
+        style={[StyleSheet.absoluteFill,{color:'transparent',opacity:.02,fontSize:1}]} onSubmitEditing={()=>{if(digits.length===6){setPending({action:'approve_code',code:digits});setStep('color')}}}/>
       </View>
+      <TouchableOpacity accessibilityRole="button" disabled={digits.length!==6} onPress={()=>{setMessage('');setPending({action:'approve_code',code:digits});setStep('color')}} style={[styles.button,{minHeight:56,borderRadius:18,justifyContent:'center',shadowColor:'#4B39A0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:5}},digits.length!==6&&{opacity:.45}]}><Text style={[styles.buttonText,{fontSize:17}]}>Next</Text></TouchableOpacity>
      </View>
     </>:<>
      <Text style={{fontWeight:'800',color:'#271C49'}}>Choose a watch color</Text>
      <Text style={styles.sub}>{COLOR_NOTE}</Text>
-     <View style={{alignItems:'center'}}><WatchImage color={color} name={previewName} width={110}/></View>
-     <WatchColorGrid value={color} onChange={setColor} name={previewName}/>
+          <WatchColorGrid value={color} onChange={setColor} name={previewName}/>
      {connecting||waiting?<View style={{alignItems:'center',gap:8}}><ActivityIndicator color={purple}/><Text style={styles.sub}>{waiting?'Waiting for your watch… keep MoodPals open on it.':'Securely linking your watch…'}</Text></View>:
-     <TouchableOpacity accessibilityRole="button" disabled={!color} onPress={finish} style={[styles.button,!color&&{opacity:.45}]}><Text style={styles.buttonText}>{color?'Finish':'Choose a color to finish'}</Text></TouchableOpacity>}
+     <TouchableOpacity accessibilityRole="button" disabled={!color} onPress={finish} style={[styles.button,{minHeight:56,borderRadius:18,justifyContent:'center',shadowColor:'#4B39A0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:5}},!color&&{opacity:.45}]}><Text style={styles.buttonText}>{color?'Finish':'Choose a color to finish'}</Text></TouchableOpacity>}
     </>}
     {message?<Text style={[styles.sub,{color:red,fontWeight:'700'}]}>{message}</Text>:null}
    </ScrollView>

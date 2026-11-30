@@ -433,12 +433,22 @@ function AddChild({onAdded}:{onAdded:(id?:string)=>void}){
   if(e){setError(e.code==='P0001'?e.message:'Unable to add. Check your connection and try again.');return}
   setName('');onAdded((data as {id?:string}|null)?.id);
  }
- return <View style={st.card}>
-  <Text style={st.heading}>Add a member</Text>
-  <Text style={st.sub}>Just a name. You can assign a watch later.</Text>
-  <TextInput value={name} onChangeText={setName} placeholder="Name" maxLength={40} autoCapitalize="words" returnKeyType="done" onSubmitEditing={()=>void add()} editable={!busy} style={st.input} accessibilityLabel="Member's name"/>
-  {error?<Text style={[st.sub,{color:red}]}>{error}</Text>:null}
-  <TouchableOpacity accessibilityRole="button" disabled={!name.trim()||busy} onPress={()=>void add()} style={[st.cta,(!name.trim()||busy)&&{opacity:0.5}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={st.ctaText}>Add Member</Text>}</TouchableOpacity>
+ const first=name.trim().slice(0,1).toUpperCase(),k=(first.charCodeAt(0)||0)%TINTS.length,ok=!!name.trim()&&!busy;
+ return <View style={{gap:14,backgroundColor:'#DDF3E6',borderRadius:30,padding:18,borderWidth:2,borderColor:'#fff'}}>
+  <View style={{alignItems:'center',gap:8}}>
+   <View style={{width:96,height:96,borderRadius:48,borderWidth:5,borderColor:first?TINT_INK[k]:T.primary,backgroundColor:first?TINTS[k]:'#fff',alignItems:'center',justifyContent:'center',shadowColor:first?TINT_INK[k]:'#1F7E5A',shadowOpacity:.45,shadowRadius:0,shadowOffset:{width:0,height:6}}}>
+    {first?<Text style={{fontSize:40,fontWeight:'900',color:TINT_INK[k]}}>{first}</Text>:<Ionicons name="person-add" size={38} color={T.primary}/>}
+   </View>
+   <Text accessibilityRole="header" style={{fontSize:22,fontWeight:'900',color:'#0F4D3A'}}>Add a family member</Text>
+   <Text style={{fontSize:13,fontWeight:'700',color:'#3B6B58',textAlign:'center'}}>Just a name. You can add a watch later.</Text>
+  </View>
+  <TextInput value={name} onChangeText={setName} placeholder="Their name" placeholderTextColor="#9DB3A8" maxLength={40} autoCapitalize="words" returnKeyType="done" onSubmitEditing={()=>void add()} editable={!busy} accessibilityLabel="Member's name"
+   style={{minHeight:58,borderRadius:18,borderWidth:2,borderColor:name.trim()?T.primary:'#CFE3D8',backgroundColor:'#fff',paddingHorizontal:18,fontSize:19,fontWeight:'800',color:T.ink}}/>
+  {error?<Text style={[st.sub,{color:red,fontWeight:'700'}]}>{error}</Text>:null}
+  <TouchableOpacity accessibilityRole="button" accessibilityState={{disabled:!ok}} disabled={!ok} onPress={()=>{void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);void add()}}
+   style={{minHeight:58,borderRadius:20,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,backgroundColor:ok?T.primary:'#BFDCCD',shadowColor:ok?'#1F7E5A':'#A9C9B8',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:5}}}>
+   {busy?<ActivityIndicator color="#fff"/>:<><Ionicons name="add-circle" size={22} color="#fff"/><Text style={{color:'#fff',fontSize:18,fontWeight:'900'}}>Add member</Text></>}
+  </TouchableOpacity>
  </View>;
 }
 
