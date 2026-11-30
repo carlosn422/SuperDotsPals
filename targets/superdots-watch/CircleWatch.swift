@@ -442,10 +442,7 @@ struct CircleButton: View {
 
     var body: some View {
         Button(action: action) {
-            Image(systemName: "person.2.fill")
-                .font(.system(size: 10, weight: .semibold))
-                .frame(width: 26, height: 26)
-                .background(Circle().fill(accent.opacity(0.35)))
+            DuoBubble(systemName: "person.2.fill", color: Color(red: 0.91, green: 0.42, blue: 0.54), size: 28)
                 .overlay(alignment: .topTrailing) {
                     if unread > 0 {
                         Text(unread > 9 ? "9+" : "\(unread)")

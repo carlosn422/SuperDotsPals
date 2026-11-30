@@ -37,6 +37,56 @@ struct WatchTheme: Identifiable, Equatable {
     }
 }
 
+/// Same look as the iPhone's chunky buttons: solid colour with a darker edge underneath that presses down on tap.
+enum DuoColor {
+    static let green = Color(red: 0.20, green: 0.70, blue: 0.49)
+    static let greenEdge = Color(red: 0.12, green: 0.48, blue: 0.33)
+    /// The darker underside of a 3D button (Color.mix needs watchOS 11, so darken with a black overlay).
+    static func edge<S: Shape>(_ shape: S, _ c: Color) -> some View { shape.fill(c).overlay(shape.fill(Color.black.opacity(0.35))) }
+}
+
+struct DuoButtonStyle: ButtonStyle {
+    var color: Color = DuoColor.green
+    var compact = false
+    func makeBody(configuration: Configuration) -> some View { DuoLabel(configuration: configuration, color: color, compact: compact) }
+    private struct DuoLabel: View {
+        let configuration: ButtonStyleConfiguration
+        let color: Color
+        let compact: Bool
+        @Environment(\.isEnabled) private var isEnabled
+        var body: some View {
+            let pressed = configuration.isPressed
+            configuration.label
+                .font(.system(size: compact ? 14 : 16, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+                .lineLimit(1).minimumScaleFactor(0.75)
+                .padding(.horizontal, compact ? 16 : 10)
+                .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 36 : 44)
+                .background(Capsule().fill(color))
+                .background(DuoColor.edge(Capsule(), color).offset(y: pressed ? 0 : 3))
+                .offset(y: pressed ? 3 : 0)
+                .opacity(isEnabled ? 1 : 0.45)
+                .contentShape(Capsule())
+                .animation(.easeOut(duration: 0.08), value: pressed)
+        }
+    }
+}
+
+/// Round icon bubble with the same 3D edge, for the small watch shortcuts.
+struct DuoBubble: View {
+    let systemName: String
+    let color: Color
+    var size: CGFloat = 30
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.system(size: size * 0.44, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: size, height: size)
+            .background(Circle().fill(color))
+            .background(DuoColor.edge(Circle(), color).offset(y: 2.5))
+    }
+}
+
 /// Colour-only theme picker.
 struct WatchThemePicker: View {
     @EnvironmentObject private var store: WatchStore

@@ -629,9 +629,9 @@ struct WatchSyncView: View {
      Text(sync.message).font(.caption2).multilineTextAlignment(.center)
      if sync.needsReconnect {
        Button("Reconnect iPhone") {Task {await sync.startPairing()}}
-        .buttonStyle(.borderedProminent).tint(Color(red:0.47,green:0.38,blue:0.91))
+        .buttonStyle(DuoButtonStyle(color: Color(red:0.47,green:0.38,blue:0.91)))
      } else {
-       Button("Continue") {dismiss()}.buttonStyle(.borderedProminent)
+       Button("Continue") {dismiss()}.buttonStyle(DuoButtonStyle())
        Button("Sync again") {Task {await sync.refresh(store:store)}}.disabled(sync.busy)
      }
      Button("Disconnect",role:.destructive){sync.signOut()}

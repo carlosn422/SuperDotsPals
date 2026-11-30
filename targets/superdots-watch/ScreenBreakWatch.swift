@@ -390,14 +390,16 @@ struct BreakButtonStyle: ButtonStyle {
 
         var body: some View {
             configuration.label
-                .font(.body.weight(.semibold))
+                .font(.system(.body, design: .rounded).weight(.bold))
                 .foregroundStyle(.white)
                 .lineLimit(1)
                 .minimumScaleFactor(0.75)
                 .padding(.horizontal, compact ? 18 : 0)
                 .frame(maxWidth: compact ? nil : .infinity, minHeight: compact ? 36 : 44)
                 .background(Capsule().fill(fill))
-                .opacity(!isEnabled ? 0.45 : configuration.isPressed ? 0.75 : 1)
+                .background(DuoColor.edge(Capsule(), fill).offset(y: configuration.isPressed ? 0 : 3))
+                .offset(y: configuration.isPressed ? 3 : 0)
+                .opacity(!isEnabled ? 0.45 : 1)
                 .contentShape(Capsule())
         }
 

@@ -90,7 +90,7 @@ struct BreathingView: View {
                 Text(String(format: "%d:%02d left", secondsLeft / 60, secondsLeft % 60))
                     .font(.caption2).monospacedDigit().foregroundStyle(.secondary)
                 Button(finished ? "Again" : running ? "Pause" : intro > 0 ? "Not yet" : banked > 0 ? "Resume" : "Start") { toggle() }
-                    .buttonStyle(.borderedProminent)
+                    .buttonStyle(DuoButtonStyle())
                 if banked > 0 || running { Button("Reset") { reset() }.font(.caption2) }
                 Text("1-minute session · local only").font(.system(size: 10)).foregroundStyle(.secondary)
             }

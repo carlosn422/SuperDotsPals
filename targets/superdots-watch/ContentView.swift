@@ -75,8 +75,7 @@ struct ContentView: View {
                         Button("Try again") {
                             Task { await sync.refresh(store: store) }
                         }
-                        .buttonStyle(.borderedProminent)
-                        .tint(purple)
+                        .buttonStyle(DuoButtonStyle(compact: true))
                         .disabled(sync.busy)
                     }
                 }
@@ -106,13 +105,9 @@ struct ContentView: View {
                                 Button {
                                     measuring = true
                                 } label: {
-                                    Label("Measure now", systemImage: "heart.circle.fill")
-                                        .font(.system(size: 11, weight: .semibold))
-                                        .padding(.horizontal, 10)
-                                        .frame(height: 26)
-                                        .background(Capsule().fill(purple))
+                                    Label("Measure", systemImage: "heart.fill")
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(DuoButtonStyle(color: Color(red: 0.94, green: 0.39, blue: 0.53), compact: true))
                             }
                             Button { choosingTheme = true } label: {
                                 Circle().fill(purple).frame(width: 20, height: 20)
@@ -125,10 +120,7 @@ struct ContentView: View {
                             }
                             if !sync.moodOnly {
                                 Button { showingFamily = true } label: {
-                                    Image(systemName: "lock.fill")
-                                        .font(.system(size: 10, weight: .semibold))
-                                        .frame(width: 26, height: 26)
-                                        .background(Circle().fill(purple.opacity(0.35)))
+                                    DuoBubble(systemName: "house.fill", color: Color(red: 0.28, green: 0.55, blue: 0.85), size: 28)
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("Screen Break: lock apps or start a timer")
@@ -144,11 +136,7 @@ struct ContentView: View {
                         let width = WKInterfaceDevice.current().screenBounds.width
                         let size: CGFloat = width < 180 ? 30 : 34
                         Button { showingDrinks = true } label: {
-                            Image(systemName: "drop.fill")
-                                .font(.system(size: size * 0.44, weight: .semibold))
-                                .foregroundStyle(DrinksView.waterColor)
-                                .frame(width: size, height: size)
-                                .background(Circle().fill(DrinksView.waterColor.opacity(0.22)))
+                            DuoBubble(systemName: "drop.fill", color: DrinksView.waterColor, size: size)
                         }
                         .buttonStyle(.plain)
                         .accessibilityLabel("Water and caffeine")

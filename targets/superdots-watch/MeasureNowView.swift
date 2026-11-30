@@ -159,7 +159,7 @@ struct MeasureNowView: View {
                             Text("Checking your readings…").font(.caption2)
                         case .result:
                             if let r = measurement.result { ResultCard(result: r) }
-                            Button("Done") { dismiss() }.buttonStyle(.borderedProminent).tint(purple)
+                            Button("Done") { dismiss() }.buttonStyle(DuoButtonStyle(color: purple))
                         case .calibrating:
                             AnimatedMoodMascot(mood: "Calm", size: 70, isActive: false)
                             Text("Calibrating").font(.headline)
