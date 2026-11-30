@@ -164,7 +164,7 @@ function DetailBody({kind,initialDay,readings,onClose,onAskAI,onBreathing}:{kind
    </View>
    {picker?<View style={[st.card,{gap:10}]}>
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{Array.from({length:limit},(_,i)=>addDays(today,-i)).map(d=>{const on=sameDay(d,day);return <TouchableOpacity key={d.toDateString()} accessibilityRole="button" accessibilityLabel={d.toDateString()} onPress={()=>{setDay(d);setPicker(false)}} style={[st.chip,on&&{backgroundColor:k.color}]}>
-     <Text style={{fontSize:10,fontWeight:'700',color:on?'#fff':MUTED}}>{['Su','Mo','Tu','We','Th','Fr','Sa'][d.getDay()]}</Text><Text style={{fontSize:15,fontWeight:'800',color:on?'#fff':INK}}>{d.getDate()}</Text></TouchableOpacity>})}</View>
+     <Text style={{fontSize:11,fontWeight:'700',color:on?'#fff':MUTED}}>{['Su','Mo','Tu','We','Th','Fr','Sa'][d.getDay()]}</Text><Text style={{fontSize:15,fontWeight:'800',color:on?'#fff':INK}}>{d.getDate()}</Text></TouchableOpacity>})}</View>
     {isPlus?null:<TouchableOpacity accessibilityRole="button" onPress={()=>showPaywall('health')} style={{flexDirection:'row',alignItems:'center',gap:6}}><Ionicons name="lock-closed" size={12} color={k.color}/><Text style={{color:k.color,fontWeight:'800',fontSize:12}}>Free shows the last {FREE_HEALTH_DAYS} days. See {PLUS_HEALTH_DAYS} days with MoodPals Plus</Text></TouchableOpacity>}
    </View>:null}
 
@@ -314,7 +314,7 @@ const st=StyleSheet.create({
  ringValue:{fontSize:38,fontWeight:'900',color:INK,marginTop:4},ringGoal:{fontSize:15,color:MUTED},status:{fontSize:26,fontWeight:'900',color:INK},
  card:{backgroundColor:'#fff',borderRadius:24,padding:18,gap:14,borderWidth:2,borderColor:'#E9EEF0',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  cardTitle:{fontSize:19,fontWeight:'800',color:INK},stat:{fontSize:28,fontWeight:'800',color:INK},none:{color:'#B8C1C5'},
- body:{fontSize:14,lineHeight:21,color:'#4E5C64'},muted:{fontSize:12,lineHeight:17,color:MUTED},axis:{fontSize:9,color:'#9AA7AD'},dot:{width:10,height:10,borderRadius:5},
+ body:{fontSize:14,lineHeight:21,color:'#4E5C64'},muted:{fontSize:12,lineHeight:17,color:MUTED},axis:{fontSize:11,color:'#9AA7AD'},dot:{width:10,height:10,borderRadius:5},
  cta:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,minHeight:52,borderRadius:16},
  goalHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:18,paddingBottom:16},goalTitle:{fontSize:18,fontWeight:'800',color:INK},
  goalRow:{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:14},step:{width:34,height:34,borderRadius:17,backgroundColor:BG,alignItems:'center',justifyContent:'center'},

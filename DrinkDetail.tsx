@@ -171,7 +171,7 @@ function Body({kind,onClose,onSaved,onAskAI}:{kind:Drink;onClose:()=>void;onSave
    </View>
    {picker?<View style={[st.card,{gap:10}]}>
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{Array.from({length:limit},(_,i)=>addDays(today,-i)).map(d=>{const on=sameDay(d,day);return <TouchableOpacity key={d.toDateString()} accessibilityRole="button" accessibilityLabel={d.toDateString()} onPress={()=>{setDay(d);setPicker(false)}} style={[st.chip,on&&{backgroundColor:k.color}]}>
-     <Text style={{fontSize:10,fontWeight:'700',color:on?'#fff':MUTED}}>{['Su','Mo','Tu','We','Th','Fr','Sa'][d.getDay()]}</Text><Text style={{fontSize:15,fontWeight:'800',color:on?'#fff':INK}}>{d.getDate()}</Text></TouchableOpacity>})}</View>
+     <Text style={{fontSize:11,fontWeight:'700',color:on?'#fff':MUTED}}>{['Su','Mo','Tu','We','Th','Fr','Sa'][d.getDay()]}</Text><Text style={{fontSize:15,fontWeight:'800',color:on?'#fff':INK}}>{d.getDate()}</Text></TouchableOpacity>})}</View>
     {isPlus?null:<TouchableOpacity accessibilityRole="button" onPress={()=>showPaywall('health')} style={{flexDirection:'row',alignItems:'center',gap:6}}><Ionicons name="lock-closed" size={12} color={k.color}/><Text style={{color:k.color,fontWeight:'800',fontSize:12}}>Free shows the last {FREE_HEALTH_DAYS} days. See {PLUS_HEALTH_DAYS} with Plus</Text></TouchableOpacity>}
    </View>:null}
 

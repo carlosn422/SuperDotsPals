@@ -670,13 +670,13 @@ function WidgetPreviews(){
   <CHeading title="Small"/>
   <View style={{flexDirection:'row',gap:14,alignSelf:'center'}}>
    <View style={wd.small}>{latest&&f?<><View style={{flexDirection:'row',alignItems:'center',gap:6}}><Avatar initials={f.initials} color={f.color} size={28}/><Text style={{fontWeight:'800',color:CT.ink,fontSize:13}}>{f.name}</Text></View>
-    <Text style={{fontSize:40}}>{signalById(latest.signal).emoji}</Text><Text style={{fontSize:12,fontWeight:'700',color:CT.ink}} numberOfLines={2}>{signalById(latest.signal).label}</Text><Text style={{fontSize:10,color:CT.muted}}>{timeAgo(latest.at)}</Text></>:
+    <Text style={{fontSize:40}}>{signalById(latest.signal).emoji}</Text><Text style={{fontSize:12,fontWeight:'700',color:CT.ink}} numberOfLines={2}>{signalById(latest.signal).label}</Text><Text style={{fontSize:11,color:CT.muted}}>{timeAgo(latest.at)}</Text></>:
     <><Text style={{fontSize:36}}>🫶</Text><Text style={{fontSize:12,fontWeight:'700',color:CT.ink}}>Tap to send a Little Signal</Text></>}</View>
-   <View style={[wd.small,{backgroundColor:'#F4FAF6'}]}><Ionicons name="lock-closed" size={16} color={CT.muted}/><Text style={{fontSize:40}}>💚</Text><Text style={{fontSize:12,fontWeight:'700',color:CT.ink}}>{store.signals.filter(s=>isToday(s.at)).length} new signals</Text><Text style={{fontSize:10,color:CT.muted}}>Private mode</Text></View>
+   <View style={[wd.small,{backgroundColor:'#F4FAF6'}]}><Ionicons name="lock-closed" size={16} color={CT.muted}/><Text style={{fontSize:40}}>💚</Text><Text style={{fontSize:12,fontWeight:'700',color:CT.ink}}>{store.signals.filter(s=>isToday(s.at)).length} new signals</Text><Text style={{fontSize:11,color:CT.muted}}>Private mode</Text></View>
   </View>
   <CHeading title="Medium"/>
   <View style={wd.medium}>
-   <View style={{alignItems:'center',justifyContent:'center',width:96}}><MoodPalThumb mood={privateMode?'Calm':'Anxious'} size={84}/><Text style={{fontSize:10,color:CT.muted,fontWeight:'700'}}>{privateMode?'My Circle':'You · Anxious'}</Text></View>
+   <View style={{alignItems:'center',justifyContent:'center',width:96}}><MoodPalThumb mood={privateMode?'Calm':'Anxious'} size={84}/><Text style={{fontSize:11,color:CT.muted,fontWeight:'700'}}>{privateMode?'My Circle':'You · Anxious'}</Text></View>
    <View style={{flex:1,gap:7,justifyContent:'center'}}><Text style={{fontWeight:'900',color:CT.ink,fontSize:13}}>Close Friends</Text>
     {recent.length?recent.map(s=><View key={s.id} style={{flexDirection:'row',alignItems:'center',gap:6}}><Text style={{fontSize:17}}>{signalById(s.signal).emoji}</Text><Text style={{flex:1,fontSize:12,color:CT.ink}} numberOfLines={1}>{friendName(store,s.friendId)} · {signalById(s.signal).label}</Text></View>):<Text style={cs.rowSub}>No signals yet</Text>}
     <View style={{flexDirection:'row',gap:6}}><View style={wd.pill}><Text style={{fontSize:11,fontWeight:'800',color:CT.primary}}>❤️ Send</Text></View><View style={wd.pill}><Text style={{fontSize:11,fontWeight:'800',color:CT.primary}}>Open</Text></View></View></View>

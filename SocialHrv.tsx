@@ -224,7 +224,7 @@ function UsageChart({byDay,marks,points}:{byDay:Map<number,Map<string,number>>;m
         {mode==='time'?shown.map(p=>{const m=x.byWho[p.key]??0;return m?<View key={p.key} style={{height:m/top*H,backgroundColor:p.color}}/>:null}):null}
        </View>
       </View>
-      <Text style={[st.axisDay,on&&{color:T.ink},n>12&&{fontSize:10}]}>{period==='month'&&i%5!==4&&!on?' ':name(x)}</Text>
+      <Text style={[st.axisDay,on&&{color:T.ink},n>12&&{fontSize:11}]}>{period==='month'&&i%5!==4&&!on?' ':name(x)}</Text>
      </View>})}
     </View>
    </View>

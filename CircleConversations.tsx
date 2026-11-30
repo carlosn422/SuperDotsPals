@@ -215,7 +215,7 @@ function PathStop({mood,big,isNew,selected,who,onPress,onLongPress,a11y,hint}:{m
     shadowColor:t.color,shadowOpacity:.6,shadowRadius:0,shadowOffset:{width:0,height:5},transform:[{scale:v.interpolate({inputRange:[0,.5,1],outputRange:[1,1.06,1]})}]}}>
    <MoodPalThumb mood={mood} size={s*.9} animate={big&&!reduce}/>
    <View style={{position:'absolute',left:-8,bottom:-6}}><Mini {...who}/></View>
-   {isNew?<View style={{position:'absolute',top:-10,right:-16,backgroundColor:'#FF5A7A',borderRadius:9,paddingHorizontal:7,paddingVertical:3,shadowColor:'#D23C5C',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}}}><Text style={{color:'#fff',fontSize:10,fontWeight:'900'}}>NEW</Text></View>:null}
+   {isNew?<View style={{position:'absolute',top:-10,right:-16,backgroundColor:'#FF5A7A',borderRadius:9,paddingHorizontal:7,paddingVertical:3,shadowColor:'#D23C5C',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}}}><Text style={{color:'#fff',fontSize:11,fontWeight:'900'}}>NEW</Text></View>:null}
   </Animated.View>
  </TouchableOpacity>;
 }

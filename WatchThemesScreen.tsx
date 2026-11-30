@@ -33,13 +33,13 @@ function WatchMock({theme,width=150}:{theme:WatchTheme;width?:number}){
  return <View style={{width,height:width*1.2,borderRadius:38*k,backgroundColor:'#2A2A2E',padding:7*k}}>
   <View style={{flex:1,borderRadius:32*k,backgroundColor:'#000',overflow:'hidden',alignItems:'center',paddingTop:16*k}}>
    <View style={{position:'absolute',top:-60*k,left:-20*k,right:-20*k,height:130*k,borderRadius:80*k,backgroundColor:theme.color,opacity:.28}}/>
-   <Text style={{position:'absolute',top:7*k,right:13*k,color:'#fff',fontSize:10*k,fontWeight:'700'}}>10:09</Text>
+   <Text style={{position:'absolute',top:7*k,right:13*k,color:'#fff',fontSize:11*k,fontWeight:'700'}}>10:09</Text>
    <SuperdotMascot id="Calm" size={52*k} preview animate={false}/>
    <Text style={{color:'#fff',fontSize:12*k,fontWeight:'800'}}>Calm</Text>
-   <Text style={{color:'#8E8E93',fontSize:8*k}}>Tap to change mood</Text>
+   <Text style={{color:'#8E8E93',fontSize:10*k}}>Tap to change mood</Text>
    <View style={{flexDirection:'row',alignItems:'center',gap:3*k,marginTop:3*k}}><SuperdotMascot id="Anxious" size={10*k} preview animate={false}/><Text style={{color:'#fff',fontSize:7*k}}>Stress Elevated · 68</Text></View>
    <View style={{flexDirection:'row',alignItems:'center',gap:4*k,marginTop:5*k}}>
-    <View style={{flexDirection:'row',alignItems:'center',gap:3*k,backgroundColor:theme.color,borderRadius:10*k,paddingHorizontal:9*k,paddingVertical:3*k}}><Ionicons name="heart-circle" size={9*k} color="#fff"/><Text style={{color:'#fff',fontSize:8*k,fontWeight:'800'}}>Measure now</Text></View>
+    <View style={{flexDirection:'row',alignItems:'center',gap:3*k,backgroundColor:theme.color,borderRadius:10*k,paddingHorizontal:9*k,paddingVertical:3*k}}><Ionicons name="heart-circle" size={9*k} color="#fff"/><Text style={{color:'#fff',fontSize:10*k,fontWeight:'800'}}>Measure now</Text></View>
     <View style={{width:14*k,height:14*k,borderRadius:7*k,backgroundColor:theme.color,borderWidth:1.5,borderColor:'#fff'}}/>
    </View>
   </View>
@@ -53,7 +53,7 @@ function ComplicationMock({theme}:{theme:WatchTheme}){
    <Text style={{color:'#fff',fontSize:22,fontWeight:'800',textAlign:'center',marginTop:8}}>10:09</Text>
    <View style={{flexDirection:'row',alignItems:'center',gap:5,backgroundColor:'#151517',borderRadius:12,padding:6}}>
     <SuperdotMascot id="Anxious" size={26} preview animate={false}/>
-    <View style={{flex:1,gap:2}}><Text style={{color:'#9a9a9f',fontSize:8}}>MoodPals</Text><Text style={{color:theme.color,fontSize:11,fontWeight:'800'}}>Elevated · 68</Text>
+    <View style={{flex:1,gap:2}}><Text style={{color:'#9a9a9f',fontSize:10}}>MoodPals</Text><Text style={{color:theme.color,fontSize:11,fontWeight:'800'}}>Elevated · 68</Text>
      <View style={{height:3,borderRadius:2,backgroundColor:'#333'}}><View style={{width:'68%',height:3,borderRadius:2,backgroundColor:theme.color}}/></View></View>
    </View>
   </View>
@@ -78,7 +78,7 @@ function ModularFaceMock({theme}:{theme:WatchTheme}){
    </View>
    <View style={{flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#151517',borderRadius:12,padding:6}}>
     <SuperdotMascot id="Calm" size={34} preview animate={false}/>
-    <View style={{flex:1,gap:2}}><Text style={{color:theme.color,fontSize:13,fontWeight:'800'}}>Calm</Text><Text style={{color:'#9a9a9f',fontSize:9}}>Great · 28</Text>
+    <View style={{flex:1,gap:2}}><Text style={{color:theme.color,fontSize:13,fontWeight:'800'}}>Calm</Text><Text style={{color:'#9a9a9f',fontSize:11}}>Great · 28</Text>
      <View style={{height:3,borderRadius:2,backgroundColor:'#333'}}><View style={{width:'28%',height:3,borderRadius:2,backgroundColor:theme.color}}/></View></View>
    </View>
    <View style={{flexDirection:'row',justifyContent:'space-between'}}>

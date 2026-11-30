@@ -78,7 +78,7 @@ export function InviteFriendsCard({onInvite}:{onInvite:()=>void}){
 }
 
 const s=StyleSheet.create({
- badge:{backgroundColor:PLUS,borderRadius:7,paddingHorizontal:7,paddingVertical:2},badgeText:{color:'#fff',fontSize:10,fontWeight:'900',letterSpacing:0.5},
+ badge:{backgroundColor:PLUS,borderRadius:7,paddingHorizontal:7,paddingVertical:2},badgeText:{color:'#fff',fontSize:11,fontWeight:'900',letterSpacing:0.5},
  pill:{flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#fff',borderRadius:18,paddingHorizontal:14,minHeight:36,borderWidth:1,borderColor:'#E3DAFB',shadowColor:'#5B3FC4',shadowOpacity:0.08,shadowRadius:8,shadowOffset:{width:0,height:3}},
  pillText:{color:PLUS,fontWeight:'900',fontSize:14},
  card:{backgroundColor:SW.card,borderRadius:24,padding:17,gap:12,shadowColor:'#2D4A3E',shadowOpacity:0.06,shadowRadius:14,shadowOffset:{width:0,height:5},elevation:2},

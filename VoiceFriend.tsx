@@ -516,7 +516,7 @@ const st=StyleSheet.create({
  packs:{flexDirection:'row',gap:10,alignSelf:'stretch',marginTop:6},
  pack:{flex:1,alignItems:'center',backgroundColor:'#fff',borderRadius:20,paddingVertical:16,borderWidth:2,borderColor:'#fff',shadowColor:'#2D4A3E',shadowOpacity:0.08,shadowRadius:8,shadowOffset:{width:0,height:3}},
  packOn:{borderColor:APP_THEME.primary,backgroundColor:'#F7FDF9'},
- best:{position:'absolute',top:-10,backgroundColor:'#8A63D2',borderRadius:10,paddingHorizontal:8,paddingVertical:3},bestText:{color:'#fff',fontSize:10,fontWeight:'900'},
+ best:{position:'absolute',top:-10,backgroundColor:'#8A63D2',borderRadius:10,paddingHorizontal:8,paddingVertical:3},bestText:{color:'#fff',fontSize:11,fontWeight:'900'},
  packMin:{fontSize:30,fontWeight:'900',color:APP_THEME.ink},packUnit:{fontSize:12,fontWeight:'700',color:APP_THEME.muted},packPrice:{fontSize:15,fontWeight:'900',color:APP_THEME.primary,marginTop:6},
  buy:{flexDirection:'row',gap:10,alignSelf:'stretch',alignItems:'center',justifyContent:'center',backgroundColor:APP_THEME.primary,borderRadius:28,paddingVertical:16},buyText:{color:'#fff',fontSize:16,fontWeight:'900'},
  later:{fontSize:14,fontWeight:'800',color:APP_THEME.primary,padding:6},

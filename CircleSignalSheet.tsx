@@ -52,7 +52,7 @@ export function SignalPicker({initial=[],locked,onSent,onInvite}:{initial?:strin
     <View style={{borderRadius:34,borderWidth:3,borderColor:on?CT.primary:'transparent',padding:2}}><PersonAvatar store={store} id={f.id} size={56}/></View>
     {on?<View style={{position:'absolute',top:0,right:6,width:22,height:22,borderRadius:11,backgroundColor:CT.primary,borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'}}><Ionicons name="checkmark" size={13} color="#fff"/></View>:null}
     <Text numberOfLines={1} style={{fontSize:12,fontWeight:on?'900':'700',color:CT.ink,maxWidth:72}}>{firstName(personName(store,f.id).name)}</Text>
-    {atHourlyLimit(f.id)?<Text style={{fontSize:10,fontWeight:'700',color:CT.muted,marginTop:-3}}>Sent 3 this hour</Text>:null}
+    {atHourlyLimit(f.id)?<Text style={{fontSize:11,fontWeight:'700',color:CT.muted,marginTop:-3}}>Sent 3 this hour</Text>:null}
    </TouchableOpacity>})}
   </View>:<View style={[cs.card,{paddingVertical:2,paddingHorizontal:12}]}>
    {store.groups.map((g,i)=>{const on=groups.includes(g.id);const n=g.memberIds.filter(id=>friendIds.has(id)).length;return <TouchableOpacity key={g.id} disabled={!n} onPress={()=>{Haptics.selectionAsync().catch(()=>{});setGroups(x=>toggle(x,g.id))}} accessibilityRole="checkbox" accessibilityState={{checked:on,disabled:!n}}

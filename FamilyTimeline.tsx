@@ -115,7 +115,7 @@ const st=StyleSheet.create({
  chip:{flexDirection:'row',alignItems:'center',gap:4,backgroundColor:'#F4F1FA',borderRadius:14,paddingHorizontal:10,paddingVertical:4},
  chipText:{fontWeight:'800',fontSize:13,color:'#5B5275'},
  dayChip:{flex:1,alignItems:'center',paddingVertical:7,borderRadius:12,borderWidth:1,borderColor:'#EDE9F3',backgroundColor:'white'},
- dayMonth:{fontSize:10,color:muted,fontWeight:'700'},dayNum:{fontSize:16,fontWeight:'800',color:ink},
+ dayMonth:{fontSize:11,color:muted,fontWeight:'700'},dayNum:{fontSize:16,fontWeight:'800',color:ink},
  dot:{width:12,height:12,borderRadius:6,marginTop:6},line:{width:2,flex:1,opacity:.5,marginTop:2},
  bubbleCell:{alignItems:'center',gap:2,paddingVertical:10,borderRadius:16,backgroundColor:'#FBFAFD'},
  bubble:{width:72,height:72,borderRadius:36,alignItems:'center',justifyContent:'center'},

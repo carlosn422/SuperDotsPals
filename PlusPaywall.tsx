@@ -145,7 +145,7 @@ const s=StyleSheet.create({
  planSub:{fontSize:13,color:T.muted,marginTop:2},
  badge:{backgroundColor:T.primary,borderRadius:10,paddingHorizontal:9,paddingVertical:4},
  ribbon:{position:'absolute',top:-11,left:14,backgroundColor:T.primary,borderRadius:10,paddingHorizontal:9,paddingVertical:4},
- ribbonText:{color:'#fff',fontSize:10,fontWeight:'900',letterSpacing:0.6},
+ ribbonText:{color:'#fff',fontSize:11,fontWeight:'900',letterSpacing:0.6},
  planPrice:{fontSize:19,fontWeight:'900',color:T.ink},
  planPer:{fontSize:12,fontWeight:'600',color:T.muted},
  badgeText:{color:'#fff',fontSize:11,fontWeight:'900'},

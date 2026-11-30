@@ -82,7 +82,7 @@ const st=StyleSheet.create({
  closeCircle:{width:32,height:32,borderRadius:16,backgroundColor:'#F1EDF8',alignItems:'center',justifyContent:'center'},
  buddy:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#DDF3E6',borderRadius:24,padding:12,borderWidth:2,borderColor:'#fff',shadowColor:'#BFE3CE',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4},marginTop:6,marginBottom:10},
  buddyTitle:{fontSize:18,fontWeight:'900',color:'#1D2B33'},buddySub:{fontSize:12,fontWeight:'700',color:'#4C7A62',marginTop:2},
- rb:{alignItems:'center',gap:3},rbc:{width:48,height:48,borderRadius:24,alignItems:'center',justifyContent:'center'},rbl:{fontSize:10,fontWeight:'800'},
+ rb:{alignItems:'center',gap:3},rbc:{width:48,height:48,borderRadius:24,alignItems:'center',justifyContent:'center'},rbl:{fontSize:11,fontWeight:'800'},
  callc:{backgroundColor:'#34B37E',shadowColor:'#34B37E',shadowOpacity:0.35,shadowRadius:8,shadowOffset:{width:0,height:5}},
  grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:10,marginBottom:6},
  tile:{width:'48.5%',borderRadius:22,padding:14,minHeight:92},

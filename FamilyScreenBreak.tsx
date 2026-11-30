@@ -1216,7 +1216,7 @@ function PeriodPicker({period,anchor,onPick}:{period:BreakPeriod;anchor:Date;onP
   </View>
   {open?<View style={[st.card,{gap:10}]}>
    <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{tiles.map(t=>{const on=periodRange(period,t.date).start.getTime()===current.start.getTime();return <TouchableOpacity key={t.key} accessibilityRole="button" accessibilityState={{selected:on}} accessibilityLabel={periodTitle(period,t.date)} onPress={()=>{onPick(t.date);setOpen(false)}} style={[st.dateChip,period==='year'&&{width:64},on&&{backgroundColor:T.primary}]}>
-    <Text style={{fontSize:10,fontWeight:'700',color:on?'#fff':T.muted}}>{t.top}</Text><Text style={{fontSize:15,fontWeight:'800',color:on?'#fff':T.ink}}>{t.bottom}</Text>
+    <Text style={{fontSize:11,fontWeight:'700',color:on?'#fff':T.muted}}>{t.top}</Text><Text style={{fontSize:15,fontWeight:'800',color:on?'#fff':T.ink}}>{t.bottom}</Text>
    </TouchableOpacity>})}</View>
   </View>:null}
  </View>;
@@ -1306,7 +1306,7 @@ const st=StyleSheet.create({
  durationRow:{flexDirection:'row',gap:7,justifyContent:'space-between'},
  durationPreset:{flex:1,alignItems:'center',borderRadius:16,paddingVertical:10,backgroundColor:T.primarySoft,gap:1},
  durationText:{fontSize:15,fontWeight:'900',color:T.primary},
- durationUnit:{fontSize:10,fontWeight:'700',color:T.primary},
+ durationUnit:{fontSize:11,fontWeight:'700',color:T.primary},
  customRow:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,borderRadius:16,minHeight:52,paddingHorizontal:16,backgroundColor:T.primarySoft},
  customText:{fontSize:16,fontWeight:'900',color:T.primary},
  wheelLabel:{fontSize:13,fontWeight:'700',color:T.muted,textAlign:'center'},
@@ -1351,5 +1351,5 @@ const st=StyleSheet.create({
  statLabel:{fontSize:12,fontWeight:'800',color:T.muted},
  statValue:{fontSize:24,fontWeight:'900',color:T.ink},
  chart:{flexDirection:'row',alignItems:'flex-end',gap:2},
- axis:{fontSize:9,fontWeight:'700',color:T.muted},
+ axis:{fontSize:11,fontWeight:'700',color:T.muted},
 });
