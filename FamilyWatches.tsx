@@ -177,7 +177,7 @@ export function FamilyLocation({profileId,name,tick,requestFresh=false}:{profile
     if(!live)return;
     const row=((data as WatchLocation[])||[])[0];
     if(row&&Date.parse(row.recorded_at)>=askedAt-5000){setLoc(row);setFresh('done');return}
-    if(n>=12){setFresh('missed');return}
+    if(n>=6){setFresh('missed');timer=setTimeout(()=>{if(live)setFresh('idle')},4000);return}
     poll(n+1);
    },5000)};
    poll(1);
@@ -185,7 +185,7 @@ export function FamilyLocation({profileId,name,tick,requestFresh=false}:{profile
   return()=>{live=false;if(timer)clearTimeout(timer)};
  },[profileId,requestFresh]);
  if(loc===undefined)return null;
- const note=fresh==='updating'?'Asking '+name+"'s watch for a new spot…":fresh==='done'?'Just updated from '+name+"'s watch.":fresh==='missed'?name+"'s watch didn't answer. It updates when the MoodPals app is open on it.":'Location from '+name+"'s last mood change or when the app was opened.";
+ const note=fresh==='updating'?'Asking '+name+"'s watch for a new spot…":fresh==='done'?'Just updated from '+name+"'s watch.":'Location from '+name+"'s last mood change or when the app was opened.";
  const openFindMy=()=>{void Linking.openURL('findmy://').catch(()=>{})};
  const openInMaps=()=>{if(loc)void Linking.openURL('https://maps.apple.com/?ll='+loc.latitude+','+loc.longitude+'&q='+encodeURIComponent(name)).catch(()=>{})};
  return <View style={[styles.card,{gap:10}]}>
@@ -201,6 +201,7 @@ export function FamilyLocation({profileId,name,tick,requestFresh=false}:{profile
    {fresh==='updating'?<ActivityIndicator size="small" color={purple}/>:null}
    <Text style={[styles.sub,{flex:1}]}>{note}{loc&&Maps&&fresh!=='updating'?' Tap the map for the address and directions.':''}</Text>
   </View>
+  {fresh==='missed'?<Text accessibilityLiveRegion="polite" style={[styles.sub,{fontSize:13,color:'#9A95AE'}]}>Device offline</Text>:null}
   <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Find My" onPress={openFindMy} style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,minHeight:44,borderRadius:22,backgroundColor:'#F1ECFF'}}>
    <Ionicons name="locate" size={18} color={purple}/><Text style={{fontWeight:'900',color:purple,fontSize:15}}>Open Find My</Text>
   </TouchableOpacity>
