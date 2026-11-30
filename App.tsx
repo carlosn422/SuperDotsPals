@@ -1,5 +1,6 @@
 import React,{useEffect,useState} from 'react';
-import {ActivityIndicator,View,AppState} from 'react-native';
+import {View,AppState} from 'react-native';
+import WiggleLogo from './WiggleLogo';
 import {Session} from '@supabase/supabase-js';
 import {SafeAreaProvider} from 'react-native-safe-area-context';
 import {supabase} from './supabase';
@@ -33,5 +34,5 @@ export default function App(){
  },[session?.user.id]);
  async function complete(){const {data:{user}}=await supabase.auth.getUser();if(!user)return;const {data}=await supabase.from('user_settings').select('theme,companion').eq('user_id',user.id).maybeSingle();setTheme(data?.theme||'grape');setSelectedCompanion(data?.companion||'bloop');setOnboarded(true);setEditingProfile(false)}
  if(satellite)return <SafeAreaProvider><SatelliteMode onExit={()=>setSatellite(false)}/></SafeAreaProvider>;
- return <SafeAreaProvider>{!ready?<View style={{flex:1,justifyContent:'center',backgroundColor:'#F8F6FF'}}><ActivityIndicator color="#6536D9"/></View>:session?(onboarded===null?<View style={{flex:1,justifyContent:'center',backgroundColor:'#F8F6FF'}}><ActivityIndicator color="#6536D9"/></View>:(editingProfile||!onboarded)?<Onboarding editing={editingProfile} onCancel={()=>setEditingProfile(false)} done={()=>void complete()}/>:<PlusProvider><MainApp selectedTheme={theme} selectedCompanion={selectedCompanion} onEditProfile={()=>setEditingProfile(true)} onThemeChanged={(nextTheme,nextCompanion)=>{setTheme(nextTheme);setSelectedCompanion(nextCompanion)}}/><PlusPaywallSheet/></PlusProvider>):<AuthScreen onLinkDevice={screenBreakSupported?()=>setSatellite(true):undefined}/>}</SafeAreaProvider>;
+ return <SafeAreaProvider>{!ready?<WiggleLogo/>:session?(onboarded===null?<WiggleLogo/>:(editingProfile||!onboarded)?<Onboarding editing={editingProfile} onCancel={()=>setEditingProfile(false)} done={()=>void complete()}/>:<PlusProvider><MainApp selectedTheme={theme} selectedCompanion={selectedCompanion} onEditProfile={()=>setEditingProfile(true)} onThemeChanged={(nextTheme,nextCompanion)=>{setTheme(nextTheme);setSelectedCompanion(nextCompanion)}}/><PlusPaywallSheet/></PlusProvider>):<AuthScreen onLinkDevice={screenBreakSupported?()=>setSatellite(true):undefined}/>}</SafeAreaProvider>;
 }
