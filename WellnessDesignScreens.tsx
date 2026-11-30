@@ -63,7 +63,7 @@ export function MeetYourMoods({onCheckin}:{onCheckin:()=>void}){
    </TouchableOpacity>
  </View>;
 }
-export function WellnessToday({familyRow,companion,accent,water,caffeine,mood,onCheckin,onHealthMood,onChat,onBreathing,onActions,onCaffeine,onJournal,onAddWater,onAddCaffeine,addingWater,addingCaffeine,socialCard,screenCard,dayRow,onInvite,onPlans}:{familyRow?:React.ReactNode;onInvite:()=>void;onPlans:()=>void;socialCard?:React.ReactNode;screenCard?:React.ReactNode;dayRow?:React.ReactNode;companion:string;accent:string;water:number;caffeine:number;mood:string;onCheckin:()=>void;onChat:()=>void;onBreathing:()=>void;onActions:()=>void;onCaffeine:()=>void;onJournal:()=>void;onAddWater:(delta:number)=>Promise<boolean>;onAddCaffeine:(delta:number)=>Promise<boolean>;addingWater:boolean;addingCaffeine:boolean;onHealthMood?:()=>void}){
+export function WellnessToday({activityCount=0,onActivity,familyRow,companion,accent,water,caffeine,mood,onCheckin,onHealthMood,onChat,onBreathing,onActions,onCaffeine,onJournal,onAddWater,onAddCaffeine,addingWater,addingCaffeine,socialCard,screenCard,dayRow,onInvite,onPlans}:{activityCount?:number;onActivity?:()=>void;familyRow?:React.ReactNode;onInvite:()=>void;onPlans:()=>void;socialCard?:React.ReactNode;screenCard?:React.ReactNode;dayRow?:React.ReactNode;companion:string;accent:string;water:number;caffeine:number;mood:string;onCheckin:()=>void;onChat:()=>void;onBreathing:()=>void;onActions:()=>void;onCaffeine:()=>void;onJournal:()=>void;onAddWater:(delta:number)=>Promise<boolean>;onAddCaffeine:(delta:number)=>Promise<boolean>;addingWater:boolean;addingCaffeine:boolean;onHealthMood?:()=>void}){
  const today=new Date();
  const {goals:drinkGoals}=useDrinkGoals(usePlus().isPlus);
  const date=today.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
@@ -71,7 +71,7 @@ export function WellnessToday({familyRow,companion,accent,water,caffeine,mood,on
  const {today:stressToday}=useStress();
  const stressHigh=!!stressToday&&(stressToday.level==='elevated'||stressToday.level==='overload');
  return <View style={[s.page,{gap:17}]}>
-  <StressHero mood={companion} onCheckin={onCheckin} onHealthMood={onHealthMood} corner={isPlus?undefined:<UpgradePill compact/>}/>
+  <StressHero mood={companion} onCheckin={onCheckin} onHealthMood={onHealthMood} corner={<View style={{flexDirection:'row',alignItems:'center',gap:8}}>{isPlus?null:<UpgradePill compact/>}{onActivity?<TouchableOpacity accessibilityRole="button" accessibilityLabel={activityCount?'Activity, '+activityCount+' new':'Activity'} onPress={onActivity} style={{width:44,height:44,borderRadius:22,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',borderWidth:2,borderColor:'#E9EEF0'}}><Ionicons name="notifications" size={22} color="#2F9E6F"/>{activityCount>0?<View style={{position:'absolute',top:-4,right:-4,minWidth:20,height:20,borderRadius:10,paddingHorizontal:4,backgroundColor:'#D65B79',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#fff',fontSize:11,fontWeight:'900'}}>{activityCount>9?'9+':activityCount}</Text></View>:null}</TouchableOpacity>:null}</View>}/>
   <View style={{gap:9}}><SectionHeading title="Body & recovery" detail="Apple Health"/><TodayHealthDays accent={accent} onBreathing={onBreathing} onChat={onChat}/><EnergyCard/><HrvTrendCard/><HeartRateCard/></View>
   {familyRow}
   {dayRow}

@@ -10,6 +10,7 @@ import {usePlus} from './PlusStore';
 import {Avatar,CCard,CHeading,CRow,CT,Chip,EmptyState,MoodPalThumb,OfflineBanner,PrimaryButton,SampleDataNote,SignalBurst,SoftButton,ToggleRow,cs} from './CircleComponents';
 import {ConversationScreen,MessagesInbox,conversationRef,conversationsFor} from './CircleConversations';
 import CircleSignalSheet,{SentBubble,SignalPicker} from './CircleSignalSheet';
+import CircleActivity from './CircleActivity';
 import {KindnessCelebrationHost,KindnessChip,KindnessSheet} from './KindnessRewards';
 
 export type CircleRoute=
@@ -17,9 +18,9 @@ export type CircleRoute=
  |{name:'friends'}|{name:'friend';id:string}|{name:'groups'}|{name:'group';id?:string;draft?:GroupDraft}|{name:'permissions'}
  |{name:'share';mood:CircleMood}|{name:'send';friendId?:string;locked?:boolean}|{name:'signalSent';signal:SignalId;friendIds:string[]}
  |{name:'signalReceived';signalId:string}|{name:'friendMood';id:string}|{name:'room';id:string}|{name:'today'}
- |{name:'notifications'}|{name:'widgets'}|{name:'circleSettings'}|{name:'revoked'}|{name:'fromNotification';ref:string}|{name:'chat';id:string;focus?:string};
+ |{name:'notifications'}|{name:'activity'}|{name:'widgets'}|{name:'circleSettings'}|{name:'revoked'}|{name:'fromNotification';ref:string}|{name:'chat';id:string;focus?:string};
 
-const TITLES:Record<CircleRoute['name'],string>={chat:'Messages',circleSettings:'Circle Settings',fromNotification:'Circle',home:'Circle',invite:'Invite Friends',enterCode:'Enter Invite Code',requests:'Friend Requests',assignGroups:'Add to Groups',friends:'Friends',friend:'Friend',groups:'Manage Groups',group:'Group',permissions:'Mood Sharing',share:'Choose Audience',send:'Send a Little Signal',signalSent:'Signal Sent',signalReceived:'Little Signal',friendMood:'Shared Mood',room:'Your Mood',today:'Messages',notifications:'Circle Notifications',widgets:'Widgets',revoked:'Not Available'};
+const TITLES:Record<CircleRoute['name'],string>={chat:'Messages',circleSettings:'Circle Settings',fromNotification:'Circle',home:'Circle',invite:'Invite Friends',enterCode:'Enter Invite Code',requests:'Friend Requests',assignGroups:'Add to Groups',friends:'Friends',friend:'Friend',groups:'Manage Groups',group:'Group',permissions:'Mood Sharing',share:'Choose Audience',send:'Send a Little Signal',signalSent:'Signal Sent',signalReceived:'Little Signal',friendMood:'Shared Mood',room:'Your Mood',today:'Messages',notifications:'Circle Notifications',activity:'Activity',widgets:'Widgets',revoked:'Not Available'};
 type GroupDraft={group:CircleGroup;knownFriendIds:string[]};
 const GROUP_ICONS=['heart','home','leaf','star','people','sunny','musical-notes','paw'] as const;
 const GROUP_COLORS=['#E76B8A','#488CD9','#3BA986','#E3A426','#7139E9','#D9704B'];
@@ -46,12 +47,12 @@ export default function CircleNavigator({initial=[{name:'home'}],exitLabel='Sett
   return contentStyle?<ConversationScreen key={route.id} {...props} fill/>:<ConversationScreen key={route.id} {...props}/>;
  }
  const isHome=(route.name==='home'||route.name==='today')&&stack.length===1;
- const pendingRequests=store.requests.filter(r=>r.direction==='incoming'&&r.status==='pending').length;
+ const circleCount=circleNewCount(store);
  const body=<View style={{gap:14}}>
   {isHome?<View style={{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#E8F5EF',borderRadius:23,padding:18}}>
    <SuperdotMascot id="joy" size={72}/>
    <View style={{flex:1,gap:4}}><Text style={{fontSize:11,letterSpacing:1,fontWeight:'900',color:'#3B8A6A'}}>MY CIRCLE</Text><Text style={{fontSize:26,fontWeight:'900',color:CT.ink}} accessibilityRole="header">Circle</Text><KindnessChip onPress={()=>setKind(true)}/></View>
-   <HeaderButton icon="notifications" label={pendingRequests?pendingRequests+' friend request'+(pendingRequests===1?'':'s'):'Requests and invites'} count={pendingRequests} onPress={()=>push({name:'requests'})}/>
+   <HeaderButton icon="notifications" label={circleCount?'Activity, '+circleCount+' new':'Activity'} count={circleCount} onPress={()=>push({name:'activity'})}/>
   </View>:
   <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'center', position: 'relative'}}>
     {stack.length > 1 && (
@@ -90,6 +91,7 @@ function Screen({route,nav,mood,homeTab='messages',setHomeTab=()=>{}}:{route:Cir
   case 'friendMood':return <OpenConversation refId={route.id} nav={nav} missing={<Screen route={{name:'revoked'}} nav={nav}/>}/>;
   case 'room':return <OpenConversation refId={route.id} nav={nav} missing={<OpenInbox nav={nav}/>}/>;
   case 'notifications':return <NotificationSettings/>;
+  case 'activity':return <CircleActivity nav={nav}/>;
   case 'widgets':return <WidgetPreviews/>;
   case 'circleSettings':return <CircleSettings nav={nav}/>;
   case 'fromNotification':return <OpenFromNotification id={route.ref} nav={nav}/>;
