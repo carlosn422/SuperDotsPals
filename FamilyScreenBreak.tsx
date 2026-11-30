@@ -19,6 +19,7 @@ import {WatchColorGrid,WatchColorSheet,WatchImage,colorName,isWatchColor,type Wa
 import {ackBreakSync,getBreakState,onBreakState,pendingBreakSync,pickBreakApps,requestScreenTimeAccess,screenBreakSupported,sendBreakCommand,setBreakChildren,setBreakEntitlement,type BreakAction,type BreakSession,type BreakState,type BreakSyncRow} from './modules/watch-link/screenBreak';
 import {configureSocialTrack,getSocialState} from './modules/watch-link/socialTrack';
 import {DeviceCard,DeviceDock,DeviceSelect,FamilyDevicesScreen,PHONE,cancelDeviceCommand,deviceCommand,deviceStatus,useDeviceNames,useFamilyDevices,type DeviceCommand,type FamilyDevice,type RemoteSession} from './FamilyDevices';
+import {SetupPath} from './ScreenBreakPath';
 import {comparison,formatDuration,observations,periodRange,periodStats,type BreakPeriod,type Bucket,type SessionRow} from './ScreenBreakInsights';
 
 export type FamilyChild={id:string;name:string;profile_user_id:string|null;watch_only?:boolean};
@@ -215,7 +216,7 @@ export default function FamilyScreenBreak({onBack,backLabel='Settings',target,on
    {section==='devices'&&!loading&&!error?<FamilyDevicesScreen childName={id=>children.find(c=>c.id===id)?.name||'Someone'} onStart={members.length?setStartOn:undefined} selectedId={devSel} adding={addingDevice} onAddDone={()=>setAddingDevice(false)}/>:<>
     {adding||(!loading&&!error&&!members.length)?<AddChild onAdded={id=>{setAdding(false);void load().then(()=>{if(id)setSelected(id)});familyChildrenChanged()}}/>:null}
     {current&&!adding?<ChartScrubContext.Provider value={scrubCtx}><Animated.View style={{opacity:fade,transform:[{translateY:fade.interpolate({inputRange:[0,1],outputRange:[10,0]})}]}}><ScrollView ref={pager} horizontal pagingEnabled scrollEnabled={!scrub} showsHorizontalScrollIndicator={false} contentOffset={{x:index*screenW,y:0}} onMomentumScrollEnd={e=>{const c=members[Math.round(e.nativeEvent.contentOffset.x/screenW)];if(c&&c.id!==current.id){void Haptics.selectionAsync();setSelected(c.id)}}} style={{marginHorizontal:-20}}>
-     {members.map((c,i)=><View key={c.id} style={{width:screenW,paddingHorizontal:20}}>{Math.abs(i-index)<=1?<ChildScreen inline child={c} children={children} onBack={()=>{}} onInsights={()=>setInsightsId(c.id)} onChanged={()=>{void load();familyChildrenChanged()}} onRemoved={()=>{setSelected(null);void load()}} onAddWatch={onAddWatch} onOpen={select}/>:<View style={{minHeight:420}}/>}</View>)}
+     {members.map((c,i)=><View key={c.id} style={{width:screenW,paddingHorizontal:20}}>{Math.abs(i-index)<=1?<ChildScreen inline onSwitch={id=>{tapped.current=true;setSelected(id)}} child={c} children={children} onBack={()=>{}} onInsights={()=>setInsightsId(c.id)} onChanged={()=>{void load();familyChildrenChanged()}} onRemoved={()=>{setSelected(null);void load()}} onAddWatch={onAddWatch} onOpen={select}/>:<View style={{minHeight:420}}/>}</View>)}
     </ScrollView></Animated.View></ChartScrubContext.Provider>:null}
     {!onDock&&!loading&&!error&&members.length?dock:null}
    </>}
@@ -437,7 +438,7 @@ function AddChild({onAdded}:{onAdded:(id?:string)=>void}){
  </View>;
 }
 
-function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAddWatch,onOpen,inline}:{inline?:boolean;child:FamilyChild;children:FamilyChild[];onBack:()=>void;onInsights:()=>void;onChanged:()=>void;onRemoved:()=>void;onAddWatch?:()=>void;onOpen?:(id:string)=>void}){
+function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAddWatch,onOpen,inline,onSwitch}:{onSwitch?:(id:string)=>void;inline?:boolean;child:FamilyChild;children:FamilyChild[];onBack:()=>void;onInsights:()=>void;onChanged:()=>void;onRemoved:()=>void;onAddWatch?:()=>void;onOpen?:(id:string)=>void}){
  const [watchOpen,setWatchOpen]=useState(false);
  const [state,setState]=useBreakState();
  const {isPlus,showPaywall}=usePlus();
@@ -508,8 +509,8 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
   </View>}
   <EditMemberSheet visible={editing} child={child} children={children} onClose={()=>setEditing(false)} onChanged={onChanged} onRemoved={()=>{setEditing(false);onRemoved()}}/>
   {!screenBreakSupported?<View style={st.card}><Text style={st.body}>Screen Break needs the latest MoodPals build on this iPhone.</Text></View>:<>
-   {inUse?null:<DeviceSelect options={deviceOptions} selected={target} defaultId={family.defaultId} onSelect={setPicked}/>}
-   {remote?<RemoteTimer child={child} children={children} device={remote} family={family} minutes={minutes} setMinutes={setMinutes} onOpen={onOpen} onPlan={()=>showPaywall('screenBreak')}/>:mine?<View>
+   {inUse?null:<SetupPath members={children.filter(c=>!c.watch_only)} childId={child.id} onChild={onSwitch} busyChild={id=>running?.childId===id||deviceInUse(id,family)?'Timer running':undefined} minutes={minutes} onMinutes={setMinutes} ring={<DurationRing minutes={minutes} onChange={setMinutes} min={5} max={180}/>} devices={deviceOptions} deviceId={target} onDevice={setPicked}/>}
+   {remote?<RemoteTimer hideRing={!inUse} child={child} children={children} device={remote} family={family} minutes={minutes} setMinutes={setMinutes} onOpen={onOpen} onPlan={()=>showPaywall('screenBreak')}/>:mine?<View>
     <TimerHero remainingMs={mine.deadline*1000-now} grantedSec={mine.grantedSeconds} endsAt={mine.deadline} name={child.name} device="This iPhone" disabled={!!busy} onAdd={()=>{setExtra(15);setAdding(true)}} onEnd={()=>run('cancel')}/>
     <Modal visible={adding} transparent animationType="slide" onRequestClose={()=>setAdding(false)}>
      <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'}}>
@@ -539,7 +540,6 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
      <Text style={st.link}>Edit apps</Text>
     </TouchableOpacity>}
     {ready?<>
-    <DurationRing minutes={minutes} onChange={setMinutes} min={5} max={180}/>
     <TouchableOpacity accessibilityRole="button" disabled={!ready||!validMinutes||!!busy} onPress={()=>{void AsyncStorage.setItem(LAST_MINUTES_KEY,String(chosen));run('start',{minutes:chosen,replace:!!other})}} style={[st.cta,(!ready||!validMinutes||!!busy)&&{opacity:0.5}]}><Text style={st.ctaText}>Start</Text></TouchableOpacity>
     </>:null}
     {state?.entitlementKnown&&!state.allowed&&!state.hasPlus&&!isPlus&&!other?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Free trial ended. See MoodPals Plus" onPress={()=>showPaywall('screenBreak')} style={st.gate}>
@@ -565,7 +565,7 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
 
 type FamilyDevicesData=ReturnType<typeof useFamilyDevices>;
 /** Timer for a family device (iPad / spare iPhone). Shows a session only once the device acknowledged it. */
-function RemoteTimer({child,children,device,family,minutes,setMinutes,onOpen,onPlan}:{child:FamilyChild;children:FamilyChild[];device:FamilyDevice;family:FamilyDevicesData;minutes:number;setMinutes:(n:number)=>void;onOpen?:(id:string)=>void;onPlan:()=>void}){
+function RemoteTimer({child,children,device,family,minutes,setMinutes,onOpen,onPlan,hideRing}:{hideRing?:boolean;child:FamilyChild;children:FamilyChild[];device:FamilyDevice;family:FamilyDevicesData;minutes:number;setMinutes:(n:number)=>void;onOpen?:(id:string)=>void;onPlan:()=>void}){
  const [busy,setBusy]=useState(false),[error,setError]=useState(''),[extra,setExtra]=useState(15),[adding,setAdding]=useState(false);
  const now=useNow(true);
  const session=family.sessions.find(x=>x.family_device_id===device.id&&Date.parse(x.deadline_at)>now);
@@ -604,7 +604,7 @@ function RemoteTimer({child,children,device,family,minutes,setMinutes,onOpen,onP
    <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={()=>{setBusy(true);void cancelDeviceCommand(pendingStart.id).catch(e=>setError(e.message)).finally(()=>setBusy(false))}} style={[st.ghost,{alignSelf:'stretch'}]}><Text style={st.ghostText}>Cancel</Text></TouchableOpacity>
   </View>:device.auth_status!=='approved'||!device.selection_count?<Text style={st.body}>Finish setup on {device.name}: allow Screen Time and choose the apps to pause.</Text>:<>
    {session?<ReplaceNote name={who(session.child_id)} ms={Date.parse(session.deadline_at)-now}/>:null}
-   <DurationRing minutes={minutes} onChange={setMinutes} min={5} max={180}/>
+   {hideRing?null:<DurationRing minutes={minutes} onChange={setMinutes} min={5} max={180}/>}
    <TouchableOpacity accessibilityRole="button" disabled={busy||!!status.pending} onPress={()=>{void AsyncStorage.setItem(LAST_MINUTES_KEY,String(minutes));void act('START_SESSION',{minutes,child:child.id,replace:!!session})}} style={[st.cta,(busy||!!status.pending)&&{opacity:.5}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={st.ctaText}>Start</Text>}</TouchableOpacity>
   </>}
   {status.pending&&!pendingStart?<Text style={[st.sub,{textAlign:'center'}]}>{status.label}…</Text>:null}

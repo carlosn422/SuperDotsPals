@@ -1,0 +1,104 @@
+import React,{useEffect,useRef,useState} from 'react';
+import {Animated,Easing,Modal,ScrollView,StyleSheet,Text,TouchableOpacity,View,useWindowDimensions} from 'react-native';
+import Svg,{Circle,Defs,LinearGradient,Path,Rect,Stop} from 'react-native-svg';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import * as Haptics from 'expo-haptics';
+import {APP_THEME as T} from './MoodMascot';
+import {useReduceMotion} from './CircleComponents';
+import type {DeviceOption} from './FamilyDevices';
+
+const APPS=['#FF6B6B','#FFC24B','#34B37E','#3E86D6','#8A5BE0','#FF8FB1','#2FC4D6','#FF9F43'];
+// A small iPad or iPhone: dark frame, colorful screen of app icons.
+export function DeviceArt({tablet,height=40}:{tablet?:boolean;height?:number}){
+ const [W,H,r,sx,sy,sw,sh,cols,rows,sz,gx,gy]=tablet?[62,82,7,3.2,3.2,55.6,75.6,5,6,6.6,10.4,10.2]:[40,80,9,2.5,2.5,35,75,4,5,5.6,7.6,9.5];
+ const x0=sx+(sw-(cols-1)*gx-sz)/2,y0=sy+(tablet?7:12),dy=sy+sh-10.5,id=tablet?'padScreen':'phoneScreen';
+ const icons:React.ReactNode[]=[];
+ for(let j=0;j<rows;j++)for(let i=0;i<cols;i++)icons.push(<Rect key={j+'-'+i} x={x0+i*gx} y={y0+j*gy} width={sz} height={sz} rx={sz*.28} fill={APPS[(i+j*3)%8]}/>);
+ return <Svg width={height*W/H} height={height} viewBox={`0 0 ${W} ${H}`}>
+  <Defs><LinearGradient id={id} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#9BE1FF"/><Stop offset="1" stopColor="#B7A2FF"/></LinearGradient></Defs>
+  <Rect width={W} height={H} rx={r} fill="#1D2B33"/><Rect x={sx} y={sy} width={sw} height={sh} rx={r-2.2} fill={`url(#${id})`}/>
+  {icons}<Rect x={sx+2.5} y={dy} width={sw-5} height={8.5} rx={3.5} fill="rgba(255,255,255,.4)"/>
+  {Array.from({length:cols},(_,i)=><Rect key={'d'+i} x={x0+i*gx} y={dy+1.4} width={sz} height={sz} rx={sz*.28} fill={APPS[(i+5)%8]}/>)}
+  {tablet?<Circle cx={W/2} cy={1.7} r={.9} fill="#55606A"/>:<Rect x={W/2-6} y={5} width={12} height={3.6} rx={1.8} fill="#0B0F12"/>}
+ </Svg>;
+}
+
+const fmt=(m:number)=>m<60?m+' min':Math.floor(m/60)+' hr'+(m%60?' '+(m%60)+' min':'');
+const AV=['#8A5BE0','#3E86D6','#E76B8A','#C99A12'];
+function Initial({name,i,size=46}:{name:string;i:number;size?:number}){
+ return <View style={{width:size,height:size,borderRadius:size/2,backgroundColor:AV[i%AV.length],alignItems:'center',justifyContent:'center'}}><Text style={{color:'#fff',fontWeight:'900',fontSize:size*.44}}>{name.slice(0,1).toUpperCase()}</Text></View>;
+}
+
+function PathStop({color,tint,label,value,onPress,a11y,children}:{color:string;tint:string;label:string;value:string;onPress:()=>void;a11y:string;children:React.ReactNode}){
+ return <View style={{alignItems:'center',width:170}}>
+  <TouchableOpacity onPress={()=>{Haptics.selectionAsync().catch(()=>{});onPress()}} accessibilityRole="button" accessibilityLabel={a11y} accessibilityHint="Opens a sheet to change it" activeOpacity={.85}
+   style={{width:78,height:78,borderRadius:39,borderWidth:4,borderColor:color,backgroundColor:tint,alignItems:'center',justifyContent:'center',shadowColor:color,shadowOpacity:.6,shadowRadius:0,shadowOffset:{width:0,height:5}}}>
+   {children}
+   <View style={{position:'absolute',right:-6,top:-6,width:26,height:26,borderRadius:13,backgroundColor:T.primary,borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'}}><Ionicons name="checkmark" size={15} color="#fff"/></View>
+  </TouchableOpacity>
+  <Text style={{fontSize:13,fontWeight:'800',color:T.ink,marginTop:8}}>{label}</Text>
+  <View style={{backgroundColor:'#fff',borderRadius:14,paddingHorizontal:12,paddingVertical:5,marginTop:5,shadowColor:'#DCE8E1',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}}}><Text numberOfLines={1} style={{fontSize:14,fontWeight:'900',color:T.ink}}>{value}</Text></View>
+  <Text style={{fontSize:11,fontWeight:'700',color:T.primary,marginTop:3}}>Tap to change</Text>
+ </View>;
+}
+
+function PathSheet({visible,title,sub,onClose,children}:{visible:boolean;title:string;sub:string;onClose:()=>void;children:React.ReactNode}){
+ return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+  <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.35)'}}>
+   <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close"/>
+   <View style={{backgroundColor:'#fff',borderTopLeftRadius:30,borderTopRightRadius:30,paddingHorizontal:18,paddingTop:10,paddingBottom:34,maxHeight:'85%'}}>
+    <View style={{width:44,height:5,borderRadius:3,backgroundColor:'#D5DDD9',alignSelf:'center',marginBottom:12}}/>
+    <Text accessibilityRole="header" style={{fontSize:21,fontWeight:'900',color:T.ink,textAlign:'center'}}>{title}</Text>
+    <Text style={{fontSize:13,fontWeight:'700',color:T.muted,textAlign:'center',marginTop:4,marginBottom:14}}>{sub}</Text>
+    <ScrollView bounces={false}>{children}</ScrollView>
+    <TouchableOpacity onPress={onClose} accessibilityRole="button" style={{marginTop:16,height:54,borderRadius:18,backgroundColor:T.primary,alignItems:'center',justifyContent:'center',shadowColor:'#1F7E5A',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:5}}}><Text style={{color:'#fff',fontSize:17,fontWeight:'900'}}>Done</Text></TouchableOpacity>
+   </View>
+  </View>
+ </Modal>;
+}
+
+function Card({on,disabled,onPress,a11y,children,color='#3E86D6',soft='#E5F1FF'}:{on:boolean;disabled?:boolean;onPress:()=>void;a11y:string;children:React.ReactNode;color?:string;soft?:string}){
+ return <TouchableOpacity disabled={disabled} onPress={()=>{Haptics.selectionAsync().catch(()=>{});onPress()}} accessibilityRole="radio" accessibilityState={{selected:on,disabled:!!disabled}} accessibilityLabel={a11y}
+  style={{width:'48%',alignItems:'center',gap:6,paddingTop:14,paddingBottom:10,paddingHorizontal:6,borderRadius:20,borderWidth:3,borderColor:on?color:'transparent',backgroundColor:on?soft:'#F4FAF6',opacity:disabled?.5:1,
+   shadowColor:on?color:'#DCE8E1',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}}}>
+  {children}
+  {on?<View style={{position:'absolute',right:8,top:8,width:24,height:24,borderRadius:12,backgroundColor:color,alignItems:'center',justifyContent:'center'}}><Ionicons name="checkmark" size={14} color="#fff"/></View>:null}
+ </TouchableOpacity>;
+}
+
+const ROW=150,LANES=[.28,.72,.3];
+// Screen-break setup as 3 stops on a winding road: who, how long and which device. Each stop opens a slide-up sheet.
+export function SetupPath({members,childId,onChild,busyChild,minutes,onMinutes,ring,devices,deviceId,onDevice}:{members:{id:string;name:string}[];childId:string;onChild?:(id:string)=>void;busyChild:(id:string)=>string|undefined;
+ minutes:number;onMinutes:(n:number)=>void;ring:React.ReactNode;devices:DeviceOption[];deviceId:string;onDevice:(id:string)=>void}){
+ const [w,setW]=useState(0);const [open,setOpen]=useState<'who'|'time'|'device'|null>(null);
+ const reduce=useReduceMotion();const sway=useRef(new Animated.Value(0)).current;
+ useEffect(()=>{if(reduce)return;const a=Animated.loop(Animated.timing(sway,{toValue:1,duration:2400,easing:Easing.inOut(Easing.sin),useNativeDriver:true}));a.start();return()=>a.stop()},[reduce]);
+ const ci=Math.max(0,members.findIndex(m=>m.id===childId)),child=members[ci];
+ const dev=devices.find(d=>d.id===deviceId)||devices[0];
+ const pts=LANES.map((x,i)=>[w*x,i*ROW+39]);
+ let d=`M${pts[0][0]} ${pts[0][1]}`;
+ for(let i=0;i<pts.length-1;i++){const [x1,y1]=pts[i],[x2,y2]=pts[i+1],mx=(x1+x2)/2+(i%2?-1:1)*60,my=(y1+y2)/2;d+=` Q${x1} ${(y1+my)/2} ${mx} ${my} T${x2} ${y2}`;}
+ const pos=(i:number)=>({position:'absolute' as const,top:i*ROW,left:Math.max(0,Math.min(w-170,w*LANES[i]-85))});
+ return <View onLayout={e=>setW(e.nativeEvent.layout.width)} style={{height:ROW*2+150}}>
+  {w?<Svg width={w} height={ROW*2+80} style={StyleSheet.absoluteFill}><Path d={d} stroke="#DCEAE2" strokeWidth={18} strokeLinecap="round" fill="none"/><Path d={d} stroke="#fff" strokeWidth={3.5} strokeDasharray="2 12" strokeLinecap="round" fill="none"/></Svg>:null}
+  {w?<>
+   <View style={pos(0)}><PathStop color="#8A5BE0" tint="#F1EAFF" label="Who" value={child?.name||'Choose'} a11y={'Who: '+(child?.name||'no one yet')} onPress={()=>setOpen('who')}><Initial name={child?.name||'?'} i={ci} size={54}/></PathStop></View>
+   <View style={pos(1)}><PathStop color="#2FA67A" tint="#5FD3A0" label="How long" value={fmt(minutes)} a11y={'How long: '+fmt(minutes)} onPress={()=>setOpen('time')}>
+    <Text style={{fontSize:minutes>=100?22:26,fontWeight:'900',color:'#fff',lineHeight:28}}>{minutes>=60&&minutes%60===0?minutes/60:minutes}</Text><Text style={{fontSize:11,fontWeight:'800',color:'#fff'}}>{minutes>=60&&minutes%60===0?(minutes===60?'hour':'hours'):'min'}</Text>
+   </PathStop></View>
+   <View style={pos(2)}><PathStop color="#3E86D6" tint="#E5F1FF" label="Which device" value={dev?.name||'This iPhone'} a11y={'Which device: '+(dev?.name||'This iPhone')} onPress={()=>setOpen('device')}><DeviceArt tablet={dev?.tablet} height={44}/></PathStop></View>
+   <Animated.View pointerEvents="none" style={{position:'absolute',right:6,top:ROW*2+20,transform:[{translateY:sway.interpolate({inputRange:[0,.5,1],outputRange:[0,-6,0]})}]}}>
+    <View style={{backgroundColor:'#fff',borderRadius:16,paddingHorizontal:12,paddingVertical:8,shadowColor:'#000',shadowOpacity:.08,shadowRadius:10,shadowOffset:{width:0,height:4}}}><Text style={{fontSize:13,fontWeight:'800',color:T.ink}}>Ready, {child?.name||'friend'}? 🎉</Text></View>
+   </Animated.View>
+  </>:null}
+  <PathSheet visible={open==='who'} title="Who’s taking a break?" sub="Each person can have one timer at a time" onClose={()=>setOpen(null)}>
+   <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:12}}>{members.map((m,i)=>{const busy=m.id!==childId?busyChild(m.id):undefined;return <Card key={m.id} on={m.id===childId} disabled={!!busy||!onChild} color="#8A5BE0" soft="#F1EAFF" a11y={m.name+(busy?', '+busy:'')} onPress={()=>{onChild?.(m.id);setOpen(null)}}>
+    <Initial name={m.name} i={i} size={56}/><Text numberOfLines={1} style={{fontSize:14,fontWeight:'900',color:T.ink}}>{m.name}</Text><Text numberOfLines={1} style={{fontSize:11,fontWeight:'700',color:T.muted}}>{busy||(m.id===childId?'Selected':'Ready')}</Text></Card>})}</View>
+  </PathSheet>
+  <PathSheet visible={open==='time'} title={'How long can '+(child?.name||'they')+' use it?'} sub="Using less time earns a better medal" onClose={()=>setOpen(null)}>{ring}</PathSheet>
+  <PathSheet visible={open==='device'} title={'Which device is '+(child?.name||'it')+' using?'} sub="One timer per device at a time" onClose={()=>setOpen(null)}>
+   <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:12}}>{devices.map(o=><Card key={o.id} on={o.id===dev?.id} disabled={!!o.busy} a11y={o.name+(o.busy?', in use by '+o.busy:o.note?', '+o.note:'')} onPress={()=>{onDevice(o.id);setOpen(null)}}>
+    <DeviceArt tablet={o.tablet} height={64}/><Text numberOfLines={1} style={{fontSize:14,fontWeight:'900',color:T.ink}}>{o.name}</Text><Text numberOfLines={1} style={{fontSize:11,fontWeight:'700',color:o.note?'#C98A0B':T.muted}}>{o.busy?o.busy:o.note||'Free'}</Text></Card>)}</View>
+  </PathSheet>
+ </View>;
+}
