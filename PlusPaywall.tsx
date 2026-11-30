@@ -24,6 +24,14 @@ const BENEFITS:{icon:React.ComponentProps<typeof Ionicons>['name'];text:string}[
 const TERMS='Payment is charged to your Apple Account when you confirm. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel any time in your Apple Account settings.';
 
 // iOS can't present a second modal from the root while a sheet (e.g. Circle) is up, so open sheets mount a nested copy that takes over.
+/** The MoodPals logo centered, with a smaller "Plus" word beside it. */
+function PlusLogo(){
+ return <View style={s.plusLogo} accessible accessibilityRole="image" accessibilityLabel="MoodPals Plus">
+  <View style={s.plusSide}/>
+  <Image source={require('./assets/branding/moodpals-logo.png')} style={{width:168,height:56}} resizeMode="contain" accessibilityIgnoresInvertColors/>
+  <Text style={s.plusWord} maxFontSizeMultiplier={1.3}>Plus</Text>
+ </View>;
+}
 export function PlusPaywallSheet({nested=false}:{nested?:boolean}){
  const {paywall,hidePaywall,purchase,restore,isPlus,prices,available,plansLoaded,nestedPaywalls,setNestedPaywalls}=usePlus();
  useEffect(()=>{if(!nested)return;setNestedPaywalls(n=>n+1);return()=>setNestedPaywalls(n=>n-1)},[nested]);
@@ -56,8 +64,7 @@ export function PlusPaywallSheet({nested=false}:{nested?:boolean}){
   <ScrollView style={{flex:1,backgroundColor:T.background}} contentContainerStyle={s.sheet} keyboardShouldPersistTaps="handled">
    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={hidePaywall} style={s.close}><Ionicons name="close" size={24} color={T.muted}/></TouchableOpacity>
    {creating?<View style={{alignSelf:'stretch'}}><CreateAccountScreen accent={T.primary} backLabel="MoodPals Plus" onBack={()=>setCreating(false)}/></View>:<>
-   <Image source={require('./assets/branding/moodpals-logo.png')} accessibilityLabel="MoodPals" style={s.mascot} resizeMode="contain" accessibilityIgnoresInvertColors/>
-   <Text style={s.kicker}>MoodPals Plus</Text>
+   <PlusLogo/>
    <Text style={s.title}>{feature.title}</Text>
    <Text style={s.body}>{feature.body}</Text>
    <View style={s.card}>{BENEFITS.map(b=><View key={b.text} style={s.benefit}><View style={s.benefitIcon}><Ionicons name={b.icon} size={17} color={T.primary}/></View><Text style={s.benefitText}>{b.text}</Text></View>)}</View>
@@ -99,10 +106,7 @@ export function PlusSettingsScreen({onBack,accent}:{onBack:()=>void;accent:strin
  return <View style={{gap:14}}>
   <TouchableOpacity style={s.back} onPress={onBack}><Ionicons name="chevron-back" size={18} color={accent}/><Text style={{color:accent,fontWeight:'800'}}>Settings</Text></TouchableOpacity>
   <View style={[s.card,{alignItems:'center',gap:10,paddingVertical:22}]} accessible accessibilityLabel={(isPlus?'MoodPals Plus':'MoodPals Free')+'. '+(isPlus&&plan?prices[plan].label+' plan':'No account needed to upgrade')}>
-   <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
-    <Image source={require('./assets/branding/moodpals-logo.png')} style={{width:186,height:62}} resizeMode="contain" accessibilityIgnoresInvertColors/>
-    <View style={s.plusMark}><Ionicons name="add" size={46} color="#fff"/></View>
-   </View>
+   <PlusLogo/>
    <View style={[s.planChip,isPlus&&{backgroundColor:T.primary}]}><Text style={[s.planChipText,isPlus&&{color:'#fff'}]}>{isPlus?(plan?`${prices[plan].label} plan`:'Plus active'):'Free plan · no account needed to upgrade'}</Text></View>
   </View>
   <View style={s.card}>
@@ -144,7 +148,7 @@ const s=StyleSheet.create({
  planRow:{flexDirection:'row',alignItems:'center',gap:12,padding:15},
  popular:{backgroundColor:'#8FCBAE',paddingVertical:4,alignItems:'center'},popularText:{color:'#fff',fontSize:11,fontWeight:'900',letterSpacing:0.4},
  planLabel:{fontSize:16,fontWeight:'900',color:T.ink},
- plusMark:{width:58,height:58,borderRadius:18,backgroundColor:T.primary,alignItems:'center',justifyContent:'center',borderBottomWidth:5,borderBottomColor:'#1F7A55'},
+ plusLogo:{flexDirection:'row',alignItems:'center',justifyContent:'center',alignSelf:'stretch',marginTop:4,marginBottom:4},plusSide:{width:62},plusWord:{width:58,fontSize:24,fontWeight:'900',color:T.primary,letterSpacing:-0.5,marginLeft:4,marginTop:14},
  planChip:{paddingHorizontal:14,paddingVertical:7,borderRadius:16,backgroundColor:T.primarySoft},
  planChipText:{fontSize:14,fontWeight:'800',color:T.primary},
  planSub:{fontSize:13,color:T.muted,marginTop:2},
