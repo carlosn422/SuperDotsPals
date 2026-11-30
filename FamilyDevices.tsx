@@ -8,7 +8,7 @@ import {APP_THEME as T} from './MoodMascot';
 import {authenticateGuardian,getBreakState,onBreakState,sendBreakCommand,type BreakState} from './modules/watch-link/screenBreak';
 import {useReduceMotion} from './CircleComponents';
 import {formatDuration,periodStats,periodRange,type SessionRow} from './ScreenBreakInsights';
-import {DeviceHero,DeviceRoad,LockButton} from './ScreenBreakPath';
+import {DeviceArt,DeviceHero,DeviceRoad,LockButton} from './ScreenBreakPath';
 
 /** Family devices (iPads / spare iPhones) belong to the parent's family account, never to a child.
  *  The child is chosen per session; the parent's own iPhone is the device id PHONE. */
@@ -193,16 +193,16 @@ export function DeviceDock({devices,defaultId,sessions,selected,adding,onSelect,
    const d=devices.find(x=>x.id===id),on=!adding&&id===cur,name=d?d.name:'This iPhone';
    const run=d?sessions.find(x=>x.family_device_id===d.id&&Date.parse(x.deadline_at)>now):undefined;
    const frac=run?Math.min(1,(Date.parse(run.deadline_at)-now)/1000/Math.max(1,run.granted_seconds)):null;
-   const color=frac===null?T.primary:frac<=.2?'#E5484D':frac<=.5?'#F2A93B':T.primary,r=16,cc=2*Math.PI*r;
-   return <TouchableOpacity key={id} accessibilityRole="button" accessibilityLabel={name+(frac!==null?', timer running':'')+(defaultId===id?', default':'')} accessibilityState={{selected:on}} onPress={()=>onSelect(id)} style={[s.dockCard,on&&{backgroundColor:T.primary,borderColor:T.primary}]}>
-    <View style={{width:38,height:38,alignItems:'center',justifyContent:'center'}}>
-     {frac!==null?<Svg width={38} height={38} style={StyleSheet.absoluteFill}><Circle cx={19} cy={19} r={r} stroke={on?'rgba(255,255,255,.35)':color+'33'} strokeWidth={3.5} fill="none"/><Circle cx={19} cy={19} r={r} stroke={on?'#fff':color} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeDasharray={cc+' '+cc} strokeDashoffset={cc*(1-frac)} transform="rotate(-90 19 19)"/></Svg>:null}
-     {on?<Ionicons name={d?.device_type==='ipad'?'tablet-landscape':'phone-portrait'} size={frac===null?22:15} color="#fff"/>:<IconTile icon={d?.device_type==='ipad'?'tablet-landscape':'phone-portrait'} color="#4A8CFF" size={frac===null?36:26}/>}
+   const color=frac===null?T.primary:frac<=.2?'#E5484D':frac<=.5?'#F2A93B':T.primary,r=21,cc=2*Math.PI*r;
+   return <TouchableOpacity key={id} accessibilityRole="button" accessibilityLabel={name+(frac!==null?', timer running':'')+(defaultId===id?', default':'')} accessibilityState={{selected:on}} onPress={()=>onSelect(id)} style={[s.dockCard,on&&{backgroundColor:T.primary,shadowColor:'#1F7E5A'}]}>
+    <View style={{width:48,height:48,alignItems:'center',justifyContent:'center'}}>
+     {frac!==null?<Svg width={48} height={48} style={StyleSheet.absoluteFill}><Circle cx={24} cy={24} r={r} stroke={on?'rgba(255,255,255,.35)':color+'33'} strokeWidth={3.5} fill="none"/><Circle cx={24} cy={24} r={r} stroke={on?'#fff':color} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeDasharray={cc+' '+cc} strokeDashoffset={cc*(1-frac)} transform="rotate(-90 24 24)"/></Svg>:null}
+     <DeviceArt tablet={d?.device_type==='ipad'} height={frac===null?44:30}/>
     </View>
-    <Marquee text={name} style={[s.dockName,{color:on?'#fff':T.ink}]}/>
+    <Marquee text={name} width={70} style={[s.dockName,{color:on?'#fff':T.ink}]}/>
    </TouchableOpacity>})}
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel={adding?'Close add device':'Add device'} onPress={onAdd} style={[s.dockCard,{borderStyle:'dashed',borderWidth:2,borderColor:adding?T.primary:'#C9D6CF'}]}>
-   <View style={{width:38,height:38,alignItems:'center',justifyContent:'center'}}><Ionicons name={adding?'close':'add'} size={24} color={T.primary}/></View>
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel={adding?'Close add device':'Add device'} onPress={onAdd} style={[s.dockCard,{borderStyle:'dashed',borderWidth:2,backgroundColor:'transparent',shadowOpacity:0,borderColor:adding?T.primary:'#C9D6CF'}]}>
+   <View style={{width:46,height:46,borderRadius:23,backgroundColor:'#E4F6EA',alignItems:'center',justifyContent:'center'}}><Ionicons name={adding?'close':'add'} size={26} color={T.primary}/></View>
    <Text style={[s.dockName,{color:T.ink}]}>{adding?'Close':'Add'}</Text>
   </TouchableOpacity>
  </ScrollView>;
@@ -365,7 +365,7 @@ const s=StyleSheet.create({
  select:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#fff',borderRadius:18,borderWidth:1.5,borderColor:T.border,paddingHorizontal:14,paddingVertical:10,minHeight:64},
  selectLink:{fontSize:15,fontWeight:'800',color:T.primary},
  sheet:{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,padding:22,paddingBottom:40,gap:10,maxHeight:'85%'},
- dockCard:{width:70,paddingVertical:7,borderRadius:18,alignItems:'center',gap:6,backgroundColor:'rgba(255,255,255,.8)',borderWidth:1,borderColor:'#fff'},
+ dockCard:{width:80,minHeight:86,paddingVertical:8,borderRadius:20,alignItems:'center',justifyContent:'center',gap:6,backgroundColor:'#fff',borderWidth:0,shadowColor:'#DCE8E1',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  dockName:{fontSize:12,fontWeight:'800'},
  statBox:{backgroundColor:'#fff',borderRadius:24,padding:16,gap:12,flexDirection:'row',alignItems:'center',shadowColor:'#2D4A3E',shadowOpacity:.06,shadowRadius:12,shadowOffset:{width:0,height:4}},
  statNum:{fontSize:19,fontWeight:'900',color:T.ink},

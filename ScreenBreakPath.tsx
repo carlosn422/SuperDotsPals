@@ -23,6 +23,17 @@ export function DeviceArt({tablet,height=40}:{tablet?:boolean;height?:number}){
  </Svg>;
 }
 
+// A small Apple Watch: band, dark case and a colorful face.
+export function WatchArt({height=36}:{height?:number}){
+ return <Svg width={height*30/44} height={height} viewBox="0 0 30 44">
+  <Defs><LinearGradient id="watchFace" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#9BE1FF"/><Stop offset="1" stopColor="#B7A2FF"/></LinearGradient></Defs>
+  <Rect x={7} y={0} width={16} height={44} rx={5} fill="#B79CF2"/>
+  <Rect x={1} y={8} width={28} height={28} rx={8} fill="#1D2B33"/><Rect x={29} y={16} width={2} height={6} rx={1} fill="#55606A"/>
+  <Rect x={3.5} y={10.5} width={23} height={23} rx={6} fill="url(#watchFace)"/>
+  <Circle cx={10} cy={17} r={3} fill="#FF6B6B"/><Circle cx={20} cy={17} r={3} fill="#FFC24B"/><Circle cx={10} cy={27} r={3} fill="#34B37E"/><Circle cx={20} cy={27} r={3} fill="#3E86D6"/><Circle cx={15} cy={22} r={2.6} fill="#fff"/>
+ </Svg>;
+}
+
 const fmt=(m:number)=>m<60?m+' min':Math.floor(m/60)+' hr'+(m%60?' '+(m%60)+' min':'');
 const AV=['#8A5BE0','#3E86D6','#E76B8A','#C99A12'];
 function Initial({name,i,size=46}:{name:string;i:number;size?:number}){

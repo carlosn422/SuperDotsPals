@@ -19,7 +19,7 @@ import {WatchColorGrid,WatchColorSheet,WatchImage,colorName,isWatchColor,type Wa
 import {ackBreakSync,getBreakState,onBreakState,pendingBreakSync,pickBreakApps,requestScreenTimeAccess,screenBreakSupported,sendBreakCommand,setBreakChildren,setBreakEntitlement,type BreakAction,type BreakSession,type BreakState,type BreakSyncRow} from './modules/watch-link/screenBreak';
 import {configureSocialTrack,getSocialState} from './modules/watch-link/socialTrack';
 import {DeviceCard,DeviceDock,DeviceSelect,FamilyDevicesScreen,PHONE,cancelDeviceCommand,deviceCommand,deviceStatus,useDeviceNames,useFamilyDevices,type DeviceCommand,type FamilyDevice,type RemoteSession} from './FamilyDevices';
-import {BreakMedals,SetupPath} from './ScreenBreakPath';
+import {BreakMedals,SetupPath,WatchArt} from './ScreenBreakPath';
 import {comparison,formatDuration,observations,periodRange,periodStats,type BreakPeriod,type Bucket,type SessionRow} from './ScreenBreakInsights';
 
 export type FamilyChild={id:string;name:string;profile_user_id:string|null;watch_only?:boolean};
@@ -221,7 +221,11 @@ export default function FamilyScreenBreak({onBack,backLabel='Settings',target,on
     {!onDock&&!loading&&!error&&members.length?dock:null}
    </>}
   </>}
-  {footer&&section==='devices'?<TouchableOpacity accessibilityRole="button" onPress={()=>setWatchesOpen(true)} style={st.watchBtn}><IconTile icon="watch" color="#7B5CE6" size={44}/><Text style={[st.rowTitle,{flex:1}]}>Apple Watches</Text><Ionicons name="chevron-up" size={18} color="#7B5CE6"/></TouchableOpacity>:null}
+  {footer&&section==='devices'?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Apple Watches" accessibilityHint="Opens your linked watches" activeOpacity={.85} onPress={()=>{void Haptics.selectionAsync();setWatchesOpen(true)}} style={st.watchBtn}>
+   <View style={{width:54,height:54,borderRadius:27,backgroundColor:'#F1EAFF',borderWidth:3,borderColor:'#8A5BE0',alignItems:'center',justifyContent:'center'}}><WatchArt height={36}/></View>
+   <View style={{flex:1,gap:2}}><Text style={[st.rowTitle,{fontSize:17,fontWeight:'900'}]}>Apple Watches</Text><Text style={{fontSize:12,fontWeight:'700',color:'#7A4FE0'}}>See and link watches</Text></View>
+   <View style={{width:34,height:34,borderRadius:17,backgroundColor:'#8A5BE0',alignItems:'center',justifyContent:'center'}}><Ionicons name="chevron-up" size={18} color="#fff"/></View>
+  </TouchableOpacity>:null}
   <Modal visible={watchesOpen&&!!footer} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setWatchesOpen(false)}>
    <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{flex:1,backgroundColor:T.background}} contentContainerStyle={{padding:20,paddingBottom:48,gap:14}} showsVerticalScrollIndicator={false}>
     <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6',alignSelf:'center'}}/>
@@ -326,18 +330,18 @@ function ProfileRow({members,selected,adding,onSelect,onAdd,sessions}:{members:F
  useNow(members.some(c=>left(c.id)!==null));
  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginTop:4}} contentContainerStyle={{gap:10,paddingVertical:4,paddingHorizontal:2}}>
   {members.map((c,i)=><ProfileCard key={c.id} name={c.name} index={i} on={!adding&&c.id===selected} frac={left(c.id)} onPress={()=>{if(c.id!==selected||adding){void Haptics.selectionAsync();onSelect(c.id)}}}/>)}
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel={adding?'Close add member':'Add member'} onPress={onAdd} style={[st.memberCard,{borderStyle:'dashed',borderWidth:2,borderColor:adding?T.primary:'#C9D6CF'}]}>
-   <View style={{width:46,height:46,alignItems:'center',justifyContent:'center'}}><Ionicons name={adding?'close':'add'} size={28} color={T.primary}/></View>
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel={adding?'Close add member':'Add member'} onPress={onAdd} style={[st.memberCard,{borderStyle:'dashed',borderWidth:2,backgroundColor:'transparent',shadowOpacity:0,borderColor:adding?T.primary:'#C9D6CF'}]}>
+   <View style={{width:46,height:46,borderRadius:23,backgroundColor:'#E4F6EA',alignItems:'center',justifyContent:'center'}}><Ionicons name={adding?'close':'add'} size={26} color={T.primary}/></View>
    <Text style={[st.profileName,{color:T.ink}]}>{adding?'Close':'Add'}</Text>
   </TouchableOpacity>
  </ScrollView>;
 }
 function ProfileCard({name,index,on,frac,onPress}:{name:string;index:number;on:boolean;frac:number|null;onPress:()=>void}){
- const k=index%TINTS.length,r=16,cc=2*Math.PI*r,color=frac===null?T.primary:heroColor(frac,Infinity),d=frac===null?36:26;
- return <TouchableOpacity accessibilityRole="button" accessibilityLabel={name+(frac!==null?', timer running':'')} accessibilityState={{selected:on}} onPress={onPress} style={[st.memberCard,on&&{backgroundColor:T.primary,borderColor:T.primary}]}>
-  <View style={{width:38,height:38,alignItems:'center',justifyContent:'center'}}>
-   {frac!==null?<Svg width={38} height={38} style={StyleSheet.absoluteFill}><Circle cx={19} cy={19} r={r} stroke={on?'rgba(255,255,255,.35)':color+'33'} strokeWidth={3.5} fill="none"/><Circle cx={19} cy={19} r={r} stroke={on?'#fff':color} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeDasharray={cc+' '+cc} strokeDashoffset={cc*(1-frac)} transform="rotate(-90 19 19)"/></Svg>:null}
-   <View style={{width:d,height:d,borderRadius:d/2,backgroundColor:on?'rgba(255,255,255,.25)':TINTS[k],alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:frac===null?17:13,fontWeight:'900',color:on?'#fff':TINT_INK[k]}}>{name.slice(0,1).toUpperCase()}</Text></View>
+ const k=index%TINTS.length,r=20,cc=2*Math.PI*r,color=frac===null?T.primary:heroColor(frac,Infinity),d=frac===null?42:32;
+ return <TouchableOpacity accessibilityRole="button" accessibilityLabel={name+(frac!==null?', timer running':'')} accessibilityState={{selected:on}} onPress={onPress} style={[st.memberCard,on&&{backgroundColor:T.primary,shadowColor:'#1F7E5A'}]}>
+  <View style={{width:46,height:46,alignItems:'center',justifyContent:'center'}}>
+   {frac!==null?<Svg width={46} height={46} style={StyleSheet.absoluteFill}><Circle cx={23} cy={23} r={r} stroke={on?'rgba(255,255,255,.35)':color+'33'} strokeWidth={3.5} fill="none"/><Circle cx={23} cy={23} r={r} stroke={on?'#fff':color} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeDasharray={cc+' '+cc} strokeDashoffset={cc*(1-frac)} transform="rotate(-90 23 23)"/></Svg>:null}
+   <View style={{width:d,height:d,borderRadius:d/2,borderWidth:on?2:0,borderColor:'#fff',backgroundColor:on?'rgba(255,255,255,.25)':TINTS[k],alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:frac===null?19:14,fontWeight:'900',color:on?'#fff':TINT_INK[k]}}>{name.slice(0,1).toUpperCase()}</Text></View>
   </View>
   <Text style={[st.profileName,{color:on?'#fff':T.ink}]} numberOfLines={1}>{name}</Text>
  </TouchableOpacity>;
@@ -1227,8 +1231,8 @@ const st=StyleSheet.create({
  segmentOn:{backgroundColor:'#fff',shadowColor:'#000',shadowOpacity:.08,shadowRadius:4,shadowOffset:{width:0,height:1}},
  segmentText:{fontSize:15,fontWeight:'800',color:T.muted},
  moreBtn:{width:44,height:44,borderRadius:22,backgroundColor:T.primarySoft,alignItems:'center',justifyContent:'center'},
- memberCard:{width:70,paddingVertical:7,borderRadius:18,alignItems:'center',gap:6,backgroundColor:'rgba(255,255,255,.8)',borderWidth:1,borderColor:'#fff'},
- watchBtn:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#F4EBFF',borderRadius:22,padding:12,minHeight:64},
+ memberCard:{width:80,minHeight:86,paddingVertical:8,borderRadius:20,alignItems:'center',justifyContent:'center',gap:6,backgroundColor:'#fff',borderWidth:0,shadowColor:'#DCE8E1',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
+ watchBtn:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#fff',borderRadius:24,borderWidth:2,borderColor:'#E3D6FF',padding:12,minHeight:74,shadowColor:'#C9B4F5',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:5}},
  sheetClose:{width:40,height:40,borderRadius:20,backgroundColor:'#fff',alignItems:'center',justifyContent:'center'},
  dockShell:{paddingTop:18,paddingHorizontal:20,paddingBottom:0,gap:8},
  dockWave:{position:'absolute',top:0,left:0,right:0,bottom:0,overflow:'hidden'},
