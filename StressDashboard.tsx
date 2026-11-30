@@ -45,15 +45,18 @@ export function StressHero({name,mood,onCheckin,onHealthMood,corner}:{name?:stri
  const position=today?100-today.score:50;
  return <View style={[st.hero,{backgroundColor:tint}]}>
   {corner?<View style={{position:'absolute',top:12,right:12,zIndex:2}}>{corner}</View>:null}
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Log how you feel" activeOpacity={0.8} onPress={onCheckin} style={{alignSelf:'center'}}><SuperdotMascot id={mood||level?.mascot||'calm'} size={168}/></TouchableOpacity>
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Log how you feel" activeOpacity={0.8} onPress={onCheckin} style={{alignSelf:'center'}}><SuperdotMascot id={mood||level?.mascot||'calm'} size={112}/></TouchableOpacity>
   <Text style={st.heroGreeting}>{name?`Hi ${name}, here's your daily score`:"Here's your daily stress score"}</Text>
-  <Text style={[st.heroLevel,{color:level?.color||SW.ink}]} accessibilityLabel={today?`Stress ${title}, score ${today.score} of 100`:title}>{title}</Text>
+  <View accessible accessibilityLabel={today?`Stress ${title}, score ${today.score} of 100`:title} style={{flexDirection:'row',alignItems:'center',gap:10}}>
+   <Text style={[st.heroLevel,{color:level?.color||SW.ink}]}>{title}</Text>
+   {today?<View style={st.scoreChip}><Text style={[st.scoreValue,{color:level!.color}]}>{today.score}</Text><Text style={st.scoreOf}>/100</Text></View>:null}
+  </View>
   <View style={st.scale} accessible accessibilityLabel="Stress scale from overload to great">
    {LEVEL_ORDER.map(l=><View key={l} style={[st.scaleSeg,{backgroundColor:STRESS_LEVELS[l].color,opacity:today?1:0.35}]}/>)}
    {today?<View style={[st.scaleDot,{left:`${Math.max(2,Math.min(96,position))}%`,borderColor:level!.color}]}/>:null}
   </View>
   <Text style={st.heroDetail}>{detail}</Text>
-  <Text style={st.heroUpdated}>{today?`Score ${today.score}/100 · Updated ${fmtTime(today.updated)} · Not a medical measurement`:' '}</Text>
+  <Text style={st.heroUpdated}>{today?`Updated ${fmtTime(today.updated)} · Not a medical measurement`:' '}</Text>
   <View style={{flexDirection:'row',gap:10,alignSelf:'stretch'}}>
    <TouchableOpacity accessibilityRole="button" onPress={onCheckin} style={[st.heroButton,{backgroundColor:SW.ink,flex:1}]}><Text style={st.heroButtonText}>Log how you feel</Text></TouchableOpacity>
    {available?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Update my MoodPal from Apple Health" disabled={syncing} onPress={()=>void sync()} style={[st.heroButton,{backgroundColor:'#fff',paddingHorizontal:16}]}>{syncing?<ActivityIndicator color={SW.ink}/>:<Ionicons name="sync" size={20} color={SW.ink}/>}</TouchableOpacity>:null}
@@ -281,12 +284,13 @@ export function EnergyCard(){
 }
 
 const st=StyleSheet.create({
- hero:{borderRadius:30,padding:20,paddingTop:12,alignItems:'center',gap:8},
- heroGreeting:{fontSize:15,color:SW.muted,fontWeight:'600'},heroLevel:{fontSize:44,fontWeight:'900',letterSpacing:-1},
+ hero:{borderRadius:28,padding:16,paddingTop:10,alignItems:'center',gap:6},
+ heroGreeting:{fontSize:15,color:SW.muted,fontWeight:'600'},heroLevel:{fontSize:36,fontWeight:'900',letterSpacing:-1},
+ scoreChip:{flexDirection:'row',alignItems:'baseline',backgroundColor:'#fff',borderRadius:14,paddingHorizontal:10,paddingVertical:3},scoreValue:{fontSize:24,fontWeight:'900'},scoreOf:{fontSize:14,fontWeight:'800',color:SW.muted},
  scale:{flexDirection:'row',gap:6,width:'78%',height:14,alignItems:'center',position:'relative',marginVertical:4},scaleSeg:{flex:1,height:10,borderRadius:6},
  scaleDot:{position:'absolute',width:20,height:20,borderRadius:10,backgroundColor:'#fff',borderWidth:5,marginLeft:-10,top:-3},
- heroDetail:{fontSize:13,lineHeight:19,color:SW.ink,textAlign:'center',paddingHorizontal:8},heroUpdated:{fontSize:11,color:SW.muted},
- heroButton:{minHeight:52,borderRadius:16,alignItems:'center',justifyContent:'center'},heroButtonText:{color:'#fff',fontWeight:'800',fontSize:15},
+ heroDetail:{fontSize:13,lineHeight:19,color:SW.ink,textAlign:'center',paddingHorizontal:8},heroUpdated:{fontSize:12,fontWeight:'600',color:SW.ink,opacity:.7},
+ heroButton:{minHeight:46,borderRadius:16,alignItems:'center',justifyContent:'center'},heroButtonText:{color:'#fff',fontWeight:'800',fontSize:15},
  card:{backgroundColor:SW.card,borderRadius:24,padding:17,gap:12,...CARD_EDGE},
  cardTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},cardTitle:{fontSize:19,fontWeight:'800',color:SW.ink},
  pill:{flexDirection:'row',gap:7,alignItems:'center',backgroundColor:SW.bg,borderRadius:14,paddingVertical:7,paddingHorizontal:10},pillTitle:{fontSize:14,fontWeight:'800'},pillSub:{fontSize:11,color:SW.muted},
