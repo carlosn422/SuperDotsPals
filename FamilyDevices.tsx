@@ -8,6 +8,7 @@ import {APP_THEME as T} from './MoodMascot';
 import {authenticateGuardian,getBreakState,onBreakState,sendBreakCommand,type BreakState} from './modules/watch-link/screenBreak';
 import {useReduceMotion} from './CircleComponents';
 import {formatDuration,periodStats,periodRange,type SessionRow} from './ScreenBreakInsights';
+import {DeviceHero,DeviceRoad,LockButton} from './ScreenBreakPath';
 
 /** Family devices (iPads / spare iPhones) belong to the parent's family account, never to a child.
  *  The child is chosen per session; the parent's own iPhone is the device id PHONE. */
@@ -124,8 +125,8 @@ export function deviceOrder(devices:FamilyDevice[],defaultId:string):string[]{
 
 export const THIS_PHONE={id:PHONE,name:'This iPhone',device_type:'iphone'} as unknown as FamilyDevice;
 
-/** Who used a device last and how long it's been in use. */
-function DeviceStats({deviceId,childName}:{deviceId:string;childName:(id:string)=>string}){
+/** A device's recent breaks on a winding road, with this week's totals. */
+function DeviceStats({deviceId,childName,deviceName,tablet}:{deviceId:string;childName:(id:string)=>string;deviceName:string;tablet:boolean}){
  const [rows,setRows]=useState<SessionRow[]>([]),[loaded,setLoaded]=useState(false);
  const ws=periodRange('week',new Date()).start.getTime();
  useEffect(()=>{let live=true;setLoaded(false);
@@ -133,25 +134,9 @@ function DeviceStats({deviceId,childName}:{deviceId:string;childName:(id:string)
   q=deviceId===PHONE?q.is('family_device_id',null):q.eq('family_device_id',deviceId);
   void q.then(({data})=>{if(live){setRows((data as SessionRow[])||[]);setLoaded(true)}});
   return()=>{live=false}},[deviceId,ws]);
- const now=new Date(),day=periodStats(rows,'day',now,now),wk=periodStats(rows,'week',now,now),last=rows[0];
- const running=last&&!last.ended_at&&Date.parse(last.deadline_at)>Date.now();
- const ago=last?Math.max(0,Date.now()-Date.parse(last.ended_at||last.deadline_at)):0;
- const when=running?'Now':!last?'':ago<36e5?Math.max(1,Math.round(ago/6e4))+'m ago':ago<864e5?Math.round(ago/36e5)+'h ago':Math.round(ago/864e5)+'d ago';
- const val=(label:string,value:string,color:string)=><View style={{gap:2,flex:1}}><Text style={{fontSize:12,fontWeight:'800',color}}>{label}</Text><Text style={s.statNum} numberOfLines={1}>{value}</Text></View>;
+ const now=new Date(),day=periodStats(rows,'day',now,now),wk=periodStats(rows,'week',now,now);
  if(!loaded)return null;
- return <View style={{gap:12}}>
-  <View style={s.statBox}>
-   <View style={[s.statOrb,{backgroundColor:running?'#E4F6EA':'#F4EBFF'}]}><Ionicons name={running?'hourglass':'person'} size={22} color={running?T.primary:'#9B7BC8'}/></View>
-   <View style={{flex:1,gap:2}}>
-    <Text style={{fontSize:12,fontWeight:'800',color:'#9B7BC8'}}>{running?'In use by':'Last used by'}</Text>
-    <Text style={s.statNum} numberOfLines={1}>{last?childName(last.child_id):'No one yet'}</Text>
-   </View>
-   {last?<Text style={{fontSize:14,fontWeight:'800',color:running?T.primary:T.muted}}>{when}</Text>:null}
-  </View>
-  <View style={s.statBox}>
-   {val('Today',formatDuration(day.seconds),T.primary)}{val('This week',formatDuration(wk.seconds),'#4A8CFF')}{val('Sessions',String(wk.sessions),'#F2A93B')}
-  </View>
- </View>;
+ return <DeviceRoad title={'Recent breaks on '+deviceName} rows={rows as any} childName={childName} deviceName={deviceName} tablet={tablet} today={formatDuration(day.seconds)} week={formatDuration(wk.seconds)} breaks={wk.sessions}/>;
 }
 
 /** Scrolls a name that's too long for its card back and forth. */
@@ -177,19 +162,17 @@ export function FamilyDevicesScreen({childName,onStart,selectedId,adding,onAddDo
   {adding?<AddDevice onDone={()=>onAddDone?.()}/>:null}
   {!loaded?<ActivityIndicator color={T.primary}/>:null}
   {!adding?d?<DeviceCard device={d} isDefault={defaultId===d.id} commands={commands} sessions={sessions} now={now} childName={childName} onOpen={()=>setSheet(d.id)} onStart={onStart}/>:<>
-  <View style={s.card}>
-   <View style={s.deviceRow}>
-    <IconTile icon="phone-portrait" color="#4A8CFF" size={52}/>
-    <View style={{flex:1}}>
-     <View style={s.nameLine}><Text style={s.rowTitle} numberOfLines={1}>This iPhone</Text>{defaultId===PHONE?<DefaultPill/>:null}</View>
-     {phoneState?.manualLock?<StatusLine icon="lock-closed" color={PAUSED} text="Apps locked"/>:phoneState?.session?.status==='active'?<StatusLine icon="hourglass" color={OK} text="Timer running"/>:<StatusLine icon="checkmark-circle" color={OK} text="Available"/>}
-    </View>
-    {defaultId===PHONE?null:<TouchableOpacity accessibilityRole="button" accessibilityLabel="Make This iPhone the default device" onPress={()=>void rpc('family_device_clear_default',{}).catch(e=>Alert.alert('Family Devices',e.message))} style={s.textBtn}><Text style={s.link}>Make default</Text></TouchableOpacity>}
-   </View>
-   <View style={s.actions}>{phoneState?.manualLock?<ActionBtn locked label="Unlock apps" icon="lock-open-outline" onPress={()=>phoneSend('unlock')}/>:phoneState?.session?.status==='active'?null:<ActionBtn label="Lock apps" icon="lock-closed-outline" onPress={()=>phoneSend('lock')}/>}{onStart?<ActionBtn primary label="Start timer" icon="time-outline" onPress={()=>onStart(THIS_PHONE)}/>:null}</View>
-  </View>
+  <DeviceHero name="This iPhone" a11y={'This iPhone'+(defaultId===PHONE?', default':'')}
+   pill={defaultId===PHONE?<DefaultPill/>:<TouchableOpacity accessibilityRole="button" accessibilityLabel="Make This iPhone the default device" onPress={()=>void rpc('family_device_clear_default',{}).catch(e=>Alert.alert('Family Devices',e.message))} style={s.textBtn}><Text style={s.link}>Make default</Text></TouchableOpacity>}
+   tone={phoneState?.manualLock?'locked':phoneState?.session?.status==='active'?'running':'ok'}
+   progress={phoneState?.session?.status==='active'?Math.max(0,(phoneState.session.deadline*1000-now)/(phoneState.session.grantedSeconds*1000)):undefined}
+   initial={phoneState?.session?.status==='active'?childName(phoneState.session.childId).slice(0,1).toUpperCase():undefined}
+   status={phoneState?.manualLock?{icon:'lock-closed',color:'#7A4FE0',text:'Apps locked'}:phoneState?.session?.status==='active'?{icon:'hourglass',color:T.primary,text:childName(phoneState.session.childId)+'’s break · '+Math.max(1,Math.ceil((phoneState.session.deadline*1000-now)/60000))+' min left'}:{icon:'checkmark-circle',color:OK,text:'Available'}}
+   action={phoneState?.manualLock?<LockButton mode="unlock" note="The apps you picked stay locked until you tap Unlock" onPress={()=>phoneSend('unlock')}/>
+    :phoneState?.session?.status==='active'?<LockButton mode="disabled" note={'You can lock apps once '+childName(phoneState.session.childId)+'’s break ends'}/>
+    :<LockButton mode="lock" note="Locks the apps you picked until you unlock" onPress={()=>phoneSend('lock')}/>}/>
   </>:null}
-  {!adding&&loaded?<DeviceStats deviceId={d?d.id:PHONE} childName={childName}/>:null}
+  {!adding&&loaded?<DeviceStats deviceId={d?d.id:PHONE} childName={childName} deviceName={d?d.name:'This iPhone'} tablet={d?.device_type==='ipad'}/>:null}
   {loaded&&!devices.length&&!adding?<Text style={s.sub}>No family devices yet. On the iPad, install MoodPals and tap “Link as a Family Device.”</Text>:null}
   <Modal visible={!!open} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setSheet(null)}>
    <ScrollView automaticallyAdjustKeyboardInsets style={{flex:1,backgroundColor:T.background}} contentContainerStyle={{padding:20,paddingBottom:48,gap:14}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
@@ -274,20 +257,18 @@ export function DeviceCard({device:d,isDefault,commands,sessions,now,childName,o
   :locked?{icon:'lock-closed',color:PAUSED,text:'Apps locked · '+seen(d,now)}
   :{icon:'checkmark-circle',color:OK,text:'Available · '+seen(d,now)};
  const pendingStart=st.pending?.type==='START_SESSION'?st.pending:undefined;
- return <View style={[s.card,width?{width}:null]}>
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel={d.name+(isDefault?', default':'')+', '+status.text+'. Device settings'} onPress={onOpen} style={s.deviceRow}>
-   <IconTile icon={d.device_type==='ipad'?'tablet-landscape':'phone-portrait'} color="#4A8CFF" size={52}/>
-   <View style={{flex:1}}>
-    <View style={s.nameLine}><Text style={s.rowTitle} numberOfLines={1}>{d.name}</Text>{isDefault?<DefaultPill/>:null}</View>
-    <StatusLine {...status}/>
-   </View>
-   <Ionicons name="chevron-forward" size={18} color={T.muted}/>
-  </TouchableOpacity>
-  {sending||d.status!=='active'?null:pendingStart?<View style={s.actions}><ActionBtn label="Cancel" icon="close" onPress={()=>{setSending(true);void cancelDeviceCommand(pendingStart.id).catch(e=>setError(e.message)).finally(()=>setSending(false))}}/></View>
-   :st.pending||!ready?null
-   :session?<View style={s.actions}><ActionBtn primary label="Add time" icon="add" onPress={addTime}/><ActionBtn danger label="End" icon="stop-circle-outline" onPress={()=>void send('END_SESSION')}/></View>
-   :locked?<View style={s.actions}><ActionBtn locked label="Unlock apps" icon="lock-open-outline" onPress={toggleLock}/>{onStart?<ActionBtn primary label="Start timer" icon="time-outline" onPress={()=>onStart(d)}/>:null}</View>
-   :<View style={s.actions}><ActionBtn label="Lock apps" icon="lock-closed-outline" onPress={toggleLock}/>{onStart?<ActionBtn primary label="Start timer" icon="time-outline" onPress={()=>onStart(d)}/>:null}</View>}
+ const who=session?childName(session.child_id):'';
+ const tone=session?'running':locked&&ready?'locked':!ready||d.status!=='active'||st.label==='Device unavailable'?'warn':'ok';
+ const shown=session?{...status,text:who+'’s break · '+left}:locked&&ready&&!st.pending&&!sending?{...status,color:'#7A4FE0'}:status;
+ const action=sending||d.status!=='active'?null:pendingStart?<View style={s.actions}><ActionBtn label="Cancel" icon="close" onPress={()=>{setSending(true);void cancelDeviceCommand(pendingStart.id).catch(e=>setError(e.message)).finally(()=>setSending(false))}}/></View>
+  :st.pending||!ready?null
+  :session?<LockButton mode="disabled" note={'You can lock apps once '+who+'’s break ends'}/>
+  :locked?<LockButton mode="unlock" note="The apps you picked stay locked until you tap Unlock" onPress={toggleLock}/>
+  :<LockButton mode="lock" note="Locks the apps you picked until you unlock" onPress={toggleLock}/>;
+ return <View style={[{gap:10},width?{width}:null]}>
+  <DeviceHero tablet={d.device_type==='ipad'} name={d.name} pill={isDefault?<DefaultPill/>:null} status={shown as any} tone={tone} onPress={onOpen}
+   progress={session?Math.max(0,(Date.parse(session.deadline_at)-now)/(session.granted_seconds*1000)):undefined} initial={session?who.slice(0,1).toUpperCase():undefined}
+   a11y={d.name+(isDefault?', default':'')+', '+shown.text+'. Device settings'} action={action}/>
   {failed&&!st.pending&&failed.type!=='LOCK_APPS'&&failed.type!=='UNLOCK_APPS'?<Text style={[s.sub,{color:PAUSED}]}>{failed.error||'The device couldn’t do that.'}</Text>:null}
   {error?<Text style={[s.sub,{color:PAUSED}]}>{error}</Text>:null}
  </View>;

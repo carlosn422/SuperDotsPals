@@ -205,3 +205,71 @@ export function BreakMedals({name,rows,deviceName,isTablet}:{name:string;rows:Me
   {(()=>{const it=won.find(x=>x.r.id===open)||null;return <BreakDetail item={it} name={name} dev={deviceName(it?.r.family_device_id)} tablet={isTablet(it?.r.family_device_id)} onClose={()=>setOpen(null)}/>})()}
  </View>;
 }
+
+// The device page's centerpiece: a big round stop with the device drawing, a lock or child badge and a ring for a running break.
+export function DeviceHero({tablet,name,pill,status,tone,progress,initial,onPress,a11y,action}:{tablet?:boolean;name:string;pill?:React.ReactNode;status:{icon:string;color:string;text:string;busy?:boolean};
+ tone:'ok'|'locked'|'running'|'warn';progress?:number;initial?:string;onPress?:()=>void;a11y:string;action?:React.ReactNode}){
+ const col=tone==='locked'?'#7A4FE0':tone==='warn'?'#C98A0B':'#3E86D6',tint=tone==='locked'?'#F1EAFF':tone==='warn'?'#FFF6DA':'#E5F1FF';
+ const R=66,C=2*Math.PI*R;
+ return <View style={{alignItems:'center',gap:8,paddingTop:6}}>
+  <TouchableOpacity disabled={!onPress} onPress={onPress} activeOpacity={.85} accessibilityRole="button" accessibilityLabel={a11y} accessibilityHint={onPress?'Opens device settings':undefined} style={{width:148,height:148,alignItems:'center',justifyContent:'center'}}>
+   {progress!=null?<Svg width={148} height={148} style={StyleSheet.absoluteFill}><Circle cx={74} cy={74} r={R} stroke="#DCEAE2" strokeWidth={8} fill="none"/>
+    <Circle cx={74} cy={74} r={R} stroke={T.primary} strokeWidth={8} fill="none" strokeLinecap="round" strokeDasharray={`${C*Math.max(0,Math.min(1,progress))} ${C}`} transform="rotate(-90 74 74)"/></Svg>:null}
+   <View style={{width:116,height:116,borderRadius:58,borderWidth:6,borderColor:col,backgroundColor:tint,alignItems:'center',justifyContent:'center',shadowColor:col,shadowOpacity:.55,shadowRadius:0,shadowOffset:{width:0,height:7}}}>
+    <DeviceArt tablet={tablet} height={66}/>
+    {tone==='locked'?<View style={{position:'absolute',right:-6,top:-6,width:40,height:40,borderRadius:20,backgroundColor:'#7A4FE0',borderWidth:3,borderColor:'#fff',alignItems:'center',justifyContent:'center'}}><Ionicons name="lock-closed" size={19} color="#fff"/></View>:null}
+    {initial?<View style={{position:'absolute',left:-10,bottom:-4,width:40,height:40,borderRadius:20,backgroundColor:'#8A5BE0',borderWidth:3,borderColor:'#fff',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#fff',fontWeight:'900',fontSize:17}}>{initial}</Text></View>:null}
+   </View>
+  </TouchableOpacity>
+  <View style={{flexDirection:'row',alignItems:'center',gap:8,maxWidth:'90%'}}><Text numberOfLines={1} style={{fontSize:24,fontWeight:'900',color:'#0F4D3A',flexShrink:1}}>{name}</Text>{pill}</View>
+  <View style={{flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#fff',borderRadius:14,paddingHorizontal:12,paddingVertical:6,maxWidth:'92%',shadowColor:'#DCE8E1',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}}}>
+   {status.icon?<Ionicons name={status.icon as any} size={15} color={status.color}/>:null}<Text numberOfLines={2} style={{fontSize:13,fontWeight:'800',color:status.color,flexShrink:1}}>{status.text}</Text>
+  </View>
+  {action}
+ </View>;
+}
+
+// One big Lock / Unlock button; gray with a note when a break is running.
+export function LockButton({mode,note,onPress}:{mode:'lock'|'unlock'|'disabled';note?:string;onPress?:()=>void}){
+ const lock=mode==='lock',off=mode==='disabled';
+ return <View style={{alignSelf:'stretch',gap:8,marginTop:6}}>
+  <TouchableOpacity disabled={off} onPress={()=>{Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(()=>{});onPress?.()}} accessibilityRole="button" accessibilityState={{disabled:off}} accessibilityLabel={lock||off?'Lock apps':'Unlock apps'}
+   style={{height:60,borderRadius:22,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10,marginHorizontal:6,
+    backgroundColor:off?'#E8EEEB':lock?'#8A5BE0':'#fff',borderWidth:lock||off?0:3,borderColor:T.primary,shadowColor:off?'#CBD6D0':lock?'#5B34B8':'#1F7E5A',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:6}}}>
+   <Ionicons name={lock||off?'lock-closed':'lock-open'} size={22} color={off?'#8A979E':lock?'#fff':T.primary}/>
+   <Text style={{fontSize:19,fontWeight:'900',color:off?'#8A979E':lock?'#fff':T.primary}}>{lock||off?'Lock apps':'Unlock apps'}</Text>
+  </TouchableOpacity>
+  {note?<Text style={{textAlign:'center',fontSize:12,fontWeight:'700',color:T.muted}}>{note}</Text>:null}
+ </View>;
+}
+
+// A device's recent breaks on a winding road, with this week's totals as chips. Tap a stop for its details.
+export function DeviceRoad({title,rows,childName,deviceName,tablet,today,week,breaks}:{title:string;rows:(MedalRow&{child_id:string})[];childName:(id:string)=>string;deviceName:string;tablet:boolean;today:string;week:string;breaks:number}){
+ const [w,setW]=useState(0),[open,setOpen]=useState<string|null>(null);
+ const won=rows.map(r=>({r,m:medalFor(r)})).filter((x):x is {r:MedalRow&{child_id:string};m:{tier:MedalTier;used:number}}=>!!x.m).sort((a,b)=>b.r.started_at.localeCompare(a.r.started_at)).slice(0,3);
+ const STEP=104,lanes=[.24,.7,.3];
+ const pts=won.map((_,i)=>[w*lanes[i%3],i*STEP+33]);
+ let path=pts.length?`M${pts[0][0]} ${pts[0][1]}`:'';
+ for(let i=0;i<pts.length-1;i++){const [x1,y1]=pts[i],[x2,y2]=pts[i+1],mx=(x1+x2)/2+(i%2?-1:1)*55,my=(y1+y2)/2;path+=` Q${x1} ${(y1+my)/2} ${mx} ${my} T${x2} ${y2}`;}
+ const clock=(iso:string)=>new Date(iso).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ const day=(iso:string)=>dayKey(new Date(iso))===dayKey(new Date())?'':new Date(iso).toLocaleDateString([],{weekday:'short'})+' ';
+ const chip=(v:string,l:string,bg:string,c:string)=><View style={{flexDirection:'row',alignItems:'baseline',gap:4,backgroundColor:bg,borderRadius:14,paddingHorizontal:10,paddingVertical:5}}><Text style={{fontSize:14,fontWeight:'900',color:T.ink}}>{v}</Text><Text style={{fontSize:11,fontWeight:'800',color:c}}>{l}</Text></View>;
+ const it=won.find(x=>x.r.id===open)||null;
+ return <View style={{gap:8}}>
+  <Text accessibilityRole="header" style={{fontSize:16,fontWeight:'900',color:T.ink}}>{title}</Text>
+  <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{chip(today,'Today','#E4F6EA','#2FA67A')}{chip(week,'This week','#E5F1FF','#3E86D6')}{chip(String(breaks),breaks===1?'Break':'Breaks','#FFF1DA','#C98A0B')}</View>
+  {won.length?<View onLayout={e=>setW(e.nativeEvent.layout.width)} style={{height:(won.length-1)*STEP+112,marginTop:4}}>
+   {w&&won.length>1?<Svg width={w} height={(won.length-1)*STEP+66} style={StyleSheet.absoluteFill}><Path d={path} stroke="#DCEAE2" strokeWidth={16} strokeLinecap="round" fill="none"/><Path d={path} stroke="#fff" strokeWidth={3} strokeDasharray="2 11" strokeLinecap="round" fill="none"/></Svg>:null}
+   {w?won.map(({r,m},i)=>{const n=childName(r.child_id),c=AV[(n.charCodeAt(0)||0)%AV.length];
+    return <TouchableOpacity key={r.id} activeOpacity={.8} onPress={()=>{Haptics.selectionAsync().catch(()=>{});setOpen(r.id)}} accessibilityRole="button" accessibilityHint="Shows details" accessibilityLabel={n+', '+day(r.started_at)+clock(r.started_at)+', '+MEDALS[m.tier].label+' medal, used '+mins(m.used)+' of '+mins(r.granted_seconds)}
+     style={{position:'absolute',top:i*STEP,left:Math.max(0,Math.min(w-160,w*lanes[i%3]-80)),width:160,alignItems:'center'}}>
+     <View style={{width:62,height:62,borderRadius:31,borderWidth:4,borderColor:'#fff',backgroundColor:c,alignItems:'center',justifyContent:'center',shadowColor:c,shadowOpacity:.5,shadowRadius:0,shadowOffset:{width:0,height:5}}}>
+      <Text style={{color:'#fff',fontSize:24,fontWeight:'900'}}>{n.slice(0,1).toUpperCase()}</Text><View style={{position:'absolute',right:-9,top:-9}}><Medal tier={m.tier} size={26}/></View>
+     </View>
+     <Text numberOfLines={1} style={{fontSize:12,fontWeight:'900',color:T.ink,marginTop:6}}>{n} · {day(r.started_at)+clock(r.started_at)}</Text>
+     <Text numberOfLines={1} style={{fontSize:11,fontWeight:'700',color:T.muted}}>Used {mins(m.used)} of {mins(r.granted_seconds)}</Text>
+    </TouchableOpacity>}):null}
+  </View>:<Text style={{fontSize:13,fontWeight:'700',color:T.muted}}>Finished breaks on this device show up here.</Text>}
+  <BreakDetail item={it} name={it?childName(it.r.child_id):''} dev={deviceName} tablet={tablet} onClose={()=>setOpen(null)}/>
+ </View>;
+}
