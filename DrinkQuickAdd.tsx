@@ -5,6 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import {CUP_VIEWBOX,cupPath,wavePath} from './Drinks';
 import {useReduceMotion} from './CircleComponents';
+import {CARD_EDGE} from './MoodMascot';
 
 type Kind='water'|'caffeine';
 export const DRINK_COLORS:Record<Kind,{color:string;tint:string;dark:string}>={
@@ -39,8 +40,8 @@ export function MiniCup({kind,progress,size=44}:{kind:Kind;progress:number;size?
  </Svg>;
 }
 
-/** Today row: tap the cup to pour the usual amount, hold it to pick one, tap the row for the full page. */
-export function DrinkQuickRow({kind,label,detail,value,goal,adding,onOpen,onAdd}:{kind:Kind;label:string;detail:string;value:number;goal:number;adding:boolean;onOpen:()=>void;onAdd:(delta:number)=>Promise<boolean>|void}){
+/** Labeled drink card: tap the cup to pour the usual amount, hold it to pick one, tap the card for the full page. */
+export function DrinkQuickCard({kind,label,value,goal,adding,onOpen,onAdd}:{kind:Kind;label:string;value:number;goal:number;adding:boolean;onOpen:()=>void;onAdd:(delta:number)=>Promise<boolean>|void}){
  const c=DRINK_COLORS[kind],reduce=useReduceMotion();
  const [picking,setPicking]=useState(false);
  const [last,setLast]=useState<number|null>(null);
@@ -66,29 +67,38 @@ export function DrinkQuickRow({kind,label,detail,value,goal,adding,onOpen,onAdd}
   setLast(n);if(undoTimer.current)clearTimeout(undoTimer.current);undoTimer.current=setTimeout(()=>setLast(null),5000);
  };
  const undo=async()=>{if(last===null||adding)return;const n=last;setLast(null);await onAdd(-n)};
- const done=kind==='water'&&value>=goal;
- return <View style={{backgroundColor:'#FFFFFF',borderBottomColor:'#F0EEF5',borderBottomWidth:1}}>
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${label}. ${detail}. Open ${label}`} onPress={onOpen} activeOpacity={0.85} style={{paddingVertical:10,paddingHorizontal:13,flexDirection:'row',alignItems:'center',gap:12}}>
+ const done=kind==='water'&&value>=goal,over=kind==='caffeine'&&value>goal;
+ const frac=goal?Math.min(1,value/goal):0,u=kind==='water'?'oz':'mg';
+ return <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${label}. ${value} of ${goal} ${u}${kind==='caffeine'?' limit':''}. Open ${label}`} onPress={onOpen} activeOpacity={0.9}
+  style={{flex:1,backgroundColor:'#FFFFFF',borderRadius:22,padding:13,gap:9,...CARD_EDGE}}>
+  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
+   <View style={{flexDirection:'row',alignItems:'center',gap:5,paddingHorizontal:9,paddingVertical:4,borderRadius:11,backgroundColor:c.tint}}>
+    <Ionicons name={kind==='water'?'water':'cafe'} size={13} color={c.dark}/>
+    <Text style={{fontSize:13,fontWeight:'900',color:c.dark}}>{label}</Text>
+   </View>
+   <Ionicons name="chevron-forward" size={16} color="#B5C0C6"/>
+  </View>
+  <View style={{alignItems:'center'}}>
    <TouchableOpacity accessibilityRole="button" accessibilityLabel={kind==='water'?`Add ${DEFAULT.water} ounces of water`:`Add one coffee, ${DEFAULT.caffeine} milligrams`} accessibilityHint="Hold to choose an amount" disabled={adding}
     onPress={()=>void pour(DEFAULT[kind])} onLongPress={()=>{void Haptics.selectionAsync().catch(()=>{});setPicking(p=>!p)}} delayLongPress={280}
-    hitSlop={6} style={{width:54,height:58,borderRadius:18,backgroundColor:c.tint,alignItems:'center',justifyContent:'center',borderBottomWidth:4,borderBottomColor:c.color+'55',opacity:adding?0.6:1}}>
-    <Animated.View style={{transform:[{scale:pop}]}}><MiniCup kind={kind} progress={goal?value/goal:0} size={36}/></Animated.View>
-    <View style={{position:'absolute',right:-4,top:-4,width:20,height:20,borderRadius:10,backgroundColor:c.color,borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'}}><Ionicons name="add" size={13} color="#fff"/></View>
-    {bubble?<Animated.Text pointerEvents="none" style={{position:'absolute',top:-6,fontSize:13,fontWeight:'900',color:c.dark,opacity:fly.interpolate({inputRange:[0,0.7,1],outputRange:[1,1,0]}),transform:[{translateY:fly.interpolate({inputRange:[0,1],outputRange:[0,-30]})}]}}>{bubble}</Animated.Text>:null}
+    hitSlop={6} style={{width:78,height:82,borderRadius:26,backgroundColor:c.tint,alignItems:'center',justifyContent:'center',borderBottomWidth:5,borderBottomColor:c.color+'55',opacity:adding?0.6:1}}>
+    <Animated.View style={{transform:[{scale:pop}]}}><MiniCup kind={kind} progress={frac} size={50}/></Animated.View>
+    <View style={{position:'absolute',right:-5,top:-5,width:24,height:24,borderRadius:12,backgroundColor:c.color,borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'}}><Ionicons name="add" size={15} color="#fff"/></View>
+    {bubble?<Animated.Text pointerEvents="none" style={{position:'absolute',top:-8,fontSize:14,fontWeight:'900',color:c.dark,opacity:fly.interpolate({inputRange:[0,0.7,1],outputRange:[1,1,0]}),transform:[{translateY:fly.interpolate({inputRange:[0,1],outputRange:[0,-34]})}]}}>{bubble}</Animated.Text>:null}
    </TouchableOpacity>
-   <View style={{flex:1,gap:3}}>
-    <Text style={{fontWeight:'800',color:'#1D2B33',fontSize:15}}>{label}</Text>
-    <Text style={{color:done?'#2E9A6B':'#6E7D86',fontSize:12,fontWeight:done?'800':'400'}}>{done?`Goal reached · ${value} oz 🎉`:detail}</Text>
-   </View>
-   {last!==null?<TouchableOpacity accessibilityRole="button" accessibilityLabel={`Undo ${unit(kind,last)}`} onPress={()=>void undo()} style={{flexDirection:'row',alignItems:'center',gap:4,paddingHorizontal:11,paddingVertical:7,borderRadius:14,backgroundColor:'#F1F3F5'}}><Ionicons name="arrow-undo" size={13} color="#6E7D86"/><Text style={{fontSize:12,fontWeight:'800',color:'#6E7D86'}}>Undo</Text></TouchableOpacity>
-    :<Ionicons name="chevron-forward" size={18} color="#B5C0C6"/>}
-  </TouchableOpacity>
-  {picking?<View style={{flexDirection:'row',gap:7,paddingHorizontal:13,paddingBottom:12}}>
+  </View>
+  {picking?<View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>
    {CHOICES[kind].map(o=><TouchableOpacity key={o.label} accessibilityRole="button" accessibilityLabel={kind==='water'?`Add ${o.n} ounces`:`Add ${o.label}, ${o.n} milligrams`} disabled={adding} onPress={()=>void pour(o.n)}
-    style={{flex:1,alignItems:'center',paddingVertical:9,borderRadius:14,backgroundColor:c.tint,borderBottomWidth:3,borderBottomColor:c.color+'66'}}>
+    style={{width:'48%',flexGrow:1,alignItems:'center',paddingVertical:8,borderRadius:13,backgroundColor:c.tint,borderBottomWidth:3,borderBottomColor:c.color+'66'}}>
     <Text style={{fontSize:12,fontWeight:'900',color:c.dark}} numberOfLines={1} adjustsFontSizeToFit>{o.label}</Text>
     {kind==='caffeine'?<Text style={{fontSize:10,color:'#6E7D86'}}>{o.n} mg</Text>:null}
    </TouchableOpacity>)}
   </View>:null}
- </View>;
+  <View style={{gap:5}}>
+   <Text style={{fontSize:17,fontWeight:'900',color:'#1D2B33'}} numberOfLines={1} adjustsFontSizeToFit>{value} <Text style={{fontSize:13,fontWeight:'700',color:'#6E7D86'}}>/ {goal} {u}</Text></Text>
+   <View style={{height:7,borderRadius:4,backgroundColor:c.tint,overflow:'hidden'}}><View style={{width:`${frac*100}%`,height:'100%',borderRadius:4,backgroundColor:over?'#E2735B':done?'#2E9A6B':c.color}}/></View>
+   {last!==null?<TouchableOpacity accessibilityRole="button" accessibilityLabel={`Undo ${unit(kind,last)}`} onPress={()=>void undo()} hitSlop={6} style={{alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:4,paddingHorizontal:9,paddingVertical:4,borderRadius:11,backgroundColor:'#F1F3F5'}}><Ionicons name="arrow-undo" size={12} color="#6E7D86"/><Text style={{fontSize:12,fontWeight:'800',color:'#6E7D86'}}>Undo</Text></TouchableOpacity>
+    :<Text style={{fontSize:12,fontWeight:done?'800':'600',color:done?'#2E9A6B':over?'#C4553E':'#6E7D86'}} numberOfLines={1}>{done?'Goal reached 🎉':over?'Over your limit':kind==='water'?'Daily goal':'Daily limit'}</Text>}
+  </View>
+ </TouchableOpacity>;
 }

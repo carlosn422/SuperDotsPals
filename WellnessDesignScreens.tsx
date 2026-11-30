@@ -8,7 +8,7 @@ import {supabase} from './supabase';
 import {usePlus} from './PlusStore';
 import {useScreenTimeToday} from './SocialHrv';
 import {rowAmount,useDrinkGoals} from './Drinks';
-import {DrinkQuickRow,MiniCup} from './DrinkQuickAdd';
+import {DrinkQuickCard} from './DrinkQuickAdd';
 import HealthDataPanel,{HealthMiniStats,useSavedHealth} from './HealthDataPanel';
 import RecoveryInsights from './RecoveryInsights';
 import {InviteFriendsCard,LockedPreviewCard,PlusBadge,PlusOfferCard,UpgradePill} from './TodayUpsell';
@@ -87,9 +87,9 @@ export function WellnessToday({companion,accent,water,caffeine,mood,onCheckin,on
   <LockedPreviewCard title="Mood & Stress Trends" feature="trends" body="See how your mood and stress change over 30 days."/>
   <View style={{gap:10}}>
    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{fontWeight:'900',fontSize:19,color:INK}}>Daily essentials</Text><Text style={{color:MUTED,fontSize:12}}>{date}</Text></View>
-   <View style={{borderRadius:20,backgroundColor:'#FFFFFF',...CARD_EDGE}}><View style={{borderRadius:18,overflow:'hidden'}}>
-    <DrinkQuickRow kind="water" label="Water" detail={water+' of '+drinkGoals.water+' oz'} value={water} goal={drinkGoals.water} onOpen={onActions} onAdd={onAddWater} adding={addingWater}/>
-    <DrinkQuickRow kind="caffeine" label="Caffeine" detail={caffeine+' of '+drinkGoals.caffeine+' mg limit'} value={caffeine} goal={drinkGoals.caffeine} onOpen={onCaffeine} onAdd={onAddCaffeine} adding={addingCaffeine}/></View>
+   <View style={{flexDirection:'row',gap:12,alignItems:'flex-start'}}>
+    <DrinkQuickCard kind="water" label="Water" value={water} goal={drinkGoals.water} onOpen={onActions} onAdd={onAddWater} adding={addingWater}/>
+    <DrinkQuickCard kind="caffeine" label="Caffeine" value={caffeine} goal={drinkGoals.caffeine} onOpen={onCaffeine} onAdd={onAddCaffeine} adding={addingCaffeine}/>
    </View>
   </View>
   {socialCard}
@@ -109,7 +109,7 @@ function TodayHealthDays({accent,onBreathing,onChat}:{accent:string;onBreathing:
   <HealthActionsGrid day={day} onMindfulness={onBreathing} onChat={onChat}/>
  </>;
 }
-export function WellnessActions({companion,accent,water,onWater,onCaffeine,onChat,onMood,onJournal,onBreathing,onSocial,caffeine}:{onSocial?:()=>void;companion:string;accent:string;water:number;caffeine:number;onWater:()=>void;onCaffeine:()=>void;onChat:()=>void;onMood:()=>void;onJournal:()=>void;onBreathing:()=>void}){
+export function WellnessActions({companion,accent,water,onWater,onCaffeine,onChat,onMood,onJournal,onBreathing,onSocial,caffeine,onAddWater,onAddCaffeine,addingWater,addingCaffeine}:{onAddWater:(delta:number)=>Promise<boolean>;onAddCaffeine:(delta:number)=>Promise<boolean>;addingWater:boolean;addingCaffeine:boolean;onSocial?:()=>void;companion:string;accent:string;water:number;caffeine:number;onWater:()=>void;onCaffeine:()=>void;onChat:()=>void;onMood:()=>void;onJournal:()=>void;onBreathing:()=>void}){
  const day=0;
  const [pastAmounts,setPastAmounts]=React.useState({water:0,caffeine:0});
  const {goals:drinkGoals}=useDrinkGoals(usePlus().isPlus);
@@ -166,7 +166,12 @@ export function WellnessActions({companion,accent,water,onWater,onCaffeine,onCha
     {tile({title:'Journal',icon:'book',tint:'#F4EBFF',color:'#8A63D2',onPress:onJournal,stat:activitySummary.journal?activitySummary.journal+(activitySummary.journal===1?' entry':' entries'):'No entries',detail:lastJournal})}
     {tile({title:'Ask AI',icon:'chatbubble-ellipses',tint:'#F1ECFF',color:'#7B5CE6',onPress:onChat,plus:!plusMember,peek:'joy',stat:'Your stress',detail:'Chat with your pal'})}
     {tile({title:'Breathing',pal:'calm',tint:'#E4F6EA',color:'#2E9A6B',onPress:onBreathing,play:true,stat:'1 min calm',detail:'Box & unwind too'})}
-    {tile({title:'Drinks',art:<><MiniCup kind="water" progress={water/drinkGoals.water} size={42}/><MiniCup kind="caffeine" progress={caffeine/drinkGoals.caffeine} size={32}/></>,tint:'#EEF5FF',color:'#4A8CFF',onPress:onWater,stat:`${water} / ${drinkGoals.water} oz`,detail:`${caffeine} mg caffeine`})}
+   </View>
+  </View>
+  <View style={{gap:9}}><SectionHeading title="Drinks"/>
+   <View style={{flexDirection:'row',gap:12,alignItems:'flex-start'}}>
+    <DrinkQuickCard kind="water" label="Water" value={water} goal={drinkGoals.water} onOpen={onWater} onAdd={onAddWater} adding={addingWater}/>
+    <DrinkQuickCard kind="caffeine" label="Caffeine" value={caffeine} goal={drinkGoals.caffeine} onOpen={onCaffeine} onAdd={onAddCaffeine} adding={addingCaffeine}/>
    </View>
   </View>
  </View>;
