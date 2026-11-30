@@ -186,7 +186,7 @@ export function FamilyLocation({profileId,name,tick,requestFresh=false}:{profile
  },[profileId,requestFresh]);
  if(loc===undefined)return null;
  const note=fresh==='updating'?'Asking '+name+"'s watch for a new spot…":fresh==='done'?'Just updated from '+name+"'s watch.":'Location from '+name+"'s last mood change or when the app was opened.";
- const openFindMy=()=>{void Linking.openURL('findmy://').catch(()=>{})};
+ const openFindMy=()=>{void Linking.openURL('findmy://').catch(()=>Linking.openURL('https://www.icloud.com/find')).catch(()=>{})};
  const openInMaps=()=>{if(loc)void Linking.openURL('https://maps.apple.com/?ll='+loc.latitude+','+loc.longitude+'&q='+encodeURIComponent(name)).catch(()=>{})};
  return <View style={[styles.card,{gap:10}]}>
   {loc&&Maps?<View style={{height:220,borderRadius:16,overflow:'hidden'}}>
