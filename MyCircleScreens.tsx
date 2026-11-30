@@ -1,5 +1,5 @@
 import SuperdotMascot from './SuperdotMascot';
-import React,{useEffect,useMemo,useRef,useState} from 'react';
+import React,{createContext,useContext,useEffect,useMemo,useRef,useState} from 'react';
 import {ActionSheetIOS,ActivityIndicator,Alert,Modal,ScrollView,Share,Text,TextInput,TouchableOpacity,View} from 'react-native';
 import {Ionicons} from '@expo/vector-icons';
 import * as Clipboard from 'expo-clipboard';
@@ -26,7 +26,9 @@ const GROUP_COLORS=['#E76B8A','#488CD9','#3BA986','#E3A426','#7139E9','#D9704B']
 
 type HomeTab='messages'|'people';
 // With `contentStyle` the navigator owns its scrolling (Circle tab and sheet), so a conversation can keep its header and reaction bar on screen.
-export default function CircleNavigator({initial=[{name:'home'}],exitLabel='Settings',onExit,mood,onRouteChange,contentStyle,resetKey=0}:{initial?:CircleRoute[];exitLabel?:string;onExit:()=>void;mood?:string;onRouteChange?:()=>void;contentStyle?:any;resetKey?:number}){
+// Lets the Circle tab open the same invite sheet as Today instead of jumping straight to the share sheet.
+const InviteCtx=createContext<(()=>void)|undefined>(undefined);
+export default function CircleNavigator({initial=[{name:'home'}],exitLabel='Settings',onExit,mood,onRouteChange,contentStyle,resetKey=0,onInvite}:{initial?:CircleRoute[];exitLabel?:string;onExit:()=>void;mood?:string;onRouteChange?:()=>void;contentStyle?:any;resetKey?:number;onInvite?:()=>void}){
  const [stack,setStack]=useState<CircleRoute[]>(initial);
  const [homeTab,setHomeTab]=useState<HomeTab>('messages');
  const [kind,setKind]=useState(false);
@@ -64,7 +66,7 @@ export default function CircleNavigator({initial=[{name:'home'}],exitLabel='Sett
   <KindnessSheet visible={kind} onClose={()=>setKind(false)}/>
   <KindnessCelebrationHost friendCount={store.friends.length}/>
  </View>;
- return contentStyle?<ScrollView automaticallyAdjustKeyboardInsets key={stack.length+route.name+resetKey} style={{flex:1}} contentContainerStyle={contentStyle} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">{body}</ScrollView>:body;
+ return <InviteCtx.Provider value={onInvite}>{contentStyle?<ScrollView automaticallyAdjustKeyboardInsets key={stack.length+route.name+resetKey} style={{flex:1}} contentContainerStyle={contentStyle} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">{body}</ScrollView>:body}</InviteCtx.Provider>;
 }
 type Nav={push:(r:CircleRoute)=>void;replace:(r:CircleRoute)=>void;back:()=>void;popTo:(n:CircleRoute['name'])=>void};
 
@@ -344,8 +346,8 @@ function Invite({groupId,nav}:{groupId?:string;nav:Nav}){
 const inviteMessage=(code:string)=>'Join me on MoodPals 💚 Add me to your circle with my code: '+code;
 // Invite buttons share the personal code straight away; the Invite screen is the fallback while the code loads.
 function useShareInvite(nav:Nav){
- const {invite}=useCircle();
- return ()=>{if(invite.code)void Share.share({message:inviteMessage(invite.code)});else nav.push({name:'invite'})};
+ const {invite}=useCircle(),onInvite=useContext(InviteCtx);
+ return ()=>{if(onInvite)onInvite();else if(invite.code)void Share.share({message:inviteMessage(invite.code)});else nav.push({name:'invite'})};
 }
 
 function HowItWorks({group}:{group?:string}){
