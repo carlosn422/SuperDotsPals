@@ -127,7 +127,7 @@ export function ShareWithCircleCard({mood,onShare,onKeepPrivate}:{mood:string;on
 }
 
 export const cs=StyleSheet.create({
- card:{backgroundColor:'#fff',borderRadius:23,padding:16,shadowColor:'#4A268A',shadowOpacity:.04,shadowRadius:12,shadowOffset:{width:0,height:4},elevation:1},
+ card:{backgroundColor:'#fff',borderRadius:23,padding:16,borderWidth:2,borderColor:'#E9EEF0',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  heading:{fontSize:16,fontWeight:'800',color:CT.ink,letterSpacing:-.3},
  title:{fontSize:30,lineHeight:36,fontWeight:'800',letterSpacing:-1.1,color:CT.ink},
  muted:{color:CT.muted,fontSize:12,marginTop:2},
@@ -137,10 +137,10 @@ export const cs=StyleSheet.create({
  primary:{backgroundColor:CT.primary,borderRadius:18,paddingVertical:14,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8},
  primaryText:{color:'#fff',fontWeight:'900',fontSize:15},
  soft:{borderRadius:16,paddingVertical:12,paddingHorizontal:12,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7},
- chip:{paddingHorizontal:13,paddingVertical:8,borderRadius:16,borderWidth:1.5,borderColor:CT.border,backgroundColor:'#fff'},
+ chip:{paddingHorizontal:13,paddingVertical:8,borderRadius:16,borderWidth:1.5,borderColor:CT.border,backgroundColor:'#fff',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  offline:{flexDirection:'row',gap:9,alignItems:'center',backgroundColor:'#FFF6D6',borderRadius:16,padding:12},
  sample:{flexDirection:'row',alignItems:'center',gap:6,alignSelf:'center',backgroundColor:'#F1EEFA',paddingHorizontal:10,paddingVertical:5,borderRadius:12},
- bubble:{backgroundColor:'#fff',borderRadius:30,padding:8,shadowColor:'#000',shadowOpacity:.12,shadowRadius:8,shadowOffset:{width:0,height:3}},
+ bubble:{backgroundColor:'#fff',borderRadius:30,padding:8,borderWidth:2,borderColor:'#E9EEF0',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  badge:{backgroundColor:'#E76B8A',borderRadius:10,paddingHorizontal:7,paddingVertical:2},
  signalEmoji:{width:46,height:46,borderRadius:16,backgroundColor:'#FFF1F4',alignItems:'center',justifyContent:'center'},
 });

@@ -61,7 +61,7 @@ export default function MoreSheet({visible,items,onClose,onSelect,buddy}:{visibl
      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Chat with your buddy" onPress={()=>dismiss(buddy.onChat)} style={st.rb}><View style={[st.rbc,{backgroundColor:'#F4EBFF'}]}><Ionicons name="chatbubble-ellipses" size={22} color="#8A63D2"/></View><Text style={[st.rbl,{color:'#8A63D2'}]}>Chat</Text></TouchableOpacity>
      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Call your buddy" onPress={()=>dismiss(buddy.onCall)} style={st.rb}><View style={[st.rbc,st.callc]}><Ionicons name="call" size={22} color="#fff"/></View><Text style={[st.rbl,{color:'#2E8F64'}]}>Call</Text></TouchableOpacity>
     </View>:null}
-    <View style={st.grid}>{items.map(i=>{const t=TINTS[i.key]||{bg:'#F1EDF8',fg:purple};return <TouchableOpacity key={i.key} style={[st.tile,{backgroundColor:t.bg}]} activeOpacity={0.75} onPress={()=>dismiss(()=>onSelect(i.key))} accessibilityRole="button" accessibilityLabel={i.title} accessibilityHint={i.detail}>
+    <View style={st.grid}>{items.map(i=>{const t=TINTS[i.key]||{bg:'#F1EDF8',fg:purple};return <TouchableOpacity key={i.key} style={[st.tile,{backgroundColor:t.bg,borderWidth:2,borderColor:'#fff',shadowColor:t.fg,shadowOpacity:.28,shadowRadius:0,shadowOffset:{width:0,height:4}}]} activeOpacity={0.75} onPress={()=>dismiss(()=>onSelect(i.key))} accessibilityRole="button" accessibilityLabel={i.title} accessibilityHint={i.detail}>
      <View style={st.tileIcon}><Ionicons name={i.icon} size={20} color={t.fg}/></View>
      <Ionicons name="chevron-forward" size={16} color={t.fg} style={st.tileArrow}/>
      <Text style={[st.tileTitle,{color:t.fg}]} numberOfLines={1}>{TITLE[i.key]||i.title}</Text>
@@ -80,7 +80,7 @@ const st=StyleSheet.create({
  title:{fontSize:22,fontWeight:'900',color:ink},
  closeTarget:{width:44,height:44,alignItems:'center',justifyContent:'center',marginRight:-6},
  closeCircle:{width:32,height:32,borderRadius:16,backgroundColor:'#F1EDF8',alignItems:'center',justifyContent:'center'},
- buddy:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#DDF3E6',borderRadius:24,padding:12,marginTop:6,marginBottom:10},
+ buddy:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#DDF3E6',borderRadius:24,padding:12,borderWidth:2,borderColor:'#fff',shadowColor:'#BFE3CE',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4},marginTop:6,marginBottom:10},
  buddyTitle:{fontSize:18,fontWeight:'900',color:'#1D2B33'},buddySub:{fontSize:12,fontWeight:'700',color:'#4C7A62',marginTop:2},
  rb:{alignItems:'center',gap:3},rbc:{width:48,height:48,borderRadius:24,alignItems:'center',justifyContent:'center'},rbl:{fontSize:10,fontWeight:'800'},
  callc:{backgroundColor:'#34B37E',shadowColor:'#34B37E',shadowOpacity:0.35,shadowRadius:8,shadowOffset:{width:0,height:5}},

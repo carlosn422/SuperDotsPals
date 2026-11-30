@@ -125,8 +125,8 @@ function Cell({v,plus}:{v:string|boolean;plus?:boolean}){
 }
 
 const s=StyleSheet.create({
- account:{alignSelf:'stretch',gap:10,backgroundColor:'#fff',borderRadius:20,padding:16,borderWidth:1,borderColor:T.border},accountTitle:{fontSize:17,fontWeight:'900',color:T.ink,textAlign:'center'},accountBody:{fontSize:13,lineHeight:18,color:T.muted,textAlign:'center'},
- emailBtn:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,height:52,borderRadius:16,borderWidth:1.5,borderColor:T.border,backgroundColor:'#fff'},emailText:{fontSize:16,fontWeight:'800',color:T.ink},
+ account:{alignSelf:'stretch',gap:10,backgroundColor:'#fff',borderRadius:20,padding:16,borderWidth:1,borderColor:T.border,shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},accountTitle:{fontSize:17,fontWeight:'900',color:T.ink,textAlign:'center'},accountBody:{fontSize:13,lineHeight:18,color:T.muted,textAlign:'center'},
+ emailBtn:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,height:52,borderRadius:16,borderWidth:1.5,borderColor:T.border,backgroundColor:'#fff',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},emailText:{fontSize:16,fontWeight:'800',color:T.ink},
  sheet:{padding:22,paddingBottom:44,alignItems:'center',gap:14},
  close:{alignSelf:'flex-end',padding:4},
  mascot:{width:204,height:68,marginTop:4,marginBottom:6},

@@ -60,7 +60,7 @@ export function AccountSummary({accent,onPlus}:{accent:string;onPlus:()=>void}){
  </View>;
 }
 const a=StyleSheet.create({
- card:{backgroundColor:'#fff',borderRadius:23,padding:16,flexDirection:'row',alignItems:'center',gap:13},
+ card:{backgroundColor:'#fff',borderRadius:23,padding:16,flexDirection:'row',alignItems:'center',gap:13,borderWidth:2,borderColor:'#E9EEF0',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  avatar:{width:46,height:46,borderRadius:23,alignItems:'center',justifyContent:'center'},
  initial:{fontSize:20,fontWeight:'900'},
  label:{fontSize:11,fontWeight:'700',color:T.muted},

@@ -268,7 +268,7 @@ export function SocialHrvTodayCard({onOpen}:{onOpen:()=>void}){
 }
 
 const st=StyleSheet.create({
- todayCard:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#FFFFFF',borderRadius:24,padding:17,shadowColor:'#2D4A3E',shadowOpacity:0.06,shadowRadius:14,shadowOffset:{width:0,height:5},elevation:2},
+ todayCard:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#FFFFFF',borderRadius:24,padding:17,borderWidth:2,borderColor:'#E9EEF0',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  title:{fontSize:30,fontWeight:'900',color:T.ink},
  heading:{fontSize:16,fontWeight:'900',color:T.ink},
  rowTitle:{fontSize:15,fontWeight:'800',color:T.ink},
@@ -302,7 +302,7 @@ const st=StyleSheet.create({
  track:{height:8,borderRadius:4,backgroundColor:'#EEF2F0',overflow:'hidden'},
  fill:{height:8,borderRadius:4,backgroundColor:T.primary},
  dayDetail:{gap:6,paddingTop:10,borderTopWidth:1,borderTopColor:T.border},
- chip:{flexDirection:'row',alignItems:'center',gap:6,borderRadius:16,borderWidth:1,borderColor:T.border,paddingHorizontal:12,paddingVertical:6,backgroundColor:'#fff'},
+ chip:{flexDirection:'row',alignItems:'center',gap:6,borderRadius:16,borderWidth:1,borderColor:T.border,paddingHorizontal:12,paddingVertical:6,backgroundColor:'#fff',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  chipText:{fontSize:13,fontWeight:'800',color:T.ink},
  dot:{width:10,height:10,borderRadius:5},
  kickerSmall:{fontSize:12,fontWeight:'900',color:T.muted,textTransform:'uppercase',letterSpacing:0.5},

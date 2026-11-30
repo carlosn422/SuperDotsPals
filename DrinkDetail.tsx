@@ -266,7 +266,7 @@ const s=StyleSheet.create({
  row:{flexDirection:'row',alignItems:'center',gap:10,minHeight:40},rowLabel:{flex:1,fontSize:16,color:INK},rowValue:{fontSize:15,color:MUTED,marginLeft:6},
  choice:{paddingHorizontal:12,paddingVertical:8,borderRadius:14,borderWidth:1,borderColor:LINE,backgroundColor:BG},
  overlay:{position:'absolute',top:0,left:0,right:0,bottom:0,backgroundColor:'rgba(0,0,0,0.35)',alignItems:'center',justifyContent:'center',padding:30},
- dialog:{width:'100%',backgroundColor:'#fff',borderRadius:28,padding:24,gap:14,alignItems:'center'},
+ dialog:{width:'100%',backgroundColor:'#fff',borderRadius:28,padding:24,gap:14,alignItems:'center',borderWidth:2,borderColor:'#E9EEF0',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  dialogTitle:{fontSize:20,fontWeight:'800',color:INK},
  input:{alignSelf:'stretch',borderWidth:1,borderColor:LINE,borderRadius:14,padding:14,fontSize:20,textAlign:'center',color:INK},
  dialogBtn:{alignSelf:'stretch',minHeight:52,borderRadius:26,alignItems:'center',justifyContent:'center'},dialogBtnText:{color:'#fff',fontWeight:'800',fontSize:17},

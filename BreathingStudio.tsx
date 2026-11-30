@@ -134,7 +134,7 @@ const s=StyleSheet.create({
  routineName:{fontSize:16,fontWeight:'900',color:INK},
  routineSub:{fontSize:13,color:LAVENDER,fontWeight:'600'},
  lengths:{flexDirection:'row',gap:9},
- length:{flex:1,minHeight:46,alignItems:'center',justifyContent:'center',borderRadius:23,backgroundColor:'#fff',borderWidth:1,borderColor:'#F0EBF7',...shadow},
+ length:{flex:1,minHeight:46,alignItems:'center',justifyContent:'center',borderRadius:23,backgroundColor:'#fff',borderWidth:1,borderColor:'#F0EBF7',...shadow,shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  lengthOn:{backgroundColor:MINT,borderColor:MINT},
  lengthText:{fontSize:15,color:'#5B3FA8',fontWeight:'900'},
  visual:{alignItems:'center',justifyContent:'center',gap:6,marginVertical:6},
