@@ -102,3 +102,63 @@ export function SetupPath({members,childId,onChild,busyChild,minutes,onMinutes,r
   </PathSheet>
  </View>;
 }
+
+type MedalTier='gold'|'silver'|'bronze';
+type MedalRow={id:string;family_device_id?:string|null;started_at:string;deadline_at:string;ended_at:string|null;granted_seconds:number;status:string};
+const MEDALS:Record<MedalTier,{label:string;color:string;dark:string}>={gold:{label:'Gold',color:'#F2B705',dark:'#B07D00'},silver:{label:'Silver',color:'#A9B4BF',dark:'#7F8B96'},bronze:{label:'Bronze',color:'#C9824E',dark:'#94552A'}};
+// Gold: used half the limit or less. Silver: stopped before the limit. Bronze: stopped right at the limit.
+export function medalFor(r:MedalRow):{tier:MedalTier;used:number}|null{
+ if(r.status==='active')return null;
+ const start=Date.parse(r.started_at),deadline=Date.parse(r.deadline_at),end=Math.min(r.ended_at?Date.parse(r.ended_at):deadline,deadline);
+ const used=Math.max(0,(end-start)/1000);
+ if(used<60||!r.granted_seconds)return null;
+ const frac=used/r.granted_seconds;
+ return {tier:frac<=.5?'gold':frac<.97?'silver':'bronze',used};
+}
+const dayKey=(d:Date)=>d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();
+const mins=(s:number)=>fmt(Math.max(1,Math.round(s/60)));
+function Medal({tier,size=28}:{tier:MedalTier;size?:number}){
+ const m=MEDALS[tier];
+ return <View style={{width:size,height:size,borderRadius:size/2,backgroundColor:m.color,borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center',shadowColor:m.dark,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:2}}}><Ionicons name="medal" size={size*.55} color="#fff"/></View>;
+}
+
+export function BreakMedals({name,rows,deviceName,isTablet}:{name:string;rows:MedalRow[];deviceName:(id:string|null|undefined)=>string;isTablet:(id:string|null|undefined)=>boolean}){
+ const [w,setW]=useState(0);
+ const won=rows.map(r=>({r,m:medalFor(r)})).filter((x):x is {r:MedalRow;m:{tier:MedalTier;used:number}}=>!!x.m).sort((a,b)=>a.r.started_at.localeCompare(b.r.started_at));
+ const days=new Set(won.map(x=>dayKey(new Date(x.r.started_at))));
+ const d=new Date();if(!days.has(dayKey(d)))d.setDate(d.getDate()-1);
+ let streak=0;while(days.has(dayKey(d))){streak++;d.setDate(d.getDate()-1)}
+ const week=won.filter(x=>Date.now()-Date.parse(x.r.started_at)<7*864e5);
+ const count=(t:MedalTier)=>week.filter(x=>x.m.tier===t).length;
+ const recent=won.slice(-4);
+ const STEP=118,lanes=[.28,.7];
+ const pts=recent.map((_,i)=>[w*lanes[i%2],i*STEP+35]);
+ let path=pts.length?`M${pts[0][0]} ${pts[0][1]}`:'';
+ for(let i=0;i<pts.length-1;i++){const [x1,y1]=pts[i],[x2,y2]=pts[i+1],mx=(x1+x2)/2+(i%2?-1:1)*50,my=(y1+y2)/2;path+=` Q${x1} ${(y1+my)/2} ${mx} ${my} T${x2} ${y2}`;}
+ const clock=(iso:string)=>new Date(iso).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ const sameDay=(iso:string)=>dayKey(new Date(iso))===dayKey(new Date());
+ return <View style={{gap:14}}>
+  <View accessible accessibilityLabel={(streak?streak+'-day streak. Keep going, '+name+'!':'No streak yet.')+' This week: '+count('gold')+' gold, '+count('silver')+' silver, '+count('bronze')+' bronze.'}
+   style={{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#8A5BE0',borderRadius:20,padding:14,shadowColor:'#6A3FC0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:5}}}>
+   <View style={{flex:1,gap:2}}>
+    <Text style={{color:'#fff',fontSize:17,fontWeight:'900'}}>{streak?'🔥 '+streak+'-day streak!':'Start a streak today'}</Text>
+    <Text style={{color:'#fff',opacity:.92,fontSize:12,fontWeight:'700'}}>{streak?'Keep going, '+name+'!':'Use less than the limit to earn medals'}</Text>
+   </View>
+   <View style={{flexDirection:'row',gap:8,backgroundColor:'rgba(255,255,255,.22)',borderRadius:14,paddingHorizontal:9,paddingVertical:6}}>
+    {(['gold','silver','bronze'] as MedalTier[]).map(t=><View key={t} style={{flexDirection:'row',alignItems:'center',gap:3}}><Medal tier={t} size={20}/><Text style={{color:'#fff',fontSize:13,fontWeight:'900'}}>{count(t)}</Text></View>)}
+   </View>
+  </View>
+  {recent.length?<View onLayout={e=>setW(e.nativeEvent.layout.width)} style={{height:(recent.length-1)*STEP+120}}>
+   {w&&recent.length>1?<Svg width={w} height={(recent.length-1)*STEP+70} style={StyleSheet.absoluteFill}><Path d={path} stroke="#DCEAE2" strokeWidth={16} strokeLinecap="round" fill="none"/><Path d={path} stroke="#fff" strokeWidth={3} strokeDasharray="2 11" strokeLinecap="round" fill="none"/></Svg>:null}
+   {w?recent.map(({r,m},i)=>{const md=MEDALS[m.tier],tab=isTablet(r.family_device_id),dev=deviceName(r.family_device_id);
+    return <View key={r.id} accessible accessibilityLabel={md.label+' medal, '+clock(r.started_at)+', '+dev+', used '+mins(m.used)+' of '+mins(r.granted_seconds)}
+     style={{position:'absolute',top:i*STEP,left:Math.max(0,Math.min(w-180,w*lanes[i%2]-90)),width:180,alignItems:'center'}}>
+     <View style={{width:70,height:70,borderRadius:35,borderWidth:4,borderColor:tab?'#3E86D6':'#8A5BE0',backgroundColor:tab?'#E5F1FF':'#F1EAFF',alignItems:'center',justifyContent:'center',shadowColor:tab?'#3E86D6':'#8A5BE0',shadowOpacity:.6,shadowRadius:0,shadowOffset:{width:0,height:5}}}>
+      <DeviceArt tablet={tab} height={40}/><View style={{position:'absolute',right:-8,top:-8}}><Medal tier={m.tier}/></View>
+     </View>
+     <Text style={{fontSize:13,fontWeight:'900',color:T.ink,marginTop:7}}>{(sameDay(r.started_at)?'':new Date(r.started_at).toLocaleDateString([],{weekday:'short'})+' ')+clock(r.started_at)} · {md.label}</Text>
+     <Text numberOfLines={1} style={{fontSize:11,fontWeight:'700',color:T.muted}}>{dev} · used {mins(m.used)} of {mins(r.granted_seconds)}</Text>
+    </View>}):null}
+  </View>:null}
+ </View>;
+}

@@ -19,7 +19,7 @@ import {WatchColorGrid,WatchColorSheet,WatchImage,colorName,isWatchColor,type Wa
 import {ackBreakSync,getBreakState,onBreakState,pendingBreakSync,pickBreakApps,requestScreenTimeAccess,screenBreakSupported,sendBreakCommand,setBreakChildren,setBreakEntitlement,type BreakAction,type BreakSession,type BreakState,type BreakSyncRow} from './modules/watch-link/screenBreak';
 import {configureSocialTrack,getSocialState} from './modules/watch-link/socialTrack';
 import {DeviceCard,DeviceDock,DeviceSelect,FamilyDevicesScreen,PHONE,cancelDeviceCommand,deviceCommand,deviceStatus,useDeviceNames,useFamilyDevices,type DeviceCommand,type FamilyDevice,type RemoteSession} from './FamilyDevices';
-import {SetupPath} from './ScreenBreakPath';
+import {BreakMedals,SetupPath} from './ScreenBreakPath';
 import {comparison,formatDuration,observations,periodRange,periodStats,type BreakPeriod,type Bucket,type SessionRow} from './ScreenBreakInsights';
 
 export type FamilyChild={id:string;name:string;profile_user_id:string|null;watch_only?:boolean};
@@ -550,6 +550,7 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
    {error?<Text style={[st.sub,{color:red}]}>{error}</Text>:null}
    {state&&!state.authorized&&mine?<Text style={[st.sub,{color:red}]}>Screen Time access was turned off, so apps can't be paused. Allow access again to restore the break.</Text>:null}</>}
   </>}
+  {screenBreakSupported?<ChildMedals child={child} devices={family.devices}/>:null}
   {inline?<Modal visible={watchOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setWatchOpen(false)}>
    <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{padding:20,gap:14}}>
     <TouchableOpacity accessibilityRole="button" onPress={()=>setWatchOpen(false)} style={{alignSelf:'flex-end',minHeight:44,justifyContent:'center'}}><Text style={st.link}>Done</Text></TouchableOpacity>
@@ -966,6 +967,18 @@ function periodTitle(period:BreakPeriod,anchor:Date){
 
 function fromSync(r:BreakSyncRow):SessionRow{return {id:r.id,child_id:r.child_id,started_at:r.started_at,deadline_at:r.deadline_at,ended_at:r.ended_at||null,granted_seconds:r.granted_seconds,status:r.status,version:r.version}}
 function fromNative(s:BreakSession):SessionRow{return {id:s.id,child_id:s.childId,started_at:new Date(s.startedAt*1000).toISOString(),deadline_at:new Date(s.deadline*1000).toISOString(),ended_at:s.endedAt?new Date(s.endedAt*1000).toISOString():null,granted_seconds:s.grantedSeconds,status:s.status,version:s.version}}
+
+function ChildMedals({child,devices}:{child:FamilyChild;devices:FamilyDevice[]}){
+ const [rows,setRows]=useState<SessionRow[]>([]);const [state]=useBreakState();const deviceName=useDeviceNames(devices);
+ useEffect(()=>{let live=true;const since=new Date(Date.now()-30*864e5).toISOString();
+  void supabase.from('screen_break_sessions').select('id,child_id,family_device_id,started_at,deadline_at,ended_at,granted_seconds,status,version').eq('child_id',child.id).gte('started_at',since).order('started_at').limit(500)
+   .then(({data})=>{if(live)setRows((data as SessionRow[])||[])});
+  return()=>{live=false}},[child.id,state?.session?.version,state?.session?.status]);
+ const all=useMemo(()=>{const m=new Map<string,SessionRow>();
+  [...rows,...pendingBreakSync().filter(r=>r.child_id===child.id).map(fromSync),...(state?.session&&state.session.childId===child.id?[fromNative(state.session)]:[])].forEach(r=>{const p=m.get(r.id);if(!p||r.version>=p.version)m.set(r.id,r)});
+  return [...m.values()]},[rows,state,child.id]);
+ return <BreakMedals name={child.name} rows={all} deviceName={deviceName} isTablet={id=>!!id&&devices.find(d=>d.id===id)?.device_type==='ipad'}/>;
+}
 
 function InsightsScreen({child,onBack,sheet}:{child:FamilyChild;onBack:()=>void;sheet?:boolean}){
  const [period,setPeriod]=useState<BreakPeriod>('week');
