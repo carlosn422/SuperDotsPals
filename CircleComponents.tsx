@@ -134,7 +134,7 @@ export const cs=StyleSheet.create({
  row:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12,borderBottomWidth:1,borderBottomColor:CT.line},
  rowIcon:{width:39,height:39,borderRadius:13,alignItems:'center',justifyContent:'center'},
  rowTitle:{fontWeight:'800',color:CT.ink,fontSize:14},rowSub:{color:CT.muted,fontSize:11,lineHeight:15},
- primary:{backgroundColor:CT.primary,borderRadius:18,paddingVertical:14,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8},
+ primary:{backgroundColor:CT.primary,borderRadius:18,paddingVertical:14,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,shadowColor:'rgba(30,20,60,0.3)',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  primaryText:{color:'#fff',fontWeight:'900',fontSize:15},
  soft:{borderRadius:16,paddingVertical:12,paddingHorizontal:12,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7},
  chip:{paddingHorizontal:13,paddingVertical:8,borderRadius:16,borderWidth:1.5,borderColor:CT.border,backgroundColor:'#fff',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},

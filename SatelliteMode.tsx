@@ -216,7 +216,7 @@ const st=StyleSheet.create({
  center:{alignItems:'center',gap:10},
  code:{fontSize:52,fontWeight:'900',letterSpacing:6,color:T.ink,textAlign:'center'},
  codeInput:{borderWidth:1.5,borderColor:T.border,borderRadius:18,minHeight:64,fontSize:30,fontWeight:'900',letterSpacing:10,textAlign:'center',color:T.ink,backgroundColor:'#fff',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
- cta:{backgroundColor:T.primary,borderRadius:26,minHeight:54,paddingVertical:15,paddingHorizontal:18,alignItems:'center',justifyContent:'center'},
+ cta:{backgroundColor:T.primary,borderRadius:26,minHeight:54,paddingVertical:15,paddingHorizontal:18,alignItems:'center',justifyContent:'center',shadowColor:'rgba(30,20,60,0.3)',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  ctaText:{color:'#fff',fontSize:17,fontWeight:'900'},
  ghost:{borderRadius:26,minHeight:54,paddingVertical:15,alignItems:'center',justifyContent:'center',borderWidth:1.5,borderColor:T.border,backgroundColor:'#fff',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  ghostText:{fontSize:17,fontWeight:'800',color:T.ink},

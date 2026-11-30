@@ -306,6 +306,6 @@ const st=StyleSheet.create({
  chipText:{fontSize:13,fontWeight:'800',color:T.ink},
  dot:{width:10,height:10,borderRadius:5},
  kickerSmall:{fontSize:12,fontWeight:'900',color:T.muted,textTransform:'uppercase',letterSpacing:0.5},
- cta:{backgroundColor:T.primary,borderRadius:26,minHeight:50,alignItems:'center',justifyContent:'center',paddingHorizontal:18},
+ cta:{backgroundColor:T.primary,borderRadius:26,minHeight:50,alignItems:'center',justifyContent:'center',paddingHorizontal:18,shadowColor:'rgba(30,20,60,0.3)',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  ctaText:{color:'#fff',fontSize:16,fontWeight:'900'},
 });

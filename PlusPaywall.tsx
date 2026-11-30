@@ -149,7 +149,7 @@ const s=StyleSheet.create({
  planPrice:{fontSize:19,fontWeight:'900',color:T.ink},
  planPer:{fontSize:12,fontWeight:'600',color:T.muted},
  badgeText:{color:'#fff',fontSize:11,fontWeight:'900'},
- cta:{alignSelf:'stretch',backgroundColor:T.primary,borderRadius:28,paddingVertical:16,alignItems:'center'},
+ cta:{alignSelf:'stretch',backgroundColor:T.primary,borderRadius:28,paddingVertical:16,alignItems:'center',shadowColor:'rgba(30,20,60,0.3)',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  ctaText:{color:'#fff',fontSize:16,fontWeight:'900'},
  restore:{color:T.primary,fontWeight:'800',fontSize:14,textAlign:'center',padding:4},
  terms:{fontSize:11,color:T.muted,textAlign:'center',lineHeight:16},

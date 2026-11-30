@@ -336,7 +336,7 @@ const s=StyleSheet.create({
  secondary:{flexDirection:'row',gap:8,alignItems:'center',justifyContent:'center',minHeight:52,borderRadius:18,backgroundColor:'#fff',borderWidth:2,borderColor:SW.green,shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  secondaryText:{color:SW.green,fontWeight:'900',fontSize:16},
  footer:{paddingHorizontal:22,paddingBottom:34,paddingTop:8,gap:4},
- primary:{backgroundColor:SW.green,borderRadius:18,minHeight:56,alignItems:'center',justifyContent:'center'},
+ primary:{backgroundColor:SW.green,borderRadius:18,minHeight:56,alignItems:'center',justifyContent:'center',shadowColor:'rgba(30,20,60,0.3)',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  primaryText:{color:'#fff',fontWeight:'900',fontSize:17},
  skip:{color:SW.muted,fontWeight:'700',textAlign:'center'},
 });

@@ -197,7 +197,7 @@ const st=StyleSheet.create({
  title:{fontSize:16,fontWeight:'800',color:SW.ink,flexShrink:1},body:{fontSize:13,lineHeight:19,color:SW.ink},muted:{fontSize:11,lineHeight:16,color:SW.muted},factor:{fontSize:14,fontWeight:'800',color:SW.ink},
  track:{height:8,borderRadius:4,backgroundColor:'#EEF3F0'},input:{backgroundColor:SW.bg,borderRadius:14,padding:12,minHeight:70,color:SW.ink,textAlignVertical:'top',fontSize:13},
  chips:{flexDirection:'row',flexWrap:'wrap',gap:6},chip:{backgroundColor:'#EEF3F0',borderRadius:14,paddingHorizontal:11,paddingVertical:7},chipText:{fontSize:12,fontWeight:'700',color:SW.ink},
- button:{backgroundColor:SW.green,borderRadius:14,padding:14,alignItems:'center'},buttonText:{color:'#fff',fontWeight:'800'},
+ button:{backgroundColor:SW.green,borderRadius:14,padding:14,alignItems:'center',shadowColor:'rgba(30,20,60,0.3)',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},buttonText:{color:'#fff',fontWeight:'800'},
  pill:{borderRadius:12,paddingHorizontal:10,paddingVertical:4},entry:{flexDirection:'row',gap:10,paddingTop:10,borderTopWidth:1,borderTopColor:'#EEF3F0'},bar:{width:4,borderRadius:2},
  tag:{backgroundColor:'#F1F5F3',borderRadius:10,paddingHorizontal:8,paddingVertical:4},tagText:{fontSize:10,fontWeight:'700',color:SW.muted},link:{fontSize:12,fontWeight:'800',color:SW.green},
  small:{borderRadius:10,paddingHorizontal:14,paddingVertical:8,backgroundColor:'#EEF3F0'},
