@@ -210,8 +210,19 @@ export function BreakMedals({name,rows,deviceName,isTablet}:{name:string;rows:Me
 export function DeviceHero({tablet,name,pill,status,tone,progress,initial,onPress,a11y,action}:{tablet?:boolean;name:string;pill?:React.ReactNode;status:{icon:string;color:string;text:string;busy?:boolean};
  tone:'ok'|'locked'|'running'|'warn';progress?:number;initial?:string;onPress?:()=>void;a11y:string;action?:React.ReactNode}){
  const col=tone==='locked'?'#7A4FE0':tone==='warn'?'#C98A0B':'#3E86D6',tint=tone==='locked'?'#F1EAFF':tone==='warn'?'#FFF6DA':'#E5F1FF';
- const R=66,C=2*Math.PI*R;
+ const R=66,C=2*Math.PI*R,{width:sw}=useWindowDimensions(),H=300;
+ const reduce=useReduceMotion(),bob=useRef(new Animated.Value(0)).current;
+ useEffect(()=>{if(reduce)return;const a=Animated.loop(Animated.timing(bob,{toValue:1,duration:2400,easing:Easing.inOut(Easing.sin),useNativeDriver:true}));a.start();return()=>a.stop()},[reduce]);
+ const say=tone==='locked'?'Apps resting 💤':tone==='running'?'Keep going! 💪':tone==='warn'?'Almost ready 🛠️':'All set 🔓';
+ const edge=`M${sw} ${H-44} C${sw*.84} ${H-24} ${sw*.66} ${H-24} ${sw*.5} ${H-34} S${sw*.16} ${H-56} 0 ${H-36}`;
  return <View style={{alignItems:'center',gap:8,paddingTop:6}}>
+  <View pointerEvents="none" style={{position:'absolute',top:-8,left:-20,width:sw,height:H}}><Svg width={sw} height={H}>
+   <Defs><LinearGradient id="heroMint" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#B9E9CF" stopOpacity=".85"/><Stop offset=".5" stopColor="#E4F6EA" stopOpacity=".75"/><Stop offset="1" stopColor="#C8EED9" stopOpacity=".85"/></LinearGradient></Defs>
+   <Path d={`M0 0 H${sw} V${H-44} `+edge.slice(edge.indexOf('C'))+' Z'} fill="url(#heroMint)"/><Path d={edge} stroke="#fff" strokeWidth={1.5} fill="none"/>
+  </Svg></View>
+  <Animated.View pointerEvents="none" style={{position:'absolute',right:0,top:22,zIndex:2,transform:[{translateY:bob.interpolate({inputRange:[0,.5,1],outputRange:[0,-6,0]})}]}}>
+   <View style={{backgroundColor:'#fff',borderRadius:16,paddingHorizontal:12,paddingVertical:8,maxWidth:110,shadowColor:'#000',shadowOpacity:.08,shadowRadius:10,shadowOffset:{width:0,height:4}}}><Text style={{fontSize:13,fontWeight:'800',color:T.ink,textAlign:'center'}}>{say}</Text></View>
+  </Animated.View>
   <TouchableOpacity disabled={!onPress} onPress={onPress} activeOpacity={.85} accessibilityRole="button" accessibilityLabel={a11y} accessibilityHint={onPress?'Opens device settings':undefined} style={{width:148,height:148,alignItems:'center',justifyContent:'center'}}>
    {progress!=null?<Svg width={148} height={148} style={StyleSheet.absoluteFill}><Circle cx={74} cy={74} r={R} stroke="#DCEAE2" strokeWidth={8} fill="none"/>
     <Circle cx={74} cy={74} r={R} stroke={T.primary} strokeWidth={8} fill="none" strokeLinecap="round" strokeDasharray={`${C*Math.max(0,Math.min(1,progress))} ${C}`} transform="rotate(-90 74 74)"/></Svg>:null}
@@ -269,7 +280,13 @@ export function DeviceRoad({title,rows,childName,deviceName,tablet,today,week,br
      <Text numberOfLines={1} style={{fontSize:12,fontWeight:'900',color:T.ink,marginTop:6}}>{n} · {day(r.started_at)+clock(r.started_at)}</Text>
      <Text numberOfLines={1} style={{fontSize:11,fontWeight:'700',color:T.muted}}>Used {mins(m.used)} of {mins(r.granted_seconds)}</Text>
     </TouchableOpacity>}):null}
-  </View>:<Text style={{fontSize:13,fontWeight:'700',color:T.muted}}>Finished breaks on this device show up here.</Text>}
+  </View>:<View onLayout={e=>setW(e.nativeEvent.layout.width)} style={{height:2*STEP+100,marginTop:4}} accessible accessibilityLabel="No breaks yet. Finished breaks on this device show up here.">
+   {w?<Svg width={w} height={2*STEP+66} style={StyleSheet.absoluteFill}><Path d={(()=>{const q=[0,1,2].map(i=>[w*lanes[i],i*STEP+33]);let d=`M${q[0][0]} ${q[0][1]}`;for(let i=0;i<2;i++){const [x1,y1]=q[i],[x2,y2]=q[i+1],mx=(x1+x2)/2+(i%2?-1:1)*55,my=(y1+y2)/2;d+=` Q${x1} ${(y1+my)/2} ${mx} ${my} T${x2} ${y2}`}return d})()} stroke="#E6EEEA" strokeWidth={16} strokeLinecap="round" fill="none"/></Svg>:null}
+   {w?[0,1,2].map(i=><View key={i} style={{position:'absolute',top:i*STEP,left:Math.max(0,Math.min(w-160,w*lanes[i]-80)),width:160,alignItems:'center',opacity:i?.45:1}}>
+    <View style={{width:62,height:62,borderRadius:31,borderWidth:3,borderStyle:'dashed',borderColor:i?'#C9D6CF':T.primary,backgroundColor:'#fff',alignItems:'center',justifyContent:'center'}}><Ionicons name={i?'lock-closed':'flag'} size={24} color={i?'#B5C4BC':T.primary}/></View>
+    {i?null:<Text style={{fontSize:12,fontWeight:'900',color:T.ink,marginTop:6,textAlign:'center'}}>Your first break shows up here</Text>}
+   </View>):null}
+  </View>}
   <BreakDetail item={it} name={it?childName(it.r.child_id):''} dev={deviceName} tablet={tablet} onClose={()=>setOpen(null)}/>
  </View>;
 }
