@@ -209,7 +209,7 @@ function HomeTabs({tab,onTab,unread}:{tab:HomeTab;onTab:(t:HomeTab)=>void;unread
   <Ionicons name={icon} size={19} color={on?'#fff':CT.ink}/><Text style={{fontSize:15,fontWeight:'800',color:on?'#fff':CT.ink}}>{label}</Text>
   {badge?<View style={{position:'absolute',top:-4,right:18,minWidth:20,height:20,borderRadius:10,paddingHorizontal:5,backgroundColor:CT.danger,borderWidth:1.5,borderColor:'#fff',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#fff',fontSize:11,fontWeight:'900'}}>{badge>99?'99+':badge}</Text></View>:null}
  </TouchableOpacity>};
- return <View accessibilityRole="tablist" style={{flexDirection:'row',backgroundColor:'#fff',borderRadius:26,padding:4,gap:4,borderWidth:1,borderColor:CT.line}}>
+ return <View accessibilityRole="tablist" style={{flexDirection:'row',backgroundColor:'#fff',borderRadius:26,padding:4,gap:4,borderWidth:1,borderColor:CT.line,shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}}}>
   {item('messages','Messages',tab==='messages'?'chatbubble':'chatbubble-outline',unread)}{item('people','People',tab==='people'?'people':'people-outline')}
  </View>;
 }
@@ -569,7 +569,7 @@ function ChooseAudience({mood,nav}:{mood:CircleMood;nav:Nav}){
  return <>
   <CCard style={{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:MOOD_TINTS[mood].tint}}><MoodPalThumb mood={mood} size={70} animate/><View style={{flex:1,gap:4}}><Text style={cs.muted}>You’re sharing</Text><Text style={{fontSize:22,fontWeight:'900',color:CT.ink}}>{moodLabel(mood)}</Text><Text style={cs.rowSub}>Only your MoodPal and the time. Notes, answers, Health data and stress score stay private.</Text></View></CCard>
   <CHeading title="Who can see it?"/>
-  {allowed.length?<View style={{gap:8}}>{allowed.map(g=>{const on=sel.includes(g.id);return <TouchableOpacity key={g.id} onPress={()=>setSel(s=>toggle(s,g.id))} accessibilityRole="checkbox" accessibilityState={{checked:on}} style={{flexDirection:'row',alignItems:'center',gap:12,padding:12,borderRadius:16,borderWidth:1.5,borderColor:on?g.color:CT.border,backgroundColor:'#fff'}}>
+  {allowed.length?<View style={{gap:8}}>{allowed.map(g=>{const on=sel.includes(g.id);return <TouchableOpacity key={g.id} onPress={()=>setSel(s=>toggle(s,g.id))} accessibilityRole="checkbox" accessibilityState={{checked:on}} style={{flexDirection:'row',alignItems:'center',gap:12,padding:12,borderRadius:16,borderWidth:1.5,borderColor:on?g.color:CT.border,backgroundColor:'#fff',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}}}>
    <View style={[cs.rowIcon,{backgroundColor:g.color+'22'}]}><Ionicons name={g.icon as any} size={19} color={g.color}/></View><View style={{flex:1}}><Text style={cs.rowTitle}>{g.name}</Text><Text style={cs.rowSub}>{g.memberIds.length} members</Text></View><Ionicons name={on?'checkmark-circle':'ellipse-outline'} size={24} color={on?g.color:'#C9D2CE'}/></TouchableOpacity>})}</View>:
    <EmptyState mood={mood} title={'No group can see '+moodLabel(mood)} detail="Turn this mood on for a group in Mood Sharing Settings." action="Mood Sharing Settings" onAction={()=>nav.push({name:'permissions'})}/>}
   {blocked.length?<Text style={cs.muted}>Not offered: {blocked.map(g=>g.name).join(', ')} (you don’t share {moodLabel(mood)} with {blocked.length>1?'them':'this group'}).</Text>:null}
