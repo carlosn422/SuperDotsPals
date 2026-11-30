@@ -49,7 +49,7 @@ export function StressHero({name,mood,onCheckin,onHealthMood,corner}:{name?:stri
   <Text style={st.heroGreeting}>{name?`Hi ${name}, here's your daily score`:"Here's your daily stress score"}</Text>
   <View accessible accessibilityLabel={today?`Stress ${title}, score ${today.score} of 100`:title} style={{flexDirection:'row',alignItems:'center',gap:10}}>
    <Text style={[st.heroLevel,{color:level?.color||SW.ink}]}>{title}</Text>
-   {today?<View style={st.scoreChip}><Text style={[st.scoreValue,{color:level!.color}]}>{today.score}</Text><Text style={st.scoreOf}>/100</Text></View>:null}
+   {today?<View style={[st.scoreChip,{borderColor:level!.color+'55'}]}><Text style={[st.scoreValue,{color:level!.color}]}>{today.score}</Text><Text style={st.scoreOf}>STRESS</Text></View>:null}
   </View>
   <View style={st.scale} accessible accessibilityLabel="Stress scale from overload to great">
    {LEVEL_ORDER.map(l=><View key={l} style={[st.scaleSeg,{backgroundColor:STRESS_LEVELS[l].color,opacity:today?1:0.35}]}/>)}
@@ -286,7 +286,7 @@ export function EnergyCard(){
 const st=StyleSheet.create({
  hero:{borderRadius:28,padding:16,paddingTop:10,alignItems:'center',gap:6},
  heroGreeting:{fontSize:15,color:SW.muted,fontWeight:'600'},heroLevel:{fontSize:36,fontWeight:'900',letterSpacing:-1},
- scoreChip:{flexDirection:'row',alignItems:'baseline',backgroundColor:'#fff',borderRadius:14,paddingHorizontal:10,paddingVertical:3},scoreValue:{fontSize:24,fontWeight:'900'},scoreOf:{fontSize:14,fontWeight:'800',color:SW.muted},
+ scoreChip:{alignItems:'center',justifyContent:'center',backgroundColor:'#fff',borderRadius:16,borderWidth:2,minWidth:56,paddingHorizontal:10,paddingTop:3,paddingBottom:4},scoreValue:{fontSize:24,lineHeight:26,fontWeight:'900'},scoreOf:{fontSize:9,lineHeight:11,fontWeight:'900',letterSpacing:0.8,color:SW.muted},
  scale:{flexDirection:'row',gap:6,width:'78%',height:14,alignItems:'center',position:'relative',marginVertical:4},scaleSeg:{flex:1,height:10,borderRadius:6},
  scaleDot:{position:'absolute',width:20,height:20,borderRadius:10,backgroundColor:'#fff',borderWidth:5,marginLeft:-10,top:-3},
  heroDetail:{fontSize:13,lineHeight:19,color:SW.ink,textAlign:'center',paddingHorizontal:8},heroUpdated:{fontSize:12,fontWeight:'600',color:SW.ink,opacity:.7},
