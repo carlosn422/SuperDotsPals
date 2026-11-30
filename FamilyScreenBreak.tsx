@@ -14,7 +14,7 @@ import {usePlus} from './PlusStore';
 import {UpgradePill} from './TodayUpsell';
 import {SocialAppLabel,socialMarks} from './modules/watch-link/socialTrack';
 import {AccountRequired,useIsGuest} from './Account';
-import {ManageFamilyProfile,familyCall,familyProfilesChanged,shortProfileName,useFamilyProfiles,type FamilyProfile} from './FamilyWatches';
+import {FamilyLocation,KidMoodCard,ManageFamilyProfile,PalFace,familyCall,familyProfilesChanged,markFamilyMoodSeen,shortProfileName,useFamilyMoodSeen,useFamilyProfiles,type FamilyProfile} from './FamilyWatches';
 import {WatchColorGrid,WatchColorSheet,WatchImage,colorName,isWatchColor,type WatchColor} from './WatchArt';
 import {ackBreakSync,getBreakState,onBreakState,pendingBreakSync,pickBreakApps,requestScreenTimeAccess,screenBreakSupported,sendBreakCommand,setBreakChildren,setBreakEntitlement,type BreakAction,type BreakSession,type BreakState,type BreakSyncRow} from './modules/watch-link/screenBreak';
 import {configureSocialTrack,getSocialState} from './modules/watch-link/socialTrack';
@@ -139,7 +139,7 @@ function HeaderLock(){
 
 type Route={name:'list'}|{name:'child';id:string}|{name:'insights';id:string}|{name:'devices';id?:string};
 
-export default function FamilyScreenBreak({onBack,backLabel='Settings',target,onAddWatch,embedded,footer,onDock,onTimerStart,onCreateAccount}:{onCreateAccount?:()=>void;onDock?:(node:React.ReactNode)=>void;onTimerStart?:()=>void;onBack?:()=>void;backLabel?:string;target?:{childId?:string;profileId?:string;add?:boolean;at:number}|null;onAddWatch?:()=>void;embedded?:boolean;footer?:React.ReactNode}){
+export default function FamilyScreenBreak({onBack,backLabel='Settings',target,onAddWatch,embedded,footer,onDock,onTimerStart,onCreateAccount,onChat,onSignal,onScrollTo,focused=true}:{focused?:boolean;onChat?:(profileId:string)=>void;onSignal?:(profileId:string)=>void;onScrollTo?:(windowY:number)=>void;onCreateAccount?:()=>void;onDock?:(node:React.ReactNode)=>void;onTimerStart?:()=>void;onBack?:()=>void;backLabel?:string;target?:{childId?:string;profileId?:string;add?:boolean;at:number}|null;onAddWatch?:()=>void;embedded?:boolean;footer?:React.ReactNode}){
  const guest=useIsGuest();
  const [children,setChildren]=useState<FamilyChild[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');
  const {width:screenW}=useWindowDimensions();
@@ -169,9 +169,13 @@ export default function FamilyScreenBreak({onBack,backLabel='Settings',target,on
   if(!isPlus)showPaywall('family');
   else Alert.alert('Family is full','Plus includes up to 4 family members.');
  };
- const current=members.find(c=>c.id===selected)||members[0];
- const pager=useRef<ScrollView>(null),reduce=useReduceMotion();
  const [section,setSection]=useState<'family'|'devices'>('family'),[insightsId,setInsightsId]=useState<string|null>(null);
+ const current=members.find(c=>c.id===selected)||members[0];
+ const {profiles:watchProfiles}=useFamilyProfiles(!guest);
+ const isNewMood=useFamilyMoodSeen();
+ const currentProfile=watchProfiles.find(p=>p.id===current?.profile_user_id);
+ useEffect(()=>{if(focused&&section==='family'&&currentProfile)markFamilyMoodSeen(currentProfile.id,currentProfile.moodAt)},[focused,section,currentProfile?.id,currentProfile?.moodAt]);
+ const pager=useRef<ScrollView>(null),reduce=useReduceMotion();
  const insightsChild=insightsId?children.find(c=>c.id===insightsId):undefined;
  // The timer ring locks this pager while it's dragged, as well as the page behind it.
  const parentScrub=useContext(ChartScrubContext),[scrub,setScrub]=useState(false);
@@ -189,8 +193,8 @@ export default function FamilyScreenBreak({onBack,backLabel='Settings',target,on
  },[index,screenW]);
  // The member cards stay pinned above the tab bar (drawn by the host, outside this scroll view).
  const [devSel,setDevSel]=useState<string|null>(null),[addingDevice,setAddingDevice]=useState(false),[watchesOpen,setWatchesOpen]=useState(false);
- const showDock=!guest&&route.name==='list'&&!loading&&!error&&(section==='devices'||members.length>0);
- const dockRow=section==='devices'?<DeviceDock devices={family.devices} defaultId={family.defaultId} sessions={family.sessions} selected={devSel} adding={addingDevice} onSelect={id=>{void Haptics.selectionAsync();setAddingDevice(false);setDevSel(id)}} onAdd={()=>setAddingDevice(a=>!a)}/>:<ProfileRow members={members} selected={current?.id} adding={adding} onSelect={id=>{setAdding(false);if(id!==current?.id)tapped.current=true;setSelected(id)}} onAdd={()=>tryAdd()} sessions={family.sessions}/>;
+ const showDock=!guest&&route.name==='list'&&!loading&&!error&&section==='devices';
+ const dockRow=section==='devices'?<DeviceDock devices={family.devices} defaultId={family.defaultId} sessions={family.sessions} selected={devSel} adding={addingDevice} onSelect={id=>{void Haptics.selectionAsync();setAddingDevice(false);setDevSel(id)}} onAdd={()=>setAddingDevice(a=>!a)}/>:<ProfileRow members={members} selected={current?.id} adding={adding} onSelect={id=>{setAdding(false);if(id!==current?.id)tapped.current=true;setSelected(id)}} onAdd={()=>tryAdd()} sessions={family.sessions} profiles={watchProfiles} isNew={isNewMood}/>;
  const dock=<View style={st.dockShell}><View style={st.dockInner}>{dockRow}</View></View>;
  const dockKey=section+'|'+devSel+'|'+addingDevice+'|'+family.defaultId+'|'+family.devices.map(d=>d.id+d.name+d.device_type).join()+'|'+members.map(c=>c.id+c.name).join()+'|'+current?.id+'|'+adding+'|'+family.sessions.map(x=>x.id+x.deadline_at+x.granted_seconds).join();
  useEffect(()=>{onDock?.(showDock?dock:null)},[onDock,showDock,dockKey]);
@@ -214,11 +218,11 @@ export default function FamilyScreenBreak({onBack,backLabel='Settings',target,on
    {!loading&&!error?<TrialBanner/>:null}
    {!loading&&!error?<View style={st.famSegment} accessibilityRole="tablist">{(['family','devices'] as const).map(k=><TouchableOpacity key={k} accessibilityRole="tab" accessibilityState={{selected:section===k}} onPress={()=>{if(section!==k){void Haptics.selectionAsync();setSection(k)}}} style={[st.segmentItem,section===k&&st.segmentOn]}><Ionicons name={k==='family'?'people':'tablet-portrait'} size={16} color={section===k?T.ink:T.muted}/><Text style={[st.segmentText,section===k&&{color:T.ink}]}>{k==='family'?'Family':'Devices'}</Text></TouchableOpacity>)}</View>:null}
    {section==='devices'&&!loading&&!error?<FamilyDevicesScreen childName={id=>children.find(c=>c.id===id)?.name||'Someone'} onStart={members.length?setStartOn:undefined} selectedId={devSel} adding={addingDevice} onAddDone={()=>setAddingDevice(false)}/>:<>
+    {!loading&&!error&&members.length?dockRow:null}
     {adding||(!loading&&!error&&!members.length)?<AddChild onAdded={id=>{setAdding(false);void load().then(()=>{if(id)setSelected(id)});familyChildrenChanged()}}/>:null}
     {current&&!adding?<ChartScrubContext.Provider value={scrubCtx}><Animated.View style={{opacity:fade,transform:[{translateY:fade.interpolate({inputRange:[0,1],outputRange:[10,0]})}]}}><ScrollView ref={pager} horizontal pagingEnabled scrollEnabled={!scrub} showsHorizontalScrollIndicator={false} contentOffset={{x:index*screenW,y:0}} onMomentumScrollEnd={e=>{const c=members[Math.round(e.nativeEvent.contentOffset.x/screenW)];if(c&&c.id!==current.id){void Haptics.selectionAsync();setSelected(c.id)}}} style={{marginHorizontal:-20}}>
-     {members.map((c,i)=><View key={c.id} style={{width:screenW,paddingHorizontal:20}}>{Math.abs(i-index)<=1?<ChildScreen inline onSwitch={id=>{tapped.current=true;setSelected(id)}} child={c} children={children} onBack={()=>{}} onInsights={()=>setInsightsId(c.id)} onChanged={()=>{void load();familyChildrenChanged()}} onRemoved={()=>{setSelected(null);void load()}} onAddWatch={onAddWatch} onOpen={select}/>:<View style={{minHeight:420}}/>}</View>)}
+     {members.map((c,i)=><View key={c.id} style={{width:screenW,paddingHorizontal:20}}>{Math.abs(i-index)<=1?<ChildScreen inline onScrollTo={onScrollTo} onChat={onChat} onSignal={onSignal} onSwitch={id=>{tapped.current=true;setSelected(id)}} child={c} children={children} onBack={()=>{}} onInsights={()=>setInsightsId(c.id)} onChanged={()=>{void load();familyChildrenChanged()}} onRemoved={()=>{setSelected(null);void load()}} onAddWatch={onAddWatch} onOpen={select}/>:<View style={{minHeight:420}}/>}</View>)}
     </ScrollView></Animated.View></ChartScrubContext.Provider>:null}
-    {!onDock&&!loading&&!error&&members.length?dock:null}
    </>}
   </>}
   {footer&&section==='devices'?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Apple Watches" accessibilityHint="Opens your linked watches" activeOpacity={.85} onPress={()=>{void Haptics.selectionAsync();setWatchesOpen(true)}} style={st.watchBtn}>
@@ -319,7 +323,7 @@ function ChildApps({childId,start,end}:{childId:string;start:number;end:number})
 }
 
 /** Family members as cards; a running timer shows as a ring of the time left. */
-function ProfileRow({members,selected,adding,onSelect,onAdd,sessions}:{members:FamilyChild[];selected?:string;adding:boolean;onSelect:(id:string)=>void;onAdd:()=>void;sessions:RemoteSession[]}){
+function ProfileRow({members,selected,adding,onSelect,onAdd,sessions,profiles=[],isNew}:{members:FamilyChild[];selected?:string;adding:boolean;onSelect:(id:string)=>void;onAdd:()=>void;sessions:RemoteSession[];profiles?:FamilyProfile[];isNew?:(id:string|null|undefined,at:string|null|undefined)=>boolean}){
  const [state]=useBreakState();
  const left=(id:string):number|null=>{
   const now=Date.now(),s=state?.session;
@@ -329,21 +333,27 @@ function ProfileRow({members,selected,adding,onSelect,onAdd,sessions}:{members:F
  };
  useNow(members.some(c=>left(c.id)!==null));
  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginTop:4}} contentContainerStyle={{gap:10,paddingVertical:4,paddingHorizontal:2}}>
-  {members.map((c,i)=><ProfileCard key={c.id} name={c.name} index={i} on={!adding&&c.id===selected} frac={left(c.id)} onPress={()=>{if(c.id!==selected||adding){void Haptics.selectionAsync();onSelect(c.id)}}}/>)}
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel={adding?'Close add member':'Add member'} onPress={onAdd} style={[st.memberCard,{borderStyle:'dashed',borderWidth:2,backgroundColor:'transparent',shadowOpacity:0,borderColor:adding?T.primary:'#C9D6CF'}]}>
-   <View style={{width:46,height:46,borderRadius:23,backgroundColor:'#E4F6EA',alignItems:'center',justifyContent:'center'}}><Ionicons name={adding?'close':'add'} size={26} color={T.primary}/></View>
+  {members.map((c,i)=>{const p=profiles.find(x=>x.id===c.profile_user_id);return <ProfileCard key={c.id} name={c.name} index={i} on={!adding&&c.id===selected} frac={left(c.id)} mood={p?.mood} fresh={!!isNew?.(p?.id,p?.moodAt)&&c.id!==selected} onPress={()=>{if(c.id!==selected||adding){void Haptics.selectionAsync();onSelect(c.id)}}}/>})}
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel={adding?'Close add member':'Add family member'} onPress={onAdd} style={st.bubble}>
+   <View style={{width:66,height:66,alignItems:'center',justifyContent:'center'}}><View style={{width:58,height:58,borderRadius:29,borderWidth:2,borderStyle:'dashed',borderColor:adding?T.primary:'#B9CCC2',backgroundColor:'#F3FAF6',alignItems:'center',justifyContent:'center'}}><Ionicons name={adding?'close':'add'} size={28} color={T.primary}/></View></View>
    <Text style={[st.profileName,{color:T.ink}]}>{adding?'Close':'Add'}</Text>
   </TouchableOpacity>
  </ScrollView>;
 }
-function ProfileCard({name,index,on,frac,onPress}:{name:string;index:number;on:boolean;frac:number|null;onPress:()=>void}){
- const k=index%TINTS.length,r=20,cc=2*Math.PI*r,color=frac===null?T.primary:heroColor(frac,Infinity),d=frac===null?42:32;
- return <TouchableOpacity accessibilityRole="button" accessibilityLabel={name+(frac!==null?', timer running':'')} accessibilityState={{selected:on}} onPress={onPress} style={[st.memberCard,on&&{backgroundColor:T.primary,shadowColor:'#1F7E5A'}]}>
-  <View style={{width:46,height:46,alignItems:'center',justifyContent:'center'}}>
-   {frac!==null?<Svg width={46} height={46} style={StyleSheet.absoluteFill}><Circle cx={23} cy={23} r={r} stroke={on?'rgba(255,255,255,.35)':color+'33'} strokeWidth={3.5} fill="none"/><Circle cx={23} cy={23} r={r} stroke={on?'#fff':color} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeDasharray={cc+' '+cc} strokeDashoffset={cc*(1-frac)} transform="rotate(-90 23 23)"/></Svg>:null}
-   <View style={{width:d,height:d,borderRadius:d/2,borderWidth:on?2:0,borderColor:'#fff',backgroundColor:on?'rgba(255,255,255,.25)':TINTS[k],alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:frac===null?19:14,fontWeight:'900',color:on?'#fff':TINT_INK[k]}}>{name.slice(0,1).toUpperCase()}</Text></View>
+function ProfileCard({name,index,on,frac,mood,fresh,onPress}:{name:string;index:number;on:boolean;frac:number|null;mood?:string|null;fresh?:boolean;onPress:()=>void}){
+ const k=index%TINTS.length,r=31,cc=2*Math.PI*r,color=frac===null?T.primary:heroColor(frac,Infinity);
+ return <TouchableOpacity accessibilityRole="button" accessibilityLabel={name+(mood?', feels '+(mood.toLowerCase()==='angry'?'Stressed':mood):'')+(frac!==null?', timer running':'')+(fresh?', new mood':'')} accessibilityState={{selected:on}} onPress={onPress} style={st.bubble}>
+  <View style={{width:66,height:66,alignItems:'center',justifyContent:'center'}}>
+   <Svg width={66} height={66} style={StyleSheet.absoluteFill}>
+    {frac!==null?<><Circle cx={33} cy={33} r={r} stroke={color+'33'} strokeWidth={4} fill="none"/><Circle cx={33} cy={33} r={r} stroke={color} strokeWidth={4} fill="none" strokeLinecap="round" strokeDasharray={cc+' '+cc} strokeDashoffset={cc*(1-frac)} transform="rotate(-90 33 33)"/></>
+     :on?<Circle cx={33} cy={33} r={r} stroke={T.primary} strokeWidth={3} fill="none"/>:null}
+   </Svg>
+   <View style={{width:54,height:54,borderRadius:27,backgroundColor:TINTS[k],alignItems:'center',justifyContent:'center',overflow:'hidden'}}>
+    {mood?<PalFace mood={mood} size={48}/>:<Text style={{fontSize:22,fontWeight:'900',color:TINT_INK[k]}}>{name.slice(0,1).toUpperCase()}</Text>}
+   </View>
+   {fresh?<View style={{position:'absolute',right:4,top:4,width:15,height:15,borderRadius:8,backgroundColor:'#E5484D',borderWidth:2,borderColor:'#fff'}}/>:null}
   </View>
-  <Text style={[st.profileName,{color:on?'#fff':T.ink}]} numberOfLines={1}>{name}</Text>
+  <Text style={[st.profileName,{color:on?T.primary:T.ink,fontWeight:on?'900':'700'}]} numberOfLines={1}>{shortProfileName(name)}</Text>
  </TouchableOpacity>;
 }
 
@@ -452,8 +462,9 @@ function AddChild({onAdded}:{onAdded:(id?:string)=>void}){
  </View>;
 }
 
-function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAddWatch,onOpen,inline,onSwitch}:{onSwitch?:(id:string)=>void;inline?:boolean;child:FamilyChild;children:FamilyChild[];onBack:()=>void;onInsights:()=>void;onChanged:()=>void;onRemoved:()=>void;onAddWatch?:()=>void;onOpen?:(id:string)=>void}){
+function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAddWatch,onOpen,inline,onSwitch,onChat,onSignal,onScrollTo}:{onChat?:(profileId:string)=>void;onSignal?:(profileId:string)=>void;onScrollTo?:(windowY:number)=>void;onSwitch?:(id:string)=>void;inline?:boolean;child:FamilyChild;children:FamilyChild[];onBack:()=>void;onInsights:()=>void;onChanged:()=>void;onRemoved:()=>void;onAddWatch?:()=>void;onOpen?:(id:string)=>void}){
  const [watchOpen,setWatchOpen]=useState(false);
+ const breakRef=useRef<View>(null);
  const [state,setState]=useBreakState();
  const {isPlus,showPaywall}=usePlus();
  const [editing,setEditing]=useState(false);
@@ -523,6 +534,10 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
    <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Edit '+child.name} onPress={()=>setEditing(true)} style={st.editBtn}><Text style={st.editBtnText}>Edit</Text></TouchableOpacity>
   </View>}
   <EditMemberSheet visible={editing} child={child} children={children} onClose={()=>setEditing(false)} onChanged={onChanged} onRemoved={()=>{setEditing(false);onRemoved()}}/>
+   {inline&&child.profile_user_id?<KidMoodCard profileId={child.profile_user_id} name={shortProfileName(child.name)}
+    onSignal={onSignal?()=>onSignal(child.profile_user_id!):undefined} onChat={onChat?()=>onChat(child.profile_user_id!):undefined}
+    onScreenBreak={onScrollTo?()=>{void Haptics.selectionAsync();breakRef.current?.measureInWindow((_x,y)=>onScrollTo(y))}:undefined}/>:null}
+   <View ref={breakRef} collapsable={false}/>
   {!screenBreakSupported?<View style={st.card}><Text style={st.body}>Screen Break needs the latest MoodPals build on this iPhone.</Text></View>:<>
    {inUse?null:<SetupPath members={children.filter(c=>!c.watch_only)} childId={child.id} onChild={onSwitch} busyChild={id=>running?.childId===id||deviceInUse(id,family)?'Timer running':undefined} minutes={minutes} onMinutes={setMinutes} ring={<DurationRing minutes={minutes} onChange={setMinutes} min={5} max={180}/>} devices={deviceOptions} deviceId={target} onDevice={setPicked}/>}
    {remote?<RemoteTimer hideRing={!inUse} child={child} children={children} device={remote} family={family} minutes={minutes} setMinutes={setMinutes} onOpen={onOpen} onPlan={()=>showPaywall('screenBreak')}/>:mine?<View>
@@ -575,6 +590,7 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
   <TouchableOpacity accessibilityRole="button" onPress={onInsights} style={st.linkRow}><IconTile icon="bar-chart" color={TINT_INK[2]}/><Text style={[st.rowTitle,{flex:1}]}>Screen Time Insights</Text><Ionicons name="chevron-forward" size={18} color={T.muted}/></TouchableOpacity>
   <MemberWatch child={child} children={children} onChanged={onChanged} onRemoved={onRemoved}/>
   </>}
+  {inline&&child.profile_user_id?<FamilyLocation profileId={child.profile_user_id} name={shortProfileName(child.name)} tick={0}/>:null}
   {inline?<ChildStats child={child} onPress={onInsights}/>:null}
  </View>;
 }
@@ -1241,6 +1257,7 @@ const st=StyleSheet.create({
  segmentOn:{backgroundColor:'#fff',shadowColor:'#000',shadowOpacity:.08,shadowRadius:4,shadowOffset:{width:0,height:1}},
  segmentText:{fontSize:15,fontWeight:'800',color:T.muted},
  moreBtn:{width:44,height:44,borderRadius:22,backgroundColor:T.primarySoft,alignItems:'center',justifyContent:'center'},
+ bubble:{width:74,alignItems:'center',gap:4},
  memberCard:{width:80,minHeight:86,paddingVertical:8,borderRadius:20,alignItems:'center',justifyContent:'center',gap:6,backgroundColor:'#fff',borderWidth:0,shadowColor:'#DCE8E1',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  watchBtn:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#fff',borderRadius:24,borderWidth:2,borderColor:'#E3D6FF',padding:12,minHeight:74,shadowColor:'#C9B4F5',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:5}},
  sheetClose:{width:40,height:40,borderRadius:20,backgroundColor:'#fff',alignItems:'center',justifyContent:'center'},
@@ -1258,7 +1275,7 @@ const st=StyleSheet.create({
  statBig:{fontSize:26,fontWeight:'900',color:T.ink},
  statOrb:{width:52,height:52,borderRadius:26,alignItems:'center',justifyContent:'center',alignSelf:'center'},
  profile:{width:58,height:58,borderRadius:29,alignItems:'center',justifyContent:'center'},
- profileName:{fontSize:12,fontWeight:'800',color:T.muted,maxWidth:60},
+ profileName:{fontSize:12,fontWeight:'800',color:T.muted,maxWidth:72},
  profileTimer:{position:'absolute',right:2,bottom:2,width:22,height:22,borderRadius:11,backgroundColor:T.primary,borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'},
  tile:{width:43,height:43,borderRadius:15,alignItems:'center',justifyContent:'center'},
  presets:{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:8},
