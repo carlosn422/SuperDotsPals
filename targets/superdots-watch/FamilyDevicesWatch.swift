@@ -197,10 +197,11 @@ struct BreakDeviceButton: View {
     var body: some View {
         if !store.devices.isEmpty {
             Button { choosing = true } label: {
-                Image(systemName: store.selected?.isPad == true ? "ipad" : "iphone")
+                TopBarBubble(systemName: store.selected?.isPad == true ? "ipad" : "iphone")
             }
+            .buttonStyle(.plain)
             .accessibilityLabel("Device: \(store.selected?.name ?? "This iPhone")")
-            .sheet(isPresented: $choosing) { DeviceChoiceList { choosing = false } }
+            .sheet(isPresented: $choosing) { NavigationStack { DeviceChoiceList { choosing = false }.themedClose() } }
         }
     }
 }

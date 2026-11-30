@@ -108,6 +108,37 @@ struct PulsingHeartBubble: View {
     }
 }
 
+/// Round theme-coloured button for the top bar (close, device).
+struct TopBarBubble: View {
+    let systemName: String
+    var body: some View {
+        Image(systemName: systemName)
+            .font(.system(size: 13, weight: .bold))
+            .foregroundStyle(.white)
+            .frame(width: 30, height: 30)
+            .background(Circle().fill(WatchTheme.loadSaved().accent))
+            .contentShape(Circle())
+    }
+}
+
+/// Replaces a sheet's grey close button with a theme-coloured one.
+private struct ThemedClose: ViewModifier {
+    @Environment(\.dismiss) private var dismiss
+    func body(content: Content) -> some View {
+        content.toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button { dismiss() } label: { TopBarBubble(systemName: "xmark") }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Close")
+            }
+        }
+    }
+}
+
+extension View {
+    func themedClose() -> some View { modifier(ThemedClose()) }
+}
+
 /// Colour-only theme picker.
 struct WatchThemePicker: View {
     @EnvironmentObject private var store: WatchStore

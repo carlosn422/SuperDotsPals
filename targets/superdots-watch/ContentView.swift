@@ -101,6 +101,14 @@ struct ContentView: View {
                                 .padding(.bottom, 10)
                         }
                         HStack(spacing: 6) {
+                            Button { choosingTheme = true } label: {
+                                Circle().fill(purple).frame(width: 20, height: 20)
+                                    .overlay(Circle().stroke(.white, lineWidth: 1.5))
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Theme colour \(store.theme.label). Tap to change.")
+                            // Keeps the theme dot apart so a tap on it never hits Measure.
+                            Color.clear.frame(width: 10, height: 1).accessibilityHidden(true)
                             if !sync.moodOnly {
                                 Button {
                                     measuring = true
@@ -110,12 +118,6 @@ struct ContentView: View {
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("Measure stress")
                             }
-                            Button { choosingTheme = true } label: {
-                                Circle().fill(purple).frame(width: 20, height: 20)
-                                    .overlay(Circle().stroke(.white, lineWidth: 1.5))
-                            }
-                            .buttonStyle(.plain)
-                            .accessibilityLabel("Theme colour \(store.theme.label). Tap to change.")
                             if sync.connected {
                                 CircleButton(unread: circle.unread.count, accent: purple) { showingCircle = true }
                             }
@@ -164,22 +166,22 @@ struct ContentView: View {
         }
         .animation(.easeInOut(duration: 0.3), value: circle.popIn?.id)
         .sheet(isPresented: $measuring) {
-            NavigationStack { MeasureNowView() }
+            NavigationStack { MeasureNowView().themedClose() }
         }
         .sheet(isPresented: $choosingMood) {
-            MoodPicker(current: store.displayMood(), accent: purple, commit: commitMood)
+            NavigationStack { MoodPicker(current: store.displayMood(), accent: purple, commit: commitMood).themedClose() }
         }
         .sheet(isPresented: $showingDrinks) {
-            DrinksView()
+            NavigationStack { DrinksView().themedClose() }
         }
         .sheet(isPresented: $choosingTheme) {
-            NavigationStack { WatchThemePicker() }.environmentObject(store)
+            NavigationStack { WatchThemePicker().themedClose() }.environmentObject(store)
         }
         .sheet(isPresented: $showingCircle, onDismiss: { circle.path = [] }) {
-            NavigationStack(path: $circle.path) { WatchCircleList() }
+            NavigationStack(path: $circle.path) { WatchCircleList().themedClose() }
         }
         .sheet(isPresented: $showingFamily, onDismiss: { familyPath = [] }) {
-            NavigationStack(path: $familyPath) { WatchBreakHomeView(path: $familyPath) }
+            NavigationStack(path: $familyPath) { WatchBreakHomeView(path: $familyPath).themedClose() }
         }
         // A Screen Break reminder opens the running session's controls.
         .onChange(of: screenBreak.openRequest) { _, request in
