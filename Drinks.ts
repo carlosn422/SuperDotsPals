@@ -43,3 +43,11 @@ export async function saveWaterReminder(r:WaterReminder){
  await AsyncStorage.setItem(REMINDER_KEY,JSON.stringify(r));
  return true;
 }
+
+// Shared glass outline for the drink fill art (viewBox 0 0 200 220).
+export const CUP_VIEWBOX='0 0 200 220';
+const CUP={x:20,y:10,w:160,h:200};
+export const cupPath=()=>{const {x,y,w,h}=CUP,inset=w*0.12,r=w*0.16,R=x+w,B=y+h;
+ return `M${x} ${y} H${R} L${R-inset} ${B-r} Q${R-inset} ${B} ${R-inset-r} ${B} H${x+inset+r} Q${x+inset} ${B} ${x+inset} ${B-r} Z`};
+export const wavePath=(level:number,phase:number)=>{if(level<=0)return '';const {x,y,w,h}=CUP,B=y+h,top=B-h*level,amp=level>=1?0:6;
+ let d=`M${x} ${B} L${x} ${top}`;for(let px=0;px<=w;px+=4)d+=` L${x+px} ${top+amp*Math.sin(px/w*2*Math.PI+phase)}`;return d+` L${x+w} ${B} Z`};

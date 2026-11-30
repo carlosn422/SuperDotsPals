@@ -10,7 +10,7 @@ import {PlusBadge} from './TodayUpsell';
 import {PlusPaywallSheet} from './PlusPaywall';
 import {sameDay} from './StressEngine';
 import {Period,TrendCard,addDays,detailStyles as st,noon} from './HealthDetail';
-import {DRINK_UNIT,Drink,DrinkRow,WATER_REMINDER_DEFAULT,WaterReminder,dayRows,dayTotal,loadWaterReminder,rowAmount,saveWaterReminder,useDrinkGoals} from './Drinks';
+import {CUP_VIEWBOX,cupPath,wavePath,DRINK_UNIT,Drink,DrinkRow,WATER_REMINDER_DEFAULT,WaterReminder,dayRows,dayTotal,loadWaterReminder,rowAmount,saveWaterReminder,useDrinkGoals} from './Drinks';
 
 const INK='#1D2B33',MUTED='#6E7D86',BG='#F4FAF6',LINE='#E6EEEA';
 const CONF:Record<Drink,{title:string;color:string;tint:string;icon:React.ComponentProps<typeof Ionicons>['name']}>={
@@ -233,11 +233,6 @@ function Choice({label,options,value,text,color,onPick}:{label:string;options:nu
 }
 // A drop (water) or cup (caffeine) that fills toward the goal.
 // Same tapered cup and rising wave as the Apple Watch drinks screen.
-const CUP={x:20,y:10,w:160,h:200};
-const cupPath=()=>{const {x,y,w,h}=CUP,inset=w*0.12,r=w*0.16,R=x+w,B=y+h;
- return `M${x} ${y} H${R} L${R-inset} ${B-r} Q${R-inset} ${B} ${R-inset-r} ${B} H${x+inset+r} Q${x+inset} ${B} ${x+inset} ${B-r} Z`};
-const wavePath=(level:number,phase:number)=>{if(level<=0)return '';const {x,y,w,h}=CUP,B=y+h,top=B-h*level,amp=level>=1?0:6;
- let d=`M${x} ${B} L${x} ${top}`;for(let px=0;px<=w;px+=4)d+=` L${x+px} ${top+amp*Math.sin(px/w*2*Math.PI+phase)}`;return d+` L${x+w} ${B} Z`};
 export function Fill({kind,progress,color,duration=900}:{kind:Drink;progress:number;color:string;duration?:number}){
  const target=Math.max(0,Math.min(1,progress));
  const anim=useRef(new Animated.Value(0)).current;
