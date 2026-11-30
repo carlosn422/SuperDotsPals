@@ -368,8 +368,8 @@ enum StressAlert {
     // Same wording as StressAlerts.ts on the iPhone.
     static func body(_ level: StressLevel) -> String? {
         switch level {
-        case .elevated: return "Your HRV is below your usual range, and your stress level looks a little high. A short break or a few slow breaths can help."
-        case .overload: return "Your HRV is well below your usual range, and your stress level looks elevated. Take things a little slower, get some rest, and give your body time to recover."
+        case .elevated: return "Your heart is showing a bit more stress than usual. A minute of slow breathing can help."
+        case .overload: return "Your heart is showing a lot more stress than usual. Take things slower and give your body a rest."
         default: return nil
         }
     }
@@ -381,8 +381,8 @@ enum StressAlert {
         guard await center.notificationSettings().authorizationStatus == .authorized,
               await WatchThemeSync.shared.claimStressAlert(score: score, sampleAt: at) else { return }
         let content = UNMutableNotificationContent()
-        content.title = "HRV \(Int(hrv.rounded()))ms · \(level.label) · \(at.formatted(date: .omitted, time: .shortened))"
-        content.body = body
+        content.title = level == .overload ? "Your body needs a rest 💜" : "Time for a breather 💛"
+        content.body = "\(body) (HRV \(Int(hrv.rounded())) ms, estimated at \(at.formatted(date: .omitted, time: .shortened)))"
         try? await center.add(UNNotificationRequest(identifier: "stress-\(Int(at.timeIntervalSince1970))", content: content, trigger: nil))
     }
 }

@@ -7,13 +7,16 @@ import {levelFor,STRESS_LEVELS,StressLevel,StressPoint} from './StressEngine';
 const ASKED_KEY='moodpals-stress-alert-permission-asked';
 // Same wording as the watch (StressAlert in StressEngine.swift).
 const BODY:Partial<Record<StressLevel,string>>={
- elevated:'Your HRV is below your usual range, and your stress level looks a little high. A short break or a few slow breaths can help.',
- overload:'Your HRV is well below your usual range, and your stress level looks elevated. Take things a little slower, get some rest, and give your body time to recover.'
+ elevated:'Your heart is showing a bit more stress than usual. A minute of slow breathing can help.',
+ overload:'Your heart is showing a lot more stress than usual. Take things slower and give your body a rest.'
 };
+const TITLE:Partial<Record<StressLevel,string>>={elevated:'Time for a breather 💛',overload:'Your body needs a rest 💜'};
+// Estimated from heart readings (HRV vs your usual range), not a recorded mood or a diagnosis.
 export function stressAlertContent(score:number,at:string,hrv?:number){
  const level=levelFor(score);
  const time=new Date(at).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
- return {title:[hrv?`HRV ${Math.round(hrv)}ms`:null,STRESS_LEVELS[level].label,time].filter(Boolean).join(' · '),body:BODY[level]||STRESS_LEVELS[level].summary};
+ const detail=[hrv?`HRV ${Math.round(hrv)} ms`:null,`estimated at ${time}`].filter(Boolean).join(', ');
+ return {title:TITLE[level]||STRESS_LEVELS[level].label,body:`${BODY[level]||STRESS_LEVELS[level].summary} (${detail})`};
 }
 
 // Alert when a freshly synced HRV reading is Elevated or Overload (on by default; off switch in Reminders).
