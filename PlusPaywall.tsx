@@ -8,7 +8,6 @@ import {CreateAccountScreen,useIsGuest} from './Account';
 import {appleAvailable,linkApple} from './AppleAuth';
 
 const TERMS_URL='https://moodpals.com/terms',PRIVACY_URL='https://moodpals.com/privacy';
-const CALM=require('./assets/mascot-animations/disgust/preview400/frame_000.png');
 const BENEFITS:{icon:React.ComponentProps<typeof Ionicons>['name'];text:string}[]=[
  {icon:'call',text:'15 minutes of talk time with your pal every month'},
  {icon:'stats-chart',text:'Advanced wellness trends and 30-day history'},
@@ -99,9 +98,12 @@ export function PlusSettingsScreen({onBack,accent}:{onBack:()=>void;accent:strin
  const {isPlus,plan,prices,showPaywall,restore,resetToFree}=usePlus();
  return <View style={{gap:14}}>
   <TouchableOpacity style={s.back} onPress={onBack}><Ionicons name="chevron-back" size={18} color={accent}/><Text style={{color:accent,fontWeight:'800'}}>Settings</Text></TouchableOpacity>
-  <View style={[s.card,{flexDirection:'row',alignItems:'center',gap:14}]}>
-   <Image source={CALM} style={{width:64,height:64}}/>
-   <View style={{flex:1,gap:3}}><Text style={s.planLabel}>{isPlus?'MoodPals Plus':'MoodPals Free'}</Text><Text style={s.planSub}>{isPlus&&plan?`${prices[plan].label} plan`:'No account needed to upgrade'}</Text></View>
+  <View style={[s.card,{alignItems:'center',gap:10,paddingVertical:22}]} accessible accessibilityLabel={(isPlus?'MoodPals Plus':'MoodPals Free')+'. '+(isPlus&&plan?prices[plan].label+' plan':'No account needed to upgrade')}>
+   <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
+    <Image source={require('./assets/branding/moodpals-logo.png')} style={{width:186,height:62}} resizeMode="contain" accessibilityIgnoresInvertColors/>
+    <View style={s.plusMark}><Ionicons name="add" size={46} color="#fff"/></View>
+   </View>
+   <View style={[s.planChip,isPlus&&{backgroundColor:T.primary}]}><Text style={[s.planChipText,isPlus&&{color:'#fff'}]}>{isPlus?(plan?`${prices[plan].label} plan`:'Plus active'):'Free plan · no account needed to upgrade'}</Text></View>
   </View>
   <View style={s.card}>
    <View style={s.row}><Text style={[s.cell,{flex:1.6}]}/><Text style={s.head}>Free</Text><Text style={[s.head,{color:T.primary}]}>Plus</Text></View>
@@ -142,6 +144,9 @@ const s=StyleSheet.create({
  planRow:{flexDirection:'row',alignItems:'center',gap:12,padding:15},
  popular:{backgroundColor:'#8FCBAE',paddingVertical:4,alignItems:'center'},popularText:{color:'#fff',fontSize:11,fontWeight:'900',letterSpacing:0.4},
  planLabel:{fontSize:16,fontWeight:'900',color:T.ink},
+ plusMark:{width:58,height:58,borderRadius:18,backgroundColor:T.primary,alignItems:'center',justifyContent:'center',borderBottomWidth:5,borderBottomColor:'#1F7A55'},
+ planChip:{paddingHorizontal:14,paddingVertical:7,borderRadius:16,backgroundColor:T.primarySoft},
+ planChipText:{fontSize:14,fontWeight:'800',color:T.primary},
  planSub:{fontSize:13,color:T.muted,marginTop:2},
  badge:{backgroundColor:T.primary,borderRadius:10,paddingHorizontal:9,paddingVertical:4},
  ribbon:{position:'absolute',top:-11,left:14,backgroundColor:T.primary,borderRadius:10,paddingHorizontal:9,paddingVertical:4},
