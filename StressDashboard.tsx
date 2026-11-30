@@ -179,6 +179,52 @@ export function HealthActionsGrid({day=0,onMindfulness,onChat}:{day?:number;onMi
   </View>
  </View>;
 }
+/** Today's Apple Health at a glance: four rings, then HRV, resting heart rate and energy. Each opens its detail. */
+export function BodyTodayCard({day=0,onMindfulness,onChat}:{day?:number;onMindfulness:()=>void;onChat?:()=>void}){
+ const {readings,loading}=useSavedHealth();
+ const {readings:stressReadings,today}=useStress();
+ const {goals}=useHealthGoals();
+ const date=useMemo(()=>addDays(noon(new Date()),day),[day]);
+ const app=useAppMindfulness(7,readings);
+ const [open,setOpen]=useState<HealthKind|null>(null);
+ const v=(m:Metric)=>dayValue(readings,m,date);
+ const sleep=v('sleep_minutes'),move=v('active_energy_kcal'),steps=v('steps'),daylight=v('daylight_minutes'),noise=v('noise_db');
+ const mindful=(v('mindfulness_minutes')||0)+(app[date.toDateString()]||0);
+ const dash=loading?'…':'—';
+ const sl=sleep!==null?formatMinutes(sleep):null;
+ const rings:[HealthKind,any,string,string,number,string,string][]=[
+  ['sleep','bed','#6C63E0','Sleep',(sleep||0)/goals.sleep,sl?sl.h+' h '+sl.m+' m':dash,sleep!==null?Math.round(sleep/goals.sleep*100)+'% of goal':'No data'],
+  ['fitness','flame','#F2685A','Move',(move||0)/goals.move,move!==null?Math.round(move)+' cal':dash,move!==null?'Goal '+goals.move:'No data'],
+  ['steps','footsteps','#34B37E','Steps',(steps||0)/goals.steps,steps!==null?Math.round(steps).toLocaleString():dash,steps!==null?'Goal '+goals.steps.toLocaleString():'No data'],
+  ['daylight','sunny','#F4A83A','Daylight',(daylight||0)/goals.daylight,daylight!==null?Math.round(daylight)+' min':dash,daylight!==null?'Goal '+goals.daylight+' min':'No data']];
+ const hrv=latestValue(stressReadings,'hrv'),rest=latestValue(readings,'resting_heart_rate');
+ const lastSleep=stressReadings.find(r=>r.metric==='sleep_minutes'&&Date.now()-new Date(r.recorded_at).getTime()<36*3600000)?.value??null;
+ const energy=energyScore({sleepMinutes:lastSleep,stress:today?.score??null,activeKcal:todayValue(stressReadings,'active_energy_kcal')});
+ const minis:[any,string,string,string,string][]=[
+  ['pulse','#8A6FE8','HRV',hrv!==null?String(Math.round(hrv)):'—',hrv!==null?'ms':''],
+  ['heart','#EE6F86','Resting heart',rest!==null?String(Math.round(rest)):'—',rest!==null?'bpm':''],
+  ['battery-charging','#34B37E','Energy',energy!==null?String(energy):'—',energy!==null?'/ 100':'']];
+ return <View style={[st.card,{gap:14}]}>
+  <HealthDetail kind={open} initialDay={date} readings={readings} onClose={()=>setOpen(null)} onAskAI={()=>onChat?.()} onBreathing={onMindfulness}/>
+  <View style={{flexDirection:'row',justifyContent:'space-between'}}>
+   {rings.map(([kind,icon,color,label,progress,value,note])=><TouchableOpacity key={kind} accessibilityRole="button" accessibilityLabel={label+', '+value+', '+note+'. Open details'} onPress={()=>setOpen(kind)} style={{alignItems:'center',gap:5,flex:1}}>
+    <Ring progress={Math.min(1,progress)} color={color} size={66} stroke={8}><View style={{width:34,height:34,borderRadius:17,backgroundColor:color+'1F',alignItems:'center',justifyContent:'center'}}><Ionicons name={icon} size={19} color={color}/></View></Ring>
+    <Text style={{fontSize:14,fontWeight:'900',color:SW.ink}} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
+    <Text style={[st.muted,{fontWeight:'700',marginTop:-3}]}>{label}</Text>
+   </TouchableOpacity>)}
+  </View>
+  {day===0?<View style={{flexDirection:'row',gap:8}}>
+   {minis.map(([icon,color,label,value,unit])=><View key={label} accessible accessibilityLabel={label+' '+value+' '+unit} style={{flex:1,backgroundColor:SW.bg,borderRadius:16,padding:10,gap:3}}>
+    <View style={{flexDirection:'row',alignItems:'center',gap:5}}><Ionicons name={icon} size={14} color={color}/><Text style={[st.muted,{fontWeight:'700'}]} numberOfLines={1}>{label}</Text></View>
+    <Text style={{fontSize:18,fontWeight:'900',color:SW.ink}}>{value}<Text style={st.statUnit}> {unit}</Text></Text>
+   </View>)}
+  </View>:null}
+  <View style={{flexDirection:'row',gap:8}}>
+   <TouchableOpacity accessibilityRole="button" onPress={()=>setOpen('mindfulness')} style={[st.pill,{flex:1}]}><Ionicons name="flower" size={16} color="#4FA9E8"/><Text style={[st.pillTitle,{fontSize:13,color:SW.ink}]}>Mindful {Math.round(mindful)} min</Text></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" onPress={()=>setOpen('noise')} style={[st.pill,{flex:1}]}><Ionicons name="ear" size={16} color="#E58A6C"/><Text style={[st.pillTitle,{fontSize:13,color:SW.ink}]} numberOfLines={1}>Noise {noise!==null?noiseLabel(noise):dash}</Text></TouchableOpacity>
+  </View>
+ </View>;
+}
 function Tile({icon,color,title,value,unit,note,onPress}:{icon:any;color:string;title:string;value:string;unit?:string;note:string;onPress?:()=>void}){
  return <TouchableOpacity disabled={!onPress} onPress={onPress} accessibilityRole={onPress?'button':undefined} style={[st.card,st.tile]}>
   <View style={st.tileHead}><Ionicons name={icon} size={17} color={color}/><Text style={st.tileTitle}>{title}</Text></View>

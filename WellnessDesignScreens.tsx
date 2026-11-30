@@ -13,7 +13,8 @@ import HealthDataPanel,{HealthMiniStats,useSavedHealth} from './HealthDataPanel'
 import RecoveryInsights from './RecoveryInsights';
 import {InviteFriendsCard,LockedPreviewCard,PlusBadge,PlusOfferCard,UpgradePill} from './TodayUpsell';
 import HealthTrendOverview from './HealthTrendOverview';
-import {useStress,StressHero,EnergyCard,HrvTrendCard,HeartRateCard,HealthActionsGrid,StressTrendCard} from './StressDashboard';
+import {useStress,StressHero,EnergyCard,HrvTrendCard,HeartRateCard,HealthActionsGrid,StressTrendCard,BodyTodayCard} from './StressDashboard';
+import {useCircle} from './CircleStore';
 
 const P=APP_THEME.primary,INK=APP_THEME.ink,MUTED=APP_THEME.muted;
 type Props={companion:string;accent:string;onPress?:()=>void};
@@ -69,12 +70,12 @@ export function WellnessToday({activityCount=0,onActivity,familyRow,companion,ac
  const date=today.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
  const {isPlus}=usePlus();
  const {today:stressToday}=useStress();
+ const friendCount=useCircle().friends.length;
  const stressHigh=!!stressToday&&(stressToday.level==='elevated'||stressToday.level==='overload');
  return <View style={[s.page,{gap:17}]}>
   <StressHero mood={companion} onCheckin={onCheckin} onHealthMood={onHealthMood} corner={<View style={{flexDirection:'row',alignItems:'center',gap:8}}>{isPlus?null:<UpgradePill compact/>}{onActivity?<TouchableOpacity accessibilityRole="button" accessibilityLabel={activityCount?'Activity, '+activityCount+' new':'Activity'} onPress={onActivity} style={{width:44,height:44,borderRadius:22,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',borderWidth:2,borderColor:'#E9EEF0'}}><Ionicons name="notifications" size={22} color="#2F9E6F"/>{activityCount>0?<View style={{position:'absolute',top:-4,right:-4,minWidth:20,height:20,borderRadius:10,paddingHorizontal:4,backgroundColor:'#D65B79',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#fff',fontSize:11,fontWeight:'900'}}>{activityCount>9?'9+':activityCount}</Text></View>:null}</TouchableOpacity>:null}</View>}/>
-  <View style={{gap:9}}><SectionHeading title="Body & recovery" detail="Apple Health"/><TodayHealthDays accent={accent} onBreathing={onBreathing} onChat={onChat}/><EnergyCard/><HrvTrendCard/><HeartRateCard/></View>
+  <View style={{gap:9}}><SectionHeading title="Body today" detail="Apple Health"/><TodayHealthDays accent={accent} onBreathing={onBreathing} onChat={onChat}/></View>
   {familyRow}
-  {dayRow}
   {screenCard}
   {stressHigh?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Breathing for Calm. Start a one-minute breathing exercise" onPress={onBreathing} activeOpacity={0.85} style={{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#FFFFFF',borderRadius:24,padding:17,...CARD_EDGE}}>
    <View style={{width:78,height:78,borderRadius:39,borderWidth:9,borderColor:'rgba(58,170,176,0.18)',backgroundColor:'#E6F7F8',alignItems:'center',justifyContent:'center'}}><SuperdotMascot id="calm" size={48} animate={false}/></View>
@@ -85,7 +86,6 @@ export function WellnessToday({activityCount=0,onActivity,familyRow,companion,ac
    </View>
    <View style={{width:46,height:46,borderRadius:23,backgroundColor:APP_THEME.primary,alignItems:'center',justifyContent:'center'}}><Ionicons name="play" size={20} color="#fff" style={{marginLeft:3}}/></View>
   </TouchableOpacity>:null}
-  <LockedPreviewCard title="Mood & Stress Trends" feature="trends" body="See how your mood and stress change over 30 days."/>
   <View style={{gap:10}}>
    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{fontWeight:'900',fontSize:19,color:INK}}>Daily essentials</Text><Text style={{color:MUTED,fontSize:12}}>{date}</Text></View>
    <View style={{flexDirection:'row',gap:12,alignItems:'flex-start'}}>
@@ -93,10 +93,9 @@ export function WellnessToday({activityCount=0,onActivity,familyRow,companion,ac
     <DrinkQuickCard kind="caffeine" label="Caffeine" value={caffeine} goal={drinkGoals.caffeine} onOpen={onCaffeine} onAdd={onAddCaffeine} adding={addingCaffeine}/>
    </View>
   </View>
-  {socialCard}
-  <InviteFriendsCard onInvite={onInvite}/>
   <RecoveryInsights companion={companion} onChat={onChat}/>
-  <PlusOfferCard onAllPlans={onPlans}/>
+  {socialCard}
+  {friendCount?null:<InviteFriendsCard onInvite={onInvite}/>}
 </View>;
 }
 /** Apple Health summary for today or one of the past 6 days. */
@@ -107,7 +106,7 @@ function TodayHealthDays({accent,onBreathing,onChat}:{accent:string;onBreathing:
   <View style={{flexDirection:'row',gap:5}}>{dates.map((d,i)=><TouchableOpacity key={i} onPress={()=>setDay(i-6)} style={{flex:1,alignItems:'center',paddingVertical:11,borderRadius:17,backgroundColor:day===i-6?APP_THEME.primarySoft:'#FFFFFF',gap:4,borderWidth:day===i-6?1.5:1,borderColor:day===i-6?accent:'#ECEAF2'}}>
     <Text style={{fontSize:11,fontWeight:'700',color:MUTED}}>{['Su','Mo','Tu','We','Th','Fr','Sa'][d.getDay()]}</Text><Text style={{fontWeight:'900',fontSize:15,color:day===i-6?accent:INK}}>{d.getDate()}</Text>
    </TouchableOpacity>)}</View>
-  <HealthActionsGrid day={day} onMindfulness={onBreathing} onChat={onChat}/>
+  <BodyTodayCard day={day} onMindfulness={onBreathing} onChat={onChat}/>
  </>;
 }
 export function WellnessActions({companion,accent,water,onWater,onCaffeine,onChat,onMood,onJournal,onBreathing,onSocial,caffeine,onAddWater,onAddCaffeine,addingWater,addingCaffeine}:{onAddWater:(delta:number)=>Promise<boolean>;onAddCaffeine:(delta:number)=>Promise<boolean>;addingWater:boolean;addingCaffeine:boolean;onSocial?:()=>void;companion:string;accent:string;water:number;caffeine:number;onWater:()=>void;onCaffeine:()=>void;onChat:()=>void;onMood:()=>void;onJournal:()=>void;onBreathing:()=>void}){
