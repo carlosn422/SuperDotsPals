@@ -485,6 +485,8 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
  const busyOn=deviceInUse(child.id,family);
  const inUse=mine?PHONE:family.devices.some(d=>d.id===busyOn)?busyOn:undefined;
  const showPath=screenBreakSupported&&!inUse;
+ const [breakTab,setBreakTab]=useState<'start'|'history'>('start');
+ const pathShown=showPath&&(!inline||breakTab==='start');
  const usable=(id:string)=>id===PHONE||family.devices.some(d=>d.id===id&&d.status==='active');
  const target=inUse||(picked&&usable(picked)?picked:usable(family.defaultId)?family.defaultId:PHONE);
  const remote=target!==PHONE?family.devices.find(d=>d.id===target):undefined;
@@ -523,7 +525,7 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
  return <View style={{gap:14}}>
   {inline?null:<Back label="Family" onPress={onBack}/>}
   {inline?<View style={{alignItems:'center',gap:8,paddingTop:0}}>
-   <View style={[st.waveBack,showPath&&{height:690}]} pointerEvents="none"><MintWave edge="top" height={showPath?690:560}/></View>
+   <View style={[st.waveBack,pathShown&&{height:690}]} pointerEvents="none"><MintWave edge="top" height={pathShown?690:560}/></View>
    <Text style={[st.heroTitle,{textAlign:'center',fontSize:30,lineHeight:36,color:'#0F4D3A'}]} numberOfLines={1} accessibilityRole="header">{child.name}</Text>
    <View style={{flexDirection:'row',justifyContent:'center',gap:18}}>
     {([['bar-chart','Insights',onInsights],...(state?.selectionCount?[['apps','Apps',()=>void pick()]]:[]),['watch','Watch',()=>setWatchOpen(true)],['create','Edit',()=>setEditing(true)]] as [any,string,()=>void][]).map(([icon,label,fn])=><TouchableOpacity key={label} accessibilityRole="button" accessibilityLabel={label+' for '+child.name} onPress={()=>{void Haptics.selectionAsync();fn()}} style={{alignItems:'center',gap:3}}><View style={st.roundBtn}><Ionicons name={icon} size={19} color={T.primary}/></View><Text style={st.roundLabel}>{label}</Text></TouchableOpacity>)}
@@ -535,10 +537,10 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
   </View>}
   <EditMemberSheet visible={editing} child={child} children={children} onClose={()=>setEditing(false)} onChanged={onChanged} onRemoved={()=>{setEditing(false);onRemoved()}}/>
    {inline&&child.profile_user_id?<KidMoodCard profileId={child.profile_user_id} name={shortProfileName(child.name)}
-    onSignal={onSignal?()=>onSignal(child.profile_user_id!):undefined} onChat={onChat?()=>onChat(child.profile_user_id!):undefined}
-    onScreenBreak={onScrollTo?()=>{void Haptics.selectionAsync();breakRef.current?.measureInWindow((_x,y)=>onScrollTo(y))}:undefined}/>:null}
+    onSignal={onSignal?()=>onSignal(child.profile_user_id!):undefined} onChat={onChat?()=>onChat(child.profile_user_id!):undefined}/>:null}
    <View ref={breakRef} collapsable={false}/>
-  {!screenBreakSupported?<View style={st.card}><Text style={st.body}>Screen Break needs the latest MoodPals build on this iPhone.</Text></View>:<>
+  {inline&&screenBreakSupported?<BreakTabs tab={breakTab} running={!!inUse} onTab={setBreakTab}/>:null}
+  {inline&&screenBreakSupported&&breakTab==='history'?null:!screenBreakSupported?<View style={st.card}><Text style={st.body}>Screen Break needs the latest MoodPals build on this iPhone.</Text></View>:<>
    {inUse?null:<SetupPath members={children.filter(c=>!c.watch_only)} childId={child.id} onChild={onSwitch} busyChild={id=>running?.childId===id||deviceInUse(id,family)?'Timer running':undefined} minutes={minutes} onMinutes={setMinutes} ring={<DurationRing minutes={minutes} onChange={setMinutes} min={5} max={180}/>} devices={deviceOptions} deviceId={target} onDevice={setPicked}/>}
    {remote?<RemoteTimer hideRing={!inUse} child={child} children={children} device={remote} family={family} minutes={minutes} setMinutes={setMinutes} onOpen={onOpen} onPlan={()=>showPaywall('screenBreak')}/>:mine?<View>
     <TimerHero remainingMs={mine.deadline*1000-now} grantedSec={mine.grantedSeconds} endsAt={mine.deadline} name={child.name} device="This iPhone" disabled={!!busy} onAdd={()=>{setExtra(15);setAdding(true)}} onEnd={()=>run('cancel')}/>
@@ -580,7 +582,7 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
    {error?<Text style={[st.sub,{color:red}]}>{error}</Text>:null}
    {state&&!state.authorized&&mine?<Text style={[st.sub,{color:red}]}>Screen Time access was turned off, so apps can't be paused. Allow access again to restore the break.</Text>:null}</>}
   </>}
-  {screenBreakSupported?<ChildMedals child={child} devices={family.devices}/>:null}
+  {screenBreakSupported&&(!inline||breakTab==='history')?<ChildMedals child={child} devices={family.devices}/>:null}
   {inline?<Modal visible={watchOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setWatchOpen(false)}>
    <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{padding:20,gap:14}}>
     <TouchableOpacity accessibilityRole="button" onPress={()=>setWatchOpen(false)} style={{alignSelf:'flex-end',minHeight:44,justifyContent:'center'}}><Text style={st.link}>Done</Text></TouchableOpacity>
@@ -592,6 +594,19 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
   </>}
   {inline&&child.profile_user_id?<FamilyLocation profileId={child.profile_user_id} name={shortProfileName(child.name)} tick={0} requestFresh={!!active}/>:null}
   {inline?<ChildStats child={child} onPress={onInsights}/>:null}
+ </View>;
+}
+
+/** Start / History switch that keeps Screen Break to one card on the kid page. */
+function BreakTabs({tab,running,onTab}:{tab:'start'|'history';running:boolean;onTab:(t:'start'|'history')=>void}){
+ const opts:[('start'|'history'),any,string][]=[['start','hourglass',running?'Timer':'Start'],['history','trophy','History']];
+ return <View accessibilityRole="tablist" style={{flexDirection:'row',backgroundColor:'#E4F6EA',borderRadius:24,padding:4,gap:4}}>
+  {opts.map(([id,icon,label])=>{const on=tab===id;
+   return <TouchableOpacity key={id} accessibilityRole="tab" accessibilityState={{selected:on}} accessibilityLabel={'Screen Break '+label} onPress={()=>{if(!on){void Haptics.selectionAsync();onTab(id)}}}
+    style={{flex:1,minHeight:44,borderRadius:20,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,backgroundColor:on?'#fff':'transparent',...(on?{shadowColor:'#BFDCCB',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}}:null)}}>
+    <Ionicons name={icon} size={18} color={on?'#2E9A6B':'#5E8A75'}/>
+    <Text style={{fontSize:15,fontWeight:'900',color:on?'#1F6E4D':'#5E8A75'}}>{label}</Text>
+   </TouchableOpacity>;})}
  </View>;
 }
 
