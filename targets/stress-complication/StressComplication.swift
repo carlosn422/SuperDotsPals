@@ -211,12 +211,65 @@ struct StressScoreComplication: Widget {
     }
 }
 
+/// Unread Circle reactions and Little Signals, saved by the watch app (CircleWatch.swift) whenever the count changes.
+struct CircleEntry: TimelineEntry { let date: Date; let unread: Int }
+struct CircleProvider: TimelineProvider {
+    private func load() -> Int { UserDefaults(suiteName: "group.com.superdotspals.wellnest.watch")?.integer(forKey: "circleUnread") ?? 0 }
+    func placeholder(in context: Context) -> CircleEntry { CircleEntry(date: .now, unread: 0) }
+    func getSnapshot(in context: Context, completion: @escaping (CircleEntry) -> Void) { completion(CircleEntry(date: .now, unread: context.isPreview ? 2 : load())) }
+    func getTimeline(in context: Context, completion: @escaping (Timeline<CircleEntry>) -> Void) {
+        completion(Timeline(entries: [CircleEntry(date: .now, unread: load())], policy: .never))
+    }
+}
+
+struct CircleComplicationView: View {
+    @Environment(\.widgetFamily) private var family
+    let entry: CircleEntry
+    private let pink = Color(red: 0.91, green: 0.42, blue: 0.54)
+    var body: some View {
+        let n = entry.unread
+        let text = n == 0 ? "Circle: all caught up" : n == 1 ? "1 new in Circle" : "\(n) new in Circle"
+        switch family {
+        case .accessoryInline:
+            Label(text, systemImage: "person.2.fill")
+        case .accessoryCorner:
+            Image(systemName: "person.2.fill").font(.title3.bold()).foregroundStyle(pink)
+                .widgetLabel { Text(n == 0 ? "Circle" : "\(n) new") }
+        default:
+            ZStack {
+                AccessoryWidgetBackground()
+                Image(systemName: "person.2.fill").font(.system(size: 18, weight: .bold)).foregroundStyle(pink)
+            }
+            .overlay(alignment: .topTrailing) {
+                if n > 0 {
+                    Text(n > 9 ? "9+" : "\(n)").font(.system(size: 11, weight: .bold)).foregroundStyle(.white)
+                        .padding(.horizontal, 4).frame(minWidth: 18, minHeight: 18).background(Capsule().fill(.red))
+                }
+            }
+            .widgetAccentable()
+        }
+    }
+}
+
+struct CircleComplication: Widget {
+    var body: some WidgetConfiguration {
+        StaticConfiguration(kind: "MoodPalsCircle", provider: CircleProvider()) { entry in
+            CircleComplicationView(entry: entry).containerBackground(.clear, for: .widget)
+                .accessibilityLabel(entry.unread == 0 ? "Circle, all caught up" : "Circle, \(entry.unread) new")
+        }
+        .configurationDisplayName("Circle")
+        .description("New reactions and Little Signals from your Circle.")
+        .supportedFamilies([.accessoryCircular, .accessoryCorner, .accessoryInline])
+    }
+}
+
 @main
 struct MoodPalsComplications: WidgetBundle {
     var body: some Widget {
         MoodComplication()
         StressComplication()
         StressScoreComplication()
+        CircleComplication()
         LogWaterComplication()
         LogCaffeineComplication()
     }

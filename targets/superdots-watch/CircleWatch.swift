@@ -1,5 +1,6 @@
 import SwiftUI
 import WatchKit
+import WidgetKit
 
 /// One unread Circle item from `circle_watch_inbox`: a response to my shared mood or a Little Signal sent to me.
 struct WatchReaction: Identifiable, Hashable {
@@ -32,7 +33,13 @@ struct WatchReactionSummary: Equatable {
 @MainActor
 final class WatchCircleStore: ObservableObject {
     static let shared = WatchCircleStore()
-    @Published private(set) var unread: [WatchReaction] = []
+    @Published private(set) var unread: [WatchReaction] = [] {
+        didSet {
+            guard unread.count != oldValue.count else { return }
+            UserDefaults(suiteName: "group.com.superdotspals.wellnest.watch")?.set(unread.count, forKey: "circleUnread")
+            WidgetCenter.shared.reloadTimelines(ofKind: "MoodPalsCircle")
+        }
+    }
     /// Reaction currently floating over the home screen.
     @Published private(set) var floating: WatchReaction?
     /// Summary for the rest of a batch after `maxIndividualFloats`; those reactions stay unread.
