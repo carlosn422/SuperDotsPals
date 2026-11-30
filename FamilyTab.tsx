@@ -1,6 +1,6 @@
 import React,{useCallback,useEffect,useState} from 'react';
 import {moodLabel} from './LittleSignalsData';
-import {View,Text,TouchableOpacity,ActivityIndicator,Switch,StyleSheet} from 'react-native';
+import {View,Text,TouchableOpacity,ActivityIndicator,Switch,StyleSheet,AppState} from 'react-native';
 import {supabase} from './supabase';
 import SuperdotMascot from './SuperdotMascot';
 import {usePlus} from './PlusStore';
@@ -24,7 +24,7 @@ function FamilyCard({profile,groups,onManage}:{profile:FamilyProfile;groups:Grou
   setError('');setMoods((m.data as MoodRow[])||[]);setReactions((r.data as Reaction[])||[]);
   setShared(((g.data||[]) as {group_id:string}[]).map(x=>x.group_id));
  },[profile.id]);
- useEffect(()=>{void load();const t=setInterval(()=>{void load()},30000);return()=>clearInterval(t)},[load,profile.moodAt]);
+ useEffect(()=>{void load();const t=setInterval(()=>{if(AppState.currentState==='active')void load()},30000);return()=>clearInterval(t)},[load,profile.moodAt]);
  const toggle=async(id:string,on:boolean)=>{
   setBusy(id);setError('');
   const {error:e}=on?await supabase.rpc('family_set_share_group',{p_profile:profile.id,p_group:id})

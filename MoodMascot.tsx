@@ -22,6 +22,8 @@ const imageData:Record<Emotion,string>={"joy":"data:image/png;base64,iVBORw0KGgo
 // The packaged first frame is rendered immediately and retained as the native fallback.
 // False on pages that are mounted but not on screen, so their mascots hold still instead of decoding frames.
 export const MascotPlayback=createContext(true);
+// Every other frame at the same loop speed: half the image decoding and memory churn, and it still looks smooth.
+const FRAME_STEP=2,PLAY_FPS=MASCOT_FPS/FRAME_STEP;
 export function AnimatedMascotFrames({frames,size,label,playDurationMs,startDelayMs=0}:{frames:import('react-native').ImageSourcePropType[];size:number;label:string;playDurationMs?:number;startDelayMs?:number}){
  const [buffers,setBuffers]=useState<[number,number]>([0,0]);
  const [visible,setVisible]=useState<0|1>(0);
@@ -65,7 +67,7 @@ export function AnimatedMascotFrames({frames,size,label,playDurationMs,startDela
      return;
     }
     if(pendingRef.current)return;
-    const next=Math.floor(elapsed*MASCOT_FPS/1000)%frames.length;
+    const next=(Math.floor(elapsed*PLAY_FPS/1000)*FRAME_STEP)%frames.length;
    const hidden:0|1=visibleRef.current===0?1:0;
    if(buffersRef.current[hidden]===next){
     visibleRef.current=hidden;
@@ -80,7 +82,7 @@ export function AnimatedMascotFrames({frames,size,label,playDurationMs,startDela
     copy[hidden]=next;
     return copy;
    });
-   },1000/MASCOT_FPS);
+   },1000/PLAY_FPS);
   };
   const delay=startDelayMs>0?setTimeout(start,startDelayMs):undefined;
   if(!delay)start();

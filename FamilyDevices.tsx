@@ -1,6 +1,6 @@
 import {IconTile} from './IconTile';
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
-import {ActionSheetIOS,ActivityIndicator,Alert,Animated,Modal,ScrollView,StyleSheet,Switch,Text,TextInput,TouchableOpacity,View} from 'react-native';
+import {ActionSheetIOS,ActivityIndicator,Alert,Animated,AppState,Modal,ScrollView,StyleSheet,Switch,Text,TextInput,TouchableOpacity,View} from 'react-native';
 import Svg,{Circle} from 'react-native-svg';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {supabase} from './supabase';
@@ -44,7 +44,7 @@ export function useFamilyDevices(enabled=true){
    .on('postgres_changes' as any,{event:'*',schema:'public',table:'family_device_commands'},()=>void load())
    .on('postgres_changes' as any,{event:'*',schema:'public',table:'screen_break_sessions'},()=>void load())
    .subscribe();
-  const t=setInterval(()=>void load(),20000);
+  const t=setInterval(()=>{if(AppState.currentState==='active')void load()},20000);
   return()=>{listeners.delete(load);clearInterval(t);void supabase.removeChannel(ch)};
  },[enabled,load]);
  return {...data,reload:load};
