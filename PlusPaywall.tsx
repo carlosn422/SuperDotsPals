@@ -14,7 +14,7 @@ const BENEFITS:{icon:React.ComponentProps<typeof Ionicons>['name'];text:string}[
  {icon:'color-palette',text:'Extra customization for app and watch'},
  {icon:'people',text:'Expanded private circles'},
  {icon:'phone-portrait',text:'Screen Time & Stress: your social media time next to your stress, with daily limits'},
- {icon:'hourglass',text:'Family Screen Break: control your child\'s screen time from your Apple Watch'},
+ {icon:'timer',text:'Family Screen Break: control your child\'s screen time from your Apple Watch'},
  {icon:'bar-chart',text:'Screen Time Insights: understand screen-time patterns by day, week, month, and year'},
  {icon:'gift',text:'14 days free: try Screen Time & Stress and Screen Break before subscribing'},
  {icon:'watch',text:'Up to 4 family watches'},

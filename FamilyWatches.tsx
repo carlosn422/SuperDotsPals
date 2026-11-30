@@ -317,7 +317,7 @@ export function KidMoodCard({profileId,name,onSignal,onChat,onScreenBreak}:{prof
   <View style={{flexDirection:'row'}}>
    {action('heart','Signal','#E0567B','#FDE8EE',onSignal)}
    {action('chatbubble-ellipses','Chat','#6953CA','#F1EEFB',onChat)}
-   {action('hourglass','Screen Break','#2E9A6B','#E4F6EA',onScreenBreak)}
+   {action('timer','Screen Break','#2E9A6B','#E4F6EA',onScreenBreak)}
   </View>
  </View>;
 }

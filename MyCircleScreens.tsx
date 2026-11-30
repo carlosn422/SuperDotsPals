@@ -384,12 +384,12 @@ function EnterCode({nav}:{nav:Nav}){
    {store.live?null:<Text style={[cs.muted,{textAlign:'center'}]}>Try MP-4QW8N (valid), MP-2EXP1 (expired) or MP-9RVK0 (revoked).</Text>}
   </CCard>
   {result==='invalid'?<StateCard icon="alert-circle-outline" color="#D9704B" title="We couldn’t find that code" detail="Check the letters and try again. After several attempts you’ll need to wait a few minutes."/>:null}
-  {result==='rate_limited'?<StateCard icon="hourglass-outline" color="#C99A12" title="Too many attempts" detail="For everyone’s privacy, please wait about 10 minutes before trying another code."/>:null}
+  {result==='rate_limited'?<StateCard icon="timer-outline" color="#C99A12" title="Too many attempts" detail="For everyone’s privacy, please wait about 10 minutes before trying another code."/>:null}
   {result==='own'?<StateCard icon="person-outline" color={CT.muted} title="That’s your own code" detail="Share it with a friend so they can send you a request."/>:null}
   {result==='expired'?<StateCard icon="time-outline" color="#C99A12" title="This invite has expired" detail="Invite codes expire after 2 days. Ask your friend to share a new code."/>:null}
   {result==='revoked'?<StateCard icon="close-circle-outline" color={CT.danger} title="This invite is no longer active" detail="Your friend regenerated their code. Ask them for the new one."/>:null}
   {result==='already_friends'?<StateCard icon="people-outline" color={CT.primary} title={'You’re already friends with '+name} detail="Find them in Friends."/>:null}
-  {result==='pending'?<StateCard icon="hourglass-outline" color={CT.primary} title="Request already sent" detail={'Waiting for '+name+' to approve it.'}/>:null}
+  {result==='pending'?<StateCard icon="timer-outline" color={CT.primary} title="Request already sent" detail={'Waiting for '+name+' to approve it.'}/>:null}
   {(result==='valid'||result==='sent')&&found?<CCard style={{alignItems:'center',gap:8,paddingVertical:20}}>
    <Avatar initials={found.initials||'?'} color={found.color||'#7BC6A4'} size={64}/>
    <Text style={{fontSize:20,fontWeight:'900',color:CT.ink}}>{name}</Text>

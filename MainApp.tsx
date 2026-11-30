@@ -276,7 +276,7 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
     <TouchableOpacity accessibilityRole="button" style={s.settingsRow} onPress={()=>setSettingsPage('delete')}><Ionicons name="trash-outline" size={22} color="#D65B79"/><Text style={[s.settingsTitle,{color:'#D65B79'}]}>{isGuest?'Delete guest data':'Delete account'}</Text></TouchableOpacity>
     <SettingsItem title="MoodPals Plus" subtitle="Free and Plus plans" status="Advanced trends, circles and reflections" icon="sparkles-outline" accent={colors.accent} onPress={()=>setSettingsPage('plus')}/>
 
-    <SettingsItem title="Family & watches" subtitle="Members, screen breaks and Apple Watch" icon="hourglass-outline" accent={colors.accent} onPress={()=>go('Watches')}/>
+    <SettingsItem title="Family & watches" subtitle="Members, screen breaks and Apple Watch" icon="timer-outline" accent={colors.accent} onPress={()=>go('Watches')}/>
     <SettingsItem title="Health" subtitle="Heart, sleep and steps" icon="heart-outline" accent={colors.accent} onPress={()=>go('Health')}/>
     <SettingsItem title="Notifications" subtitle="Reminders and preferences" status="Daily reminders and stress alerts" icon="notifications-outline" accent={colors.accent} onPress={()=>setSettingsPage('notifications')}/>
     <SettingsItem title="My Circle" subtitle="Friends, groups and Little Signals" status="Invite friends with your code" icon="people-outline" accent={colors.accent} onPress={()=>setSettingsPage('circle')}/>

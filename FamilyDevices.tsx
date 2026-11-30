@@ -153,7 +153,7 @@ export function FamilyDevicesScreen({childName,onStart,selectedId,adding,onAddDo
    tone={phoneState?.manualLock?'locked':phoneState?.session?.status==='active'?'running':'ok'}
    progress={phoneState?.session?.status==='active'?Math.max(0,(phoneState.session.deadline*1000-now)/(phoneState.session.grantedSeconds*1000)):undefined}
    initial={phoneState?.session?.status==='active'?childName(phoneState.session.childId).slice(0,1).toUpperCase():undefined}
-   status={phoneState?.manualLock?{icon:'lock-closed',color:'#7A4FE0',text:'Apps locked'}:phoneState?.session?.status==='active'?{icon:'hourglass',color:T.primary,text:childName(phoneState.session.childId)+'’s break · '+Math.max(1,Math.ceil((phoneState.session.deadline*1000-now)/60000))+' min left'}:{icon:'checkmark-circle',color:OK,text:'Available'}}
+   status={phoneState?.manualLock?{icon:'lock-closed',color:'#7A4FE0',text:'Apps locked'}:phoneState?.session?.status==='active'?{icon:'timer',color:T.primary,text:childName(phoneState.session.childId)+'’s break · '+Math.max(1,Math.ceil((phoneState.session.deadline*1000-now)/60000))+' min left'}:{icon:'checkmark-circle',color:OK,text:'Available'}}
    action={phoneState?.manualLock?<LockButton mode="unlock" note="The apps you picked stay locked until you tap Unlock" onPress={()=>phoneSend('unlock')}/>
     :phoneState?.session?.status==='active'?<LockButton mode="disabled" note={'You can lock apps once '+childName(phoneState.session.childId)+'’s break ends'}/>
     :<LockButton mode="lock" note="Locks the apps you picked until you unlock" onPress={()=>phoneSend('lock')}/>}/>

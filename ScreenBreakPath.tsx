@@ -170,7 +170,7 @@ function BreakDetail({item,name,dev,tablet,onClose}:{item:{r:MedalRow;m:{tier:Me
      <View style={{height:14,borderRadius:7,backgroundColor:'#EEF3F0',overflow:'hidden'}}><View style={{width:`${Math.max(4,pct*100)}%`,height:'100%',borderRadius:7,backgroundColor:md.color}}/></View>
      <View style={{flexDirection:'row',justifyContent:'space-between'}}><Text style={{fontSize:12,fontWeight:'800',color:T.ink}}>Used {mins(m.used)}</Text><Text style={{fontSize:12,fontWeight:'700',color:T.muted}}>Limit {mins(r.granted_seconds)}</Text></View>
     </View>
-    {early?<View style={{alignSelf:'stretch',flexDirection:'row',alignItems:'center',gap:8,marginTop:12,backgroundColor:'#FFF6DA',borderRadius:14,padding:10}}><Text style={{fontSize:18}}>⏳</Text><Text style={{flex:1,fontSize:13,fontWeight:'800',color:'#8A6300'}}>{name} saved {mins(left)} of screen time</Text></View>:null}
+    {early?<View style={{alignSelf:'stretch',flexDirection:'row',alignItems:'center',gap:8,marginTop:12,backgroundColor:'#FFF6DA',borderRadius:14,padding:10}}><Ionicons name="timer" size={20} color="#8A6300"/><Text style={{flex:1,fontSize:13,fontWeight:'800',color:'#8A6300'}}>{name} saved {mins(left)} of screen time</Text></View>:null}
     <View style={{alignSelf:'stretch',marginTop:12}}>
      <Line icon={tablet?'tablet-portrait':'phone-portrait'} label="Device" value={dev}/>
      <Line icon="calendar" label="Day" value={new Date(start).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}/>

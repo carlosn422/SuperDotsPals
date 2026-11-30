@@ -30,7 +30,7 @@ export function TodayTimers({focused,onOpen}:{focused:boolean;onOpen:(childId:st
  if(!shown.length)return null;
  return <View style={{backgroundColor:'#fff',borderRadius:22,...CARD_EDGE,padding:12,marginBottom:14,gap:8}}>
   <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
-   <View style={{width:30,height:30,borderRadius:15,backgroundColor:'#58CC02',alignItems:'center',justifyContent:'center'}}><Ionicons name="hourglass" size={16} color="#fff"/></View>
+   <View style={{width:30,height:30,borderRadius:15,backgroundColor:'#58CC02',alignItems:'center',justifyContent:'center'}}><Ionicons name="timer" size={16} color="#fff"/></View>
    <Text style={{fontSize:16,fontWeight:'800',color:'#3C3C3C'}}>Screen time running</Text>
   </View>
   {shown.map(r=>{const min=Math.max(1,Math.ceil((new Date(r.deadline_at).getTime()-now)/60000));

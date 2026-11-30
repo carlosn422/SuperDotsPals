@@ -599,7 +599,7 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
 
 /** Start / History switch that keeps Screen Break to one card on the kid page. */
 function BreakTabs({tab,running,onTab}:{tab:'start'|'history';running:boolean;onTab:(t:'start'|'history')=>void}){
- const opts:[('start'|'history'),any,string][]=[['start','hourglass',running?'Timer':'Start'],['history','trophy','History']];
+ const opts:[('start'|'history'),any,string][]=[['start','timer',running?'Timer':'Start'],['history','trophy','History']];
  return <View accessibilityRole="tablist" style={{flexDirection:'row',backgroundColor:'#E4F6EA',borderRadius:24,padding:4,gap:4}}>
   {opts.map(([id,icon,label])=>{const on=tab===id;
    return <TouchableOpacity key={id} accessibilityRole="tab" accessibilityState={{selected:on}} accessibilityLabel={'Screen Break '+label} onPress={()=>{if(!on){void Haptics.selectionAsync();onTab(id)}}}
@@ -1139,7 +1139,7 @@ function ChildStats({child,onPress}:{child:FamilyChild;onPress:()=>void}){
    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Insights" onPress={onPress} activeOpacity={0.7} style={[st.statBox,{flex:1,flexDirection:'column',alignItems:'flex-start'}]}>
     {head('sunny','#F2A93B','Today')}
     <Text style={st.statBig}>{formatDuration(day.seconds)}</Text>
-    <View style={[st.statOrb,{backgroundColor:'#FFF7E8'}]}><Ionicons name="hourglass" size={24} color="#F2A93B"/></View>
+    <View style={[st.statOrb,{backgroundColor:'#FFF7E8'}]}><Ionicons name="timer" size={24} color="#F2A93B"/></View>
    </TouchableOpacity>
    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Insights" onPress={onPress} activeOpacity={0.7} style={[st.statBox,{flex:1,flexDirection:'column',alignItems:'flex-start'}]}>
     {head('apps','#9B7BC8','Top app')}

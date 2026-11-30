@@ -294,7 +294,7 @@ struct TimerComplicationView: View {
                 Text("\(child) · \(Text(timerInterval: entry.start...entry.end, countsDown: true))")
             case .accessoryRectangular:
                 VStack(alignment: .leading, spacing: 2) {
-                    Label(child, systemImage: "hourglass").font(.headline).foregroundStyle(green).widgetAccentable()
+                    Label(child, systemImage: "timer").font(.headline).foregroundStyle(green).widgetAccentable()
                     Text(timerInterval: entry.start...entry.end, countsDown: true).font(.title3.bold()).monospacedDigit()
                     ProgressView(timerInterval: entry.start...entry.end, countsDown: true) { EmptyView() } currentValueLabel: { EmptyView() }
                         .tint(green)
@@ -307,11 +307,11 @@ struct TimerComplicationView: View {
             }
         } else {
             switch family {
-            case .accessoryInline: Label("No timer running", systemImage: "hourglass")
+            case .accessoryInline: Label("No timer running", systemImage: "timer")
             case .accessoryRectangular:
-                Label("No timer running", systemImage: "hourglass").font(.headline)
+                Label("No timer running", systemImage: "timer").font(.headline)
             default:
-                ZStack { AccessoryWidgetBackground(); Image(systemName: "hourglass").font(.system(size: 18, weight: .bold)) }
+                ZStack { AccessoryWidgetBackground(); Image(systemName: "timer").font(.system(size: 18, weight: .bold)) }
             }
         }
     }
