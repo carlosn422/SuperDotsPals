@@ -4,8 +4,8 @@ import {AccessibilityInfo,Animated,Easing,StyleSheet,Switch,Text,TouchableOpacit
 import {Ionicons} from '@expo/vector-icons';
 import SuperdotMascot from './SuperdotMascot';
 import {APP_THEME} from './MoodMascot';
-import {CircleMood,MOOD_TINTS,signalById,timeAgo,moodLabel} from './LittleSignalsData';
-import {activeFriendMoods,friendName,isMoodNew,useCircle} from './CircleStore';
+import {CircleMood,MOOD_TINTS,moodLabel} from './LittleSignalsData';
+import {useCircle} from './CircleStore';
 
 export const CT={...APP_THEME,line:'#EEF3F0',danger:'#D65B79'};
 
@@ -83,33 +83,6 @@ export function SignalBurst({mood,emoji,size=150,play=true}:{mood:CircleMood;emo
   {!reduce?floats.map((f,i)=><Animated.Text key={i} style={{position:'absolute',bottom:size*0.55,left:size*0.8+(i-2)*size*0.22,fontSize:16+(i%2)*6,opacity:f.interpolate({inputRange:[0,.15,.8,1],outputRange:[0,1,.8,0]}),transform:[{translateY:f.interpolate({inputRange:[0,1],outputRange:[0,-size*0.8]})},{translateX:f.interpolate({inputRange:[0,1],outputRange:[0,(i%2?1:-1)*12]})}]}}>{i%2?'✨':emoji}</Animated.Text>):null}
   <SuperdotMascot id={mood} size={size} preview animate={!reduce}/>
   <Animated.View style={{position:'absolute',top:size*0.12,right:size*0.18,transform:[{scale:pop}]}}><View style={cs.bubble}><Text style={{fontSize:size*0.2}}>{emoji}</Text></View></Animated.View>
- </View>;
-}
-
-export function LittleSignalsTodayCard({onOpenSignals,onOpenMood,onOpenSignal,onSend}:{onOpenSignals:()=>void;onOpenMood:(friendId:string,moodId:string)=>void;onOpenSignal:(friendId:string,signalId:string)=>void;onSend:()=>void}){
- const store=useCircle();
- const items=[
-  ...store.signals.filter(s=>Date.now()-new Date(s.at).getTime()<864e5).map(s=>({key:'s'+s.id,at:s.at,isNew:!s.seen,open:()=>onOpenSignal(s.friendId,s.id),
-   leading:<View style={cs.signalEmoji}><Text style={{fontSize:22}}>{signalById(s.signal).emoji}</Text></View>,title:signalById(s.signal).notify(friendName(store,s.friendId))})),
-  ...activeFriendMoods(store).map(m=>({key:'m'+m.id,at:m.sharedAt,isNew:isMoodNew(store,m),open:()=>onOpenMood(m.friendId,m.id),
-   leading:<MoodPalThumb mood={m.mood} size={44}/>,title:friendName(store,m.friendId)+' is feeling '+moodLabel(m.mood)+(m.myReaction?' · you sent '+m.myReaction:'')})),
- ].sort((x,y)=>y.at.localeCompare(x.at));
- const unseen=items.filter(i=>i.isNew).length;
- const reactions=store.myMoods.filter(m=>m.active).reduce((n,m)=>n+m.reactions.length,0);
- const shown=items.slice(0,3);
- return <View style={[cs.card,{gap:12}]}>
-  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-   <View style={{flexDirection:'row',alignItems:'center',gap:8}}><Text accessibilityRole="header" style={{fontWeight:'900',fontSize:17,color:CT.ink}}>Your Circle</Text>{unseen?<View style={cs.badge} accessibilityLabel={unseen+' new'}><Text style={{color:'#fff',fontSize:11,fontWeight:'900'}}>{unseen} new</Text></View>:null}</View>
-   <TouchableOpacity onPress={onOpenSignals} accessibilityRole="button" accessibilityLabel="Open Circle messages" style={{minHeight:44,justifyContent:'center'}}><Text style={{color:CT.primary,fontWeight:'800',fontSize:12}}>See all</Text></TouchableOpacity>
-  </View>
-  {shown.length?shown.map(i=><TouchableOpacity key={i.key} onPress={i.open} accessibilityRole="button" accessibilityLabel={i.title+', '+timeAgo(i.at)+(i.isNew?', new':'')} style={{flexDirection:'row',alignItems:'center',gap:12}}>
-    {i.leading}
-    <View style={{flex:1,gap:2}}><Text style={cs.rowTitle}>{i.title}</Text><Text style={cs.rowSub}>{timeAgo(i.at)}</Text></View>
-    {i.isNew?<View style={{width:9,height:9,borderRadius:5,backgroundColor:'#E76B8A'}}/>:<Ionicons name="chevron-forward" size={16} color={CT.muted}/>}
-   </TouchableOpacity>):
-   <TouchableOpacity onPress={onOpenSignals} accessibilityRole="button" style={{flexDirection:'row',alignItems:'center',gap:12}}><View style={cs.signalEmoji}><Text style={{fontSize:24}}>🫶</Text></View><View style={{flex:1}}><Text style={cs.rowTitle}>No signals yet today</Text><Text style={cs.rowSub}>Send a little support to someone in your circle.</Text></View></TouchableOpacity>}
-  {items.length>shown.length||reactions?<TouchableOpacity onPress={onOpenSignals} accessibilityRole="button" style={{minHeight:32,justifyContent:'center'}}><Text style={cs.rowSub}>{[items.length>shown.length?(items.length-shown.length)+' more today':'',reactions?reactions+' reactions to your mood':''].filter(Boolean).join(' · ')}</Text></TouchableOpacity>:null}
-  <SoftButton label="Send a Little Signal" icon="heart-outline" onPress={onSend} disabled={!store.friends.length}/>
  </View>;
 }
 

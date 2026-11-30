@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Animated,Easing,Modal,ScrollView,StyleSheet,Text,TouchableOpacity,View,useWindowDimensions} from 'react-native';
-import Svg,{Circle,Defs,LinearGradient,Path,Rect,Stop} from 'react-native-svg';
+import Svg,{Circle,Defs,LinearGradient,Path,RadialGradient,Rect,Stop} from 'react-native-svg';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import {APP_THEME as T} from './MoodMascot';
@@ -117,7 +117,7 @@ export function SetupPath({members,childId,onChild,busyChild,minutes,onMinutes,r
 
 type MedalTier='gold'|'silver'|'bronze';
 type MedalRow={id:string;family_device_id?:string|null;started_at:string;deadline_at:string;ended_at:string|null;granted_seconds:number;status:string};
-const MEDALS:Record<MedalTier,{label:string;color:string;dark:string}>={gold:{label:'Gold',color:'#F2B705',dark:'#B07D00'},silver:{label:'Silver',color:'#A9B4BF',dark:'#7F8B96'},bronze:{label:'Bronze',color:'#C9824E',dark:'#94552A'}};
+const MEDALS:Record<MedalTier,{label:string;color:string;dark:string;light:string}>={gold:{label:'Gold',color:'#F2B705',dark:'#B07D00',light:'#FFF3A6'},silver:{label:'Silver',color:'#A9B4BF',dark:'#7F8B96',light:'#FFFFFF'},bronze:{label:'Bronze',color:'#C9824E',dark:'#94552A',light:'#FFD2A8'}};
 // Gold: used half the limit or less. Silver: stopped before the limit. Bronze: stopped right at the limit.
 export function medalFor(r:MedalRow):{tier:MedalTier;used:number}|null{
  if(r.status==='active')return null;
@@ -129,9 +129,17 @@ export function medalFor(r:MedalRow):{tier:MedalTier;used:number}|null{
 }
 const dayKey=(d:Date)=>d.getFullYear()+'-'+d.getMonth()+'-'+d.getDate();
 const mins=(s:number)=>fmt(Math.max(1,Math.round(s/60)));
+const STAR='M20 10.5 22.7 16.6 29.3 17.1 24.3 21.4 25.8 27.9 20 24.4 14.2 27.9 15.7 21.4 10.7 17.1 17.3 16.6Z';
+// Round coin with a rim and a star, drawn darker underneath for a 3D edge.
 function Medal({tier,size=28}:{tier:MedalTier;size?:number}){
- const m=MEDALS[tier];
- return <View style={{width:size,height:size,borderRadius:size/2,backgroundColor:m.color,borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center',shadowColor:m.dark,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:2}}}><Ionicons name="medal" size={size*.55} color="#fff"/></View>;
+ const m=MEDALS[tier],id='coin-'+tier;
+ return <Svg width={size} height={size*43/40} viewBox="0 0 40 43">
+  <Defs><RadialGradient id={id} cx="40%" cy="35%" r="70%"><Stop offset="0" stopColor={m.light}/><Stop offset=".6" stopColor={m.color}/><Stop offset="1" stopColor={m.dark}/></RadialGradient></Defs>
+  <Circle cx="20" cy="23" r="18.5" fill={m.dark}/>
+  <Circle cx="20" cy="20" r="18.5" fill={`url(#${id})`} stroke="#fff" strokeWidth="1.5"/>
+  <Circle cx="20" cy="20" r="13.5" fill="none" stroke={m.dark} strokeWidth="2" strokeOpacity=".55"/>
+  <Path d={STAR} fill="#fff" stroke={m.dark} strokeWidth="1" strokeLinejoin="round"/>
+ </Svg>;
 }
 
 const CHEER:Record<MedalTier,string>={gold:'Amazing! Half the time or less.',silver:'Nice! Stopped before the limit.',bronze:'Good job finishing on time.'};
