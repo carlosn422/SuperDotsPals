@@ -239,9 +239,9 @@ export default function FamilyScreenBreak({onBack,backLabel='Settings',target,on
 const heroColor=(frac:number,ms:number)=>ms<=5*60000||frac<=.2?'#E5484D':frac<=.5?'#F2A93B':T.primary;
 /** Running timer: full-color card with the countdown, then who/where with a progress bar. */
 /** Soft mint wave that blends a section into the page background. */
-function MintWave({edge}:{edge:'top'|'bottom'}){
+function MintWave({edge,height=560}:{edge:'top'|'bottom';height?:number}){
  const id='mw'+edge,[w,setW]=useState(useWindowDimensions().width);
- if(edge==='top'){const h=560,edgeD=`M${w} ${h-44} C${w*.84} ${h-24} ${w*.66} ${h-24} ${w*.5} ${h-34} S${w*.16} ${h-56} 0 ${h-36}`;
+ if(edge==='top'){const h=height,edgeD=`M${w} ${h-44} C${w*.84} ${h-24} ${w*.66} ${h-24} ${w*.5} ${h-34} S${w*.16} ${h-56} 0 ${h-36}`;
   return <View style={StyleSheet.absoluteFill} onLayout={e=>setW(e.nativeEvent.layout.width)}><Svg width={w} height={h}>
    <Defs><LinearGradient id={id} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#B9E9CF" stopOpacity=".85"/><Stop offset=".5" stopColor="#E4F6EA" stopOpacity=".7"/><Stop offset="1" stopColor="#C8EED9" stopOpacity=".85"/></LinearGradient></Defs>
    {[6,4,2].map((k,i)=><Path key={k} d={edgeD} transform={`translate(0,${k})`} stroke="#1D3B2F" strokeOpacity={[.025,.045,.07][i]} strokeWidth={4} fill="none"/>)}
@@ -459,6 +459,7 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
  // One device per member: a running (or starting) timer pins the member to its device.
  const busyOn=deviceInUse(child.id,family);
  const inUse=mine?PHONE:family.devices.some(d=>d.id===busyOn)?busyOn:undefined;
+ const showPath=screenBreakSupported&&!inUse;
  const usable=(id:string)=>id===PHONE||family.devices.some(d=>d.id===id&&d.status==='active');
  const target=inUse||(picked&&usable(picked)?picked:usable(family.defaultId)?family.defaultId:PHONE);
  const remote=target!==PHONE?family.devices.find(d=>d.id===target):undefined;
@@ -497,7 +498,7 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
  return <View style={{gap:14}}>
   {inline?null:<Back label="Family" onPress={onBack}/>}
   {inline?<View style={{alignItems:'center',gap:8,paddingTop:0}}>
-   <View style={st.waveBack} pointerEvents="none"><MintWave edge="top"/></View>
+   <View style={[st.waveBack,showPath&&{height:690}]} pointerEvents="none"><MintWave edge="top" height={showPath?690:560}/></View>
    <Text style={[st.heroTitle,{textAlign:'center',fontSize:30,lineHeight:36,color:'#0F4D3A'}]} numberOfLines={1} accessibilityRole="header">{child.name}</Text>
    <View style={{flexDirection:'row',justifyContent:'center',gap:18}}>
     {([['bar-chart','Insights',onInsights],...(state?.selectionCount?[['apps','Apps',()=>void pick()]]:[]),['watch','Watch',()=>setWatchOpen(true)],['create','Edit',()=>setEditing(true)]] as [any,string,()=>void][]).map(([icon,label,fn])=><TouchableOpacity key={label} accessibilityRole="button" accessibilityLabel={label+' for '+child.name} onPress={()=>{void Haptics.selectionAsync();fn()}} style={{alignItems:'center',gap:3}}><View style={st.roundBtn}><Ionicons name={icon} size={19} color={T.primary}/></View><Text style={st.roundLabel}>{label}</Text></TouchableOpacity>)}
