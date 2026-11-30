@@ -24,11 +24,10 @@ const BENEFITS:{icon:React.ComponentProps<typeof Ionicons>['name'];text:string}[
 const TERMS='Payment is charged to your Apple Account when you confirm. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel any time in your Apple Account settings.';
 
 // iOS can't present a second modal from the root while a sheet (e.g. Circle) is up, so open sheets mount a nested copy that takes over.
-/** The MoodPals logo centered, with a smaller "Plus" word beside it. */
+/** The MoodPals wordmark centered, with a smaller "Plus" tucked under its right end. */
 function PlusLogo(){
  return <View style={s.plusLogo} accessible accessibilityRole="image" accessibilityLabel="MoodPals Plus">
-  <View style={s.plusSide}/>
-  <Image source={require('./assets/branding/moodpals-logo.png')} style={{width:168,height:56}} resizeMode="contain" accessibilityIgnoresInvertColors/>
+  <Image source={require('./assets/branding/moodpals-wordmark.png')} style={{width:206,height:45}} resizeMode="contain" accessibilityIgnoresInvertColors/>
   <Text style={s.plusWord} maxFontSizeMultiplier={1.3}>Plus</Text>
  </View>;
 }
@@ -148,7 +147,7 @@ const s=StyleSheet.create({
  planRow:{flexDirection:'row',alignItems:'center',gap:12,padding:15},
  popular:{backgroundColor:'#8FCBAE',paddingVertical:4,alignItems:'center'},popularText:{color:'#fff',fontSize:11,fontWeight:'900',letterSpacing:0.4},
  planLabel:{fontSize:16,fontWeight:'900',color:T.ink},
- plusLogo:{flexDirection:'row',alignItems:'center',justifyContent:'center',alignSelf:'stretch',marginTop:4,marginBottom:4},plusSide:{width:62},plusWord:{width:58,fontSize:24,fontWeight:'900',color:T.primary,letterSpacing:-0.5,marginLeft:4,marginTop:14},
+ plusLogo:{alignSelf:'center',marginTop:4,marginBottom:2},plusWord:{alignSelf:'flex-end',marginTop:-2,marginRight:6,fontSize:28,fontWeight:'900',color:'#33033A',letterSpacing:-0.5},
  planChip:{paddingHorizontal:14,paddingVertical:7,borderRadius:16,backgroundColor:T.primarySoft},
  planChipText:{fontSize:14,fontWeight:'800',color:T.primary},
  planSub:{fontSize:13,color:T.muted,marginTop:2},
