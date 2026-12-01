@@ -270,7 +270,47 @@ document.querySelectorAll('[data-hs]').forEach(hs => {
   let cur = 0, user = false, x0 = null;
   const go = i => { cur = (i + cs.length) % cs.length; [cs, arts].forEach(l => l.forEach((e, j) => e.classList.toggle('on', j === cur))); btns.forEach((b, j) => b.setAttribute('aria-pressed', j === cur)); };
   btns.forEach((b, i) => b.addEventListener('click', () => { user = true; go(i); }));
+  hs.addEventListener('click', e => { if (e.target.closest('.pal-demo')) user = true; });
   hs.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
   hs.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) { user = true; go(cur + (dx < 0 ? 1 : -1)); } });
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => { if (!user && !document.hidden) go(cur + 1); }, 6500);
 });
+
+(() => {
+  const demos = document.querySelectorAll('[data-demo]');
+  if (!demos.length) return;
+  const audio = new Audio('/audio/pal-demo.m4a');
+  audio.preload = 'none';
+  const cues = [0, 3.67, 8.38, 14.6];
+  let active = null;
+  const play = '<svg viewBox="0 0 24 24" width="55%" height="55%" aria-hidden="true"><path fill="#fff" d="M8 5.5v13l10.5-6.5z"/></svg>';
+  demos.forEach(ph => {
+    const d = document.createElement('div');
+    d.className = 'pal-demo';
+    d.innerHTML = `<div class="b u">I had a difficult day.</div><div class="b u">I felt stressed today about so many tasks.</div><div class="b p">That sounds like a lot to carry. You got through it, and that matters. I saved this to your diary, so we can look back on it later this week.</div><div class="lg"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#7A55E8" d="M4 4.5C6.5 3.6 9.3 3.8 11.2 5v14.5c-2-1.2-4.7-1.4-7.2-.5zM20 4.5c-2.5-.9-5.3-.7-7.2.5v14.5c2-1.2 4.7-1.4 7.2-.5z"/></svg><div><b>Logged for today</b><span>Stressed about lots of tasks. Review it later this week.</span></div></div><button type="button" class="pal-play" aria-label="Hear a demo call with your Pal. This plays audio."><i>${play}</i><span>Hear a demo<small>Plays audio · 19 sec</small></span></button>`;
+    ph.appendChild(d);
+    const items = [...d.querySelectorAll('.b,.lg')];
+    const btn = d.querySelector('.pal-play');
+    btn.addEventListener('click', e => {
+      e.stopPropagation();
+      if (active && active !== d) active.classList.remove('go');
+      active = d;
+      items.forEach(x => x.classList.remove('on'));
+      d.classList.remove('done');
+      d.classList.add('go');
+      audio.currentTime = 0;
+      audio.play().catch(() => {});
+    });
+  });
+  audio.addEventListener('timeupdate', () => {
+    if (!active) return;
+    const items = active.querySelectorAll('.b,.lg');
+    cues.forEach((t, i) => { if (audio.currentTime >= t) requestAnimationFrame(() => items[i].classList.add('on')); });
+  });
+  audio.addEventListener('ended', () => {
+    if (!active) return;
+    active.querySelectorAll('.b,.lg').forEach(x => x.classList.add('on'));
+    active.classList.add('done');
+    active.querySelector('.pal-play span').firstChild.textContent = 'Replay';
+  });
+})();
