@@ -252,3 +252,15 @@ document.querySelectorAll('.sb-demo').forEach(phone => {
     tap.classList.remove('show'); step(4); screen.classList.add('locked'); await wait(3800);
   } })();
 });
+
+document.querySelectorAll('[data-car]').forEach(car => {
+  const track = car.querySelector('.sw-track'), tabs = [...car.querySelectorAll('[data-go]')], dots = [...car.querySelectorAll('.sw-dots i')];
+  let cur = 0, user = false;
+  const mark = i => { cur = i; tabs.forEach((t, j) => t.setAttribute('aria-selected', j === i)); dots.forEach((d, j) => d.classList.toggle('on', j === i)); };
+  const go = i => { track.scrollTo({ left: i * track.clientWidth }); mark(i); };
+  tabs.forEach((t, i) => t.addEventListener('click', () => { user = true; go(i); }));
+  addEventListener('resize', () => track.scrollTo({ left: cur * track.clientWidth, behavior: 'instant' }));
+  track.addEventListener('scroll', () => { const i = Math.round(track.scrollLeft / track.clientWidth); if (i !== cur) mark(i); }, { passive: true });
+  ['pointerdown', 'touchstart'].forEach(e => track.addEventListener(e, () => { user = true; }, { passive: true }));
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => { if (!user && !document.hidden) go((cur + 1) % tabs.length); }, 6000);
+});

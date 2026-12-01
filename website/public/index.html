@@ -12,7 +12,7 @@
 <link rel="icon" href="/img/mascots/disgust.png">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Fredoka:wght@500;600;700&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
-<link rel="stylesheet" href="/styles.css?v=60">
+<link rel="stylesheet" href="/styles.css?v=61">
 </head>
 <body>
 <header class="nav">
@@ -44,14 +44,13 @@
   </ul>
 
   <section class="sw-lock" id="screen-time" aria-label="Screen time control">
-    <div class="sw-lock-head"><span class="k">SCREEN TIME CONTROL</span><h2>Stop doom scrolling<br>in <em>3 easy taps</em></h2><p>Pick who, how long and which device. When time is up, the apps lock on their own.</p>
+    <div class="sw-lock-head"><span class="k">SCREEN TIME CONTROL</span><h2>Screen time for the <em>whole family</em></h2><p>Pick who, how long and which device. When time is up, the apps lock on their own.</p>
       <div class="sw-links"><a href="/kids-screen-time">Kids&rsquo; screen time &rarr;</a><a class="g" href="/how-to/family-devices">Guide: Family iPad</a><a class="g" href="/how-to/screen-time">Guide: Your screen time</a></div></div>
-    <div class="sw-steps">
-      <figure class="sw-step"><div class="sw-ph"><img src="/img/screens/family-tab.webp?v=2" alt="Screen Break setup: who, how long, which device, then Start" width="780" height="1696" loading="lazy"></div><figcaption><b><i>1</i>Set it</b>Who, how long, which device. Tap Start.</figcaption></figure>
-      <span class="sw-arr" aria-hidden="true">&rarr;</span>
-      <figure class="sw-step"><div class="sw-ph"><img src="/img/screens/screenbreak.webp?v=2" alt="Screen Break running: 4:58 left, Add Time or Stop" width="780" height="1695" loading="lazy"></div><figcaption><b><i>2</i>Time runs</b>Add time or stop with one tap.</figcaption></figure>
-      <span class="sw-arr" aria-hidden="true">&rarr;</span>
-      <figure class="sw-step"><div class="sw-ph"><img src="/img/screens/break-screen.webp?v=2" alt="Apps locked: Time for a break!" width="780" height="1695" loading="lazy"></div><figcaption><b><i>3</i>Apps lock</b>&ldquo;Time for a break!&rdquo; when time is up.</figcaption></figure>
+    <div class="sw-car" data-car>
+      <div class="sw-tabs" role="tablist"><button role="tab" aria-selected="true" data-go="0">For your kids</button><button role="tab" aria-selected="false" data-go="1">On their devices</button><button role="tab" aria-selected="false" data-go="2">For you</button></div>
+      <div class="sw-track"><div class="sw-slide" id="sl0" role="tabpanel" aria-label="PARENT"><div class="sw-stxt"><span class="sw-sk">PARENT</span><h3>Set their screen time from your iPhone</h3><ol><li><i>1</i>Pick who</li><li><i>2</i>Turn the ring to set how long</li><li><i>3</i>Pick which device and tap Start</li></ol></div><div class="sw-sdev"><div class="sw-ph"><img src="/img/screens/family-tab.webp?v=2" alt="Screen Break setup: who, how long, which device, Start" loading="lazy"></div><span class="sw-arr" aria-hidden="true">&rarr;</span><div class="sw-ph"><img src="/img/screens/screenbreak.webp?v=3" alt="Screen Break running: 24:58 left, add time or stop" loading="lazy"></div></div></div><div class="sw-slide" id="sl1" role="tabpanel" aria-label="CHILD"><div class="sw-stxt"><span class="sw-sk">CHILD</span><h3>Control their iPhones and iPads from one profile</h3><ol><li><i>1</i>Their iPad or iPhone counts down</li><li><i>2</i>Apps lock when time is up</li><li><i>3</i>They see a friendly break screen</li></ol></div><div class="sw-sdev"><div class="sw-ph tab"><img src="/img/screens/ipad-family.webp?v=2" alt="Family iPad counting down Mia's 25 minutes" loading="lazy"></div><span class="sw-arr" aria-hidden="true">&rarr;</span><div class="sw-ph"><img src="/img/screens/break-screen.webp?v=2" alt="Apps locked: Time for a break!" loading="lazy"></div></div></div><div class="sw-slide" id="sl2" role="tabpanel" aria-label="YOU"><div class="sw-stxt"><span class="sw-sk">YOU</span><h3>Take control of your own screen time</h3><ol><li><i>1</i>Set your own daily limit</li><li><i>2</i>See screen time next to your stress</li><li><i>3</i>Your iPhone tells you to take a break</li></ol></div><div class="sw-sdev"><div class="sw-ph"><img src="/img/screens/screentime.webp?v=2" alt="Screen Time & Stress: daily limit and Set Limit" loading="lazy"></div><span class="sw-arr" aria-hidden="true">&rarr;</span><div class="sw-ph"><img src="/img/screens/daily-limit.webp?v=2" alt="Daily limit reached: take a break" loading="lazy"></div></div></div>
+      </div>
+      <div class="sw-dots" aria-hidden="true"><i class="on"></i><i></i><i></i></div>
     </div>
   </section>
   <section class="sw-bento" id="features" aria-label="What MoodPals does">
@@ -112,6 +111,6 @@
   </section>
 </main>
 <footer><span>© <span id="yr"></span> MoodPals</span><span class="foot-links"><a href="/screen-time-tracker">Screen time tracker</a><a href="/kids-screen-time">Kids screen time</a><a href="/apple-watch-stress-tracker">Apple Watch stress tracker</a><a href="/sleep-tracker">Sleep tracker</a><a href="/hrv-tracker">HRV tracker</a><a href="/hydration-caffeine-tracker">Water &amp; caffeine tracker</a></span><span class="foot-links"><a href="/privacy">Privacy Policy</a><a href="/terms">Terms of Use</a><a href="/support">Support</a><a href="mailto:hello@moodpals.com">hello@moodpals.com</a></span><span>Made with <span class="heart">♥</span> for calmer days</span></footer>
-<script src="/app.js?v=36" defer></script>
+<script src="/app.js?v=37" defer></script>
 </body>
 </html>
