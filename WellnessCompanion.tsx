@@ -28,6 +28,10 @@ export default function WellnessCompanion({companion,color,initialView='checkin'
  const call=(t?:string)=>{setTopic(t);setTalking(true)};
  const scroller=React.useRef<ScrollView>(null);
  async function userId(){const {data:{user}}=await supabase.auth.getUser();if(!user)throw Error('Please sign in');return user.id}
+ // Diary rows can be added outside this screen (a voice call logs one), so refresh them whenever the diary is shown.
+ async function loadEntries(){
+  try{const id=await userId();const {data,error}=await supabase.from('wellness_journal').select('id,body,mood,intensity,energy_level,stress_factors,occurred_at').eq('user_id',id).order('occurred_at',{ascending:false}).limit(150);if(error)throw error;setEvents((data||[]) as Entry[])}catch{}
+ }
  async function load(){
   try{const id=await userId();const [e,c]=await Promise.all([
    supabase.from('wellness_journal').select('id,body,mood,intensity,energy_level,stress_factors,occurred_at').eq('user_id',id).order('occurred_at',{ascending:false}).limit(150),
@@ -77,9 +81,9 @@ export default function WellnessCompanion({companion,color,initialView='checkin'
  return <View style={s.container}>
  {view!=='checkin'?<><View style={s.header}><SuperdotMascot id={companion} color={color} size={66}/><View style={{flex:1}}><Text style={s.title}>{view==='chat'?'Your buddy':'Stress diary'}</Text><Text style={s.sub}>{view==='chat'?'Here whenever you want to talk.':'See what drives your stress over time.'}</Text></View>
  {view==='chat'?(typing?<RoundButton icon="call" label="Call" tint="#2E8F64" bg="#34B37E" a11y="Call your buddy" onPress={()=>{setTyping(false);call()}}/>:<RoundButton icon="chatbubble-ellipses" label="Chat" tint="#8A63D2" bg="#F4EBFF" a11y="Type a message instead" onPress={()=>isPlus?setTyping(true):showPaywall('reflections')}/>):null}</View>
- <View style={s.tabs}>{(['chat','history'] as const).map(t=><TouchableOpacity key={t} onPress={()=>setView(t)} style={[s.tab,view===t&&{backgroundColor:color}]}><Text style={[s.tabText,view===t&&{color:'#fff'}]}>{t==='chat'?'Buddy':'Stress diary'}</Text></TouchableOpacity>)}</View></>:null}
- {view==='checkin'?<MoodCheckinWizard color={color} onShareWithCircle={onShareWithCircle} onSaved={nextMood=>onMoodSaved?.(nextMood)} onDone={()=>onCheckinDone?.()} onJournal={()=>setView('history')} onInsights={()=>onOpenInsights?.()} onFindVerse={(selectedMood,answers)=>onFindVerse?.(selectedMood,answers)} onNavigate={onWizardNavigate} onExploreAI={selectedMood=>{setChatText("I'd like to explore feeling "+selectedMood+". Please ask me one supportive, open-ended question.");setTyping(true);setView('chat');}}/>:null}
- <VoiceFriend visible={talking} onClose={()=>setTalking(false)} companion={companion} topic={topic} onTextChat={()=>{setTalking(false);setView('chat');setTyping(true)}} onDiary={()=>{setTalking(false);setView('history')}}/>
+ <View style={s.tabs}>{(['chat','history'] as const).map(t=><TouchableOpacity key={t} onPress={()=>{setView(t);if(t==='history')void loadEntries()}} style={[s.tab,view===t&&{backgroundColor:color}]}><Text style={[s.tabText,view===t&&{color:'#fff'}]}>{t==='chat'?'Buddy':'Stress diary'}</Text></TouchableOpacity>)}</View></>:null}
+ {view==='checkin'?<MoodCheckinWizard color={color} onShareWithCircle={onShareWithCircle} onSaved={nextMood=>onMoodSaved?.(nextMood)} onDone={()=>onCheckinDone?.()} onJournal={()=>{setView('history');void loadEntries()}} onInsights={()=>onOpenInsights?.()} onFindVerse={(selectedMood,answers)=>onFindVerse?.(selectedMood,answers)} onNavigate={onWizardNavigate} onExploreAI={selectedMood=>{setChatText("I'd like to explore feeling "+selectedMood+". Please ask me one supportive, open-ended question.");setTyping(true);setView('chat');}}/>:null}
+ <VoiceFriend visible={talking} onClose={()=>{setTalking(false);void loadEntries()}} companion={companion} topic={topic} onTextChat={()=>{setTalking(false);setView('chat');setTyping(true)}} onDiary={()=>{setTalking(false);setView('history');void loadEntries()}}/>
  {view==='chat'&&!typing?<BuddyCall companion={companion} name={firstName} onCall={call}/>:null}
  {view==='chat'&&typing?<View style={s.card}>
   <StressContextBar chips={ctx.chips}/>
