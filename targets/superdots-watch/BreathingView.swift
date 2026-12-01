@@ -171,6 +171,8 @@ struct BreathingView: View {
     @State private var started = false
     @State private var finished = false
     @State private var lastTap = ""
+    /// Keeps the session and its taps going with the wrist down.
+    @State private var runtime: WKExtendedRuntimeSession?
     private let ticker = Timer.publish(every: 0.25, on: .main, in: .common).autoconnect()
     private let small = WKInterfaceDevice.current().screenBounds.width < 180
 
@@ -188,6 +190,7 @@ struct BreathingView: View {
         .toolbar(started && !finished ? .hidden : .automatic, for: .navigationBar)
         .navigationTitle("Breathe")
         .onReceive(ticker) { _ in tick() }
+        .onDisappear { endRuntime() }
     }
 
     private var picker: some View {
@@ -342,7 +345,7 @@ struct BreathingView: View {
                 .frame(width: 44, height: 44)
                 .background(Circle().fill(Color(white: 0.17)))
             Text("Paused").font(.system(size: 15, weight: .heavy, design: .rounded))
-            Button("Resume") { startedAt = Date() }.buttonStyle(DuoButtonStyle(color: rhythm.color))
+            Button("Resume") { startedAt = Date(); beginRuntime() }.buttonStyle(DuoButtonStyle(color: rhythm.color))
             Button("End") { reset() }.buttonStyle(DuoButtonStyle(color: Color(white: 0.25)))
         }
         .padding(.horizontal, 6)
@@ -376,6 +379,19 @@ struct BreathingView: View {
         intro = 3
         introAt = Date()
         lastTap = ""
+        beginRuntime()
+    }
+
+    private func beginRuntime() {
+        guard runtime == nil else { return }
+        let session = WKExtendedRuntimeSession()
+        session.start()
+        runtime = session
+    }
+
+    private func endRuntime() {
+        if let runtime, runtime.state == .running || runtime.state == .scheduled { runtime.invalidate() }
+        runtime = nil
     }
 
     private func pause() {
@@ -383,6 +399,7 @@ struct BreathingView: View {
         guard let startedAt else { return }
         banked += Date().timeIntervalSince(startedAt)
         self.startedAt = nil
+        endRuntime()
     }
 
     private func tick() {
@@ -398,6 +415,7 @@ struct BreathingView: View {
             startedAt = nil
             banked = 0
             finished = true
+            endRuntime()
             store.sessionsCompleted += 1
             WKInterfaceDevice.current().play(.success)
             return
@@ -432,5 +450,6 @@ struct BreathingView: View {
         started = false
         finished = false
         lastTap = ""
+        endRuntime()
     }
 }
