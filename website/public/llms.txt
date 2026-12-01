@@ -1,0 +1,49 @@
+# MoodPals
+
+> MoodPals is an easy-to-use stress app for iPhone and Apple Watch. It turns Apple Watch heart rate variability (HRV) into a simple daily stress score, helps you and your family control screen time and stop doom scrolling, lets you talk out your day with a caring Pal that keeps a voice diary for you, and shares how you feel with a Circle of loved ones.
+
+MoodPals is available on the App Store for iPhone, with the Apple Watch app included: https://apps.apple.com/us/app/moodpals-tracker/id6823441439
+
+Key facts:
+- Free plan: all six Pals, mood check-ins and journal, daily stress score from Apple Watch, My Circle.
+- MoodPals Plus: $39.99/year, $12.99/month or $6.99/week (US). Adds 15 minutes a month talking with your Pal, the voice diary, Screen Time and family devices, advanced trends and Ask MoodPal. Minute packs: 10 min $1.99, 30 min $4.99, 60 min $6.99.
+- Screen Time uses Apple's Screen Time API. MoodPals sees how long the chosen apps were used, never what was done in them.
+- MoodPals is a wellness app, not a medical device or therapist. In a crisis in the US, call or text 988.
+- Contact: hello@moodpals.com
+
+## Main pages
+
+- [Home](https://moodpals.com/): Stress monitor on your wrist, screen time for you and your family, voice diary and Circle. Markdown: https://moodpals.com/index.md
+- [About MoodPals](https://moodpals.com/about): Who we are and what the app does
+- [Apple Watch stress tracker](https://moodpals.com/apple-watch-stress-tracker): Daily stress score from HRV, from Great to Overload
+- [Screen time tracker](https://moodpals.com/screen-time-tracker): Daily limit for your own apps, screen time next to your stress
+- [Kids screen time](https://moodpals.com/kids-screen-time): Screen Break timers for kids' iPhones and iPads, controlled from your iPhone or Apple Watch
+- [HRV tracker](https://moodpals.com/hrv-tracker): Heart rate variability and resting heart rate on Apple Watch
+- [Sleep tracker](https://moodpals.com/sleep-tracker): Sleep stages and recovery from Apple Health
+- [Water and caffeine tracker](https://moodpals.com/hydration-caffeine-tracker): Log drinks in one tap on Apple Watch
+
+## Guides
+
+- [All how-tos](https://moodpals.com/how-to/)
+- [Talk with your Pal](https://moodpals.com/how-to/talk-with-your-pal)
+- [Diary by talking](https://moodpals.com/how-to/diary-by-talking)
+- [Pick your Pal](https://moodpals.com/how-to/pick-your-buddy)
+- [Mood check-ins](https://moodpals.com/how-to/mood)
+- [Health](https://moodpals.com/how-to/health)
+- [Screen Time](https://moodpals.com/how-to/screen-time)
+- [Family devices](https://moodpals.com/how-to/family-devices)
+- [Kid's Apple Watch](https://moodpals.com/how-to/kids-watch)
+- [My Circle](https://moodpals.com/how-to/circle)
+- [Plus and minutes](https://moodpals.com/how-to/plus-and-minutes)
+
+## Policies
+
+- [Support](https://moodpals.com/support)
+- [Privacy Policy](https://moodpals.com/privacy)
+- [Terms of Use](https://moodpals.com/terms)
+
+## For agents
+
+- MCP server (read-only, no auth): https://moodpals.com/mcp
+- MCP Server Card: https://moodpals.com/.well-known/mcp/server-card.json
+- Any page can be requested as Markdown with the header `Accept: text/markdown`.

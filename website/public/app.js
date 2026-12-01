@@ -281,36 +281,77 @@ document.querySelectorAll('[data-hs]').forEach(hs => {
   if (!demos.length) return;
   const audio = new Audio('/audio/pal-demo.m4a');
   audio.preload = 'none';
-  const cues = [0, 3.67, 8.38, 14.6];
-  let active = null;
+  const WAVE = [0.45, 0.7, 1, 0.8, 0.55, 0.9, 0.6];
+  const steps = [
+    { t: 0, st: 'Listening', who: 'You', say: 'I had a difficult day.' },
+    { t: 2.5, st: 'Speaking', who: 'Maya', say: 'Oh no. What made it so difficult?', talk: true },
+    { t: 6.16, st: 'Listening', who: 'You', say: 'I had a lot of tasks to run, and I felt like I wasn\u2019t being heard.' },
+    { t: 11.46, st: 'Speaking', who: 'Maya', say: 'That must feel really frustrating. You deserve to be heard, and to take some time for yourself to relax.', talk: true },
+    { t: 19.44, st: 'Listening', who: 'You', say: 'You\u2019re right. I should take a walk.' },
+    { t: 22.1, st: 'Speaking', who: 'Maya', say: 'Great. I hope you start feeling better. Do you want me to log this in your diary?', talk: true },
+    { t: 27.63, st: 'Listening', who: 'You', say: 'Yes, please.' },
+    { t: 29.68, st: 'Speaking', who: 'Maya', say: 'Done. It\u2019s in your diary, so we can look back on it later this week.', talk: true, logged: true },
+  ];
+  let active = null, step = -1;
   const play = '<svg viewBox="0 0 24 24" width="55%" height="55%" aria-hidden="true"><path fill="#fff" d="M8 5.5v13l10.5-6.5z"/></svg>';
+  const book = '<svg viewBox="0 0 512 512" aria-hidden="true"><path fill="#8A63D2" d="M202.24 74C166.11 56.75 115.61 48.3 48 48a31.36 31.36 0 0 0-17.92 5.33A32 32 0 0 0 16 79.9V366c0 19.34 13.76 33.93 32 33.93 71.07 0 142.36 6.64 185.06 47a4.11 4.11 0 0 0 6.94-3V106.82a15.89 15.89 0 0 0-5.46-12A143 143 0 0 0 202.24 74zM481.92 53.3A31.33 31.33 0 0 0 464 48c-67.61.3-118.11 8.71-154.24 26a143.31 143.31 0 0 0-32.31 20.78 15.93 15.93 0 0 0-5.45 12v337.13a3.93 3.93 0 0 0 6.68 2.81c25.67-25.5 70.72-46.82 185.36-46.81a32 32 0 0 0 32-32v-288a32 32 0 0 0-14.12-26.61z"/></svg>';
+  const show = i => {
+    if (!active || i === step) return;
+    step = i;
+    const s = steps[i];
+    active.classList.toggle('talk', !!s.talk && !matchMedia('(prefers-reduced-motion: reduce)').matches);
+    active.classList.toggle('logged', !!s.logged);
+    active.querySelector('.st').textContent = s.st;
+    if (s.say) active.querySelector('.cap').innerHTML = `<b>${s.who}</b><span>${s.say}</span>`;
+  };
   demos.forEach(ph => {
     const d = document.createElement('div');
     d.className = 'pal-demo';
-    d.innerHTML = `<div class="b u">I had a difficult day.</div><div class="b u">I felt stressed today about so many tasks.</div><div class="b p">That sounds like a lot to carry. You got through it, and that matters. I saved this to your diary, so we can look back on it later this week.</div><div class="lg"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#7A55E8" d="M4 4.5C6.5 3.6 9.3 3.8 11.2 5v14.5c-2-1.2-4.7-1.4-7.2-.5zM20 4.5c-2.5-.9-5.3-.7-7.2.5v14.5c2-1.2 4.7-1.4 7.2-.5z"/></svg><div><b>Logged for today</b><span>Stressed about lots of tasks. Review it later this week.</span></div></div><button type="button" class="pal-play" aria-label="Hear a demo call with your Pal. This plays audio."><i>${play}</i><span>Hear a demo<small>Plays audio · 19 sec</small></span></button>`;
+    d.innerHTML = `<div class="st" aria-live="polite"></div><div class="wv" aria-hidden="true">${WAVE.map(h => `<i style="height:${(22.4 * h).toFixed(1)}cqw;opacity:${(0.55 + 0.45 * h).toFixed(2)}"></i>`).join('')}</div><div class="cap" aria-live="polite"></div><div class="lg">${book}<div><b>Logged for today</b><span>Lots of tasks and felt unheard. Plans a walk to relax.</span></div><em>Undo</em></div><button type="button" class="pal-play" aria-label="Hear a demo call with your Pal. This plays audio."><i>${play}</i><span>Hear a demo<small>Plays audio · 34 sec</small></span></button>`;
+    d.querySelectorAll('.wv i').forEach((b, k) => { b.style.animationDelay = `${k * 0.11}s`; });
     ph.appendChild(d);
-    const items = [...d.querySelectorAll('.b,.lg')];
-    const btn = d.querySelector('.pal-play');
-    btn.addEventListener('click', e => {
+    d.querySelector('.pal-play').addEventListener('click', e => {
       e.stopPropagation();
-      if (active && active !== d) active.classList.remove('go');
-      active = d;
-      items.forEach(x => x.classList.remove('on'));
+      if (active && active !== d) active.classList.remove('go', 'talk', 'logged', 'done');
+      active = d; step = -1;
       d.classList.remove('done');
       d.classList.add('go');
+      show(0);
       audio.currentTime = 0;
       audio.play().catch(() => {});
     });
   });
   audio.addEventListener('timeupdate', () => {
-    if (!active) return;
-    const items = active.querySelectorAll('.b,.lg');
-    cues.forEach((t, i) => { if (audio.currentTime >= t) requestAnimationFrame(() => items[i].classList.add('on')); });
+    let i = 0;
+    steps.forEach((s, k) => { if (audio.currentTime >= s.t) i = k; });
+    show(i);
   });
   audio.addEventListener('ended', () => {
     if (!active) return;
-    active.querySelectorAll('.b,.lg').forEach(x => x.classList.add('on'));
+    show(steps.length - 1);
+    active.classList.remove('talk');
+    active.querySelector('.st').textContent = 'Call ended';
     active.classList.add('done');
     active.querySelector('.pal-play span').firstChild.textContent = 'Replay';
   });
+})();
+
+// WebMCP: expose read-only site tools to in-browser agents.
+(() => {
+  const mc = navigator.modelContext;
+  if (!mc) return;
+  const text = t => ({ content: [{ type: 'text', text: t }] });
+  const md = async p => { const r = await fetch(p, { headers: { Accept: 'text/markdown' } }); return r.ok ? r.text() : 'Not found.'; };
+  const none = { type: 'object', properties: {} };
+  const tools = [
+    { name: 'moodpals_overview', description: 'Get a Markdown overview of MoodPals: stress app for Apple Watch, screen time for you and your family, Voice Diary and Circle.', inputSchema: none, annotations: { readOnlyHint: true }, execute: async () => text(await md('/index.md')) },
+    { name: 'moodpals_pricing', description: 'Get MoodPals Free and Plus prices in US dollars.', inputSchema: none, annotations: { readOnlyHint: true }, execute: async () => text(((await md('/index.md')).split('## Pricing')[1] || '').split('\n## ')[0].trim()) },
+    { name: 'moodpals_pages', description: 'List the pages and how-to guides on moodpals.com (llms.txt).', inputSchema: none, annotations: { readOnlyHint: true }, execute: async () => text(await (await fetch('/llms.txt')).text()) },
+    { name: 'moodpals_open_section', description: 'Scroll the homepage to a section.', inputSchema: { type: 'object', properties: { section: { type: 'string', enum: ['stress', 'habits', 'screen-time', 'talk', 'circle', 'pricing'] } }, required: ['section'] }, execute: async ({ section }) => { const el = document.getElementById(section); if (!el) { location.href = '/#' + section; return text('Opening ' + section); } el.scrollIntoView({ behavior: 'smooth' }); return text('Scrolled to ' + section); } },
+    { name: 'moodpals_download', description: 'Get the App Store link for MoodPals.', inputSchema: none, annotations: { readOnlyHint: true }, execute: async () => text('https://apps.apple.com/us/app/moodpals-tracker/id6823441439') },
+  ];
+  try {
+    if (typeof mc.registerTool === 'function') tools.forEach(t => mc.registerTool(t));
+    else if (typeof mc.provideContext === 'function') mc.provideContext({ tools });
+  } catch (e) { console.warn('WebMCP', e); }
 })();

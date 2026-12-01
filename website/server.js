@@ -12,6 +12,7 @@ const INTERESTS = ['stress', 'sleep', 'journaling', 'scripture', 'watch', 'inner
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '10kb' }));
+require('./agent')(app);
 app.use(express.static(path.join(__dirname, 'public'), {
   extensions: ['html'],
   setHeaders: (res, file) => {
