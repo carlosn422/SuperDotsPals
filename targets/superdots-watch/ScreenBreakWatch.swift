@@ -824,8 +824,8 @@ private struct ActiveBreakView: View {
                 ZStack {
                     Circle().stroke(BreakStyle.fill, lineWidth: line)
                     // Time left is a bright arc that shrinks clockwise; the white knob marks now.
-                    Circle().trim(from: passed, to: 1)
-                        .stroke(AngularGradient(colors: [tint.opacity(0.55), tint], center: .center),
+                    Circle().trim(from: timeUp ? 0 : passed, to: 1)
+                        .stroke(timeUp ? AnyShapeStyle(tint) : AnyShapeStyle(AngularGradient(colors: [tint.opacity(0.55), tint], center: .center)),
                                 style: StrokeStyle(lineWidth: line, lineCap: .round))
                         .rotationEffect(.degrees(-90))
                     if !timeUp {
@@ -858,17 +858,28 @@ private struct ActiveBreakView: View {
                 Task { @MainActor in _ = await store.command("adjust", childId: session.childId, minutes: direction == .increment ? 5 : -5) }
             }
                 // Stays put: no toolbar, so it never slides in again when the wrist comes back up.
-                Button { stop() } label: {
-                    HStack(spacing: 5) {
-                        if store.pending == "cancel" { ProgressView().tint(.white).frame(width: 14, height: 14) }
-                        else { Image(systemName: "stop.fill") }
-                        Text("Stop")
+                if timeUp {
+                    // OK only closes the timer; the apps stay locked until someone unlocks them on the Lock page.
+                    Button { store.navReset += 1 } label: {
+                        HStack(spacing: 5) { Image(systemName: "checkmark"); Text("OK") }
                     }
+                    .buttonStyle(DuoButtonStyle(color: BreakStyle.accent, compact: true))
+                    .disabled(dimmed)
+                    .accessibilityLabel("OK. Apps stay locked.")
+                    .transaction { $0.animation = nil }
+                } else {
+                    Button { stop() } label: {
+                        HStack(spacing: 5) {
+                            if store.pending == "cancel" { ProgressView().tint(.white).frame(width: 14, height: 14) }
+                            else { Image(systemName: "stop.fill") }
+                            Text("Stop")
+                        }
+                    }
+                    .buttonStyle(DuoButtonStyle(color: BreakStyle.stop, compact: true))
+                    .disabled(dimmed || store.pending != nil)
+                    .accessibilityLabel("Stop timer for \(session.childName)")
+                    .transaction { $0.animation = nil }
                 }
-                .buttonStyle(DuoButtonStyle(color: BreakStyle.stop, compact: true))
-                .disabled(dimmed || store.pending != nil)
-                .accessibilityLabel("Stop timer for \(session.childName)")
-                .transaction { $0.animation = nil }
             }
         }
         .focusable(canAdjust)
@@ -1019,3 +1030,4 @@ private struct AddTimeView: View {
         Task { @MainActor in if await store.command("addTime", childId: child.id, minutes: extra) { done() } }
     }
 }
+
