@@ -264,3 +264,13 @@ document.querySelectorAll('[data-car]').forEach(car => {
   ['pointerdown', 'touchstart'].forEach(e => track.addEventListener(e, () => { user = true; }, { passive: true }));
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => { if (!user && !document.hidden) go((cur + 1) % tabs.length); }, 6000);
 });
+
+document.querySelectorAll('[data-hs]').forEach(hs => {
+  const cs = [...hs.querySelectorAll('.sw-hc')], arts = [...hs.querySelectorAll('.sw-arts>.sw-art')], btns = [...hs.querySelectorAll('[data-hgo]')];
+  let cur = 0, user = false, x0 = null;
+  const go = i => { cur = (i + cs.length) % cs.length; [cs, arts].forEach(l => l.forEach((e, j) => e.classList.toggle('on', j === cur))); btns.forEach((b, j) => b.setAttribute('aria-pressed', j === cur)); };
+  btns.forEach((b, i) => b.addEventListener('click', () => { user = true; go(i); }));
+  hs.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
+  hs.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) { user = true; go(cur + (dx < 0 ? 1 : -1)); } });
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => { if (!user && !document.hidden) go(cur + 1); }, 6500);
+});
