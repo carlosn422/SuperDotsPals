@@ -705,11 +705,12 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
 .pal-demo .st,.pal-demo .wv,.pal-demo .cap,.pal-demo .lg{position:absolute;left:0;right:0}
 .pal-demo .st{top:17.5cqw;height:10cqw;background:#E4F6EA;display:none;align-items:center;justify-content:center;font-size:3.8cqw;font-weight:800;letter-spacing:.1cqw;color:#34B37E}
 .pal-demo .wv{top:44.4cqw;left:32cqw;right:32cqw;height:24cqw;background:#F7FCF9;display:flex;align-items:center;justify-content:center;gap:2.04cqw}
-.pal-demo .wv i{width:3.05cqw;border-radius:1.6cqw;background:#34B37E;transform:scaleY(.3)}
-.pal-demo.talk .wv i{animation:palwave .84s ease-in-out infinite alternate}
-@keyframes palwave{from{transform:scaleY(.3)}to{transform:scaleY(1)}}
+.pal-demo .wv i{width:3.05cqw;border-radius:1.6cqw;background:#34B37E}
+.pal-demo.talk .wv i{animation:palwave 1.5s ease-in-out infinite both}
+@keyframes palwave{0%,56%,100%{transform:scaleY(.3)}28%{transform:scaleY(1)}}
+.pal-demo .nt{position:absolute;left:0;right:0;top:84cqw;text-align:center;font-size:2.6cqw;font-weight:600;color:#7C8A92;opacity:0;transition:opacity .2s}
+.pal-demo.go.talk .nt{opacity:1}
 .pal-demo .cap{top:92cqw;padding:0 6cqw;text-align:center;font-size:4.6cqw;line-height:1.39;font-weight:700;color:#1D2B33;display:none}
-.pal-demo .cap b{display:block;font-size:3.3cqw;font-weight:900;color:#34B37E;margin-bottom:1cqw}
 .pal-demo .cap span{display:block;animation:palin .35s ease-out}
 @keyframes palin{from{opacity:0;transform:translateY(2cqw)}}
 .pal-demo .lg{top:150cqw;margin:0 6cqw;background:#F4EBFF;border-radius:4.6cqw;padding:3cqw;display:none;align-items:center;gap:2.5cqw;animation:palin .4s ease-out}

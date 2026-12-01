@@ -279,18 +279,18 @@ document.querySelectorAll('[data-hs]').forEach(hs => {
 (() => {
   const demos = document.querySelectorAll('[data-demo]');
   if (!demos.length) return;
-  const audio = new Audio('/audio/pal-demo.m4a');
+  const audio = new Audio('/audio/pal-demo.m4a?v=3');
   audio.preload = 'none';
   const WAVE = [0.45, 0.7, 1, 0.8, 0.55, 0.9, 0.6];
   const steps = [
     { t: 0, st: 'Listening', who: 'You', say: 'I had a difficult day.' },
-    { t: 2.5, st: 'Speaking', who: 'Maya', say: 'Oh no. What made it so difficult?', talk: true },
-    { t: 6.16, st: 'Listening', who: 'You', say: 'I had a lot of tasks to run, and I felt like I wasn\u2019t being heard.' },
-    { t: 11.46, st: 'Speaking', who: 'Maya', say: 'That must feel really frustrating. You deserve to be heard, and to take some time for yourself to relax.', talk: true },
-    { t: 19.44, st: 'Listening', who: 'You', say: 'You\u2019re right. I should take a walk.' },
-    { t: 22.1, st: 'Speaking', who: 'Maya', say: 'Great. I hope you start feeling better. Do you want me to log this in your diary?', talk: true },
-    { t: 27.63, st: 'Listening', who: 'You', say: 'Yes, please.' },
-    { t: 29.68, st: 'Speaking', who: 'Maya', say: 'Done. It\u2019s in your diary, so we can look back on it later this week.', talk: true, logged: true },
+    { t: 2.48, st: 'Speaking', who: 'Maya', say: 'Oh no. What made it so difficult?', talk: true },
+    { t: 5.71, st: 'Listening', who: 'You', say: 'I had a lot of tasks to run, and I felt like I wasn\u2019t being heard.' },
+    { t: 9.96, st: 'Speaking', who: 'Maya', say: 'That must feel really frustrating. You deserve to be heard, and to take some time for yourself to relax.', talk: true },
+    { t: 17.99, st: 'Listening', who: 'You', say: 'You\u2019re right. I should take a walk.' },
+    { t: 21.03, st: 'Speaking', who: 'Maya', say: 'Great. I hope you start feeling better. Do you want me to log this in your diary?', talk: true },
+    { t: 25.91, st: 'Listening', who: 'You', say: 'Yes, please.' },
+    { t: 27.99, st: 'Speaking', who: 'Maya', say: 'Done. It\u2019s in your diary, so we can look back on it later this week.', talk: true, logged: true },
   ];
   let active = null, step = -1;
   const play = '<svg viewBox="0 0 24 24" width="55%" height="55%" aria-hidden="true"><path fill="#fff" d="M8 5.5v13l10.5-6.5z"/></svg>';
@@ -302,12 +302,14 @@ document.querySelectorAll('[data-hs]').forEach(hs => {
     active.classList.toggle('talk', !!s.talk && !matchMedia('(prefers-reduced-motion: reduce)').matches);
     active.classList.toggle('logged', !!s.logged);
     active.querySelector('.st').textContent = s.st;
-    if (s.say) active.querySelector('.cap').innerHTML = `<b>${s.who}</b><span>${s.say}</span>`;
+    const cap = active.querySelector('.cap');
+    if (i === 0) cap.innerHTML = '';
+    if (s.say && s.who !== 'You') cap.innerHTML = `<span>${s.say}</span>`;
   };
   demos.forEach(ph => {
     const d = document.createElement('div');
     d.className = 'pal-demo';
-    d.innerHTML = `<div class="st" aria-live="polite"></div><div class="wv" aria-hidden="true">${WAVE.map(h => `<i style="height:${(22.4 * h).toFixed(1)}cqw;opacity:${(0.55 + 0.45 * h).toFixed(2)}"></i>`).join('')}</div><div class="cap" aria-live="polite"></div><div class="lg">${book}<div><b>Logged for today</b><span>Lots of tasks and felt unheard. Plans a walk to relax.</span></div><em>Undo</em></div><button type="button" class="pal-play" aria-label="Hear a demo call with your Pal. This plays audio."><i>${play}</i><span>Hear a demo<small>Plays audio · 34 sec</small></span></button>`;
+    d.innerHTML = `<div class="st" aria-live="polite"></div><div class="wv" aria-hidden="true">${WAVE.map(h => `<i style="height:${(19 * h).toFixed(1)}cqw;opacity:${(0.55 + 0.45 * h).toFixed(2)}"></i>`).join('')}</div><div class="nt">Tap to jump in</div><div class="cap" aria-live="polite"></div><div class="lg">${book}<div><b>Logged for today</b><span>Lots of tasks and felt unheard. Plans a walk to relax.</span></div><em>Undo</em></div><button type="button" class="pal-play" aria-label="Hear a demo call with your Pal. This plays audio."><i>${play}</i><span>Hear a demo<small>Plays audio · 33 sec</small></span></button>`;
     d.querySelectorAll('.wv i').forEach((b, k) => { b.style.animationDelay = `${k * 0.11}s`; });
     ph.appendChild(d);
     d.querySelector('.pal-play').addEventListener('click', e => {
