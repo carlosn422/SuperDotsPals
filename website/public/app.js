@@ -279,7 +279,9 @@ document.querySelectorAll('[data-hs]').forEach(hs => {
 (() => {
   const demos = document.querySelectorAll('[data-demo]');
   if (!demos.length) return;
-  const audio = new Audio('/audio/pal-demo.m4a?v=3');
+  const audio = new Audio();
+  const CUES = { f: [0, 2.67, 5.9, 11.28, 19.31, 22.97, 27.85, 29.94], m: [0, 2.48, 5.71, 9.96, 17.99, 21.03, 25.91, 27.99] };
+  let cues = CUES.m;
   audio.preload = 'none';
   const WAVE = [0.45, 0.7, 1, 0.8, 0.55, 0.9, 0.6];
   const steps = [
@@ -309,23 +311,29 @@ document.querySelectorAll('[data-hs]').forEach(hs => {
   demos.forEach(ph => {
     const d = document.createElement('div');
     d.className = 'pal-demo';
-    d.innerHTML = `<div class="st" aria-live="polite"></div><div class="wv" aria-hidden="true">${WAVE.map(h => `<i style="height:${(19 * h).toFixed(1)}cqw;opacity:${(0.55 + 0.45 * h).toFixed(2)}"></i>`).join('')}</div><div class="nt">Tap to jump in</div><div class="cap" aria-live="polite"></div><div class="lg">${book}<div><b>Logged for today</b><span>Lots of tasks and felt unheard. Plans a walk to relax.</span></div><em>Undo</em></div><button type="button" class="pal-play" aria-label="Hear a demo call with your Pal. This plays audio."><i>${play}</i><span>Hear a demo<small>Plays audio · 33 sec</small></span></button>`;
+    d.innerHTML = `<div class="st" aria-live="polite"></div><div class="wv" aria-hidden="true">${WAVE.map(h => `<i style="height:${(19 * h).toFixed(1)}cqw;opacity:${(0.55 + 0.45 * h).toFixed(2)}"></i>`).join('')}</div><div class="nt">Tap to jump in</div><div class="cap" aria-live="polite"></div><div class="lg">${book}<div><b>Logged for today</b><span>Lots of tasks and felt unheard. Plans a walk to relax.</span></div><em>Undo</em></div><button type="button" class="pal-play" aria-label="Hear a demo call with your Pal. This plays audio."><i>${play}</i><span>Hear a demo<small>Plays audio · 35 sec</small></span></button><div class="pal-pick" role="group" aria-label="Choose your voice for the demo"><small>Your voice</small><button type="button" data-v="f">Female</button><button type="button" data-v="m">Male</button></div>`;
     d.querySelectorAll('.wv i').forEach((b, k) => { b.style.animationDelay = `${k * 0.11}s`; });
     ph.appendChild(d);
     d.querySelector('.pal-play').addEventListener('click', e => {
       e.stopPropagation();
-      if (active && active !== d) active.classList.remove('go', 'talk', 'logged', 'done');
-      active = d; step = -1;
-      d.classList.remove('done');
+      d.classList.add('pick');
+      d.querySelector('.pal-pick button').focus();
+    });
+    d.querySelectorAll('.pal-pick button').forEach(btn => btn.addEventListener('click', e => {
+      e.stopPropagation();
+      const v = btn.dataset.v;
+      if (active && active !== d) active.classList.remove('go', 'talk', 'logged', 'done', 'pick');
+      active = d; step = -1; cues = CUES[v];
+      d.classList.remove('done', 'pick');
       d.classList.add('go');
       show(0);
-      audio.currentTime = 0;
+      audio.src = `/audio/pal-demo-${v}.m4a?v=4`;
       audio.play().catch(() => {});
-    });
+    }));
   });
   audio.addEventListener('timeupdate', () => {
     let i = 0;
-    steps.forEach((s, k) => { if (audio.currentTime >= s.t) i = k; });
+    cues.forEach((t, k) => { if (audio.currentTime >= t) i = k; });
     show(i);
   });
   audio.addEventListener('ended', () => {

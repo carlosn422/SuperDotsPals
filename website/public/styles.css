@@ -732,3 +732,10 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
 
 .pal-demo .lg{top:120cqw}
 .pal-play,.pal-demo.done .pal-play{top:146cqw}
+.pal-pick{pointer-events:auto;position:absolute;left:50%;top:146cqw;transform:translateX(-50%);display:none;align-items:center;gap:2cqw;background:#2B1E45;border-radius:999px;padding:2cqw 2cqw 2cqw 4.5cqw;box-shadow:0 1.6cqw 0 #120c20,0 4cqw 8cqw rgba(43,30,69,.3);white-space:nowrap;animation:palin .25s ease-out}
+.pal-pick small{font:800 3.3cqw Nunito,system-ui,sans-serif;color:#fff;opacity:.75;margin-right:1cqw}
+.pal-pick button{border:0;cursor:pointer;border-radius:999px;padding:2.6cqw 4.4cqw;font:900 4.4cqw Nunito,system-ui,sans-serif;background:#fff;color:#2B1E45}
+.pal-pick button[data-v="m"]{background:#34B37E;color:#fff}
+.pal-pick button:focus-visible{outline:3px solid #FF9A2E;outline-offset:2px}
+.pal-demo.pick .pal-pick{display:flex}
+.pal-demo.pick .pal-play,.pal-demo.done.pick .pal-play{display:none}
