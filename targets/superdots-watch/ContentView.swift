@@ -117,7 +117,7 @@ struct ContentView: View {
                                                        active: scenePhase == .active && !(choosingMood || measuring || choosingTheme || showingCircle || showingDrinks || showingFamily))
                                 }
                                 .buttonStyle(.plain)
-                                .accessibilityLabel("Measure stress")
+                                .accessibilityLabel("Measure or breathe")
                             }
                             if sync.connected {
                                 CircleButton(unread: circle.unread.count, accent: purple) { showingCircle = true }
@@ -167,7 +167,7 @@ struct ContentView: View {
         }
         .animation(.easeInOut(duration: 0.3), value: circle.popIn?.id)
         .sheet(isPresented: $measuring) {
-            NavigationStack { MeasureNowView().themedClose() }
+            NavigationStack { CalmChoiceView().themedClose() }
         }
         .sheet(isPresented: $choosingMood) {
             NavigationStack { MoodPicker(current: store.displayMood(), accent: purple, commit: commitMood).themedClose() }

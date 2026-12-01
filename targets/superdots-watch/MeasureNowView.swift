@@ -117,6 +117,59 @@ final class StressMeasurement: NSObject, ObservableObject, HKWorkoutSessionDeleg
     }
 }
 
+/// The heart opens this: a stress check or a breathing exercise.
+struct CalmChoiceView: View {
+    private let accent = WatchTheme.loadSaved().accent
+
+    var body: some View {
+        VStack(spacing: 10) {
+            NavigationLink { MeasureNowView() } label: {
+                ChoiceCard(symbol: "heart.fill", color: accent, title: "Measure", detail: "1-min stress check")
+            }
+            .buttonStyle(PressCardStyle())
+            NavigationLink { BreathingView() } label: {
+                ChoiceCard(symbol: "water.waves", color: BreathRhythm.calm.color, title: "Breathe", detail: "Calm · Sigh · Focus")
+            }
+            .buttonStyle(PressCardStyle())
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .padding(.horizontal, 2)
+    }
+
+    private struct ChoiceCard: View {
+        let symbol: String, color: Color, title: String, detail: String
+        private let small = WKInterfaceDevice.current().screenBounds.width < 180
+        var body: some View {
+            HStack(spacing: 8) {
+                Image(systemName: symbol).font(.system(size: small ? 15 : 17, weight: .heavy)).foregroundStyle(.white)
+                    .frame(width: small ? 32 : 36, height: small ? 32 : 36)
+                    .background(Circle().fill(color))
+                    .background(DuoColor.edge(Circle(), color).offset(y: 2.5))
+                VStack(alignment: .leading, spacing: 1) {
+                    Text(title).font(.system(size: small ? 15 : 16, weight: .heavy, design: .rounded))
+                    Text(detail).font(.system(size: 10, weight: .bold, design: .rounded)).foregroundStyle(.secondary)
+                        .lineLimit(1).minimumScaleFactor(0.75)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(.horizontal, 9).frame(minHeight: small ? 56 : 64)
+            .accessibilityElement(children: .combine)
+        }
+    }
+
+    private struct PressCardStyle: ButtonStyle {
+        func makeBody(configuration: Configuration) -> some View {
+            let pressed = configuration.isPressed
+            configuration.label
+                .background(RoundedRectangle(cornerRadius: 16).fill(Color(white: 0.13)))
+                .background(RoundedRectangle(cornerRadius: 16).fill(Color(white: 0.06)).offset(y: pressed ? 0 : 4))
+                .offset(y: pressed ? 4 : 0)
+                .contentShape(RoundedRectangle(cornerRadius: 16))
+                .animation(.easeOut(duration: 0.08), value: pressed)
+        }
+    }
+}
+
 struct MeasureNowView: View {
     @StateObject private var measurement = StressMeasurement()
     @Environment(\.dismiss) private var dismiss
@@ -145,11 +198,6 @@ struct MeasureNowView: View {
                         Text("Sit still and breathe with the wave for one minute.")
                             .font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
-                        NavigationLink { BreathingView() } label: {
-                            Text("Just breathe").font(.system(size: 12, weight: .heavy, design: .rounded))
-                                .foregroundStyle(BreathRhythm.calm.color)
-                        }
-                        .buttonStyle(.plain)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
