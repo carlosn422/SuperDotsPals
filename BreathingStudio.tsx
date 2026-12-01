@@ -165,8 +165,8 @@ export default function BreathingStudio({onDone}:{accent?:string;tint?:string;on
    <Text style={[s.small,{marginTop:-8}]}>{hint}</Text>
    <View style={s.steps}>{steps.map((x,i)=>{const now=running&&i===stepIndex,past=running&&i<stepIndex;return <View key={i} style={[s.step,{flex:x.time},now?{backgroundColor:rhythm.color,borderColor:rhythm.color,borderBottomColor:rhythm.edge}:past?{backgroundColor:rhythm.color+'66',borderColor:'transparent'}:null]}><Text style={[s.stepText,(now||past)&&{color:'#fff'}]}>{x.label}{x.kind==='top'?'':' '+x.time}</Text></View>})}</View>
    <Text style={s.small}>Breath {Math.min(breaths,lap+1)} of {breaths}</Text>
-   <TouchableOpacity accessibilityRole="button" onPress={toggle} style={running||intro?s.ghost:[s.btn,{backgroundColor:rhythm.color,shadowColor:rhythm.edge}]}>
-    <Text style={running||intro?s.ghostText:s.btnText}>{running?'PAUSE':intro?'NOT YET':'RESUME'}</Text>
+   <TouchableOpacity accessibilityRole="button" onPress={toggle} style={running||intro?[s.ghost,{borderColor:rhythm.color,borderBottomColor:rhythm.edge}]:[s.btn,{backgroundColor:rhythm.color,shadowColor:rhythm.edge}]}>
+    <Text style={running||intro?[s.ghostText,{color:rhythm.edge}]:s.btnText}>{running?'PAUSE':intro?'NOT YET':'RESUME'}</Text>
    </TouchableOpacity>
   </View>;
  }

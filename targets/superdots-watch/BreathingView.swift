@@ -270,7 +270,6 @@ struct BreathingView: View {
             }
             .padding(.horizontal, 4)
         }
-        .ignoresSafeArea(edges: .top)
     }
 
     @ViewBuilder private func shape(at t: Double, step: BreathStep, size: CGFloat) -> some View {
