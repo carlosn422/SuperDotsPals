@@ -49,6 +49,9 @@ final class WatchLinkSession: NSObject, WCSessionDelegate {
   private var pendingMood: [String: Any]?
   /// Latest Screen Break state waiting for the session to activate.
   private var pendingScreenBreak: [String: Any]?
+  /// Last mood and Screen Break state sent, replayed live when the watch app opens.
+  private var lastMood: [String: Any]?
+  private var lastScreenBreak: [String: Any]?
 
   func activate() {
     guard WCSession.isSupported() else { return }
@@ -101,6 +104,7 @@ final class WatchLinkSession: NSObject, WCSessionDelegate {
       return false
     }
     pendingMood = nil
+    lastMood = mood
     guard session.isPaired, session.isWatchAppInstalled else { return false }
     let payload: [String: Any] = ["moodSync": mood]
     var context = session.applicationContext
@@ -112,6 +116,9 @@ final class WatchLinkSession: NSObject, WCSessionDelegate {
       session.sendMessage(payload, replyHandler: nil, errorHandler: nil)
     } else if session.isComplicationEnabled && session.remainingComplicationUserInfoTransfers > 0 {
       session.transferCurrentComplicationUserInfo(payload)
+    } else {
+      session.outstandingUserInfoTransfers.filter { $0.userInfo["moodSync"] != nil }.forEach { $0.cancel() }
+      session.transferUserInfo(payload)
     }
     return true
   }
@@ -128,6 +135,7 @@ final class WatchLinkSession: NSObject, WCSessionDelegate {
       return
     }
     pendingScreenBreak = nil
+    lastScreenBreak = state
     guard session.isPaired, session.isWatchAppInstalled else { return }
     var context = session.applicationContext
     context["screenBreak"] = state
@@ -161,7 +169,14 @@ final class WatchLinkSession: NSObject, WCSessionDelegate {
     statusChanged()
   }
   func sessionWatchStateDidChange(_ session: WCSession) { statusChanged() }
-  func sessionReachabilityDidChange(_ session: WCSession) { statusChanged() }
+  func sessionReachabilityDidChange(_ session: WCSession) {
+    statusChanged()
+    guard session.isReachable else { return }
+    DispatchQueue.main.async {
+      if let mood = self.lastMood { session.sendMessage(["moodSync": mood], replyHandler: nil, errorHandler: nil) }
+      if let state = self.lastScreenBreak { session.sendMessage(["screenBreak": state], replyHandler: nil, errorHandler: nil) }
+    }
+  }
   func sessionDidBecomeInactive(_ session: WCSession) {}
   func sessionDidDeactivate(_ session: WCSession) { session.activate() }
   func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) { deliver(applicationContext) }

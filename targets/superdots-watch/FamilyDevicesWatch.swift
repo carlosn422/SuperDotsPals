@@ -190,20 +190,36 @@ enum WKInterfaceDeviceHaptic {
 }
 
 /// Top-bar button that shows where the timer or lock goes. Only shown once a family device is linked.
-struct BreakDeviceButton: View {
+/// The device sheet hangs off the screen, not the toolbar item: a sheet presented from a watchOS
+/// toolbar item stops taking taps.
+private struct BreakDevicePicker: ViewModifier {
+    let shown: Bool
     @ObservedObject private var store = WatchFamilyDevicesStore.shared
     @State private var choosing = false
 
-    var body: some View {
-        if !store.devices.isEmpty {
-            Button { choosing = true } label: {
-                TopBarBubble(systemName: store.selected?.isPad == true ? "ipad" : "iphone")
+    init(shown: Bool) { self.shown = shown }
+
+    func body(content: Content) -> some View {
+        content
+            .toolbar {
+                ToolbarItem(placement: .topBarTrailing) {
+                    if shown && !store.devices.isEmpty {
+                        Button { choosing = true } label: {
+                            TopBarBubble(systemName: store.selected?.isPad == true ? "ipad" : "iphone")
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Device: \(store.selected?.name ?? "This iPhone")")
+                    }
+                }
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Device: \(store.selected?.name ?? "This iPhone")")
-            .sheet(isPresented: $choosing) { NavigationStack { DeviceChoiceList { choosing = false }.themedClose() } }
-        }
+            .sheet(isPresented: $choosing) {
+                NavigationStack { DeviceChoiceList { choosing = false }.themedClose() }
+            }
     }
+}
+
+extension View {
+    func breakDevicePicker(shown: Bool = true) -> some View { modifier(BreakDevicePicker(shown: shown)) }
 }
 
 private struct DeviceChoice: Identifiable {

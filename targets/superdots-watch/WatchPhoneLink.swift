@@ -150,5 +150,6 @@ final class WatchPhoneLink: NSObject, WCSessionDelegate {
     func sessionReachabilityDidChange(_ session: WCSession) {
         guard session.isReachable else { return }
         DispatchQueue.main.async { self.send() }
+        Task { @MainActor in await WatchScreenBreakStore.shared.refresh() }
     }
 }

@@ -91,6 +91,7 @@ struct DuoBubble: View {
 struct PulsingHeartBubble: View {
     let color: Color
     var size: CGFloat = 34
+    var active = true
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var beat = false
     var body: some View {
@@ -101,10 +102,17 @@ struct PulsingHeartBubble: View {
             .frame(width: size, height: size)
             .background(Circle().fill(color))
             .background(DuoColor.edge(Circle(), color).offset(y: 2.5))
-            .onAppear {
-                guard !reduceMotion else { return }
-                withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) { beat = true }
-            }
+            .onAppear { if active { start() } }
+            .onChange(of: active) { _, on in on ? start() : stop() }
+    }
+
+    private func start() {
+        guard !reduceMotion else { return }
+        withAnimation(.easeInOut(duration: 0.5).repeatForever(autoreverses: true)) { beat = true }
+    }
+
+    private func stop() {
+        withAnimation(.easeOut(duration: 0.2)) { beat = false }
     }
 }
 

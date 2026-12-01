@@ -142,8 +142,13 @@ final class WatchScreenBreakStore: ObservableObject {
     private func send(_ command: [String: Any], quiet: Bool) async -> Bool {
         guard WCSession.isSupported() else { return false }
         let wc = WCSession.default
+        if wc.activationState != .activated { WatchPhoneLink.shared.activate() }
+        // Right after the watch wakes, the link to the iPhone can take a moment to come back.
+        for _ in 0..<15 where !(wc.activationState == .activated && wc.isReachable) {
+            try? await Task.sleep(for: .milliseconds(200))
+        }
         guard wc.activationState == .activated, wc.isReachable else {
-            if !quiet { error = "Can't reach your iPhone. Keep it nearby with Bluetooth on, then try again." }
+            if !quiet { error = "Can't reach your iPhone right now. Open MoodPals on your iPhone, then try again." }
             return false
         }
         if !quiet { error = nil }
@@ -325,7 +330,7 @@ private struct LockPage: View {
         }
         .navigationTitle(devices.selected?.name ?? "Lock")
         // With no family devices there is no device icon: the lock is this iPhone's.
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { BreakDeviceButton() } }
+        .breakDevicePicker()
     }
 
     /// A failed lock or unlock gets a failure tap.
@@ -734,7 +739,7 @@ struct ScreenBreakControlView: View {
         .onAppear { minutes = min(180, max(5, (lastMinutes / 5) * 5)) }
         .onChange(of: mine == nil) { _, gone in if gone { managing = false } }
         // A member's running timer stays on its device, so there is nothing to switch.
-        .toolbar { ToolbarItem(placement: .topBarTrailing) { if chosen && mine == nil && devices.device(usedBy: child.id) == nil { BreakDeviceButton() } } }
+        .breakDevicePicker(shown: chosen && mine == nil && devices.device(usedBy: child.id) == nil)
         .task { await store.refresh() }
         .task { await devices.load() }
     }
@@ -809,19 +814,32 @@ private struct ActiveBreakView: View {
             let total = max(1, session.deadline.timeIntervalSince(session.startedAt) + Double(preview * 60))
             let timeUp = session.status == "restricted" || rawLeft <= 0
             let passed = timeUp ? 1 : min(1, max(0, 1 - left / total))
+            let tint = timeUp ? BreakStyle.amber : BreakStyle.accent
+            VStack(spacing: 6) {
             GeometryReader { geo in
                 let size = min(geo.size.width, geo.size.height)
-                let line = max(6, size * 0.075)
+                let line = max(7, size * 0.085)
+                let radius = (size - line) / 2
+                let angle = Angle.degrees(passed * 360 - 90)
                 ZStack {
                     Circle().stroke(BreakStyle.fill, lineWidth: line)
-                    // Time already passed is faded; the time left stays solid.
-                    Circle().trim(from: 0, to: max(0.001, passed))
-                        .stroke(BreakStyle.accent.opacity(0.3), style: StrokeStyle(lineWidth: line, lineCap: .round))
-                        .rotationEffect(.degrees(-90))
+                    // Time left is a bright arc that shrinks clockwise; the white knob marks now.
                     Circle().trim(from: passed, to: 1)
-                        .stroke(timeUp ? BreakStyle.amber : BreakStyle.accent, style: StrokeStyle(lineWidth: line, lineCap: .round))
+                        .stroke(AngularGradient(colors: [tint.opacity(0.55), tint], center: .center),
+                                style: StrokeStyle(lineWidth: line, lineCap: .round))
                         .rotationEffect(.degrees(-90))
+                    if !timeUp {
+                        Circle().fill(.white)
+                            .frame(width: line * 0.9, height: line * 0.9)
+                            .shadow(color: tint, radius: 3)
+                            .offset(x: radius * cos(angle.radians), y: radius * sin(angle.radians))
+                    }
                     VStack(spacing: 0) {
+                        Text(session.childName)
+                            .font(.system(size: max(11, size * 0.1), weight: .heavy, design: .rounded))
+                            .foregroundStyle(tint)
+                            .lineLimit(1)
+                            .minimumScaleFactor(0.6)
                         Text(timeUp ? "0:00" : Self.text(left, seconds: !dimmed))
                             .font(.system(size: size * 0.24, weight: .bold))
                             .monospacedDigit()
@@ -844,6 +862,19 @@ private struct ActiveBreakView: View {
             .accessibilityAdjustableAction { direction in
                 Task { @MainActor in _ = await store.command("adjust", childId: session.childId, minutes: direction == .increment ? 5 : -5) }
             }
+                // Stays put: no toolbar, so it never slides in again when the wrist comes back up.
+                Button { stop() } label: {
+                    HStack(spacing: 5) {
+                        if store.pending == "cancel" { ProgressView().tint(.white).frame(width: 14, height: 14) }
+                        else { Image(systemName: "stop.fill") }
+                        Text("Stop")
+                    }
+                }
+                .buttonStyle(DuoButtonStyle(color: BreakStyle.stop, compact: true))
+                .disabled(dimmed || store.pending != nil)
+                .accessibilityLabel("Stop timer for \(session.childName)")
+                .transaction { $0.animation = nil }
+            }
         }
         .focusable(canAdjust)
         .focused($focused)
@@ -851,17 +882,6 @@ private struct ActiveBreakView: View {
                               sensitivity: .medium, isContinuous: false, isHapticFeedbackEnabled: true)
         .onAppear { focused = true }
         .onChange(of: crown) { _, value in turned(value) }
-        .toolbar {
-            ToolbarItemGroup(placement: .bottomBar) {
-                Spacer()
-                if !dimmed {
-                    HStack(spacing: 8) {
-                        BreakMemberName(name: session.childName)
-                        BreakCornerButton(systemImage: "stop.fill", color: BreakStyle.stop, label: "Stop timer for \(session.childName)") { stop() }
-                    }
-                }
-            }
-        }
     }
 
     /// Turning the crown up adds time and down removes it, in 5-minute steps; it is sent to the iPhone after a short pause.

@@ -113,7 +113,8 @@ struct ContentView: View {
                                 Button {
                                     measuring = true
                                 } label: {
-                                    PulsingHeartBubble(color: purple, size: 34)
+                                    PulsingHeartBubble(color: purple, size: 34,
+                                                       active: scenePhase == .active && !(choosingMood || measuring || choosingTheme || showingCircle || showingDrinks || showingFamily))
                                 }
                                 .buttonStyle(.plain)
                                 .accessibilityLabel("Measure stress")
