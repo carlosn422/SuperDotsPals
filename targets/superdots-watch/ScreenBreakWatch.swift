@@ -835,11 +835,6 @@ private struct ActiveBreakView: View {
                             .offset(x: radius * cos(angle.radians), y: radius * sin(angle.radians))
                     }
                     VStack(spacing: 0) {
-                        Text(session.childName)
-                            .font(.system(size: max(11, size * 0.1), weight: .heavy, design: .rounded))
-                            .foregroundStyle(tint)
-                            .lineLimit(1)
-                            .minimumScaleFactor(0.6)
                         Text(timeUp ? "0:00" : Self.text(left, seconds: !dimmed))
                             .font(.system(size: size * 0.24, weight: .bold))
                             .monospacedDigit()
@@ -882,6 +877,8 @@ private struct ActiveBreakView: View {
                               sensitivity: .medium, isContinuous: false, isHapticFeedbackEnabled: true)
         .onAppear { focused = true }
         .onChange(of: crown) { _, value in turned(value) }
+        // The name sits in the top bar, where watchOS shortens long names, so the ring only holds the time.
+        .navigationTitle(session.childName.split(separator: " ").first.map(String.init) ?? session.childName)
     }
 
     /// Turning the crown up adds time and down removes it, in 5-minute steps; it is sent to the iPhone after a short pause.
