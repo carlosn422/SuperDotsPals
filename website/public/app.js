@@ -221,3 +221,34 @@ document.querySelectorAll('.t-show').forEach(show => {
   addEventListener('resize', () => { onScroll(); place(); });
   onScroll(); setTimeout(place, 600);
 });
+
+// Kids page: animated Screen Break setup (who, how long, which device, Start, apps lock).
+document.querySelectorAll('.sb-demo').forEach(phone => {
+  const screen = phone.querySelector('.screen');
+  screen.innerHTML = `<img class="sb-base" src="/img/screens/family-tab.webp?v=2" alt=""><div class="sb-ring"><b>15</b><small>min</small></div><div class="sb-pill">15 min</div><div class="sb-fx"></div>
+    <div class="sb-pop sb-who"><p>Who</p><span class="on"><i style="background:#7A55E8">T</i>Tristan<em>&#10003;</em></span><span><i style="background:#FF8FA8">M</i>Mia</span></div>
+    <div class="sb-pop sb-dev"><p>Which device</p><span class="on"><i class="dv"></i>This iPhone<em>&#10003;</em></span><span><i class="dv pad"></i>Family iPad</span></div>
+    <img class="sb-lock" src="/img/screens/break-screen.webp?v=2" alt=""><div class="sb-tap"></div>`;
+  const $ = s => screen.querySelector(s), steps = phone.parentElement.querySelectorAll('.sb-steps li');
+  const tap = $('.sb-tap'), ring = $('.sb-ring'), who = $('.sb-who'), dev = $('.sb-dev'), fx = $('.sb-fx');
+  const wait = ms => new Promise(r => setTimeout(r, ms));
+  const setMin = m => { ring.querySelector('b').textContent = m; $('.sb-pill').textContent = m + ' min'; ring.style.setProperty('--p', m / 60); };
+  const step = i => steps.forEach((s, n) => s.classList.toggle('on', n === i));
+  const move = (x, y) => { tap.style.left = x + '%'; tap.style.top = y + '%'; };
+  const moveTo = el => { const a = screen.getBoundingClientRect(), b = el.getBoundingClientRect(); move((b.left + b.width / 2 - a.left) / a.width * 100, (b.top + b.height / 2 - a.top) / a.height * 100); };
+  const press = async () => { tap.classList.add('down'); await wait(220); tap.classList.remove('down'); await wait(150); };
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) { setMin(30); steps.forEach(s => s.classList.add('on')); return; }
+  (async () => { for (;;) {
+    setMin(15); screen.classList.remove('locked'); step(0); move(50, 62); tap.classList.add('show'); await wait(700);
+    move(30, 18); await wait(800); await press(); who.classList.add('open'); await wait(800);
+    moveTo(who.querySelector('span')); await wait(700); await press(); who.classList.remove('open'); await wait(300);
+    step(1); move(70, 35); await wait(800); await press(); ring.classList.add('adjust');
+    move(78, 40);
+    for (const [m, x, y] of [[20, 80, 34], [25, 77, 29], [30, 70, 27]]) { await wait(450); move(x, y); setMin(m); }
+    await wait(500); ring.classList.remove('adjust');
+    step(2); move(32, 52); await wait(800); await press(); dev.classList.add('open'); await wait(800);
+    moveTo(dev.querySelector('span')); await wait(700); await press(); dev.classList.remove('open'); await wait(300);
+    step(3); move(50, 75); await wait(900); fx.classList.add('on'); await press(); fx.classList.remove('on'); await wait(300);
+    tap.classList.remove('show'); step(4); screen.classList.add('locked'); await wait(3800);
+  } })();
+});
