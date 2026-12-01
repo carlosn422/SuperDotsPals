@@ -535,6 +535,53 @@ struct DurationDial: View {
 }
 
 /// Member the timer is for, shown just left of the corner Start / Stop button.
+/// Small capsule for Start / Stop / OK under the ring; it stays in one place on every timer screen.
+struct BreakPillStyle: ButtonStyle {
+    let color: Color
+    func makeBody(configuration: Configuration) -> some View { Pill(configuration: configuration, color: color) }
+    private struct Pill: View {
+        let configuration: ButtonStyleConfiguration
+        let color: Color
+        @Environment(\.isEnabled) private var isEnabled
+        var body: some View {
+            let pressed = configuration.isPressed
+            configuration.label
+                .font(.system(size: 13, weight: .bold, design: .rounded))
+                .foregroundStyle(.white)
+                .lineLimit(1)
+                .padding(.horizontal, 16)
+                .frame(minWidth: 80, minHeight: 28)
+                .background(Capsule().fill(color))
+                .background(DuoColor.edge(Capsule(), color).offset(y: pressed ? 0 : 2))
+                .offset(y: pressed ? 2 : 0)
+                .opacity(isEnabled ? 1 : 0.45)
+                .contentShape(Capsule())
+                .animation(.easeOut(duration: 0.08), value: pressed)
+        }
+    }
+}
+
+/// Ring on top, pill button at the bottom with a gap, the same on the dial and the running timer.
+struct BreakRingLayout<Ring: View, Action: View>: View {
+    @ViewBuilder let ring: () -> Ring
+    @ViewBuilder let action: () -> Action
+    var body: some View {
+        VStack(spacing: 12) {
+            ring()
+            action().transaction { $0.animation = nil }
+        }
+        .padding(.top, 4)
+    }
+}
+
+extension View {
+    /// First name only, in the small inline title, so long names never crowd the ring.
+    func breakTitle(_ name: String) -> some View {
+        navigationTitle(name.split(separator: " ").first.map(String.init) ?? name)
+            .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
 struct BreakMemberName: View {
     let name: String
 
@@ -545,6 +592,23 @@ struct BreakMemberName: View {
             .lineLimit(1)
             .minimumScaleFactor(0.7)
             .accessibilityHidden(true)
+    }
+}
+
+struct BreakStartButton: View {
+    var busy = false
+    let label: String
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 4) {
+                if busy { ProgressView().tint(.white).frame(width: 12, height: 12) }
+                else { Image(systemName: "play.fill").font(.system(size: 10, weight: .bold)) }
+                Text("Start")
+            }
+        }
+        .buttonStyle(BreakPillStyle(color: BreakStyle.accent))
+        .accessibilityLabel(label)
     }
 }
 
@@ -710,21 +774,16 @@ struct ScreenBreakControlView: View {
             } else if !store.allowed {
                 note("Your free trial has ended. Get MoodPals Plus on your iPhone to start a Screen Break.")
             } else {
-                VStack(spacing: 4) {
+                BreakRingLayout {
                     DurationDial(minutes: $minutes, range: 5...180)
                     if store.error != nil { StatusLine() }
-                }
-                .disabled(store.pending != nil)
-                .toolbar {
-                    ToolbarItemGroup(placement: .bottomBar) {
-                        Spacer()
-                        HStack(spacing: 8) {
-                            BreakMemberName(name: child.name)
-                            BreakCornerButton(systemImage: "play.fill", color: BreakStyle.accent, busy: store.pending == "start", label: "Start for \(child.name)") { if other != nil { replacing = true } else { start() } }
-                                .disabled(store.pending != nil)
-                        }
+                } action: {
+                    BreakStartButton(busy: store.pending == "start", label: "Start for \(child.name)") {
+                        if other != nil { replacing = true } else { start() }
                     }
                 }
+                .disabled(store.pending != nil)
+                .breakTitle(child.name)
             }
         }
         .opacity(leaving ? 0 : 1)
@@ -815,11 +874,12 @@ private struct ActiveBreakView: View {
             let timeUp = session.status == "restricted" || rawLeft <= 0
             let passed = timeUp ? 1 : min(1, max(0, 1 - left / total))
             let tint = timeUp ? BreakStyle.amber : BreakStyle.accent
-            VStack(spacing: 6) {
+            BreakRingLayout {
             GeometryReader { geo in
                 let size = min(geo.size.width, geo.size.height)
                 let line = max(7, size * 0.085)
-                let radius = (size - line) / 2
+                // The stroke is centred on the circle's edge, so the knob sits on that same path.
+                let radius = size / 2
                 let angle = Angle.degrees(passed * 360 - 90)
                 ZStack {
                     Circle().stroke(BreakStyle.fill, lineWidth: line)
@@ -857,28 +917,25 @@ private struct ActiveBreakView: View {
             .accessibilityAdjustableAction { direction in
                 Task { @MainActor in _ = await store.command("adjust", childId: session.childId, minutes: direction == .increment ? 5 : -5) }
             }
+            } action: {
                 // Stays put: no toolbar, so it never slides in again when the wrist comes back up.
                 if timeUp {
                     // OK only closes the timer; the apps stay locked until someone unlocks them on the Lock page.
-                    Button { store.navReset += 1 } label: {
-                        HStack(spacing: 5) { Image(systemName: "checkmark"); Text("OK") }
-                    }
-                    .buttonStyle(DuoButtonStyle(color: BreakStyle.accent, compact: true))
-                    .disabled(dimmed)
-                    .accessibilityLabel("OK. Apps stay locked.")
-                    .transaction { $0.animation = nil }
+                    Button { store.navReset += 1 } label: { Text("OK") }
+                        .buttonStyle(BreakPillStyle(color: BreakStyle.accent))
+                        .disabled(dimmed)
+                        .accessibilityLabel("OK. Apps stay locked.")
                 } else {
                     Button { stop() } label: {
-                        HStack(spacing: 5) {
-                            if store.pending == "cancel" { ProgressView().tint(.white).frame(width: 14, height: 14) }
-                            else { Image(systemName: "stop.fill") }
+                        HStack(spacing: 4) {
+                            if store.pending == "cancel" { ProgressView().tint(.white).frame(width: 12, height: 12) }
+                            else { Image(systemName: "stop.fill").font(.system(size: 10, weight: .bold)) }
                             Text("Stop")
                         }
                     }
-                    .buttonStyle(DuoButtonStyle(color: BreakStyle.stop, compact: true))
+                    .buttonStyle(BreakPillStyle(color: BreakStyle.stop))
                     .disabled(dimmed || store.pending != nil)
                     .accessibilityLabel("Stop timer for \(session.childName)")
-                    .transaction { $0.animation = nil }
                 }
             }
         }
@@ -889,7 +946,7 @@ private struct ActiveBreakView: View {
         .onAppear { focused = true }
         .onChange(of: crown) { _, value in turned(value) }
         // The name sits in the top bar, where watchOS shortens long names, so the ring only holds the time.
-        .navigationTitle(session.childName.split(separator: " ").first.map(String.init) ?? session.childName)
+        .breakTitle(session.childName)
     }
 
     /// Turning the crown up adds time and down removes it, in 5-minute steps; it is sent to the iPhone after a short pause.
@@ -1030,4 +1087,3 @@ private struct AddTimeView: View {
         Task { @MainActor in if await store.command("addTime", childId: child.id, minutes: extra) { done() } }
     }
 }
-

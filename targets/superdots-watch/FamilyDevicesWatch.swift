@@ -364,23 +364,16 @@ struct RemoteBreakView: View {
             } else if !device.ready {
                 Text("Finish setup on \(device.name): allow Screen Time and choose apps.").font(.footnote).multilineTextAlignment(.center)
             } else {
-                VStack(spacing: 4) {
+                BreakRingLayout {
                     DurationDial(minutes: $minutes, range: 5...180)
                     error
-                }
-                .disabled(store.busy)
-                .toolbar {
-                    ToolbarItemGroup(placement: .bottomBar) {
-                        Spacer()
-                        HStack(spacing: 8) {
-                            BreakMemberName(name: child.name)
-                            BreakCornerButton(systemImage: "play.fill", color: BreakStyle.accent, busy: store.busy, label: "Start for \(child.name) on \(device.name)") {
-                                if store.session(on: device.id) != nil { replacing = true } else { start() }
-                            }
-                            .disabled(store.busy)
-                        }
+                } action: {
+                    BreakStartButton(busy: store.busy, label: "Start for \(child.name) on \(device.name)") {
+                        if store.session(on: device.id) != nil { replacing = true } else { start() }
                     }
                 }
+                .disabled(store.busy)
+                .breakTitle(child.name)
             }
         }
         .confirmationDialog("\(name(store.session(on: device.id)?.childId))'s timer is running", isPresented: $replacing, titleVisibility: .visible) {
