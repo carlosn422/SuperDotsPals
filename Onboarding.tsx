@@ -260,9 +260,9 @@ export default function Onboarding({done,editing=false,onCancel}:{done:()=>void;
    </Dial></>;
   case 'feeling':return <>{head('How have you been feeling lately?','Slide across the pals. This is your first check-in.')}
    <MoodSlider value={mood} onChange={setMood} onDrag={setDragging}/></>;
-  case 'voice':return <>{head('Pick your buddy','Talk about your day like you would with a best friend. Tap one to hear them say hi.')}
+  case 'voice':return <>{head('Pick your Pal','Talk about your day like you would with a best friend. Tap one to hear them say hi.')}
    <VoicePalGrid value={voice} onPick={setVoice}/>
-   <Text style={s.hint}>Calls are part of MoodPals Plus. You can change your buddy any time.</Text></>;
+   <Text style={s.hint}>Calls are part of MoodPals Plus. You can change your pal any time.</Text></>;
   case 'health':return <>{head('Connect Apple Health','MoodPals reads your HRV, sleep and steps to show how your body handles stress. Nothing is shared. Tap Continue to choose what to share.')}
    <View style={s.center}><View style={s.palStage}><SuperdotMascot id="calm" size={150}/></View></View>
    {healthKitAvailable()?(health==='done'?<View style={[s.secondary,{backgroundColor:SW.mint}]}><Ionicons name="checkmark-circle" size={20} color={SW.green}/><Text style={s.secondaryText}>Connected</Text></View>:null)

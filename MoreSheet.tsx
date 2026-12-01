@@ -57,9 +57,9 @@ export default function MoreSheet({visible,items,onClose,onSelect,buddy}:{visibl
     </View>
     {buddy?<View style={st.buddy}>
      <SuperdotMascot id={buddy.companion} size={64}/>
-     <View style={{flex:1}}><Text style={st.buddyTitle}>Your buddy</Text><Text style={st.buddySub}>Call or chat about your day</Text></View>
-     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Chat with your buddy" onPress={()=>dismiss(buddy.onChat)} style={st.rb}><View style={[st.rbc,{backgroundColor:'#F4EBFF'}]}><Ionicons name="chatbubble-ellipses" size={22} color="#8A63D2"/></View><Text style={[st.rbl,{color:'#8A63D2'}]}>Chat</Text></TouchableOpacity>
-     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Call your buddy" onPress={()=>dismiss(buddy.onCall)} style={st.rb}><View style={[st.rbc,st.callc]}><Ionicons name="call" size={22} color="#fff"/></View><Text style={[st.rbl,{color:'#2E8F64'}]}>Call</Text></TouchableOpacity>
+     <View style={{flex:1}}><Text style={st.buddyTitle}>Your pal</Text><Text style={st.buddySub}>Call or chat about your day</Text></View>
+     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Chat with your pal" onPress={()=>dismiss(buddy.onChat)} style={st.rb}><View style={[st.rbc,{backgroundColor:'#F4EBFF'}]}><Ionicons name="chatbubble-ellipses" size={22} color="#8A63D2"/></View><Text style={[st.rbl,{color:'#8A63D2'}]}>Chat</Text></TouchableOpacity>
+     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Call your pal" onPress={()=>dismiss(buddy.onCall)} style={st.rb}><View style={[st.rbc,st.callc]}><Ionicons name="call" size={22} color="#fff"/></View><Text style={[st.rbl,{color:'#2E8F64'}]}>Call</Text></TouchableOpacity>
     </View>:null}
     <View style={st.grid}>{items.map(i=>{const t=TINTS[i.key]||{bg:'#F1EDF8',fg:purple};return <TouchableOpacity key={i.key} style={[st.tile,{backgroundColor:t.bg,borderWidth:2,borderColor:'#fff',shadowColor:t.fg,shadowOpacity:.28,shadowRadius:0,shadowOffset:{width:0,height:4}}]} activeOpacity={0.75} onPress={()=>dismiss(()=>onSelect(i.key))} accessibilityRole="button" accessibilityLabel={i.title} accessibilityHint={i.detail}>
      <View style={st.tileIcon}><Ionicons name={i.icon} size={20} color={t.fg}/></View>

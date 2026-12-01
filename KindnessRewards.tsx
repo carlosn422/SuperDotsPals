@@ -25,7 +25,7 @@ export const BADGES:Badge[]=[
  {id:'first',emoji:'🤗',name:'First Hug',detail:'You sent your first bit of kindness.',tint:'#E4F6EA',goal:1,count:l=>l.acts.length},
  {id:'sunshine',emoji:'☀️',name:'Sunshine Sender',detail:'You sent 10 rays of sunshine to your circle.',tint:'#FFF6D6',goal:10,count:l=>l.acts.filter(a=>a.sig==='sunshine').length},
  {id:'cheer',emoji:'🎉',name:'Cheerleader',detail:'You reacted to 25 moods.',tint:'#F1EAFF',goal:25,count:l=>l.acts.filter(a=>a.k==='reaction').length},
- {id:'week',emoji:'🔥',name:'Week Buddy',detail:'You showed up for your circle on 7 different days.',tint:'#FFE9EE',goal:7,count:l=>new Set(l.acts.map(a=>dayOf(a.at))).size},
+ {id:'week',emoji:'🔥',name:'Week Pal',detail:'You showed up for your circle on 7 different days.',tint:'#FFE9EE',goal:7,count:l=>new Set(l.acts.map(a=>dayOf(a.at))).size},
  {id:'night',emoji:'🌙',name:'Night Helper',detail:'You were there for someone late at night 5 times.',tint:'#E5F1FF',goal:5,count:l=>l.acts.filter(a=>night(a.at)).length},
  {id:'there',emoji:'🫶',name:'Always There',detail:'You reacted within an hour of a mood 5 times.',tint:'#FFE9EE',goal:5,count:l=>l.acts.filter(a=>a.fast).length},
  {id:'builder',emoji:'🌱',name:'Circle Builder',detail:'You have 3 friends in your circle.',tint:'#E4F6EA',goal:3,count:(_,f)=>f},

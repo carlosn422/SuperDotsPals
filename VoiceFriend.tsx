@@ -421,21 +421,21 @@ export function BuddyCall({companion,name,onCall}:{companion:string;name?:string
  const choose=(id:VoicePalId)=>{setPalId(id);void saveVoicePal(id)};
  const wave={transform:[{scale:p.interpolate({inputRange:[0,1],outputRange:[0.85,1.12]})}],opacity:p.interpolate({inputRange:[0,1],outputRange:[0.8,0]})};
  return <View style={b.wrap}>
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Call your buddy" activeOpacity={0.85} onPress={()=>onCall()} style={b.stage}>
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Call your pal" activeOpacity={0.85} onPress={()=>onCall()} style={b.stage}>
    <Animated.View style={[b.ring,{width:300,height:300,borderRadius:150},reduce?null:wave]}/>
    <View style={[b.ring,{width:250,height:250,borderRadius:125,borderColor:'rgba(52,179,126,0.4)'}]}/>
    <View style={b.face}><SuperdotMascot id={companion} size={160}/></View>
    <View style={b.say}><Text style={b.sayText}>Hey{name?' '+name:''}! 👋 Wanna talk?</Text></View>
    <View style={b.tap}><Ionicons name="call" size={18} color="#fff"/><Text style={b.tapText}>Tap me to call</Text></View>
   </TouchableOpacity>
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Your buddy: '+pal.name+'. Change buddy'} onPress={()=>setPicking(true)} style={b.voice}>
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Your pal: '+pal.name+'. Change pal'} onPress={()=>setPicking(true)} style={b.voice}>
    <Image source={pal.photo} style={b.chipPhoto}/><Text style={b.voiceText}>{pal.name}</Text><Ionicons name="chevron-forward" size={13} color="#2E8F64"/>
   </TouchableOpacity>
   <Modal visible={picking} transparent animationType="slide" onRequestClose={close}>
    <TouchableOpacity activeOpacity={1} onPress={close} style={b.backdrop}>
     <TouchableOpacity activeOpacity={1} style={b.sheet}>
      <View style={b.grab}/>
-     <Text style={b.sheetTitle}>Pick your buddy</Text>
+     <Text style={b.sheetTitle}>Pick your Pal</Text>
      <Text style={b.sheetSub}>Tap to hear them say hi</Text>
      <VoicePalGrid value={palId} onPick={choose}/>
      <TouchableOpacity accessibilityRole="button" onPress={close} style={b.done}><Text style={b.doneText}>Done</Text></TouchableOpacity>
@@ -458,7 +458,7 @@ export function VoicePalGrid({value,onPick}:{value:VoicePalId;onPick:(id:VoicePa
  useEffect(()=>()=>stop.current(),[]);
  const tap=async(p:VoicePal)=>{stop.current();onPick(p.id);void Haptics.selectionAsync();setPlaying(p.id);stop.current=await playClip(p.hello,()=>setPlaying(x=>x===p.id?null:x))};
  return <View style={g.grid}>{VOICE_PALS.map(p=>{const on=value===p.id,live=playing===p.id;
-  return <TouchableOpacity key={p.id} accessibilityRole="radio" accessibilityState={{checked:on}} accessibilityLabel={p.name+', '+p.vibe+(p.gender==='female'?', female voice':', male voice')} accessibilityHint="Picks this buddy and plays a hello" onPress={()=>void tap(p)} style={[g.card,{backgroundColor:p.tint},on&&g.on]}>
+  return <TouchableOpacity key={p.id} accessibilityRole="radio" accessibilityState={{checked:on}} accessibilityLabel={p.name+', '+p.vibe+(p.gender==='female'?', female voice':', male voice')} accessibilityHint="Picks this pal and plays a hello" onPress={()=>void tap(p)} style={[g.card,{backgroundColor:p.tint},on&&g.on]}>
    <View><Image source={p.photo} style={g.photo}/>{on&&<View style={g.check}><Ionicons name="checkmark" size={13} color="#fff"/></View>}</View>
    <Text style={g.name}>{p.name}</Text>
    <View style={g.vibeRow}><Ionicons name={live?'volume-high':'play'} size={12} color="#5B6B63"/><Text style={g.vibe} numberOfLines={1}>{live?'Saying hi':p.vibe}</Text></View>
