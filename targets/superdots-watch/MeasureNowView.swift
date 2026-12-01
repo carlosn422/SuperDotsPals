@@ -137,15 +137,19 @@ struct MeasureNowView: View {
                         ProgressView(value: min(measurement.elapsed, StressMeasurement.duration), total: StressMeasurement.duration)
                             .tint(purple).padding(.horizontal, 12)
                     } else {
-                        ZStack {
-                            BreathSquare().stroke(BreathingPacer<EmptyView>.green.opacity(0.25), lineWidth: 7)
+                        BreathWave(level: 0.3, color: BreathingPacer<EmptyView>.green) {
                             centerButton("play.fill", label: "Start") { Task { await measurement.start() } }
                         }
                         .frame(width: BreathingPacer<EmptyView>.size, height: BreathingPacer<EmptyView>.size)
                         Text("Measure now").font(.caption.weight(.semibold))
-                        Text("Sit still and breathe with the square for one minute.")
+                        Text("Sit still and breathe with the wave for one minute.")
                             .font(.caption2).foregroundStyle(.secondary).multilineTextAlignment(.center)
                             .fixedSize(horizontal: false, vertical: true)
+                        NavigationLink { BreathingView() } label: {
+                            Text("Just breathe").font(.system(size: 12, weight: .heavy, design: .rounded))
+                                .foregroundStyle(BreathRhythm.calm.color)
+                        }
+                        .buttonStyle(.plain)
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -192,40 +196,29 @@ struct MeasureNowView: View {
     }
 }
 
-/// Same look as the iPhone breathing: a short line glides around a rounded square.
-/// Six breaths a minute: 4 s in over the top and right, 6 s out over the bottom and left.
+/// Same look as the iPhone Calm breathing: water fills the circle on the breath in and drains on the breath out.
+/// Six breaths a minute: 4 s in, 6 s out.
 struct BreathingPacer<Center: View>: View {
     static var size: CGFloat { 96 }
-    static var green: Color { Color(red: 0.30, green: 0.73, blue: 0.50) }
+    static var green: Color { BreathRhythm.calm.color }
     let elapsed: TimeInterval
     @ViewBuilder var center: () -> Center
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var start = Date()
-    private let green = Self.green
-    private let trail = 0.14
 
-    private func position(_ t: TimeInterval) -> Double {
+    private func level(_ t: TimeInterval) -> Double {
         let c = t.truncatingRemainder(dividingBy: 10)
-        if reduceMotion { return c < 4 ? 0.5 : 1.0 }
-        return c < 4 ? 0.5 * c / 4 : 0.5 + 0.5 * (c - 4) / 6
+        let f = reduceMotion ? 1 : (c < 4 ? c / 4 : (c - 4) / 6)
+        let eased = (1 - cos(f * .pi)) / 2
+        return c < 4 ? eased : 1 - eased
     }
 
     var body: some View {
         TimelineView(.animation(minimumInterval: 1.0 / 30, paused: reduceMotion)) { context in
             let t = reduceMotion ? elapsed : context.date.timeIntervalSince(start)
-            let p = position(t)
             VStack(spacing: 4) {
-                ZStack {
-                    BreathSquare().stroke(green.opacity(0.25), lineWidth: 7)
-                    BreathSquare().trim(from: max(0, p - trail), to: p)
-                        .stroke(Color.white, style: StrokeStyle(lineWidth: 7, lineCap: .round))
-                    if p < trail {
-                        BreathSquare().trim(from: 1 - (trail - p), to: 1)
-                            .stroke(Color.white, style: StrokeStyle(lineWidth: 7, lineCap: .round))
-                    }
-                    center()
-                }
-                .frame(width: Self.size, height: Self.size)
+                BreathWave(level: level(t), phase: reduceMotion ? 0 : t * 0.25, color: Self.green) { center() }
+                    .frame(width: Self.size, height: Self.size)
                 Text(t.truncatingRemainder(dividingBy: 10) < 4 ? "Breathe in" : "Breathe out").font(.caption.weight(.semibold))
             }
         }
