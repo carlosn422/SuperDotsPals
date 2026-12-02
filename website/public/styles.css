@@ -658,9 +658,9 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
 .sw-tabs{display:inline-flex;gap:6px;background:rgba(255,255,255,.12);padding:6px;border-radius:16px;margin:0 auto 18px}
 .sw-tabs button{border:0;background:transparent;color:#fff;font:800 15px Nunito,sans-serif;padding:10px 16px;border-radius:12px;cursor:pointer}
 .sw-tabs button[aria-selected=true]{background:#fff;color:#2B1E45;box-shadow:0 3px 0 rgba(0,0,0,.2)}
-.sw-track{display:flex;overflow-x:auto;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth}
+.sw-track{display:flex;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;scroll-behavior:smooth;overscroll-behavior-x:contain;touch-action:pan-x pan-y;padding-bottom:22px}
 .sw-track::-webkit-scrollbar{display:none}
-.sw-slide{flex:0 0 100%;scroll-snap-align:center;display:grid;grid-template-columns:1fr 1.25fr;gap:28px;align-items:center;text-align:left;box-sizing:border-box;padding:0 10px}
+.sw-slide{flex:0 0 100%;scroll-snap-align:center;scroll-snap-stop:always;display:grid;grid-template-columns:1fr 1.25fr;gap:28px;align-items:center;text-align:left;box-sizing:border-box;padding:0 10px}
 .sw-sk{font-weight:900;font-size:12px;letter-spacing:.8px;color:#8DF0C2}
 .sw-stxt h3{font-family:Fredoka,sans-serif;font-weight:600;font-size:34px;line-height:1.08;margin:8px 0 16px;color:#fff}
 .sw-stxt ol{list-style:none;margin:0;padding:0;display:grid;gap:10px}
