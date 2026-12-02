@@ -268,12 +268,12 @@ document.querySelectorAll('[data-car]').forEach(car => {
 document.querySelectorAll('[data-hs]').forEach(hs => {
   const cs = [...hs.querySelectorAll('.sw-hc')], arts = [...hs.querySelectorAll('.sw-arts>.sw-art')], btns = [...hs.querySelectorAll('[data-hgo]')];
   let cur = 0, user = false, x0 = null;
-  const go = i => { cur = (i + cs.length) % cs.length; [cs, arts].forEach(l => l.forEach((e, j) => e.classList.toggle('on', j === cur))); btns.forEach((b, j) => b.setAttribute('aria-pressed', j === cur)); };
+  const go = i => { cur = (i + cs.length) % cs.length; [cs, arts].forEach(l => l.forEach((e, j) => e.classList.toggle('on', j === cur))); btns.forEach((b, j) => b.setAttribute('aria-pressed', j === cur)); arts[cur] && arts[cur].querySelectorAll('.pal-demo').forEach(p => p.dispatchEvent(new Event('palhint'))); };
   btns.forEach((b, i) => b.addEventListener('click', () => { user = true; go(i); }));
-  hs.addEventListener('click', e => { if (e.target.closest('.pal-demo')) user = true; });
+  hs.addEventListener('click', e => { if (e.target.closest('.pal-demo')) user = true; }, true);
   hs.addEventListener('touchstart', e => { x0 = e.touches[0].clientX; }, { passive: true });
   hs.addEventListener('touchend', e => { if (x0 === null) return; const dx = e.changedTouches[0].clientX - x0; x0 = null; if (Math.abs(dx) > 50) { user = true; go(cur + (dx < 0 ? 1 : -1)); } });
-  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => { if (!user && !document.hidden) go(cur + 1); }, 6500);
+  if (!matchMedia('(prefers-reduced-motion: reduce)').matches) setInterval(() => { if (!user && !document.hidden) go(cur + 1); }, 3000);
 });
 
 (() => {
@@ -311,21 +311,37 @@ document.querySelectorAll('[data-hs]').forEach(hs => {
   demos.forEach(ph => {
     const d = document.createElement('div');
     d.className = 'pal-demo';
-    d.innerHTML = `<div class="st" aria-live="polite"></div><div class="wv" aria-hidden="true">${WAVE.map(h => `<i style="height:${(19 * h).toFixed(1)}cqw;opacity:${(0.55 + 0.45 * h).toFixed(2)}"></i>`).join('')}</div><div class="nt">Tap to jump in</div><div class="cap" aria-live="polite"></div><div class="lg">${book}<div><b>Logged for today</b><span>Lots of tasks and felt unheard. Plans a walk to relax.</span></div><em>Undo</em></div><button type="button" class="pal-play" aria-label="Hear a demo call with your Pal. This plays audio."><i>${play}</i><span>Hear a demo<small>Plays audio · 35 sec</small></span></button><div class="pal-hint" aria-hidden="true"><span class="ty"></span><svg viewBox="0 0 40 52"><path class="ar" d="M30 3C42 18 34 36 10 44"/><path class="hd" d="M19 37 9 44.5 20 48"/></svg></div><div class="pal-pick" role="group" aria-label="Choose your voice for the demo"><small>Your voice</small><button type="button" data-v="f">Female</button><button type="button" data-v="m">Male</button></div>`;
+    d.innerHTML = `<div class="st" aria-live="polite"></div><div class="wv" aria-hidden="true">${WAVE.map(h => `<i style="height:${(19 * h).toFixed(1)}cqw;opacity:${(0.55 + 0.45 * h).toFixed(2)}"></i>`).join('')}</div><div class="nt">Tap to jump in</div><div class="cap" aria-live="polite"></div><div class="lg">${book}<div><b>Logged for today</b><span>Lots of tasks and felt unheard. Plans a walk to relax.</span></div><em>Undo</em></div><button type="button" class="pal-play" aria-label="Hear a demo call with your Pal. This plays audio."><i>${play}</i><span>Hear a demo<small>Plays audio · 35 sec</small></span></button><div class="pal-hint" aria-hidden="true"><span class="ty"></span><svg viewBox="0 0 20 40"><path d="M10 3V34"/><path d="M3 27l7 8 7-8"/></svg></div><div class="pal-pick" role="group" aria-label="Choose your voice for the demo"><small>Your voice</small><button type="button" data-v="f">Female</button><button type="button" data-v="m">Male</button></div>`;
     d.querySelectorAll('.wv i').forEach((b, k) => { b.style.animationDelay = `${k * 0.11}s`; });
     ph.appendChild(d);
-    const msg = matchMedia('(hover: none)').matches ? 'Hi! Tap here for a demo' : 'Hi! Click here for a demo';
+    const msg = matchMedia('(hover: none)').matches ? 'Hi! Tap here for a demo!' : 'Hi! Click here for a demo!';
     const ty = d.querySelector('.pal-hint .ty');
-    const type = () => {
-      if (d.classList.contains('go') || d.classList.contains('pick') || d.dataset.typed) return;
-      d.dataset.typed = '1';
-      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { ty.textContent = msg; d.classList.add('hinted'); return; }
-      let n = 0;
-      const tick = () => { ty.textContent = msg.slice(0, ++n); if (n < msg.length) setTimeout(tick, 55); else d.classList.add('hinted'); };
-      tick();
+    const idle = () => !d.classList.contains('go') && !d.classList.contains('pick');
+    const fast = !!d.closest('[data-hs]');
+    let gen = 0, running = false;
+    const cycle = () => {
+      const g = ++gen;
+      const ok = () => g === gen && idle();
+      if (!idle()) { running = false; return; }
+      running = true;
+      ty.textContent = msg; d.classList.add('hinted');
+      setTimeout(() => {
+        if (!ok()) { if (g === gen) running = false; return; }
+        d.classList.remove('hinted'); ty.textContent = '';
+        let n = 0;
+        const tick = () => {
+          if (!ok()) { if (g === gen) running = false; return; }
+          ty.textContent = msg.slice(0, ++n);
+          if (n < msg.length) setTimeout(tick, fast ? 32 : 60);
+          else { d.classList.add('hinted'); setTimeout(() => { if (g === gen) cycle(); }, 4200); }
+        };
+        setTimeout(tick, fast ? 150 : 350);
+      }, fast ? 500 : 1400);
     };
-    if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { if (e.isIntersecting) type(); }, { threshold: 0.6 }).observe(d);
-    else type();
+    d.addEventListener('palhint', () => { if (idle() && !matchMedia('(prefers-reduced-motion: reduce)').matches) cycle(); });
+    if (matchMedia('(prefers-reduced-motion: reduce)').matches) { ty.textContent = msg; d.classList.add('hinted'); }
+    else if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { if (e.isIntersecting && !running) cycle(); }, { threshold: 0.6 }).observe(d);
+    else cycle();
     d.querySelector('.pal-play').addEventListener('click', e => {
       e.stopPropagation();
       d.classList.add('pick');
