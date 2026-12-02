@@ -12,6 +12,13 @@ const INTERESTS = ['stress', 'sleep', 'journaling', 'scripture', 'watch', 'inner
 const app = express();
 app.disable('x-powered-by');
 app.use(express.json({ limit: '10kb' }));
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'strict-origin-when-cross-origin');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  res.setHeader('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');
+  next();
+});
 require('./agent')(app);
 app.use(express.static(path.join(__dirname, 'public'), {
   extensions: ['html'],

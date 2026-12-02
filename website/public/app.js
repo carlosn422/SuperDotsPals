@@ -311,9 +311,21 @@ document.querySelectorAll('[data-hs]').forEach(hs => {
   demos.forEach(ph => {
     const d = document.createElement('div');
     d.className = 'pal-demo';
-    d.innerHTML = `<div class="st" aria-live="polite"></div><div class="wv" aria-hidden="true">${WAVE.map(h => `<i style="height:${(19 * h).toFixed(1)}cqw;opacity:${(0.55 + 0.45 * h).toFixed(2)}"></i>`).join('')}</div><div class="nt">Tap to jump in</div><div class="cap" aria-live="polite"></div><div class="lg">${book}<div><b>Logged for today</b><span>Lots of tasks and felt unheard. Plans a walk to relax.</span></div><em>Undo</em></div><button type="button" class="pal-play" aria-label="Hear a demo call with your Pal. This plays audio."><i>${play}</i><span>Hear a demo<small>Plays audio · 35 sec</small></span></button><div class="pal-pick" role="group" aria-label="Choose your voice for the demo"><small>Your voice</small><button type="button" data-v="f">Female</button><button type="button" data-v="m">Male</button></div>`;
+    d.innerHTML = `<div class="st" aria-live="polite"></div><div class="wv" aria-hidden="true">${WAVE.map(h => `<i style="height:${(19 * h).toFixed(1)}cqw;opacity:${(0.55 + 0.45 * h).toFixed(2)}"></i>`).join('')}</div><div class="nt">Tap to jump in</div><div class="cap" aria-live="polite"></div><div class="lg">${book}<div><b>Logged for today</b><span>Lots of tasks and felt unheard. Plans a walk to relax.</span></div><em>Undo</em></div><button type="button" class="pal-play" aria-label="Hear a demo call with your Pal. This plays audio."><i>${play}</i><span>Hear a demo<small>Plays audio · 35 sec</small></span></button><div class="pal-hint" aria-hidden="true"><span class="ty"></span><svg viewBox="0 0 40 52"><path class="ar" d="M30 3C42 18 34 36 10 44"/><path class="hd" d="M19 37 9 44.5 20 48"/></svg></div><div class="pal-pick" role="group" aria-label="Choose your voice for the demo"><small>Your voice</small><button type="button" data-v="f">Female</button><button type="button" data-v="m">Male</button></div>`;
     d.querySelectorAll('.wv i').forEach((b, k) => { b.style.animationDelay = `${k * 0.11}s`; });
     ph.appendChild(d);
+    const msg = matchMedia('(hover: none)').matches ? 'Hi! Tap here for a demo' : 'Hi! Click here for a demo';
+    const ty = d.querySelector('.pal-hint .ty');
+    const type = () => {
+      if (d.classList.contains('go') || d.classList.contains('pick') || d.dataset.typed) return;
+      d.dataset.typed = '1';
+      if (matchMedia('(prefers-reduced-motion: reduce)').matches) { ty.textContent = msg; d.classList.add('hinted'); return; }
+      let n = 0;
+      const tick = () => { ty.textContent = msg.slice(0, ++n); if (n < msg.length) setTimeout(tick, 55); else d.classList.add('hinted'); };
+      tick();
+    };
+    if ('IntersectionObserver' in window) new IntersectionObserver(([e]) => { if (e.isIntersecting) type(); }, { threshold: 0.6 }).observe(d);
+    else type();
     d.querySelector('.pal-play').addEventListener('click', e => {
       e.stopPropagation();
       d.classList.add('pick');
