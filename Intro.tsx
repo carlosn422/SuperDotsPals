@@ -371,7 +371,7 @@ function Plans({onClose}:{onClose:()=>void}){
   setBusy(true);
   try{
    // Purchases belong to a real account, so guests link Apple first (same user, nothing lost).
-   if(guest&&await appleAvailable())await linkApple();
+   if(guest&&await appleAvailable()&&await linkApple()!=='linked')return;
    if(await purchase(plan))onClose();
   }catch(e:any){Alert.alert('Sign in with Apple',e?.message||'Please try again.')}
   finally{setBusy(false)}
