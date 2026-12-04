@@ -3,14 +3,14 @@ import {View,Text,TextInput,TouchableOpacity,StyleSheet,KeyboardAvoidingView,Pla
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {supabase} from './supabase';
 
-// Opens from the password-reset email link (wellnest://reset-password); the link already signed the member in.
+// Opens from the password-reset email link (wellnest://reset-password?code=…). PKCE: the code only works with the
+// verifier this device saved when it asked for the reset, so a link from elsewhere or another app can't sign anyone in.
 export async function sessionFromResetLink(url:string|null):Promise<boolean>{
  if(!url?.startsWith('wellnest://reset-password'))return false;
- const q=new URLSearchParams((url.split('#')[1]||url.split('?')[1]||''));
- const code=q.get('code'),access=q.get('access_token'),refresh=q.get('refresh_token');
- if(code){const {error}=await supabase.auth.exchangeCodeForSession(code);return !error}
- if(access&&refresh){const {error}=await supabase.auth.setSession({access_token:access,refresh_token:refresh});return !error}
- return false;
+ const code=new URLSearchParams(url.split('?')[1]?.split('#')[0]||'').get('code');
+ if(!code)return false;
+ const {error}=await supabase.auth.exchangeCodeForSession(code);
+ return !error;
 }
 
 export default function ResetPassword({done}:{done:()=>void}){
