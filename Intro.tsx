@@ -203,10 +203,10 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
    <ScrollView ref={helpsRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScrollBeginDrag={()=>{touched.current=Date.now()}} onMomentumScrollEnd={e=>{touched.current=Math.max(touched.current,Date.now()-2000);setPage(Math.round(e.nativeEvent.contentOffset.x/w))}} style={{marginHorizontal:-2}}>
     {HELPS.map(h=><View key={h.from} style={{width:w,gap:12}}>
      <View style={{flexDirection:'row',gap:10}}>
-      <View style={[s.ba,{backgroundColor:h.fromBg}]}><Text style={s.baText}>{h.from}</Text><SuperdotMascot id={h.fromPal} size={120} animate={false}/></View>
-      <View style={[s.ba,{backgroundColor:C.ring}]}><Text style={s.baText}>{h.to}</Text><SuperdotMascot id={h.toPal} size={120} animate={false}/></View>
+      <View style={[s.ba,{height:300,backgroundColor:h.fromBg}]}><Text style={s.baText}>{h.from}</Text><SuperdotMascot id={h.fromPal} size={150} animate={false}/></View>
+      <View style={[s.ba,{height:300,backgroundColor:C.ring}]}><Text style={s.baText}>{h.to}</Text><SuperdotMascot id={h.toPal} size={150} animate={false}/></View>
      </View>
-     <Text style={[s.sub,{textAlign:'center'}]}>{h.line}</Text>
+     <Text style={[s.sub,{textAlign:'center',fontSize:17,lineHeight:24}]}>{h.line}</Text>
     </View>)}
    </ScrollView>
    <View style={s.dots}>{HELPS.map((_,n)=><View key={n} style={[s.dot,n===page&&s.dotOn]}/>)}</View></>;}
