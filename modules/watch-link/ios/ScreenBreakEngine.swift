@@ -254,7 +254,7 @@ final class ScreenBreakEngine {
       throw ScreenBreakError(code: "entitlement", message: "Open MoodPals on your iPhone once while online, then try again.")
     }
     guard entitlement.allows(at: now) else {
-      throw ScreenBreakError(code: "plus", message: "Your 14-day free trial has ended. MoodPals Plus keeps Screen Break on.")
+      throw ScreenBreakError(code: "plus", message: "Your 7-day free trial has ended. MoodPals Plus keeps Screen Break on.")
     }
     var session = ScreenBreakSession(
       id: (command["sessionId"] as? String).flatMap { UUID(uuidString: $0)?.uuidString.lowercased() } ?? UUID().uuidString.lowercased(),
@@ -282,7 +282,7 @@ final class ScreenBreakEngine {
       // Provisional until the server confirms the trial start on the next sync.
       entitlement.trialAvailable = false
       entitlement.trialStartedAt = now
-      entitlement.trialEndsAt = now.addingTimeInterval(336 * 3600)
+      entitlement.trialEndsAt = now.addingTimeInterval(168 * 3600)
       if let data = try? JSONEncoder().encode(entitlement) { defaults.set(data, forKey: entitlementKey) }
     }
     armTimer(session)
@@ -413,7 +413,7 @@ final class ScreenBreakEngine {
       throw ScreenBreakError(code: "noSelection", message: "Choose the apps to pause in MoodPals on your iPhone first.")
     }
     guard let entitlement = loadEntitlement(), entitlement.allows(at: Date()) else {
-      throw ScreenBreakError(code: "plus", message: "Your 14-day free trial has ended. MoodPals Plus keeps Screen Break on.")
+      throw ScreenBreakError(code: "plus", message: "Your 7-day free trial has ended. MoodPals Plus keeps Screen Break on.")
     }
     if ScreenBreakShared.loadSession()?.isActive == true {
       throw ScreenBreakError(code: "busy", message: "A timer is running. Stop it first.")

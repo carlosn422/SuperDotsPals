@@ -20,7 +20,7 @@ const MINUTE_PRICES=Object.fromEntries(MINUTE_PACKS.map(p=>[p.id,p.price])) as R
 // RevenueCat offering for this release's prices. Older app versions keep using the current (legacy) offering.
 export const PLUS_OFFERING='plus_v2';
 export type PlusFeature='general'|'trends'|'customization'|'circles'|'reflections'|'family'|'health'|'hydration'|'screenBreak'|'screenTime';
-export type PlusPrice={price:string;period:string;label:string;note?:string;perMonth?:string;perDay?:string};
+export type PlusPrice={price:string;period:string;label:string;note?:string;perMonth?:string;perDay?:string;trialDays?:number};
 
 export const PLUS_PRICES:Record<PlusPlan,PlusPrice>={
  weekly:{price:'$6.99',period:'week',label:'Weekly',perDay:'$1'},
@@ -40,8 +40,8 @@ export const FEATURE_COPY:Record<PlusFeature,{title:string;body:string}>={
  reflections:{title:'AI reflections',body:'Get gentle reflections on your check-ins, up to 100 a month.'},
  health:{title:'Sleep & fitness history',body:'See your body and recovery from Apple Health, with up to 30 days of sleep and fitness. Free shows each day for the last 7 days.'},
  hydration:{title:'Hydration goal & reminders',body:'Set your own daily water goal and caffeine limit, and get gentle water reminders through the day. Logging stays free.'},
- screenBreak:{title:'Family Screen Break',body:'Control your child\'s screen time from your Apple Watch, and understand screen-time patterns by day, week, month and year. Try it free for 14 days.'},
- screenTime:{title:'Screen Time & Stress',body:'Track your social media time next to your stress, with a daily limit per app. Uses the same 14-day free trial as Screen Break.'},
+ screenBreak:{title:'Family Screen Break',body:'Control your child\'s screen time from your Apple Watch, and understand screen-time patterns by day, week, month and year. Try it free for 7 days.'},
+ screenTime:{title:'Screen Time & Stress',body:'Track your social media time next to your stress, with a daily limit per app. Uses the same 7-day free trial as Screen Break.'},
  family:{title:'More family watches',body:'Link up to 4 family watches, each with its own mood-only profile. Free includes 1.'},
 };
 
@@ -51,8 +51,8 @@ export const PLAN_FEATURES:{label:string;free:string|boolean;plus:string|boolean
  {label:'Mood check-ins and basic history',free:true,plus:true},
  {label:'Apple Watch app and complications',free:true,plus:true},
  {label:'Family watches (mood-only)',free:'1',plus:'Up to 4'},
- {label:'Screen Time & Stress with daily limits',free:'14 days free',plus:true},
- {label:'Family Screen Break and Screen Time Insights',free:'14 days free',plus:true},
+ {label:'Screen Time & Stress with daily limits',free:'7 days free',plus:true},
+ {label:'Family Screen Break and Screen Time Insights',free:'7 days free',plus:true},
  {label:'Advanced trends and 30-day history',free:false,plus:true},
  {label:'Sleep and fitness history',free:'7 days',plus:'30 days'},
  {label:'Hydration goal and water reminders',free:false,plus:true},
@@ -75,6 +75,10 @@ const activePlan=(info:CustomerInfo):PlusPlan|null=>{
  const e=info.entitlements.active[PLUS_ENTITLEMENT];
  return e?planFor(e.productIdentifier):null;
 };
+
+// Days of the App Store free-trial intro offer, if the product has one.
+const UNIT_DAYS:Record<string,number>={DAY:1,WEEK:7,MONTH:30,YEAR:365};
+const freeTrialDays=(i:{price:number;periodUnit:string;periodNumberOfUnits:number}|null|undefined)=>i&&i.price===0?i.periodNumberOfUnits*(UNIT_DAYS[i.periodUnit]||0)||undefined:undefined;
 
 export function PlusProvider({children}:{children:React.ReactNode}){
  const [plan,setPlan]=useState<PlusPlan|null>(null);
@@ -113,7 +117,7 @@ export function PlusProvider({children}:{children:React.ReactNode}){
     if(offer.weekly)pkgs.weekly=offer.weekly;if(offer.monthly)pkgs.monthly=offer.monthly;if(offer.annual)pkgs.annual=offer.annual;
     setPackages(pkgs);
     const next={...PLUS_PRICES};
-    (Object.keys(pkgs) as PlusPlan[]).forEach(k=>{const pr=pkgs[k]!.product;next[k]={...PLUS_PRICES[k],price:pr.priceString,perDay:perDay(pr.price,pr.currencyCode,PLAN_DAYS[k])??PLUS_PRICES[k].perDay}});
+    (Object.keys(pkgs) as PlusPlan[]).forEach(k=>{const pr=pkgs[k]!.product;next[k]={...PLUS_PRICES[k],price:pr.priceString,perDay:perDay(pr.price,pr.currencyCode,PLAN_DAYS[k])??PLUS_PRICES[k].perDay,trialDays:freeTrialDays(pr.introPrice)}});
     setPrices(next);
    }catch(e:any){
     console.warn('RevenueCat sync failed:',e?.message||e);

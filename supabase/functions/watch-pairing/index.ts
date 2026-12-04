@@ -37,7 +37,7 @@ async function satelliteBlocked(ownerId:string,installationId:string|null){
  if(isFamily||isSatellite)return json({error:"Link family devices from the parent's MoodPals app"},403);
  if(!installationId)return json({error:"Show a new code on the device"},400);
  const {data:ent}=await admin.rpc("screen_break_entitlement_of",{p_uid:ownerId});
- if(!ent?.allowed)return json({error:"Your 14-day free trial has ended. MoodPals Plus keeps Screen Break on."},402);
+ if(!ent?.allowed)return json({error:"Your 7-day free trial has ended. MoodPals Plus keeps Screen Break on."},402);
  const {data:prior}=await admin.from("family_devices").select("id,owner_id").eq("installation_id",installationId).maybeSingle();
  if(prior&&prior.owner_id!==ownerId)return json({error:"This device is linked to another family. Unlink it there first."},409);
  return null;

@@ -73,7 +73,7 @@ enum SocialTrackShared {
   static var enabled: Bool { defaults.bool(forKey: enabledKey) }
   static var limitMinutes: Int { defaults.integer(forKey: limitKey) }
 
-  /// Screen Time & Stress shares the 14-day Screen Break trial, cached by MoodPals under screenBreak.entitlement.
+  /// Screen Time & Stress shares the 7-day Screen Break trial, cached by MoodPals under screenBreak.entitlement.
   /// No cache yet means MoodPals hasn't synced, so tracking keeps working until it does.
   static func trialAllows(now: Date = Date()) -> Bool {
     guard let data = defaults.data(forKey: "screenBreak.entitlement"),

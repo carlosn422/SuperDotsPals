@@ -59,7 +59,7 @@ export function SocialHrvScreen(){
  if(!socialTrackSupported||!state)return <View style={st.card}><Text style={st.body}>Screen Time needs the latest MoodPals build on this iPhone.</Text></View>;
  const chosen=state.apps.length+state.groupCount;
  async function allow(){setBusy('auth');try{await requestScreenTimeAccess()}catch{}setBusy('');refresh()}
- /** Tracking needs Plus or the 14-day trial shared with Screen Break, which starts here if it hasn't yet. */
+ /** Tracking needs Plus or the 7-day trial shared with Screen Break, which starts here if it hasn't yet. */
  async function canTrack(){
   if(plus)return true;
   setError('');
@@ -101,7 +101,7 @@ export function SocialHrvScreen(){
 
 function TrialNote({ent,onUpgrade}:{ent:Entitlement;onUpgrade:()=>void}){
  const days=ent.trial_ends_at?Math.max(0,Math.ceil((Date.parse(ent.trial_ends_at)-Date.now())/864e5)):0;
- const [title,sub]=ent.trial_available?['14 days free','Starts when you turn on tracking']:ent.allowed?[days+' '+(days===1?'day':'days')+' left','Free trial']:['Free trial ended','Your history stays here'];
+ const [title,sub]=ent.trial_available?['7 days free','Starts when you turn on tracking']:ent.allowed?[days+' '+(days===1?'day':'days')+' left','Free trial']:['Free trial ended','Your history stays here'];
  return <TouchableOpacity accessibilityRole="button" accessibilityLabel={title+'. '+sub+'. Upgrade to MoodPals Plus'} activeOpacity={0.85} onPress={onUpgrade} style={st.trial}>
   <Ionicons name="sparkles" size={18} color="#7B5CE6"/>
   <Text style={{flex:1,fontSize:14,color:'#6B5AA6',fontWeight:'600'}} numberOfLines={1}><Text style={{fontSize:15,fontWeight:'900',color:'#4B3A99'}}>{title}</Text>{'  ·  '+sub}</Text>
