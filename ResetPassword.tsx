@@ -1,7 +1,12 @@
 import React,{useEffect,useState} from 'react';
 import {View,Text,TextInput,TouchableOpacity,StyleSheet,KeyboardAvoidingView,Platform,ActivityIndicator} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import {supabase} from './supabase';
+
+// Kept until the new password is saved, so quitting mid-reset reopens this screen.
+const PENDING='moodpals-reset-pending';
+export const resetPending=async()=>(await AsyncStorage.getItem(PENDING).catch(()=>null))==='1';
 
 // Opens from the password-reset email link (wellnest://reset-password?code=…). PKCE: the code only works with the
 // verifier this device saved when it asked for the reset, so a link from elsewhere or another app can't sign anyone in.
@@ -10,6 +15,7 @@ export async function sessionFromResetLink(url:string|null):Promise<boolean>{
  const code=new URLSearchParams(url.split('?')[1]?.split('#')[0]||'').get('code');
  if(!code)return false;
  const {error}=await supabase.auth.exchangeCodeForSession(code);
+ if(!error)await AsyncStorage.setItem(PENDING,'1').catch(()=>{});
  return !error;
 }
 
@@ -21,7 +27,7 @@ export default function ResetPassword({done}:{done:()=>void}){
   setBusy(true);setMessage('');
   const {error}=await supabase.auth.updateUser({password});
   setBusy(false);
-  if(error)setMessage(error.message||'Could not save. Please try again.');else done();
+  if(error)setMessage(error.message||'Could not save. Please try again.');else{await AsyncStorage.removeItem(PENDING).catch(()=>{});done()}
  }
  return <KeyboardAvoidingView style={s.page} behavior={Platform.OS==='ios'?'padding':undefined}>
   <View style={s.panel}>
