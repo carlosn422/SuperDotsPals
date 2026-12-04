@@ -216,7 +216,7 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
     {([['leaf',C.mint,{left:10,top:16}],['water',C.sky,{right:12,top:30}],['moon',C.lilac,{left:22,bottom:30}],['mic',C.peach,{right:24,bottom:24}]] as const).map(([n,c,pos])=><View key={n} style={[{position:'absolute'},pos]}><Tile icon={n} color={c} size={44}/></View>)}</View>
    {title("You're not alone. We've got you.")}<Text style={s.sub}>Here's a quick look at how MoodPals helps.</Text>
    <View style={s.tags}><Tag icon="pulse" color={C.pink} text="Stress checks"/><Tag icon="timer" color={C.lilac} text="Screen limits"/><Tag icon="mic" color={C.peach} text="Voice Diary"/><Tag icon="people" color={C.sky} text="Family"/></View></>;
-  case 'helps':{const w=width-44,cw=(w-12)/2,ch=Math.max(250,Math.min(400,height-520)),ms=Math.round(Math.min(cw*1.3,ch-92)),cur=HELPS[page]??HELPS[0];return <>
+  case 'helps':{const w=width-44,cw=(w-12)/2,ch=Math.max(250,Math.min(400,height-520)),ms=Math.round(Math.min(cw*1.1,ch-92)),cur=HELPS[page]??HELPS[0];return <>
    <View style={{alignItems:'center',gap:6}}><Text accessibilityRole="header" style={[s.title,{textAlign:'center',fontSize:32,lineHeight:37}]}>{cur.h1}{'\n'}{cur.h2}</Text><Text style={[s.sub,{textAlign:'center'}]}>{cur.sub}</Text></View>
    <ScrollView ref={helpsRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScrollBeginDrag={()=>{touched.current=Date.now()}} onMomentumScrollEnd={e=>{touched.current=Math.max(touched.current,Date.now()-2000);setPage(Math.round(e.nativeEvent.contentOffset.x/w))}} style={{width:w,flexGrow:0}}>
     {HELPS.map((h,k)=><View key={h.from} style={{width:w,gap:14}}>
