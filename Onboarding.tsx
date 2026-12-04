@@ -51,7 +51,7 @@ export async function setDailyCheckin(uid:string,on:boolean,hour:number){
  if(id)await AsyncStorage.setItem(key,id).catch(()=>{});else await AsyncStorage.removeItem(key).catch(()=>{});
 }
 
-function useReduceMotion(){
+export function useReduceMotion(){
  const [r,setR]=useState(false);
  useEffect(()=>{void AccessibilityInfo.isReduceMotionEnabled().then(setR);const s=AccessibilityInfo.addEventListener('reduceMotionChanged',setR);return()=>s.remove()},[]);
  return r;

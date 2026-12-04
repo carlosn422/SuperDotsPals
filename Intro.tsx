@@ -10,7 +10,7 @@ import {supabase} from './supabase';
 import SuperdotMascot from './SuperdotMascot';
 import {appleAvailable,linkApple,signInWithApple} from './AppleAuth';
 import {playClip,saveVoicePal,voicePal,type VoicePalId} from './VoiceFriend';
-import {Dial} from './Onboarding';
+import {Dial,useReduceMotion} from './Onboarding';
 import {DEFAULT_TARGETS,setDailyCheckin,type Targets} from './Onboarding';
 import {saveDrinkGoal} from './Drinks';
 import {saveHealthGoals} from './HealthDetail';
@@ -40,10 +40,10 @@ const WANT:Opt[]=[
  {id:'diary',label:'Talk out my day (Voice Diary)',icon:'mic',color:C.peach},
  {id:'circle',label:'Support from people I love',icon:'chatbubbles',color:C.sky},
 ];
-const HELPS=[
- {from:'Stressed',fromPal:'fear',fromBg:'#FFE1E8',to:'After 1 min breathing',toPal:'calm',line:'Your watch spots stress. A 1-minute breath helps you reset.',icon:'heart' as Ion,color:C.pink},
- {from:'Doom scrolling',fromPal:'tired',fromBg:'#EDE5FF',to:'Daily limit reached',toPal:'joy',line:'Set a daily limit and MoodPals locks the apps when time is up.',icon:'hourglass' as Ion,color:C.lilac},
- {from:'Bottled up',fromPal:'anger',fromBg:'#FFEBDD',to:'Talked it out',toPal:'calm',line:'Call your Pal and talk. Your Voice Diary writes it down for you.',icon:'call' as Ion,color:C.teal},
+const HELPS:{h1:string;h2:string;sub:string;fromTag:string;from:string;fromDesc:string;fromPal:string;fromBg:string;toTag:string;to:string;toDesc:string;toPal:string;icon:Ion;color:string;title:string;line:string}[]=[
+ {h1:'Less stress.',h2:'More calm.',sub:'One minute can reset your whole day.',fromTag:'Without a break',from:'Stressed',fromDesc:'It keeps building.',fromPal:'fear',fromBg:'#FFE1E8',toTag:'With MoodPals',to:'Calm again',toDesc:'One breath at a time.',toPal:'calm',icon:'heart',color:C.pink,title:'Spot stress early',line:'Your watch notices stress, and a 1-minute breath helps you reset.'},
+ {h1:'Less scrolling.',h2:'More living.',sub:'Small habits can change your entire day.',fromTag:'Without limits',from:'Doom scrolling',fromDesc:'Time slips away.',fromPal:'tired',fromBg:'#EDE5FF',toTag:'With MoodPals',to:'Time reclaimed',toDesc:"You're in control.",toPal:'joy',icon:'hourglass',color:C.lilac,title:'Set your daily limit',line:'MoodPals locks selected apps when your time is up.'},
+ {h1:'Less bottling up.',h2:'More talking.',sub:'Saying it out loud really helps.',fromTag:'Keeping it in',from:'Bottled up',fromDesc:'It weighs on you.',fromPal:'anger',fromBg:'#FFEBDD',toTag:'With MoodPals',to:'Talked it out',toDesc:'Lighter already.',toPal:'calm',icon:'call',color:C.teal,title:'Call your Pal',line:'Talk it out, and your Voice Diary writes it down for you.'},
 ];
 type Step='splash'|'welcome'|'intro'|'feel'|'want'|'cheer'|'helps'|'hrv'|'ai'|'privacy'|'goals'|'remind'|'health'|'save'|'letsgo'|'plans';
 const ALL:Step[]=['splash','welcome','intro','feel','want','cheer','helps','hrv','ai','privacy','goals','remind','health','save','letsgo','plans'];
@@ -114,9 +114,9 @@ const GOALS:{k:GoalKey;label:string;icon:Ion;color:string;min:number;max:number;
 export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boolean;done?:()=>void;onLinkDevice?:()=>void;onEmail?:()=>void}){
  const steps=signedIn?ALL.filter(x=>x!=='welcome'&&x!=='splash'):ALL.filter(x=>!AFTER.includes(x));
  const [d,setD]=useState<Saved|null>(null),[busy,setBusy]=useState(false),[appleOk,setAppleOk]=useState(false),[edit,setEdit]=useState<GoalKey|null>(null),[page,setPage]=useState(0),[other,setOther]=useState(false);
- const fade=useRef(new Animated.Value(1)).current;const {width}=useWindowDimensions();
+ const fade=useRef(new Animated.Value(1)).current;const {width,height}=useWindowDimensions();const reduce=useReduceMotion();const prog=useRef(new Animated.Value(0)).current;
  const helpsRef=useRef<ScrollView>(null),touched=useRef(0);
- const [demo,setDemo]=useState(-1),[myPal,setMyPal]=useState<VoicePalId|null>(null),demoStop=useRef(()=>{}),demoRun=useRef(0);
+ const [demo,setDemo]=useState(-1),[heard,setHeard]=useState(false),[myPal,setMyPal]=useState<VoicePalId|null>(null),demoStop=useRef(()=>{}),demoRun=useRef(0);
  const stopDemo=()=>{demoRun.current++;demoStop.current();demoStop.current=()=>{};setDemo(-1)};
  const playDemo=async(k:number,run:number)=>{if(run!==demoRun.current)return;if(k>=DEMO.length){setDemo(-1);return}setDemo(k);demoStop.current=await playClip(DEMO[k].clip,()=>{void playDemo(k+1,run)})};
  useEffect(()=>{void appleAvailable().then(setAppleOk)},[]);
@@ -126,11 +126,12 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
  const update=(p:Partial<Saved>)=>setD(x=>{const n={...(x||EMPTY),...p};void AsyncStorage.setItem(KEY,JSON.stringify(n)).catch(()=>{});return n});
  useEffect(()=>{if(signedIn&&d?.pending)void finish(d)},[signedIn,!!d]);
  // Tapping a Pal replays its greeting and makes that voice the one used on Pal calls.
- const pickPal=async(k:number)=>{stopDemo();const run=demoRun.current;setDemo(k);setMyPal(DEMO[k].pal);void saveVoicePal(DEMO[k].pal);demoStop.current=await playClip(DEMO[k].clip,()=>{if(run===demoRun.current)setDemo(-1)})};
+ const pickPal=async(k:number)=>{setHeard(true);stopDemo();const run=demoRun.current;setDemo(k);setMyPal(DEMO[k].pal);void saveVoicePal(DEMO[k].pal);demoStop.current=await playClip(DEMO[k].clip,()=>{if(run===demoRun.current)setDemo(-1)})};
  useEffect(()=>{if(d?.step!=='ai'&&demo>=0)stopDemo()},[d?.step]);
  useEffect(()=>()=>{demoRun.current++;demoStop.current()},[]);
  // Habit cards slide on their own; a swipe pauses them for a few seconds.
  useEffect(()=>{if(d?.step!=='helps')return;const t=setInterval(()=>{if(Date.now()-touched.current<5000)return;setPage(p=>{const n=(p+1)%HELPS.length;helpsRef.current?.scrollTo({x:n*(width-44),animated:true});return n})},3200);return()=>clearInterval(t)},[d?.step,width]);
+ useEffect(()=>{if(!d)return;const f=(Math.max(0,steps.indexOf(d.step))+1)/steps.length;if(reduce)prog.setValue(f);else Animated.timing(prog,{toValue:f,duration:350,easing:Easing.out(Easing.ease),useNativeDriver:false}).start()},[d?.step,steps.length,reduce]);
  if(!d)return <View style={[s.root,{justifyContent:'center'}]}><ActivityIndicator color={C.teal}/></View>;
  const i=Math.max(0,steps.indexOf(d.step)),step=steps[i];
  const go=(n:number)=>{const to=steps[Math.max(0,Math.min(steps.length-1,n))];
@@ -215,14 +216,15 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
     {([['leaf',C.mint,{left:10,top:16}],['water',C.sky,{right:12,top:30}],['moon',C.lilac,{left:22,bottom:30}],['mic',C.peach,{right:24,bottom:24}]] as const).map(([n,c,pos])=><View key={n} style={[{position:'absolute'},pos]}><Tile icon={n} color={c} size={44}/></View>)}</View>
    {title("You're not alone. We've got you.")}<Text style={s.sub}>Here's a quick look at how MoodPals helps.</Text>
    <View style={s.tags}><Tag icon="pulse" color={C.pink} text="Stress checks"/><Tag icon="timer" color={C.lilac} text="Screen limits"/><Tag icon="mic" color={C.peach} text="Voice Diary"/><Tag icon="people" color={C.sky} text="Family"/></View></>;
-  case 'helps':{const w=width-44;return <>{title('Small habits change how your day feels.',undefined,true)}
+  case 'helps':{const w=width-44,cw=(w-12)/2,ch=Math.max(250,Math.min(400,height-520)),ms=Math.round(Math.min(cw*1.3,ch-92)),cur=HELPS[page]??HELPS[0];return <>
+   <View style={{alignItems:'center',gap:6}}><Text accessibilityRole="header" style={[s.title,{textAlign:'center',fontSize:32,lineHeight:37}]}>{cur.h1}{'\n'}{cur.h2}</Text><Text style={[s.sub,{textAlign:'center'}]}>{cur.sub}</Text></View>
    <ScrollView ref={helpsRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScrollBeginDrag={()=>{touched.current=Date.now()}} onMomentumScrollEnd={e=>{touched.current=Math.max(touched.current,Date.now()-2000);setPage(Math.round(e.nativeEvent.contentOffset.x/w))}} style={{width:w,flexGrow:0}}>
-    {HELPS.map(h=><View key={h.from} style={{width:w,gap:12}}>
-     <View style={{flexDirection:'row',gap:10}}>
-      <View style={[s.ba,{height:300,backgroundColor:h.fromBg}]}><Text style={s.baText}>{h.from}</Text><SuperdotMascot id={h.fromPal} size={150} animate={false}/></View>
-      <View style={[s.ba,{height:300,backgroundColor:C.ring}]}><Text style={s.baText}>{h.to}</Text><SuperdotMascot id={h.toPal} size={150} animate={false}/></View>
+    {HELPS.map((h,k)=><View key={h.from} style={{width:w,gap:14}}>
+     <View style={{flexDirection:'row',gap:12}}>
+      <HelpCard tag={h.fromTag} title={h.from} desc={h.fromDesc} pal={h.fromPal} bg={h.fromBg} size={ms} height={ch} delay={0} live={k===page} reduce={reduce}/>
+      <HelpCard tag={h.toTag} title={h.to} desc={h.toDesc} pal={h.toPal} bg={C.ring} size={ms} height={ch} delay={140} live={k===page} reduce={reduce}/>
      </View>
-     <View style={s.helpLine}><Tile icon={h.icon} color={h.color} size={44} glyph={24}/><Text style={s.helpText}>{h.line}</Text></View>
+     <View style={s.helpLine}><Tile icon={h.icon} color={h.color} size={48} glyph={26}/><View style={{flex:1,gap:2}}><Text style={s.helpTitle}>{h.title}</Text><Text style={s.helpText}>{h.line}</Text></View></View>
     </View>)}
    </ScrollView>
    <View style={s.dots}>{HELPS.map((_,n)=><View key={n} style={[s.dot,n===page&&s.dotOn]}/>)}</View></>;}
@@ -245,9 +247,9 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
      {mine?<Ionicons name="checkmark-circle" size={22} color={C.teal} style={{position:'absolute',right:-4,top:-6}}/>:null}
     </TouchableOpacity>})}
     <Text style={[s.tiny,{marginTop:-2}]}>Tap a Pal to pick the voice you like.</Text>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={demo>=0?'Stop the Pal voices':'Hear the Pal voices'} onPress={()=>{if(demo>=0)stopDemo();else{const run=++demoRun.current;void playDemo(0,run)}}} style={s.demoBtn}>
+    <Nudge on={!heard} reduce={reduce}><TouchableOpacity accessibilityRole="button" accessibilityLabel={demo>=0?'Stop the Pal voices':'Hear the Pal voices'} onPress={()=>{setHeard(true);if(demo>=0)stopDemo();else{const run=++demoRun.current;void playDemo(0,run)}}} style={s.demoBtn}>
      <Tile icon={demo>=0?'stop':'play'} color={C.teal} size={34} glyph={18}/><Text style={s.demoBtnText}>{demo>=0?'Stop':'Hear your Pals'}</Text>
-    </TouchableOpacity>
+    </TouchableOpacity></Nudge>
    </View>
    {title('Talk to your ','Pal.')}
    <Text style={s.sub}>Chat or call your Pal to understand your stress and talk out your day. It looks at your recent moods and health trends to give kind tips.</Text>
@@ -303,6 +305,7 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
    // Apple requires the Health explainer to always lead to the permission sheet, so there is no Skip.
    case 'health':return <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={()=>void health()} style={s.primary}>{busy?<ActivityIndicator color="#fff"/>:<Text style={s.primaryText}>{healthKitAvailable()?'Connect Apple Health':'Continue'}</Text>}</TouchableOpacity>;
    case 'save':return signedIn?<TouchableOpacity accessibilityRole="button" onPress={()=>void finish(d)} style={s.primary}><Text style={s.primaryText}>Save my plan</Text></TouchableOpacity>:<>{appleButton('up')}{appleOk?<TouchableOpacity accessibilityRole="button" onPress={()=>void later()} style={s.linkRow}><Text style={s.link}>Maybe later</Text></TouchableOpacity>:null}</>;
+   case 'helps':return <PressButton label="Continue" onPress={next}/>;
    case 'letsgo':return <Pulse><TouchableOpacity accessibilityRole="button" onPress={next} style={s.primary}><Text style={s.primaryText}>Let's Go</Text></TouchableOpacity></Pulse>;
    case 'plans':return null;
    default:return <TouchableOpacity accessibilityRole="button" onPress={next} style={s.primary}><Text style={s.primaryText}>{step==='intro'?'Learn more':step==='cheer'?'Show me':step==='goals'?'Looks good':'Continue'}</Text></TouchableOpacity>;
@@ -312,7 +315,7 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
   {step==='splash'?<Splash onDone={next}/>:step==='plans'?(signedIn?<Plans onClose={()=>void end()}/>:null):<>
   {step!=='welcome'&&step!=='letsgo'?<View style={s.top}>
    {i>0?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={()=>go(i-1)} style={s.back}><Ionicons name="chevron-back" size={20} color={C.ink}/></TouchableOpacity>:<View style={{width:36}}/>}
-   <View style={s.bar} accessibilityLabel={`Step ${i+1} of ${steps.length}`}><View style={[s.barFill,{width:`${Math.round((i+1)/steps.length*100)}%`}]}/></View>
+   <View style={s.bar} accessibilityLabel={`Step ${i+1} of ${steps.length}`}><Animated.View style={[s.barFill,{width:prog.interpolate({inputRange:[0,1],outputRange:['0%','100%']})}]}/></View>
   </View>:null}
   <ScrollView contentContainerStyle={[s.content,step==='welcome'&&{paddingTop:70,justifyContent:'center'},step==='letsgo'&&{justifyContent:'center'}]} showsVerticalScrollIndicator={false}>
    <Animated.View style={{gap:16,opacity:fade,transform:[{translateY:fade.interpolate({inputRange:[0,1],outputRange:[12,0]})}]}}>{body()}</Animated.View>
@@ -345,6 +348,33 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
  </View>;
 }
 
+function HelpCard({tag,title,desc,pal,bg,size,height,delay,live,reduce}:{tag:string;title:string;desc:string;pal:string;bg:string;size:number;height:number;delay:number;live:boolean;reduce:boolean}){
+ const v=useRef(new Animated.Value(reduce?1:0)).current;
+ useEffect(()=>{if(reduce){v.setValue(1);return}Animated.timing(v,{toValue:1,duration:420,delay,easing:Easing.out(Easing.cubic),useNativeDriver:true}).start()},[]);
+ return <Animated.View style={[s.helpCard,{height,backgroundColor:bg,opacity:v,transform:[{translateY:v.interpolate({inputRange:[0,1],outputRange:[18,0]})}]}]}>
+  <Text style={s.helpTag}>{tag.toUpperCase()}</Text>
+  <View style={{flex:1,alignItems:'center',justifyContent:'center'}}><SuperdotMascot id={pal} size={size} animate={live&&!reduce}/></View>
+  <Text style={s.helpCardTitle}>{title}</Text><Text style={s.helpCardDesc}>{desc}</Text>
+ </Animated.View>;
+}
+function PressButton({label,onPress}:{label:string;onPress:()=>void}){
+ const v=useRef(new Animated.Value(1)).current;
+ const to=(n:number)=>Animated.spring(v,{toValue:n,speed:40,bounciness:6,useNativeDriver:true}).start();
+ return <Animated.View style={{transform:[{scale:v}]}}><TouchableOpacity accessibilityRole="button" activeOpacity={.9} onPressIn={()=>to(.96)} onPressOut={()=>to(1)} onPress={()=>{void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(()=>{});onPress()}} style={s.primary}><Text style={s.primaryText}>{label}</Text></TouchableOpacity></Animated.View>;
+}
+// A bobbing arrow and a soft glow that point at a button until it's used.
+function Nudge({on,reduce,children}:{on:boolean;reduce:boolean;children:React.ReactNode}){
+ const v=useRef(new Animated.Value(0)).current;
+ useEffect(()=>{if(!on||reduce){v.setValue(0);return}const a=Animated.loop(Animated.timing(v,{toValue:1,duration:1100,easing:Easing.inOut(Easing.ease),useNativeDriver:true}));a.start();return()=>a.stop()},[on,reduce]);
+ return <View style={{flexDirection:'row',alignItems:'center',alignSelf:'center',gap:8}}>
+  {on?<Animated.View style={{transform:[{translateX:v.interpolate({inputRange:[0,.5,1],outputRange:[0,8,0]})}]}}><Ionicons name="arrow-forward" size={26} color={C.teal}/></Animated.View>:null}
+  <View>
+   {on&&!reduce?<Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,{borderRadius:22,backgroundColor:C.teal,opacity:v.interpolate({inputRange:[0,1],outputRange:[.35,0]}),transform:[{scaleX:v.interpolate({inputRange:[0,1],outputRange:[1,1.12]})},{scaleY:v.interpolate({inputRange:[0,1],outputRange:[1,1.4]})}]}]}/>:null}
+   {children}
+  </View>
+  {on?<View style={{width:34}}/>:null}
+ </View>;
+}
 function Pulse({children}:{children:React.ReactNode}){
  const v=useRef(new Animated.Value(0)).current;
  useEffect(()=>{const a=Animated.loop(Animated.sequence([Animated.timing(v,{toValue:1,duration:700,easing:Easing.inOut(Easing.ease),useNativeDriver:true}),Animated.timing(v,{toValue:0,duration:700,easing:Easing.inOut(Easing.ease),useNativeDriver:true})]));a.start();return()=>a.stop()},[]);
@@ -406,7 +436,7 @@ function Plans({onClose}:{onClose:()=>void}){
     {ringView(<SuperdotMascot id="joy" size={150}/>,180)}
     <Text accessibilityRole="header" style={[s.title,{textAlign:'center'}]}>{trial?`Try MoodPals Plus free for ${trial} days`:'Get MoodPals Plus'}</Text>
    </View>
-   <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={176} decelerationRate="fast" contentContainerStyle={{paddingHorizontal:22,gap:12,paddingTop:12}}>
+   <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={176} decelerationRate="fast" contentContainerStyle={{paddingHorizontal:22,gap:12,paddingTop:12,paddingBottom:8}}>
     {plans.map(p=>{const q=prices[p],on=plan===p;return <TouchableOpacity key={p} accessibilityRole="radio" accessibilityState={{checked:on}} accessibilityLabel={`${q.label}, ${q.price} per ${q.period}`} onPress={()=>setPlan(p)} style={[s.planCard,on&&s.planOn]}>
      {p==='annual'||p==='weekly'?<View style={s.popular}><Text style={s.popularText}>{p==='annual'?'Most Popular':'No Commitment'}</Text></View>:null}
      <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><Text style={s.planLabel}>{q.label}</Text><Ionicons name={on?'checkmark-circle':'ellipse-outline'} size={22} color={on?C.teal:'#BFD9CC'}/></View>
@@ -447,7 +477,7 @@ const s=StyleSheet.create({
  bubble:{backgroundColor:'#fff',borderRadius:20,borderBottomLeftRadius:6,padding:12,shadowColor:C.line,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}},bubbleText:{fontSize:15,lineHeight:21,fontWeight:'600',color:C.ink},
  bubbleMe:{alignSelf:'flex-end',backgroundColor:C.teal,borderBottomLeftRadius:20,borderBottomRightRadius:6,maxWidth:'80%'},bubbleMeText:{fontSize:15,fontWeight:'700',color:'#fff'},
  baSub:{fontSize:13,fontWeight:'800',color:C.muted},goalRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
- planCard:{width:164,backgroundColor:'#fff',borderRadius:22,padding:14,gap:4,borderWidth:2,borderColor:'#fff',shadowColor:C.line,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},planOn:{borderColor:C.teal,backgroundColor:C.on},
+ planCard:{width:164,backgroundColor:'#fff',borderRadius:22,padding:14,gap:4,borderWidth:2,borderColor:'#fff',shadowColor:C.line,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},planOn:{borderColor:C.teal,backgroundColor:C.on,shadowColor:'#9ED8C9'},
  popular:{position:'absolute',top:-11,left:12,backgroundColor:C.teal,borderRadius:10,paddingHorizontal:8,paddingVertical:3},popularText:{color:'#fff',fontSize:11,fontWeight:'900'},
  planLabel:{fontFamily:F,fontSize:17,color:C.ink},planPrice:{fontFamily:F,fontSize:26,color:C.ink,marginTop:6},planSub:{fontSize:12,fontWeight:'700',color:C.muted},
  tinyLink:{fontSize:12,fontWeight:'800',color:C.teal},
@@ -459,8 +489,9 @@ const s=StyleSheet.create({
  opt:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#fff',borderRadius:20,padding:10,paddingRight:14,minHeight:62,borderWidth:2,borderColor:'#fff',...shadow},
  optOn:{borderColor:C.teal,backgroundColor:C.on},
  optText:{flex:1,fontFamily:F,fontSize:16,lineHeight:20,color:C.ink},
- helpLine:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#fff',borderRadius:20,padding:14,shadowColor:C.line,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}},
- helpText:{flex:1,fontSize:16,lineHeight:22,fontWeight:'700',color:C.ink},
+ helpLine:{flexDirection:'row',alignItems:'center',gap:14,backgroundColor:'#fff',borderRadius:22,padding:16},
+ helpText:{fontSize:14,lineHeight:19,fontWeight:'600',color:C.muted},helpTitle:{fontSize:16,fontWeight:'800',color:C.ink},
+ helpCard:{flex:1,borderRadius:24,paddingVertical:14,paddingHorizontal:10,alignItems:'center'},helpTag:{fontSize:11,fontWeight:'800',letterSpacing:.8,color:'rgba(43,30,69,.55)'},helpCardTitle:{fontSize:16,fontWeight:'800',color:C.ink,textAlign:'center'},helpCardDesc:{fontSize:13,fontWeight:'600',color:C.muted,textAlign:'center',marginTop:2},
  ba:{flex:1,borderRadius:22,padding:12,height:200,alignItems:'center',justifyContent:'space-between'},
  baText:{alignSelf:'flex-start',fontFamily:F,fontSize:15,color:C.ink},
  dots:{flexDirection:'row',gap:6,justifyContent:'center'},dot:{width:8,height:8,borderRadius:4,backgroundColor:C.line},dotOn:{width:22,backgroundColor:C.ink},
