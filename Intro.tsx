@@ -74,7 +74,6 @@ function Splash({onDone}:{onDone:()=>void}){
  },[n]);
  const f=FEATURES[n];
  return <TouchableOpacity activeOpacity={1} accessibilityRole="button" accessibilityLabel="MoodPals. Monitor stress, control screen time, talk it out, feel supported, live healthier. Tap to continue" onPress={onDone} style={{flex:1,alignItems:'center',justifyContent:'center',gap:36}}>
-  <Image source={require('./assets/branding/moodpals-logo.png')} style={{width:190,height:76}} resizeMode="contain"/>
   <View style={{width:290,height:290,borderRadius:145,backgroundColor:C.ring,alignItems:'center',justifyContent:'center'}}>
    <View style={{width:210,height:210,borderRadius:105,backgroundColor:'#fff',opacity:.55,position:'absolute'}}/>
    <Animated.View style={{alignItems:'center',gap:14,opacity:o,transform:[{scale:o.interpolate({inputRange:[0,1],outputRange:[.85,1]})}]}}>
@@ -159,7 +158,6 @@ export default function Intro({signedIn,done,onLinkDevice}:{signedIn:boolean;don
  const body=()=>{switch(step){
   case 'splash':return null;
   case 'welcome':return <View style={s.center}>
-   <Image source={require('./assets/branding/moodpals-logo.png')} style={{width:200,height:80}} resizeMode="contain" accessibilityLabel="MoodPals"/>
    {ring(<Image source={icon} style={{width:230,height:230,borderRadius:115}} accessibilityIgnoresInvertColors/>)}
    {title('Welcome to ','MoodPals',true)}
    <Text style={[s.sub,{textAlign:'center'}]}>Your iPhone and Apple Watch pal for calmer days.</Text>
