@@ -107,12 +107,15 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
  const steps=signedIn?ALL.filter(x=>x!=='welcome'&&x!=='splash'):ALL.filter(x=>!AFTER.includes(x));
  const [d,setD]=useState<Saved|null>(null),[busy,setBusy]=useState(false),[appleOk,setAppleOk]=useState(false),[edit,setEdit]=useState<GoalKey|null>(null),[page,setPage]=useState(0),[other,setOther]=useState(false);
  const fade=useRef(new Animated.Value(1)).current;const {width}=useWindowDimensions();
+ const helpsRef=useRef<ScrollView>(null),touched=useRef(0);
  useEffect(()=>{void appleAvailable().then(setAppleOk)},[]);
  useEffect(()=>{void AsyncStorage.getItem(KEY).then(v=>{let x=EMPTY;try{if(v)x={...EMPTY,...JSON.parse(v)}}catch{}
   if(!steps.includes(x.step)||x.step==='welcome')x={...x,step:steps[0]};setD(x)}).catch(()=>setD(EMPTY))},[]);
  // Answers live on the phone until sign-in, so leaving the app resumes on the same screen.
  const update=(p:Partial<Saved>)=>setD(x=>{const n={...(x||EMPTY),...p};void AsyncStorage.setItem(KEY,JSON.stringify(n)).catch(()=>{});return n});
  useEffect(()=>{if(signedIn&&d?.pending)void finish(d)},[signedIn,!!d]);
+ // Habit cards slide on their own; a swipe pauses them for a few seconds.
+ useEffect(()=>{if(d?.step!=='helps')return;const t=setInterval(()=>{if(Date.now()-touched.current<5000)return;setPage(p=>{const n=(p+1)%HELPS.length;helpsRef.current?.scrollTo({x:n*(width-44),animated:true});return n})},3200);return()=>clearInterval(t)},[d?.step,width]);
  if(!d)return <View style={[s.root,{justifyContent:'center'}]}><ActivityIndicator color={C.teal}/></View>;
  const i=Math.max(0,steps.indexOf(d.step)),step=steps[i];
  const go=(n:number)=>{const to=steps[Math.max(0,Math.min(steps.length-1,n))];
@@ -196,7 +199,7 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
    {title("You're not alone. We've got you.")}<Text style={s.sub}>Here's a quick look at how MoodPals helps.</Text>
    <View style={s.tags}><Tag icon="pulse" color={C.pink} text="Stress checks"/><Tag icon="timer" color={C.lilac} text="Screen limits"/><Tag icon="mic" color={C.peach} text="Voice Diary"/><Tag icon="people" color={C.sky} text="Family"/></View></>;
   case 'helps':{const w=width-44;return <>{title('Small habits change how your day feels.')}
-   <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} onMomentumScrollEnd={e=>setPage(Math.round(e.nativeEvent.contentOffset.x/w))} style={{marginHorizontal:-2}}>
+   <ScrollView ref={helpsRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScrollBeginDrag={()=>{touched.current=Date.now()}} onMomentumScrollEnd={e=>{touched.current=Math.max(touched.current,Date.now()-2000);setPage(Math.round(e.nativeEvent.contentOffset.x/w))}} style={{marginHorizontal:-2}}>
     {HELPS.map(h=><View key={h.from} style={{width:w,gap:12}}>
      <View style={{flexDirection:'row',gap:10}}>
       <View style={[s.ba,{backgroundColor:h.fromBg}]}><Text style={s.baText}>{h.from}</Text><SuperdotMascot id={h.fromPal} size={120} animate={false}/></View>
