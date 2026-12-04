@@ -433,7 +433,7 @@ export function Plans({onClose,top=Platform.OS==='ios'?60:30}:{onClose:()=>void;
     {plans.map(p=>{const q=prices[p],on=plan===p;return <TouchableOpacity key={p} accessibilityRole="radio" accessibilityState={{checked:on}} accessibilityLabel={`${q.label}, ${q.price} per ${q.period}`} onPress={()=>setPlan(p)} style={[s.planCard,on&&s.planOn]}>
      {p==='annual'||p==='weekly'?<View style={s.popular}><Text style={s.popularText}>{p==='annual'?'Most Popular':'No Commitment'}</Text></View>:null}
      <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><Text style={s.planLabel}>{q.label}</Text><Ionicons name={on?'checkmark-circle':'ellipse-outline'} size={22} color={on?C.teal:'#BFD9CC'}/></View>
-     <Text style={s.planSub}>{p==='weekly'?'Pay as you go':trialOf(p)?`${trialOf(p)} days free trial${q.perMonth?`, only ${q.perMonth}/month`:''}`:`per ${q.period}`}</Text><Text style={s.planPrice}>{q.price}</Text>{q.perDay?<Text style={s.planDay}>{q.perDay}/day</Text>:null}
+     <Text style={s.planSub}>{p==='weekly'?'Pay as you go':trialOf(p)?`${trialOf(p)} days free trial${q.perMonth?`, only ${q.perMonth}/month`:''}`:`per ${q.period}`}</Text><View style={{marginTop:'auto'}}><Text style={s.planPrice}>{q.price}</Text>{q.perDay?<Text style={s.planDay}>{q.perDay}/day</Text>:null}</View>
     </TouchableOpacity>})}
    </ScrollView>
    <View style={{gap:10,paddingHorizontal:22}}>{PERKS.map(b=><Row key={b.text} icon={b.icon} color={b.color} text={b.text}/>)}</View>
