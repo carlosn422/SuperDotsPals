@@ -287,7 +287,7 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
    {i>0?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={()=>go(i-1)} style={s.back}><Ionicons name="chevron-back" size={20} color={C.ink}/></TouchableOpacity>:<View style={{width:36}}/>}
    <View style={s.bar} accessibilityLabel={`Step ${i+1} of ${steps.length}`}><View style={[s.barFill,{width:`${Math.round((i+1)/steps.length*100)}%`}]}/></View>
   </View>:null}
-  <ScrollView contentContainerStyle={[s.content,step==='welcome'&&{paddingTop:70,justifyContent:'center'}]} showsVerticalScrollIndicator={false}>
+  <ScrollView contentContainerStyle={[s.content,step==='welcome'&&{paddingTop:70,justifyContent:'center'},step==='letsgo'&&{justifyContent:'center'}]} showsVerticalScrollIndicator={false}>
    <Animated.View style={{gap:16,opacity:fade,transform:[{translateY:fade.interpolate({inputRange:[0,1],outputRange:[12,0]})}]}}>{body()}</Animated.View>
   </ScrollView>
   <View style={s.footer}>{foot()}{step==='welcome'?<Text style={s.terms}>By continuing you agree to the Terms and Privacy Policy.</Text>:null}</View>
@@ -335,7 +335,7 @@ function LetsGo(){
    ...fall.map((f,k)=>Animated.loop(Animated.sequence([Animated.delay(k*160),Animated.timing(f,{toValue:1,duration:2600,easing:Easing.linear,useNativeDriver:true})])))]);
   a.start();return()=>a.stop();
  },[]);
- return <View style={{alignItems:'center',gap:18,marginTop:10}}>
+ return <View style={{alignItems:'center',gap:18}}>
   <View style={{width:270,height:270,borderRadius:135,backgroundColor:C.ring,alignItems:'center',justifyContent:'center'}}>
    <Animated.View style={{transform:[{translateY:hop.interpolate({inputRange:[0,1],outputRange:[0,-22]})}]}}><SuperdotMascot id="joy" size={210}/></Animated.View>
   </View>
