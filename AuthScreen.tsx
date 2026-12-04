@@ -13,10 +13,10 @@ export function openSignInNext(){nextMode='signin'}
 // With onBack, this is only the sign-in for members who signed up with email before Apple-only onboarding.
 export default function AuthScreen({onLinkDevice,onBack}:{onLinkDevice?:()=>void;onBack?:()=>void}={}){
  const [appleOk,setAppleOk]=useState(false);
- useEffect(()=>{if(!onBack)return;const h=BackHandler.addEventListener('hardwareBackPress',()=>{onBack();return true});return()=>h.remove()},[onBack]);
  useEffect(()=>{void appleAvailable().then(setAppleOk)},[]);
  async function apple(){setMessage('');setLoading(true);try{await signInWithApple()}catch(e:any){setMessage(e?.message||'Sign in with Apple failed. Please try again.')}finally{setLoading(false)}}
  const [mode,setMode]=useState<'welcome'|'signin'|'signup'|'reset'>(()=>{const m=nextMode;nextMode='welcome';return onBack?'signin':m}),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[name,setName]=useState(''),[loading,setLoading]=useState(false),[message,setMessage]=useState('');
+ useEffect(()=>{if(!onBack)return;const h=BackHandler.addEventListener('hardwareBackPress',()=>{if(mode==='signin')onBack();else{setMode('signin');setMessage('')}return true});return()=>h.remove()},[onBack,mode]);
  const [waitingForConfirmation,setWaitingForConfirmation]=useState(false);
  const currentCredentials=useRef<{email:string;password:string}|null>(null);
  const checking=useRef(false);
