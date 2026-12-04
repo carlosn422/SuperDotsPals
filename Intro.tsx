@@ -427,7 +427,6 @@ export function Plans({onClose,top=Platform.OS==='ios'?60:30}:{onClose:()=>void;
    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} onPress={onClose} style={[s.back,{marginLeft:22}]}><Ionicons name="close" size={20} color={C.ink}/></TouchableOpacity>
    <View style={{alignItems:'center',gap:8,paddingHorizontal:22}}>
     {ringView(<SuperdotMascot id="joy" size={150}/>,180)}
-    <Text accessibilityRole="header" style={[s.title,{textAlign:'center'}]}>{trial?`Try MoodPals Plus free for ${trial} days`:'Get MoodPals Plus'}</Text>
    </View>
    <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={176} decelerationRate="fast" contentContainerStyle={{paddingHorizontal:22,gap:12,paddingTop:12,paddingBottom:8}}>
     {plans.map(p=>{const q=prices[p],on=plan===p;return <TouchableOpacity key={p} accessibilityRole="radio" accessibilityState={{checked:on}} accessibilityLabel={`${q.label}, ${q.price} per ${q.period}`} onPress={()=>setPlan(p)} style={[s.planCard,on&&s.planOn]}>
