@@ -10,6 +10,7 @@ import {supabase} from './supabase';
 import SuperdotMascot from './SuperdotMascot';
 import {appleAvailable,linkApple,signInWithApple} from './AppleAuth';
 import {playClip,saveVoicePal,voicePal,type VoicePalId} from './VoiceFriend';
+import {Dial} from './Onboarding';
 import {DEFAULT_TARGETS,setDailyCheckin,type Targets} from './Onboarding';
 import {saveDrinkGoal} from './Drinks';
 import {saveHealthGoals} from './HealthDetail';
@@ -332,12 +333,10 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
   <Modal visible={!!g} transparent animationType="slide" onRequestClose={()=>setEdit(null)}>
    <TouchableOpacity activeOpacity={1} onPress={()=>setEdit(null)} style={s.backdrop}>
     {g?<TouchableOpacity activeOpacity={1} style={s.sheet}>
-     <Tile icon={g.icon} color={g.color} size={56} glyph={30}/><Text style={s.sheetTitle}>{g.label}</Text>
-     <View style={{flexDirection:'row',alignItems:'center',gap:24}}>
-      <TouchableOpacity accessibilityLabel={'Less '+g.label} onPress={()=>{update({t:{...d.t,[g.k]:Math.max(g.min,d.t[g.k]-g.step)}});void Haptics.selectionAsync().catch(()=>{})}} style={s.stepBtn}><Ionicons name="remove" size={26} color={C.ink}/></TouchableOpacity>
-      <Text style={s.sheetValue}>{g.fmt(d.t[g.k])}</Text>
-      <TouchableOpacity accessibilityLabel={'More '+g.label} onPress={()=>{update({t:{...d.t,[g.k]:Math.min(g.max,d.t[g.k]+g.step)}});void Haptics.selectionAsync().catch(()=>{})}} style={s.stepBtn}><Ionicons name="add" size={26} color={C.ink}/></TouchableOpacity>
-     </View>
+     <Text style={s.sheetTitle}>{g.label}</Text>
+     <Dial value={d.t[g.k]} min={g.min} max={g.max} step={g.step} color={g.color} label={g.label+' goal'} format={g.fmt} onChange={v=>update({t:{...d.t,[g.k]:v}})} onDrag={()=>{}}>
+      <Tile icon={g.icon} color={g.color} size={72} glyph={40}/>
+     </Dial>
      <TouchableOpacity accessibilityRole="button" onPress={()=>setEdit(null)} style={[s.primary,{alignSelf:'stretch'}]}><Text style={s.primaryText}>Save</Text></TouchableOpacity>
     </TouchableOpacity>:null}
    </TouchableOpacity>

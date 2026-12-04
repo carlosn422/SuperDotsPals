@@ -61,7 +61,7 @@ function useReduceMotion(){
 const SWEEP=300,START=-150;
 function polar(cx:number,cy:number,r:number,deg:number){const a=(deg-90)*Math.PI/180;return {x:cx+r*Math.cos(a),y:cy+r*Math.sin(a)}}
 function arc(cx:number,cy:number,r:number,from:number,to:number){const a=polar(cx,cy,r,from),b=polar(cx,cy,r,to);return `M${a.x} ${a.y} A${r} ${r} 0 ${to-from>180?1:0} 1 ${b.x} ${b.y}`}
-function Dial({value,min,max,step,color,label,format,onChange,onDrag,children}:{value:number;min:number;max:number;step:number;color:string;label:string;format:(v:number)=>string;onChange:(v:number)=>void;onDrag:(on:boolean)=>void;children?:React.ReactNode}){
+export function Dial({value,min,max,step,color,label,format,onChange,onDrag,children}:{value:number;min:number;max:number;step:number;color:string;label:string;format:(v:number)=>string;onChange:(v:number)=>void;onDrag:(on:boolean)=>void;children?:React.ReactNode}){
  const size=270,c=size/2,r=116,frac=(value-min)/(max-min);
  const ref=useRef({value,min,max,step,onChange});ref.current={value,min,max,step,onChange};
  const set=(v:number)=>{const {min,max,step,value,onChange}=ref.current;const n=Math.max(min,Math.min(max,Math.round((v-min)/step)*step+min));if(n!==value){onChange(n);void Haptics.selectionAsync().catch(()=>{})}};
