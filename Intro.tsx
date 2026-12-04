@@ -161,6 +161,9 @@ export default function Intro({signedIn,done,onLinkDevice}:{signedIn:boolean;don
    {ring(<Image source={icon} style={{width:230,height:230,borderRadius:115}} accessibilityIgnoresInvertColors/>)}
    {title('Welcome to ','MoodPals',true)}
    <Text style={[s.sub,{textAlign:'center'}]}>Your iPhone and Apple Watch pal for calmer days.</Text>
+   <View style={{flexDirection:'row',gap:10,alignSelf:'stretch',marginTop:6}}>
+    {([['pulse',C.pink,'Stress'],['timer',C.lilac,'Screen Time'],['mic',C.peach,'Voice Diary']] as const).map(([n,c,l])=><View key={l} style={s.feat}><Tile icon={n} color={c} size={44} glyph={24}/><Text style={s.featText}>{l}</Text></View>)}
+   </View>
   </View>;
   case 'intro':return <>
    <View style={[s.watch,{alignSelf:'center'}]}><Image source={require('./assets/onboarding/watch-choice.png')} style={{width:170,height:207,borderRadius:34}}/></View>
@@ -232,7 +235,7 @@ export default function Intro({signedIn,done,onLinkDevice}:{signedIn:boolean;don
    {i>0?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={()=>go(i-1)} style={s.back}><Ionicons name="chevron-back" size={20} color={C.ink}/></TouchableOpacity>:<View style={{width:36}}/>}
    <View style={s.bar} accessibilityLabel={`Step ${i+1} of ${steps.length}`}><View style={[s.barFill,{width:`${Math.round((i+1)/steps.length*100)}%`}]}/></View>
   </View>:null}
-  <ScrollView contentContainerStyle={[s.content,step==='welcome'&&{paddingTop:70}]} showsVerticalScrollIndicator={false}>
+  <ScrollView contentContainerStyle={[s.content,step==='welcome'&&{paddingTop:70,justifyContent:'center'}]} showsVerticalScrollIndicator={false}>
    <Animated.View style={{gap:16,opacity:fade,transform:[{translateY:fade.interpolate({inputRange:[0,1],outputRange:[12,0]})}]}}>{body()}</Animated.View>
   </ScrollView>
   <View style={s.footer}>{foot()}{step==='welcome'?<Text style={s.tiny}>By continuing you agree to the Terms and Privacy Policy.</Text>:null}</View>
@@ -264,6 +267,8 @@ const s=StyleSheet.create({
  title:{fontFamily:F,fontSize:28,lineHeight:33,color:C.ink},
  sub:{fontSize:16,lineHeight:23,fontWeight:'600',color:C.muted},
  tiny:{fontSize:12,lineHeight:17,fontWeight:'600',color:'#8E86A6',textAlign:'center'},
+ feat:{flex:1,backgroundColor:'#fff',borderRadius:20,paddingVertical:14,alignItems:'center',gap:8,shadowColor:C.line,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
+ featText:{fontFamily:F,fontSize:14,color:C.ink,textAlign:'center'},
  opt:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#fff',borderRadius:20,padding:10,paddingRight:14,minHeight:62,borderWidth:2,borderColor:'#fff',...shadow},
  optOn:{borderColor:C.teal,backgroundColor:C.on},
  optText:{flex:1,fontFamily:F,fontSize:16,lineHeight:20,color:C.ink},
