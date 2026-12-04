@@ -154,6 +154,7 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
     if(socialTrackSupported){try{configureSocialTrack(getSocialState()?.enabled??false,x.t.social_goal)}catch{}}
     if(x.remind)await setDailyCheckin(user.id,true,20);
    }
+   if(myPal)void saveVoicePal(myPal).catch(()=>{});
    if(x.health&&healthKitAvailable())void syncNativeHealth().catch(()=>{});
    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});
    // Answers are on the account now; drop them from the device draft so the next person never sees them.
