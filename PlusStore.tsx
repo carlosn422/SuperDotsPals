@@ -25,7 +25,7 @@ export type PlusPrice={price:string;period:string;label:string;note?:string;perM
 export const PLUS_PRICES:Record<PlusPlan,PlusPrice>={
  weekly:{price:'$6.99',period:'week',label:'Weekly',perDay:'$1'},
  monthly:{price:'$12.99',period:'month',label:'Monthly',perDay:'$0.43'},
- annual:{price:'$39.99',period:'year',label:'Annual',perDay:'$0.11'},
+ annual:{price:'$39.99',period:'year',label:'Annual',perDay:'$0.11',perMonth:'$3.33'},
 };
 const PLAN_DAYS:Record<PlusPlan,number>={weekly:7,monthly:30,annual:365};
 const perDay=(price:number,currency:string,days:number)=>{
@@ -117,7 +117,7 @@ export function PlusProvider({children}:{children:React.ReactNode}){
     if(offer.weekly)pkgs.weekly=offer.weekly;if(offer.monthly)pkgs.monthly=offer.monthly;if(offer.annual)pkgs.annual=offer.annual;
     setPackages(pkgs);
     const next={...PLUS_PRICES};
-    (Object.keys(pkgs) as PlusPlan[]).forEach(k=>{const pr=pkgs[k]!.product;next[k]={...PLUS_PRICES[k],price:pr.priceString,perDay:perDay(pr.price,pr.currencyCode,PLAN_DAYS[k])??PLUS_PRICES[k].perDay,trialDays:freeTrialDays(pr.introPrice)}});
+    (Object.keys(pkgs) as PlusPlan[]).forEach(k=>{const pr=pkgs[k]!.product;next[k]={...PLUS_PRICES[k],price:pr.priceString,perDay:perDay(pr.price,pr.currencyCode,PLAN_DAYS[k])??PLUS_PRICES[k].perDay,perMonth:k==='annual'?perDay(pr.price,pr.currencyCode,12):undefined,trialDays:freeTrialDays(pr.introPrice)}});
     // Only advertise a free trial to customers Apple says can still get one.
     const elig=await Purchases.checkTrialOrIntroductoryPriceEligibility((Object.keys(pkgs) as PlusPlan[]).map(k=>pkgs[k]!.product.identifier)).catch(()=>({} as Record<string,{status:number}>));
     (Object.keys(pkgs) as PlusPlan[]).forEach(k=>{if(elig[pkgs[k]!.product.identifier]?.status!==Purchases.INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE)next[k].trialDays=undefined});

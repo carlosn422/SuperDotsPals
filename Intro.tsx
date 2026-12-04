@@ -41,9 +41,9 @@ const WANT:Opt[]=[
  {id:'circle',label:'Support from people I love',icon:'chatbubbles',color:C.sky},
 ];
 const HELPS=[
- {from:'Stressed',fromPal:'fear',fromBg:'#FFE1E8',to:'After 1 min breathing',toPal:'calm',line:'Your watch spots stress. A 1-minute breath helps you reset.'},
- {from:'Doom scrolling',fromPal:'tired',fromBg:'#EDE5FF',to:'Daily limit reached',toPal:'joy',line:'Set a daily limit and MoodPals locks the apps when time is up.'},
- {from:'Bottled up',fromPal:'anger',fromBg:'#FFEBDD',to:'Talked it out',toPal:'calm',line:'Call your Pal and talk. Your Voice Diary writes it down for you.'},
+ {from:'Stressed',fromPal:'fear',fromBg:'#FFE1E8',to:'After 1 min breathing',toPal:'calm',line:'Your watch spots stress. A 1-minute breath helps you reset.',icon:'heart' as Ion,color:C.pink},
+ {from:'Doom scrolling',fromPal:'tired',fromBg:'#EDE5FF',to:'Daily limit reached',toPal:'joy',line:'Set a daily limit and MoodPals locks the apps when time is up.',icon:'hourglass' as Ion,color:C.lilac},
+ {from:'Bottled up',fromPal:'anger',fromBg:'#FFEBDD',to:'Talked it out',toPal:'calm',line:'Call your Pal and talk. Your Voice Diary writes it down for you.',icon:'call' as Ion,color:C.teal},
 ];
 type Step='splash'|'welcome'|'intro'|'feel'|'want'|'cheer'|'helps'|'hrv'|'ai'|'privacy'|'goals'|'remind'|'health'|'save'|'letsgo'|'plans';
 const ALL:Step[]=['splash','welcome','intro','feel','want','cheer','helps','hrv','ai','privacy','goals','remind','health','save','letsgo','plans'];
@@ -215,14 +215,14 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
     {([['leaf',C.mint,{left:10,top:16}],['water',C.sky,{right:12,top:30}],['moon',C.lilac,{left:22,bottom:30}],['mic',C.peach,{right:24,bottom:24}]] as const).map(([n,c,pos])=><View key={n} style={[{position:'absolute'},pos]}><Tile icon={n} color={c} size={44}/></View>)}</View>
    {title("You're not alone. We've got you.")}<Text style={s.sub}>Here's a quick look at how MoodPals helps.</Text>
    <View style={s.tags}><Tag icon="pulse" color={C.pink} text="Stress checks"/><Tag icon="timer" color={C.lilac} text="Screen limits"/><Tag icon="mic" color={C.peach} text="Voice Diary"/><Tag icon="people" color={C.sky} text="Family"/></View></>;
-  case 'helps':{const w=width-44;return <>{title('Small habits change how your day feels.')}
-   <ScrollView ref={helpsRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScrollBeginDrag={()=>{touched.current=Date.now()}} onMomentumScrollEnd={e=>{touched.current=Math.max(touched.current,Date.now()-2000);setPage(Math.round(e.nativeEvent.contentOffset.x/w))}} style={{marginHorizontal:-2}}>
+  case 'helps':{const w=width-44;return <>{title('Small habits change how your day feels.',undefined,true)}
+   <ScrollView ref={helpsRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScrollBeginDrag={()=>{touched.current=Date.now()}} onMomentumScrollEnd={e=>{touched.current=Math.max(touched.current,Date.now()-2000);setPage(Math.round(e.nativeEvent.contentOffset.x/w))}} style={{width:w,flexGrow:0}}>
     {HELPS.map(h=><View key={h.from} style={{width:w,gap:12}}>
      <View style={{flexDirection:'row',gap:10}}>
       <View style={[s.ba,{height:300,backgroundColor:h.fromBg}]}><Text style={s.baText}>{h.from}</Text><SuperdotMascot id={h.fromPal} size={150} animate={false}/></View>
       <View style={[s.ba,{height:300,backgroundColor:C.ring}]}><Text style={s.baText}>{h.to}</Text><SuperdotMascot id={h.toPal} size={150} animate={false}/></View>
      </View>
-     <Text style={[s.sub,{textAlign:'center',fontSize:17,lineHeight:24}]}>{h.line}</Text>
+     <View style={s.helpLine}><Tile icon={h.icon} color={h.color} size={44} glyph={24}/><Text style={s.helpText}>{h.line}</Text></View>
     </View>)}
    </ScrollView>
    <View style={s.dots}>{HELPS.map((_,n)=><View key={n} style={[s.dot,n===page&&s.dotOn]}/>)}</View></>;}
@@ -387,7 +387,9 @@ function Plans({onClose}:{onClose:()=>void}){
  const guest=useIsGuest();
  const [plan,setPlan]=useState<PlusPlan>('annual'),[busy,setBusy]=useState(false);
  const plans=(['annual','monthly','weekly'] as PlusPlan[]).filter(p=>PLUS_MOCKUP||!plansLoaded||available.includes(p));
- const x=prices[plan],trial=x.trialDays??(PLUS_MOCKUP?7:undefined);
+ // Only the yearly plan has a free trial.
+ const trialOf=(p:PlusPlan)=>prices[p].trialDays??(PLUS_MOCKUP&&p==='annual'?7:undefined);
+ const x=prices[plan],trial=trialOf(plan);
  async function buy(){
   setBusy(true);
   try{
@@ -406,16 +408,16 @@ function Plans({onClose}:{onClose:()=>void}){
    </View>
    <ScrollView horizontal showsHorizontalScrollIndicator={false} snapToInterval={176} decelerationRate="fast" contentContainerStyle={{paddingHorizontal:22,gap:12,paddingTop:12}}>
     {plans.map(p=>{const q=prices[p],on=plan===p;return <TouchableOpacity key={p} accessibilityRole="radio" accessibilityState={{checked:on}} accessibilityLabel={`${q.label}, ${q.price} per ${q.period}`} onPress={()=>setPlan(p)} style={[s.planCard,on&&s.planOn]}>
-     {p==='annual'?<View style={s.popular}><Text style={s.popularText}>Most Popular</Text></View>:null}
+     {p==='annual'||p==='weekly'?<View style={s.popular}><Text style={s.popularText}>{p==='annual'?'Most Popular':'No Commitment'}</Text></View>:null}
      <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><Text style={s.planLabel}>{q.label}</Text><Ionicons name={on?'checkmark-circle':'ellipse-outline'} size={22} color={on?C.teal:'#BFD9CC'}/></View>
-     <Text style={s.planPrice}>{q.price}</Text><Text style={s.planSub}>per {q.period}{q.perDay?` · ${q.perDay}/day`:''}</Text>
+     <Text style={s.planSub}>{p==='weekly'?'Pay as you go':trialOf(p)?`${trialOf(p)} days free trial${q.perMonth?`, only ${q.perMonth}/month`:''}`:`per ${q.period}${q.perDay?` · ${q.perDay}/day`:''}`}</Text><Text style={s.planPrice}>{q.price}</Text>
     </TouchableOpacity>})}
    </ScrollView>
    <View style={{gap:10,paddingHorizontal:22}}>{PERKS.map(b=><Row key={b.text} icon={b.icon} color={b.color} text={b.text}/>)}</View>
   </ScrollView>
   <View style={s.footer}>
-   <TouchableOpacity accessibilityRole="button" disabled={busy||isPlus} onPress={()=>void buy()} style={[s.primary,(busy||isPlus)&&{opacity:.6}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={s.primaryText}>{isPlus?'You have Plus':trial?'Start free trial':'Subscribe'}</Text>}</TouchableOpacity>
-   <Text style={s.terms}>{trial?`${trial} days free, then ${x.price}/${x.period}. `:`${x.price}/${x.period}. `}Renews automatically. Cancel anytime in your Apple Account settings at least 24 hours before renewal.</Text>
+   <TouchableOpacity accessibilityRole="button" disabled={busy||isPlus} onPress={()=>void buy()} style={[s.primary,(busy||isPlus)&&{opacity:.6}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={s.primaryText}>{isPlus?'You have Plus':trial?'Free Trial':'Upgrade Now'}</Text>}</TouchableOpacity>
+   <Text style={s.terms}>{trial?`${trial} days free trial, then ${x.price}/${x.period}, cancel anytime`:'Cancel anytime'}</Text>
    <View style={{flexDirection:'row',justifyContent:'center',gap:18}}>
     <Text style={s.tinyLink} onPress={()=>{setBusy(true);void restore().then(ok=>{setBusy(false);if(ok)onClose();else Alert.alert('Nothing to restore','We couldn\'t find a MoodPals Plus subscription for this Apple Account.')})}}>Restore</Text>
     <Text style={s.tinyLink} onPress={()=>void Linking.openURL('https://moodpals.com/terms')}>Terms</Text>
@@ -457,6 +459,8 @@ const s=StyleSheet.create({
  opt:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#fff',borderRadius:20,padding:10,paddingRight:14,minHeight:62,borderWidth:2,borderColor:'#fff',...shadow},
  optOn:{borderColor:C.teal,backgroundColor:C.on},
  optText:{flex:1,fontFamily:F,fontSize:16,lineHeight:20,color:C.ink},
+ helpLine:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#fff',borderRadius:20,padding:14,shadowColor:C.line,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}},
+ helpText:{flex:1,fontSize:16,lineHeight:22,fontWeight:'700',color:C.ink},
  ba:{flex:1,borderRadius:22,padding:12,height:200,alignItems:'center',justifyContent:'space-between'},
  baText:{alignSelf:'flex-start',fontFamily:F,fontSize:15,color:C.ink},
  dots:{flexDirection:'row',gap:6,justifyContent:'center'},dot:{width:8,height:8,borderRadius:4,backgroundColor:C.line},dotOn:{width:22,backgroundColor:C.ink},
