@@ -1,6 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {View,Text,TouchableOpacity,ScrollView,StyleSheet,ActivityIndicator,Alert,Image,Modal,Animated,Easing,useWindowDimensions,Platform} from 'react-native';
-import Svg,{Path} from 'react-native-svg';
+import Svg,{Path,Defs,LinearGradient,Stop,Rect} from 'react-native-svg';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
@@ -41,11 +41,11 @@ const HELPS=[
  {from:'Doom scrolling',fromPal:'tired',fromBg:'#EDE5FF',to:'Daily limit reached',toPal:'joy',line:'Set a daily limit and MoodPals locks the apps when time is up.'},
  {from:'Bottled up',fromPal:'anger',fromBg:'#FFEBDD',to:'Talked it out',toPal:'calm',line:'Call your Pal and talk. Your Voice Diary writes it down for you.'},
 ];
-type Step='welcome'|'intro'|'feel'|'want'|'cheer'|'helps'|'hrv'|'goals'|'remind'|'health'|'save';
-const ALL:Step[]=['welcome','intro','feel','want','cheer','helps','hrv','goals','remind','health','save'];
+type Step='splash'|'welcome'|'intro'|'feel'|'want'|'cheer'|'helps'|'hrv'|'goals'|'remind'|'health'|'save';
+const ALL:Step[]=['splash','welcome','intro','feel','want','cheer','helps','hrv','goals','remind','health','save'];
 type Saved={step:Step;feel:string[];want:string[];t:Targets;remind:boolean;health:boolean;pending?:boolean};
 const KEY='moodpals-intro-v1';
-const EMPTY:Saved={step:'welcome',feel:[],want:[],t:DEFAULT_TARGETS,remind:false,health:false};
+const EMPTY:Saved={step:'splash',feel:[],want:[],t:DEFAULT_TARGETS,remind:false,health:false};
 export const clearIntro=()=>AsyncStorage.removeItem(KEY).catch(()=>{});
 
 function Tile({icon,color,size=40,glyph=22}:{icon:Ion;color:string;size?:number;glyph?:number}){
@@ -55,6 +55,34 @@ function Choice({o,on,onPress}:{o:Opt;on:boolean;onPress:()=>void}){
  return <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{checked:on}} accessibilityLabel={o.label} onPress={()=>{onPress();void Haptics.selectionAsync().catch(()=>{})}} style={[s.opt,on&&s.optOn]}>
   <Tile icon={o.icon} color={o.color}/><Text style={s.optText}>{o.label}</Text>
   <Ionicons name={on?'checkmark-circle':'ellipse-outline'} size={24} color={on?C.teal:'#BFD9CC'}/>
+ </TouchableOpacity>;
+}
+// The opening words, like StressWatch's "Stress Less / Sleep Better", each naming one thing MoodPals does.
+const FEATURES:{a:string;b:string;icon:Ion;color:string}[]=[
+ {a:'Monitor',b:'Stress',icon:'pulse',color:C.pink},
+ {a:'Control',b:'Screen Time',icon:'timer',color:C.lilac},
+ {a:'Talk',b:'It Out',icon:'mic',color:C.peach},
+ {a:'Feel',b:'Supported',icon:'people',color:C.sky},
+ {a:'Live',b:'Healthier',icon:'leaf',color:C.mint},
+];
+function Splash({onDone}:{onDone:()=>void}){
+ const [n,setN]=useState(0);const o=useRef(new Animated.Value(0)).current;
+ useEffect(()=>{
+  o.setValue(0);Animated.timing(o,{toValue:1,duration:260,easing:Easing.out(Easing.back(1.4)),useNativeDriver:true}).start();
+  const t=setTimeout(()=>n<FEATURES.length-1?setN(n+1):onDone(),n<FEATURES.length-1?1150:1600);
+  return()=>clearTimeout(t);
+ },[n]);
+ const f=FEATURES[n];
+ return <TouchableOpacity activeOpacity={1} accessibilityRole="button" accessibilityLabel="MoodPals. Monitor stress, control screen time, talk it out, feel supported, live healthier. Tap to continue" onPress={onDone} style={{flex:1,alignItems:'center',justifyContent:'center',gap:36}}>
+  <Image source={require('./assets/branding/moodpals-logo.png')} style={{width:190,height:76}} resizeMode="contain"/>
+  <View style={{width:290,height:290,borderRadius:145,backgroundColor:C.ring,alignItems:'center',justifyContent:'center'}}>
+   <View style={{width:210,height:210,borderRadius:105,backgroundColor:'#fff',opacity:.55,position:'absolute'}}/>
+   <Animated.View style={{alignItems:'center',gap:14,opacity:o,transform:[{scale:o.interpolate({inputRange:[0,1],outputRange:[.85,1]})}]}}>
+    <Tile icon={f.icon} color={f.color} size={64} glyph={34}/>
+    <Text style={{fontFamily:F,fontSize:30,color:C.ink,textAlign:'center'}}><Text style={{color:C.teal}}>{f.a} </Text>{f.b}</Text>
+   </Animated.View>
+  </View>
+  <View style={s.dots}>{FEATURES.map((_,k)=><View key={k} style={[s.dot,k===n&&s.dotOn]}/>)}</View>
  </TouchableOpacity>;
 }
 type GoalKey='water'|'social_goal'|'sleep'|'steps'|'mindfulness';
@@ -67,12 +95,12 @@ const GOALS:{k:GoalKey;label:string;icon:Ion;color:string;min:number;max:number;
 ];
 
 export default function Intro({signedIn,done,onLinkDevice}:{signedIn:boolean;done?:()=>void;onLinkDevice?:()=>void}){
- const steps=signedIn?ALL.filter(x=>x!=='welcome'):ALL;
+ const steps=signedIn?ALL.filter(x=>x!=='welcome'&&x!=='splash'):ALL;
  const [d,setD]=useState<Saved|null>(null),[busy,setBusy]=useState(false),[appleOk,setAppleOk]=useState(false),[edit,setEdit]=useState<GoalKey|null>(null),[page,setPage]=useState(0);
  const fade=useRef(new Animated.Value(1)).current;const {width}=useWindowDimensions();
  useEffect(()=>{void appleAvailable().then(setAppleOk)},[]);
  useEffect(()=>{void AsyncStorage.getItem(KEY).then(v=>{let x=EMPTY;try{if(v)x={...EMPTY,...JSON.parse(v)}}catch{}
-  if(!steps.includes(x.step))x={...x,step:steps[0]};setD(x)}).catch(()=>setD(EMPTY))},[]);
+  if(!steps.includes(x.step)||x.step==='welcome')x={...x,step:steps[0]};setD(x)}).catch(()=>setD(EMPTY))},[]);
  // Answers live on the phone until sign-in, so leaving the app resumes on the same screen.
  const update=(p:Partial<Saved>)=>setD(x=>{const n={...(x||EMPTY),...p};void AsyncStorage.setItem(KEY,JSON.stringify(n)).catch(()=>{});return n});
  useEffect(()=>{if(signedIn&&d?.pending)void finish(d)},[signedIn,!!d]);
@@ -129,6 +157,7 @@ export default function Intro({signedIn,done,onLinkDevice}:{signedIn:boolean;don
  const icon=require('./assets/branding/app-icon.png');
 
  const body=()=>{switch(step){
+  case 'splash':return null;
   case 'welcome':return <View style={s.center}>
    <Image source={require('./assets/branding/moodpals-logo.png')} style={{width:200,height:80}} resizeMode="contain" accessibilityLabel="MoodPals"/>
    {ring(<Image source={icon} style={{width:230,height:230,borderRadius:115}} accessibilityIgnoresInvertColors/>)}
@@ -187,6 +216,7 @@ export default function Intro({signedIn,done,onLinkDevice}:{signedIn:boolean;don
  const foot=()=>{
   if(busy&&step!=='health')return <View style={[s.primary,{backgroundColor:C.tealDark}]}><ActivityIndicator color="#fff"/></View>;
   switch(step){
+   case 'splash':return null;
    case 'welcome':return <><TouchableOpacity accessibilityRole="button" onPress={next} style={s.primary}><Text style={s.primaryText}>Start</Text></TouchableOpacity>
     <TouchableOpacity accessibilityRole="button" onPress={()=>void apple()} style={s.linkRow}><Text style={s.link}>Already a member? <Text style={{color:C.teal}}>{appleOk?' Sign in with Apple':'Sign in'}</Text></Text></TouchableOpacity>
     {onLinkDevice?<TouchableOpacity accessibilityRole="button" onPress={onLinkDevice} style={s.linkRow}><Text style={s.tiny}>Using a family device? <Text style={{color:C.teal,fontWeight:'900'}}>Link it</Text></Text></TouchableOpacity>:null}</>;
@@ -198,7 +228,8 @@ export default function Intro({signedIn,done,onLinkDevice}:{signedIn:boolean;don
    default:return <TouchableOpacity accessibilityRole="button" onPress={next} style={s.primary}><Text style={s.primaryText}>{step==='intro'?'Learn more':step==='cheer'?'Show me':step==='goals'?'Looks good':'Continue'}</Text></TouchableOpacity>;
   }};
  return <View style={s.root}>
-  <View style={s.deep}/>
+  <Svg style={StyleSheet.absoluteFill} pointerEvents="none"><Defs><LinearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={C.bg}/><Stop offset="1" stopColor={C.deep}/></LinearGradient></Defs><Rect width="100%" height="100%" fill="url(#bg)"/></Svg>
+  {step==='splash'?<Splash onDone={next}/>:<>
   {step!=='welcome'?<View style={s.top}>
    {i>0?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={()=>go(i-1)} style={s.back}><Ionicons name="chevron-back" size={20} color={C.ink}/></TouchableOpacity>:<View style={{width:36}}/>}
    <View style={s.bar} accessibilityLabel={`Step ${i+1} of ${steps.length}`}><View style={[s.barFill,{width:`${Math.round((i+1)/steps.length*100)}%`}]}/></View>
@@ -207,6 +238,7 @@ export default function Intro({signedIn,done,onLinkDevice}:{signedIn:boolean;don
    <Animated.View style={{gap:16,opacity:fade,transform:[{translateY:fade.interpolate({inputRange:[0,1],outputRange:[12,0]})}]}}>{body()}</Animated.View>
   </ScrollView>
   <View style={s.footer}>{foot()}{step==='welcome'?<Text style={s.tiny}>By continuing you agree to the Terms and Privacy Policy.</Text>:null}</View>
+  </>}
   <Modal visible={!!g} transparent animationType="slide" onRequestClose={()=>setEdit(null)}>
    <TouchableOpacity activeOpacity={1} onPress={()=>setEdit(null)} style={s.backdrop}>
     {g?<TouchableOpacity activeOpacity={1} style={s.sheet}>
@@ -226,7 +258,6 @@ export default function Intro({signedIn,done,onLinkDevice}:{signedIn:boolean;don
 const shadow={shadowColor:C.line,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}};
 const s=StyleSheet.create({
  root:{flex:1,backgroundColor:C.bg},
- deep:{position:'absolute',left:0,right:0,bottom:0,height:'40%',backgroundColor:C.deep,opacity:.55},
  top:{flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:22,paddingTop:Platform.OS==='ios'?62:32},
  back:{width:36,height:36,borderRadius:18,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',...shadow},
  bar:{flex:1,height:8,borderRadius:4,backgroundColor:C.line,overflow:'hidden'},barFill:{height:'100%',borderRadius:4,backgroundColor:C.teal},
