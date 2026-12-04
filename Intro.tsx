@@ -9,6 +9,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {supabase} from './supabase';
 import SuperdotMascot from './SuperdotMascot';
 import {appleAvailable,linkApple,signInWithApple} from './AppleAuth';
+import {playClip,saveVoicePal,voicePal,type VoicePalId} from './VoiceFriend';
 import {DEFAULT_TARGETS,setDailyCheckin,type Targets} from './Onboarding';
 import {saveDrinkGoal} from './Drinks';
 import {saveHealthGoals} from './HealthDetail';
@@ -49,6 +50,12 @@ const ALL:Step[]=['splash','welcome','intro','feel','want','cheer','helps','hrv'
 const AFTER:Step[]=['letsgo','plans'];
 type Saved={step:Step;feel:string[];want:string[];t:Targets;remind:boolean;health:boolean;pending?:boolean};
 const KEY='moodpals-intro-v1';
+// Recorded greetings in each Pal's call voice, so the demo works before sign-in and offline.
+const DEMO:{pal:VoicePalId;text:string;clip:number}[]=[
+ {pal:'maya',text:"Hi! I'm Maya. I'm so happy you're here. I can't wait to start chatting with you.",clip:require('./assets/voice/demo/maya.m4a')},
+ {pal:'max',text:"Hey, I'm Max! Rough day or great day, I'm always here to listen.",clip:require('./assets/voice/demo/max.m4a')},
+ {pal:'lily',text:"Hi, I'm Lily. Whenever you need to talk, I've got you. We'll take it one breath at a time.",clip:require('./assets/voice/demo/lily.m4a')},
+];
 const EMPTY:Saved={step:'splash',feel:[],want:[],t:DEFAULT_TARGETS,remind:false,health:false};
 export const clearIntro=()=>AsyncStorage.removeItem(KEY).catch(()=>{});
 
@@ -108,12 +115,19 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
  const [d,setD]=useState<Saved|null>(null),[busy,setBusy]=useState(false),[appleOk,setAppleOk]=useState(false),[edit,setEdit]=useState<GoalKey|null>(null),[page,setPage]=useState(0),[other,setOther]=useState(false);
  const fade=useRef(new Animated.Value(1)).current;const {width}=useWindowDimensions();
  const helpsRef=useRef<ScrollView>(null),touched=useRef(0);
+ const [demo,setDemo]=useState(-1),[myPal,setMyPal]=useState<VoicePalId|null>(null),demoStop=useRef(()=>{}),demoRun=useRef(0);
+ const stopDemo=()=>{demoRun.current++;demoStop.current();demoStop.current=()=>{};setDemo(-1)};
+ const playDemo=async(k:number,run:number)=>{if(run!==demoRun.current)return;if(k>=DEMO.length){setDemo(-1);return}setDemo(k);demoStop.current=await playClip(DEMO[k].clip,()=>{void playDemo(k+1,run)})};
  useEffect(()=>{void appleAvailable().then(setAppleOk)},[]);
  useEffect(()=>{void AsyncStorage.getItem(KEY).then(v=>{let x=EMPTY;try{if(v)x={...EMPTY,...JSON.parse(v)}}catch{}
   if(!steps.includes(x.step)||x.step==='welcome')x={...x,step:steps[0]};setD(x)}).catch(()=>setD(EMPTY))},[]);
  // Answers live on the phone until sign-in, so leaving the app resumes on the same screen.
  const update=(p:Partial<Saved>)=>setD(x=>{const n={...(x||EMPTY),...p};void AsyncStorage.setItem(KEY,JSON.stringify(n)).catch(()=>{});return n});
  useEffect(()=>{if(signedIn&&d?.pending)void finish(d)},[signedIn,!!d]);
+ // Tapping a Pal replays its greeting and makes that voice the one used on Pal calls.
+ const pickPal=async(k:number)=>{stopDemo();const run=demoRun.current;setDemo(k);setMyPal(DEMO[k].pal);void saveVoicePal(DEMO[k].pal);demoStop.current=await playClip(DEMO[k].clip,()=>{if(run===demoRun.current)setDemo(-1)})};
+ useEffect(()=>{if(d?.step!=='ai'&&demo>=0)stopDemo()},[d?.step]);
+ useEffect(()=>()=>{demoRun.current++;demoStop.current()},[]);
  // Habit cards slide on their own; a swipe pauses them for a few seconds.
  useEffect(()=>{if(d?.step!=='helps')return;const t=setInterval(()=>{if(Date.now()-touched.current<5000)return;setPage(p=>{const n=(p+1)%HELPS.length;helpsRef.current?.scrollTo({x:n*(width-44),animated:true});return n})},3200);return()=>clearInterval(t)},[d?.step,width]);
  if(!d)return <View style={[s.root,{justifyContent:'center'}]}><ActivityIndicator color={C.teal}/></View>;
@@ -222,10 +236,16 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
    <View style={[s.tags,{justifyContent:'center'}]}><Tag icon="create" color={C.lilac} text="Change it anytime"/><Tag icon="people" color={C.sky} text="Your Circle sees it"/></View>
    <Text style={s.tiny}>MoodPals isn't a medical device and doesn't diagnose.</Text></>;
   case 'ai':return <>
-   <View style={{gap:12,marginTop:4}}>
-    <View style={[s.bubble,s.bubbleMe]}><Text style={s.bubbleMeText}>Why do I feel so tense today?</Text></View>
-    <View style={{flexDirection:'row',alignItems:'flex-end',gap:8}}><SuperdotMascot id="calm" size={56} animate={false}/><View style={[s.bubble,{flex:1}]}><Text style={s.bubbleText}>Your stress went up this afternoon. Want to talk about it, or try a 1-minute breath together?</Text></View></View>
-    <View style={[s.bubble,s.bubbleMe]}><Text style={s.bubbleMeText}>Let's talk.</Text></View>
+   <View style={{gap:10,marginTop:4}}>
+    {DEMO.map((m,k)=>{const p=voicePal(m.pal),on=demo===k,mine=myPal===m.pal;return <TouchableOpacity key={m.pal} accessibilityRole="button" accessibilityLabel={`${p.name}'s voice${mine?', your Pal':''}. Play and choose`} onPress={()=>void pickPal(k)} style={{flexDirection:'row',alignItems:'flex-end',gap:8,opacity:demo<0||on||k<demo?1:.45}}>
+     <Image source={p.photo} style={[s.demoFace,on&&{borderColor:C.teal}]}/>
+     <View style={[s.bubble,{flex:1},on&&{borderWidth:2,borderColor:C.teal}]}><Text style={s.demoName}>{p.name}{on?'  ·  speaking':mine?'  ·  your Pal':''}</Text><Text style={s.bubbleText}>{m.text}</Text></View>
+     {mine?<Ionicons name="checkmark-circle" size={22} color={C.teal} style={{position:'absolute',right:-4,top:-6}}/>:null}
+    </TouchableOpacity>})}
+    <Text style={[s.tiny,{marginTop:-2}]}>Tap a Pal to pick the voice you like.</Text>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={demo>=0?'Stop the Pal voices':'Hear the Pal voices'} onPress={()=>{if(demo>=0)stopDemo();else{const run=++demoRun.current;void playDemo(0,run)}}} style={s.demoBtn}>
+     <Tile icon={demo>=0?'stop':'play'} color={C.teal} size={34} glyph={18}/><Text style={s.demoBtnText}>{demo>=0?'Stop':'Hear your Pals'}</Text>
+    </TouchableOpacity>
    </View>
    {title('Talk to your ','Pal.')}
    <Text style={s.sub}>Chat or call your Pal to understand your stress and talk out your day. It looks at your recent moods and health trends to give kind tips.</Text>
@@ -429,6 +449,8 @@ const s=StyleSheet.create({
  popular:{position:'absolute',top:-11,left:12,backgroundColor:C.teal,borderRadius:10,paddingHorizontal:8,paddingVertical:3},popularText:{color:'#fff',fontSize:11,fontWeight:'900'},
  planLabel:{fontFamily:F,fontSize:17,color:C.ink},planPrice:{fontFamily:F,fontSize:26,color:C.ink,marginTop:6},planSub:{fontSize:12,fontWeight:'700',color:C.muted},
  tinyLink:{fontSize:12,fontWeight:'800',color:C.teal},
+ demoFace:{width:40,height:40,borderRadius:20,borderWidth:2,borderColor:'#fff'},demoName:{fontSize:12,fontWeight:'900',color:C.teal,marginBottom:2},
+ demoBtn:{flexDirection:'row',alignItems:'center',gap:10,alignSelf:'center',backgroundColor:'#fff',borderRadius:22,padding:6,paddingRight:18,shadowColor:C.line,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}},demoBtnText:{fontSize:15,fontWeight:'900',color:C.ink},
  tiny:{fontSize:12,lineHeight:17,fontWeight:'600',color:'#8E86A6',textAlign:'center'},
  feat:{flex:1,backgroundColor:'#fff',borderRadius:20,paddingVertical:14,alignItems:'center',gap:8,shadowColor:C.line,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  featText:{fontFamily:F,fontSize:14,color:C.ink,textAlign:'center'},
