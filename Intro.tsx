@@ -141,7 +141,8 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
    }
    if(x.health&&healthKitAvailable())void syncNativeHealth().catch(()=>{});
    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});
-   if(returning){await clearIntro();done?.()}else{update({pending:false});go(steps.indexOf('letsgo'))}
+   // Answers are on the account now; drop them from the device draft so the next person never sees them.
+   if(returning){await clearIntro();done?.()}else{update({...EMPTY,pending:false});go(steps.indexOf('letsgo'))}
   }catch(e:any){update({pending:false});Alert.alert('Could not save your plan',e?.message||'Please try again.')}
   finally{setBusy(false)}
  }
