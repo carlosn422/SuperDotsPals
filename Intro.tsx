@@ -213,12 +213,13 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
   case 'hrv':return <>
    <View style={{alignItems:'center',marginTop:12}}><Tile icon="heart" color={C.pink} size={120} glyph={66}/></View>
    <Svg width="100%" height={96} viewBox="0 0 250 60" preserveAspectRatio="none"><Path d="M0 34 H60 L70 34 L78 10 L88 54 L96 34 H140 L150 34 L156 18 L166 50 L174 34 H250" stroke={C.teal} strokeWidth={3} fill="none" strokeLinejoin="round"/></Svg>
-   {title('This is ','HRV.',true)}
-   <Text style={[s.sub,{textAlign:'center'}]}>The tiny gaps between heartbeats. When they shrink, your body is under stress. Your Apple Watch measures it for you.</Text>
+   {title('This is your ','Mood.',true)}
+   <Text style={[s.sub,{textAlign:'center'}]}>Your Pal reads it from your heart (HRV) on your Apple Watch. Feeling different? Change it anytime, and your Circle sees how you're doing.</Text>
    <View style={{flexDirection:'row',gap:10}}>
-    <View style={[s.ba,{height:210,backgroundColor:C.ring}]}><Text style={s.baText}>Higher HRV</Text><SuperdotMascot id="calm" size={124} animate={false}/><Text style={s.baSub}>Calmer</Text></View>
-    <View style={[s.ba,{height:210,backgroundColor:'#FFE1E8'}]}><Text style={s.baText}>Lower HRV</Text><SuperdotMascot id="fear" size={124} animate={false}/><Text style={s.baSub}>More stress</Text></View>
+    <View style={[s.ba,{height:180,backgroundColor:C.ring}]}><Text style={s.baText}>Higher HRV</Text><SuperdotMascot id="calm" size={104} animate={false}/><Text style={s.baSub}>Calmer</Text></View>
+    <View style={[s.ba,{height:180,backgroundColor:'#FFE1E8'}]}><Text style={s.baText}>Lower HRV</Text><SuperdotMascot id="fear" size={104} animate={false}/><Text style={s.baSub}>More stress</Text></View>
    </View>
+   <View style={[s.tags,{justifyContent:'center'}]}><Tag icon="create" color={C.lilac} text="Change it anytime"/><Tag icon="people" color={C.sky} text="Your Circle sees it"/></View>
    <Text style={s.tiny}>MoodPals isn't a medical device and doesn't diagnose.</Text></>;
   case 'ai':return <>
    <View style={{gap:12,marginTop:4}}>
