@@ -51,7 +51,7 @@ export default function AuthScreen({onLinkDevice,onBack}:{onLinkDevice?:()=>void
    const mail=email.trim().toLowerCase();
    if(!mail.includes('@'))throw Error('Please enter a valid email address.');
    if(mode==='reset'){
-    const {error}=await supabase.auth.resetPasswordForEmail(mail,{redirectTo:'superdotspals://reset-password'});if(error)throw error;
+    const {error}=await supabase.auth.resetPasswordForEmail(mail,{redirectTo:'wellnest://reset-password'});if(error)throw error;
     setMessage('If an account exists, check your email for a reset link.');return;
    }
    if(password.length<8)throw Error('Use a password with at least 8 characters.');
