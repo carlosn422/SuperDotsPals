@@ -362,18 +362,11 @@ function PressButton({label,onPress}:{label:string;onPress:()=>void}){
  const to=(n:number)=>Animated.spring(v,{toValue:n,speed:40,bounciness:6,useNativeDriver:true}).start();
  return <Animated.View style={{transform:[{scale:v}]}}><TouchableOpacity accessibilityRole="button" activeOpacity={.9} onPressIn={()=>to(.96)} onPressOut={()=>to(1)} onPress={()=>{void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(()=>{});onPress()}} style={s.primary}><Text style={s.primaryText}>{label}</Text></TouchableOpacity></Animated.View>;
 }
-// A bobbing arrow and a soft glow that point at a button until it's used.
+// The button gently grows and shrinks until it's used.
 function Nudge({on,reduce,children}:{on:boolean;reduce:boolean;children:React.ReactNode}){
  const v=useRef(new Animated.Value(0)).current;
- useEffect(()=>{if(!on||reduce){v.setValue(0);return}const a=Animated.loop(Animated.timing(v,{toValue:1,duration:1100,easing:Easing.inOut(Easing.ease),useNativeDriver:true}));a.start();return()=>a.stop()},[on,reduce]);
- return <View style={{flexDirection:'row',alignItems:'center',alignSelf:'center',gap:8}}>
-  {on?<Animated.View style={{transform:[{translateX:v.interpolate({inputRange:[0,.5,1],outputRange:[0,8,0]})}]}}><Ionicons name="arrow-forward" size={26} color={C.teal}/></Animated.View>:null}
-  <View>
-   {on&&!reduce?<Animated.View pointerEvents="none" style={[StyleSheet.absoluteFill,{borderRadius:22,backgroundColor:C.teal,opacity:v.interpolate({inputRange:[0,1],outputRange:[.35,0]}),transform:[{scaleX:v.interpolate({inputRange:[0,1],outputRange:[1,1.12]})},{scaleY:v.interpolate({inputRange:[0,1],outputRange:[1,1.4]})}]}]}/>:null}
-   {children}
-  </View>
-  {on?<View style={{width:34}}/>:null}
- </View>;
+ useEffect(()=>{if(!on||reduce){v.setValue(0);return}const a=Animated.loop(Animated.sequence([Animated.timing(v,{toValue:1,duration:650,easing:Easing.inOut(Easing.ease),useNativeDriver:true}),Animated.timing(v,{toValue:0,duration:650,easing:Easing.inOut(Easing.ease),useNativeDriver:true})]));a.start();return()=>a.stop()},[on,reduce]);
+ return <Animated.View style={{alignSelf:'center',transform:[{scale:v.interpolate({inputRange:[0,1],outputRange:[1,1.07]})}]}}>{children}</Animated.View>;
 }
 function Pulse({children}:{children:React.ReactNode}){
  const v=useRef(new Animated.Value(0)).current;
@@ -411,8 +404,8 @@ const PERKS:{icon:Ion;color:string;text:string}[]=[
  {icon:'watch',color:C.peach,text:'Up to 4 family watches'},
  {icon:'sparkles',color:C.pink,text:'Up to 100 AI reflections each month'},
 ];
-// The plans after onboarding; the X (top left) skips to the app on the free plan.
-function Plans({onClose}:{onClose:()=>void}){
+// The plans after onboarding and in the app; the X (top left) closes on the free plan.
+export function Plans({onClose,top=Platform.OS==='ios'?60:30}:{onClose:()=>void;top?:number}){
  const {prices,purchase,restore,isPlus,plansLoaded,available}=usePlus();
  const guest=useIsGuest();
  const [plan,setPlan]=useState<PlusPlan>('annual'),[busy,setBusy]=useState(false);
@@ -430,7 +423,7 @@ function Plans({onClose}:{onClose:()=>void}){
   finally{setBusy(false)}
  }
  return <View style={{flex:1}}>
-  <ScrollView contentContainerStyle={{paddingTop:Platform.OS==='ios'?60:30,paddingBottom:20,gap:16}} showsVerticalScrollIndicator={false}>
+  <ScrollView contentContainerStyle={{paddingTop:top,paddingBottom:20,gap:16}} showsVerticalScrollIndicator={false}>
    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} onPress={onClose} style={[s.back,{marginLeft:22}]}><Ionicons name="close" size={20} color={C.ink}/></TouchableOpacity>
    <View style={{alignItems:'center',gap:8,paddingHorizontal:22}}>
     {ringView(<SuperdotMascot id="joy" size={150}/>,180)}

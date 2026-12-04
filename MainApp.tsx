@@ -31,7 +31,7 @@ import CircleNavigator,{CircleRoute} from './MyCircleScreens';
 import WatchThemesScreen from './WatchThemesScreen';
 import {PlusPaywallSheet,PlusSettingsScreen} from './PlusPaywall';
 import {usePlus} from './PlusStore';
-import {AccountRequired,AccountSummary,CreateAccountScreen,DeleteAccountScreen,useAppleLink,useIsGuest} from './Account';
+import {AccountRequired,AccountSummary,AppleLinkPrompt,CreateAccountScreen,DeleteAccountScreen,useAppleLink,useIsGuest} from './Account';
 import {useWatchAutoLink} from './WatchAutoLink';
 import {CIRCLE_MOODS} from './LittleSignalsData';
 import {useStress,ChartScrubContext} from './StressDashboard';
@@ -319,6 +319,7 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
   </View>
   <MoreSheet visible={moreOpen} items={MORE_ITEMS} onClose={()=>setMoreOpen(false)} onSelect={pickMore} buddy={{companion:shownMood,onChat:()=>{if(!isPlus){showPaywall('reflections');return}go('Actions');openAction('chat');setBuddyTyping(true)},onCall:()=>setMoreCall(true)}}/>
   <VoiceFriend visible={moreCall} onClose={()=>setMoreCall(false)} companion={shownMood}/>
+  <AppleLinkPrompt/>
   <Modal visible={!!circleSheet} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setCircleSheet(null)}>
    <View style={{flex:1,backgroundColor:C.bg,paddingTop:circleSheet&&!isGuest?8:0}}>{circleSheet&&!isGuest?<CircleNavigator initial={circleSheet} exitLabel="Close" onExit={()=>setCircleSheet(null)} mood={mood} contentStyle={[s.scroll,{paddingTop:18,paddingBottom:48}]}/>:<ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[s.scroll,{paddingTop:18,paddingBottom:48}]} keyboardShouldPersistTaps="handled">
     {circleSheet&&isGuest?<AccountRequired accent={colors.accent} backLabel="Close" onBack={()=>setCircleSheet(null)} onCreate={()=>{setCircleSheet(null);go('Settings');setSettingsPage('account')}}/>:null}

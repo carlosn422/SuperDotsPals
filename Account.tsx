@@ -1,5 +1,5 @@
 import React,{useCallback,useEffect,useState} from 'react';
-import {ActivityIndicator,Alert,AppState,Image,StyleSheet,Text,TextInput,TouchableOpacity,View} from 'react-native';
+import {ActivityIndicator,Alert,AppState,Image,Modal,StyleSheet,Text,TextInput,TouchableOpacity,View} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import {supabase} from './supabase';
@@ -160,7 +160,6 @@ export function AccountRequired({accent,backLabel,onBack,onCreate,title='My Circ
    <Text style={s.note}>Your check-ins, settings and plan stay with you.</Text>
   </View>
   <AppleContinue/>
-  <TouchableOpacity accessibilityRole="button" onPress={onCreate} style={[s.cta,{backgroundColor:accent,flexDirection:'row',justifyContent:'center',gap:8}]}><Ionicons name="mail" size={18} color="#fff"/><Text style={s.ctaText}>Continue with Email</Text></TouchableOpacity>
  </View>;
 }
 
@@ -234,14 +233,11 @@ export function CreateAccountScreen({accent,onBack,backLabel='Settings'}:{accent
   {step==='loading'?<ActivityIndicator color={accent}/>:null}
   {step==='details'?<>
    <AppleContinue disabled={busy} onDone={()=>setStep('done')}/>
-   <AppleOr/>
-   <TextInput style={s.input} placeholder="Your name" placeholderTextColor="#94A39B" value={name} onChangeText={setName} autoCapitalize="words" accessibilityLabel="Your name"/>
-   <TextInput style={s.input} placeholder="Email address" placeholderTextColor="#94A39B" value={email} onChangeText={setEmail} autoCapitalize="none" autoComplete="email" keyboardType="email-address" accessibilityLabel="Email address"/>
   </>:null}
   {step==='password'?<TextInput style={s.input} placeholder="Password (8+ characters)" placeholderTextColor="#94A39B" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" accessibilityLabel="Password"/>:null}
   {message?<Text style={s.message}>{message}</Text>:null}
-  {step==='details'||step==='password'||step==='confirm'||step==='done'?<TouchableOpacity accessibilityRole="button" disabled={busy} onPress={step==='details'?sendEmail:step==='password'?savePassword:step==='confirm'?()=>void run(()=>checkConfirmed(true)):onBack} style={[s.cta,{backgroundColor:accent},busy&&{opacity:.65}]}>
-   {busy?<ActivityIndicator color="#fff"/>:<Text style={s.ctaText}>{step==='details'?'Continue':step==='password'?'Save password':step==='confirm'?'I’ve confirmed my email':`Back to ${backLabel}`}</Text>}
+  {step==='password'||step==='confirm'||step==='done'?<TouchableOpacity accessibilityRole="button" disabled={busy} onPress={step==='password'?savePassword:step==='confirm'?()=>void run(()=>checkConfirmed(true)):onBack} style={[s.cta,{backgroundColor:accent},busy&&{opacity:.65}]}>
+   {busy?<ActivityIndicator color="#fff"/>:<Text style={s.ctaText}>{step==='password'?'Save password':step==='confirm'?'I’ve confirmed my email':`Back to ${backLabel}`}</Text>}
   </TouchableOpacity>:null}
   {step==='confirm'?<View style={{gap:4}}>
    <TouchableOpacity disabled={busy} onPress={sendEmail}><Text style={[s.link,{color:accent}]}>Resend email</Text></TouchableOpacity>
@@ -249,6 +245,31 @@ export function CreateAccountScreen({accent,onBack,backLabel='Settings'}:{accent
   </View>:null}
   {step==='details'?<TouchableOpacity onPress={signInInstead}><Text style={[s.link,{color:accent}]}>Already have an account? Sign in instead</Text></TouchableOpacity>:null}
  </View>;
+}
+
+// Members who signed up with email in older versions are asked once per launch to add Apple to the same account.
+export function AppleLinkPrompt(){
+ const [show,setShow]=useState(false),[busy,setBusy]=useState(false);
+ useEffect(()=>{const t=setTimeout(()=>{void (async()=>{
+  const {data:{user}}=await supabase.auth.getUser();
+  if(user&&!user.is_anonymous&&!hasApple(user.identities)&&await appleAvailable())setShow(true);
+ })()},1500);return()=>clearTimeout(t)},[]);
+ const go=async()=>{
+  if(busy)return;setBusy(true);
+  try{if(await linkApple()==='linked'){setShow(false);Alert.alert('Apple connected','Next time, just tap Sign in with Apple. Your MoodPals data stays the same.')}}
+  catch(e:any){Alert.alert('Couldn’t connect Apple',e?.message||'Please try again.')}finally{setBusy(false)}
+ };
+ return <Modal visible={show} transparent animationType="slide" onRequestClose={()=>setShow(false)}>
+  <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(20,30,25,.35)'}}>
+   <View style={[s.card,{alignItems:'center',borderBottomLeftRadius:0,borderBottomRightRadius:0,paddingBottom:40,gap:12}]}>
+    <View style={[s.iconBubble,{backgroundColor:'#E3F7EE'}]}><Ionicons name="logo-apple" size={44} color={T.ink}/></View>
+    <Text style={s.title}>Sign in with Apple from now on</Text>
+    <Text style={s.body}>Connect Apple to your MoodPals account. It's faster and more secure, and everything you've saved stays the same.</Text>
+    <AppleAuthentication.AppleAuthenticationButton buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE} buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} cornerRadius={28} style={{height:54,alignSelf:'stretch',opacity:busy?.6:1}} onPress={()=>void go()}/>
+    <TouchableOpacity accessibilityRole="button" onPress={()=>setShow(false)}><Text style={[s.link,{color:T.muted}]}>Not now</Text></TouchableOpacity>
+   </View>
+  </View>
+ </Modal>;
 }
 
 function AppleOr(){
