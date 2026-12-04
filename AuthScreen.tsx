@@ -88,12 +88,12 @@ export default function AuthScreen({onLinkDevice,onBack}:{onLinkDevice?:()=>void
    <View style={s.brand}>
     {mode!=='signin'?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to sign in" onPress={()=>{setMode('signin');setMessage('')}} style={s.authBack}><Text style={s.authBackText}>‹  Back</Text></TouchableOpacity>
      :onBack?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={s.authBack}><Text style={s.authBackText}>‹  Back</Text></TouchableOpacity>:null}
-    <Text style={s.logo}>Mood<Text style={s.logoMint}>Pals</Text></Text>
-    <Text style={s.tagline}>A little check-in. A brighter day.</Text>
+    {onBack?null:<><Text style={s.logo}>Mood<Text style={s.logoMint}>Pals</Text></Text>
+    <Text style={s.tagline}>A little check-in. A brighter day.</Text></>}
    </View>
    <View style={s.hero}>
     <View style={s.heroGlow}/>
-    <View style={s.mascot}><SuperdotMascot id="joyful" size={154}/></View>
+    <View style={s.mascot}><SuperdotMascot id={onBack?"calm":"joyful"} size={154}/></View>
     <Text style={s.heroCaption}>Your friendly companion, every day.</Text>
    </View>
    <View style={s.panel}>
@@ -131,29 +131,29 @@ const s=StyleSheet.create({
  welcomePrimaryText:{color:'#FFFFFF',fontSize:17,fontWeight:'800'},
  welcomeSecondary:{backgroundColor:'#FFFFFF',borderColor:'#CFC5EA',borderWidth:1.4,borderRadius:28,paddingVertical:17,alignItems:'center',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  welcomeSecondaryText:{color:'#55468B',fontSize:15,fontWeight:'700'},
- orRow:{flexDirection:'row',alignItems:'center',gap:10,marginVertical:2},orLine:{flex:1,height:1,backgroundColor:'#E4DEF2'},orText:{color:'#9690AF',fontWeight:'700',fontSize:12},
+ orRow:{flexDirection:'row',alignItems:'center',gap:10,marginVertical:2},orLine:{flex:1,height:1,backgroundColor:'#CDEBDD'},orText:{color:'#9690AF',fontWeight:'700',fontSize:12},
  authBack:{alignSelf:'flex-start',paddingVertical:7,paddingHorizontal:4},
- authBackText:{color:'#7861E8',fontWeight:'800',fontSize:13},
- page:{flex:1,backgroundColor:'#FAF8FF'},
+ authBackText:{color:'#3AA9A1',fontWeight:'800',fontSize:13},
+ page:{flex:1,backgroundColor:'#EAF9F1'},
  content:{flexGrow:1,paddingHorizontal:22,paddingTop:50,paddingBottom:34,justifyContent:'center',gap:19},
  brand:{alignItems:'center',gap:5},
  logo:{fontSize:34,fontWeight:'900',letterSpacing:-1.5,color:'#39217A'},
  logoMint:{color:'#19B7AA'},
  tagline:{fontSize:12,fontWeight:'600',color:'#77719C'},
- hero:{height:205,alignItems:'center',justifyContent:'center',backgroundColor:'#F0EBFF',borderRadius:32,overflow:'hidden',marginTop:4},
- heroGlow:{position:'absolute',width:230,height:230,borderRadius:115,backgroundColor:'#E0F9F2',right:-60,bottom:-120},
+ hero:{height:205,alignItems:'center',justifyContent:'center',backgroundColor:'#B5E8D0',borderRadius:32,overflow:'hidden',marginTop:4},
+ heroGlow:{position:'absolute',width:230,height:230,borderRadius:115,backgroundColor:'#CFEFDF',right:-60,bottom:-120},
  mascot:{alignItems:'center',justifyContent:'center'},
- heroCaption:{fontSize:12,fontWeight:'700',color:'#64538F',marginTop:-3},
- panel:{backgroundColor:'#FFFFFF',borderRadius:28,padding:22,borderWidth:1,borderColor:'#EDE7FA',gap:12,shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
- head:{fontSize:27,fontWeight:'900',color:'#2C1B66',textAlign:'center',letterSpacing:-.5},
+ heroCaption:{fontSize:12,fontWeight:'700',color:'#2B1E45',marginTop:-3},
+ panel:{backgroundColor:'#FFFFFF',borderRadius:28,padding:22,borderWidth:1,borderColor:'#CDEBDD',gap:12,shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
+ head:{fontSize:27,fontFamily:'Fredoka_700Bold',color:'#2B1E45',textAlign:'center',letterSpacing:-.5},
  desc:{color:'#777198',textAlign:'center',fontSize:13,lineHeight:19,marginBottom:8},
- input:{backgroundColor:'#FBFAFF',borderWidth:1,borderColor:'#DED6F5',borderRadius:15,paddingHorizontal:15,paddingVertical:15,color:'#291D56',fontSize:15},
- primary:{backgroundColor:'#7861E8',paddingVertical:17,borderRadius:17,alignItems:'center',marginTop:6,shadowColor:'#5645A7',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
+ input:{backgroundColor:'#F6FCF9',borderWidth:1,borderColor:'#CDEBDD',borderRadius:15,paddingHorizontal:15,paddingVertical:15,color:'#291D56',fontSize:15},
+ primary:{backgroundColor:'#3AA9A1',paddingVertical:17,borderRadius:17,alignItems:'center',marginTop:6,shadowColor:'#2C8A83',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  primaryText:{color:'#FFFFFF',fontWeight:'800',fontSize:16},
  secondaryAction:{paddingVertical:5,alignItems:'center'},
- link:{color:'#6D57D3',textAlign:'center',fontWeight:'800',fontSize:13},
- message:{color:'#6A52B8',fontSize:12,lineHeight:18,textAlign:'center'},
- confirmButton:{backgroundColor:'#EEE8FF',padding:14,borderRadius:16,alignItems:'center',shadowColor:'#ABA7B7',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
- confirmText:{color:'#6047C2',fontSize:13,fontWeight:'800'},
+ link:{color:'#3AA9A1',textAlign:'center',fontWeight:'800',fontSize:13},
+ message:{color:'#2C8A83',fontSize:12,lineHeight:18,textAlign:'center'},
+ confirmButton:{backgroundColor:'#E3F7EE',padding:14,borderRadius:16,alignItems:'center',shadowColor:'#ABA7B7',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
+ confirmText:{color:'#2C8A83',fontSize:13,fontWeight:'800'},
  foot:{color:'#8D87A8',fontSize:11,textAlign:'center',lineHeight:17,paddingHorizontal:12}
 });
