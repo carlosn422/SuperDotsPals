@@ -118,6 +118,10 @@ export function PlusProvider({children}:{children:React.ReactNode}){
     setPackages(pkgs);
     const next={...PLUS_PRICES};
     (Object.keys(pkgs) as PlusPlan[]).forEach(k=>{const pr=pkgs[k]!.product;next[k]={...PLUS_PRICES[k],price:pr.priceString,perDay:perDay(pr.price,pr.currencyCode,PLAN_DAYS[k])??PLUS_PRICES[k].perDay,trialDays:freeTrialDays(pr.introPrice)}});
+    // Only advertise a free trial to customers Apple says can still get one.
+    const elig=await Purchases.checkTrialOrIntroductoryPriceEligibility((Object.keys(pkgs) as PlusPlan[]).map(k=>pkgs[k]!.product.identifier)).catch(()=>({} as Record<string,{status:number}>));
+    (Object.keys(pkgs) as PlusPlan[]).forEach(k=>{if(elig[pkgs[k]!.product.identifier]?.status!==Purchases.INTRO_ELIGIBILITY_STATUS.INTRO_ELIGIBILITY_STATUS_ELIGIBLE)next[k].trialDays=undefined});
+    if(!active)return;
     setPrices(next);
    }catch(e:any){
     console.warn('RevenueCat sync failed:',e?.message||e);
