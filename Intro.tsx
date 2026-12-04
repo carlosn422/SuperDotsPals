@@ -93,7 +93,7 @@ const GOALS:{k:GoalKey;label:string;icon:Ion;color:string;min:number;max:number;
  {k:'mindfulness',label:'Breathe',icon:'leaf',color:C.mint,min:5,max:30,step:5,fmt:v=>v+' min'},
 ];
 
-export default function Intro({signedIn,done,onLinkDevice}:{signedIn:boolean;done?:()=>void;onLinkDevice?:()=>void}){
+export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boolean;done?:()=>void;onLinkDevice?:()=>void;onEmail?:()=>void}){
  const steps=signedIn?ALL.filter(x=>x!=='welcome'&&x!=='splash'):ALL;
  const [d,setD]=useState<Saved|null>(null),[busy,setBusy]=useState(false),[appleOk,setAppleOk]=useState(false),[edit,setEdit]=useState<GoalKey|null>(null),[page,setPage]=useState(0);
  const fade=useRef(new Animated.Value(1)).current;const {width}=useWindowDimensions();
@@ -220,7 +220,8 @@ export default function Intro({signedIn,done,onLinkDevice}:{signedIn:boolean;don
    case 'splash':return null;
    case 'welcome':return <><TouchableOpacity accessibilityRole="button" onPress={next} style={s.primary}><Text style={s.primaryText}>Start</Text></TouchableOpacity>
     <TouchableOpacity accessibilityRole="button" onPress={()=>void apple()} style={s.linkRow}><Text style={s.link}>Already a member? <Text style={{color:C.teal}}>{appleOk?' Sign in with Apple':'Sign in'}</Text></Text></TouchableOpacity>
-    {onLinkDevice?<TouchableOpacity accessibilityRole="button" onPress={onLinkDevice} style={s.linkRow}><Text style={s.tiny}>Using a family device? <Text style={{color:C.teal,fontWeight:'900'}}>Link it</Text></Text></TouchableOpacity>:null}</>;
+    {onLinkDevice?<TouchableOpacity accessibilityRole="button" onPress={onLinkDevice} style={s.linkRow}><Text style={s.tiny}>Using a family device? <Text style={{color:C.teal,fontWeight:'900'}}>Link it</Text></Text></TouchableOpacity>:null}
+    {onEmail?<TouchableOpacity accessibilityRole="button" onPress={onEmail} style={[s.linkRow,{minHeight:28}]}><Text style={s.tiny}>Signed up with email? <Text style={{color:C.teal,fontWeight:'900'}}>Sign in</Text></Text></TouchableOpacity>:null}</>;
    case 'remind':return <><TouchableOpacity accessibilityRole="button" onPress={()=>void remind()} style={s.primary}><Text style={s.primaryText}>Turn on reminders</Text></TouchableOpacity>
     <TouchableOpacity accessibilityRole="button" onPress={()=>{update({remind:false});next()}} style={s.linkRow}><Text style={s.link}>Not now</Text></TouchableOpacity></>;
    // Apple requires the Health explainer to always lead to the permission sheet, so there is no Skip.

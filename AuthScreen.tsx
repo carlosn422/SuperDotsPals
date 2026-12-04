@@ -10,11 +10,12 @@ import {appleAvailable,signInWithApple} from './AppleAuth';
 // Set before signing a guest out from onboarding so the auth screen opens on Sign in instead of Welcome.
 let nextMode:'welcome'|'signin'='welcome';
 export function openSignInNext(){nextMode='signin'}
-export default function AuthScreen({onLinkDevice}:{onLinkDevice?:()=>void}={}){
+// With onBack, this is only the sign-in for members who signed up with email before Apple-only onboarding.
+export default function AuthScreen({onLinkDevice,onBack}:{onLinkDevice?:()=>void;onBack?:()=>void}={}){
  const [appleOk,setAppleOk]=useState(false);
  useEffect(()=>{void appleAvailable().then(setAppleOk)},[]);
  async function apple(){setMessage('');setLoading(true);try{await signInWithApple()}catch(e:any){setMessage(e?.message||'Sign in with Apple failed. Please try again.')}finally{setLoading(false)}}
- const [mode,setMode]=useState<'welcome'|'signin'|'signup'|'reset'>(()=>{const m=nextMode;nextMode='welcome';return m}),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[name,setName]=useState(''),[loading,setLoading]=useState(false),[message,setMessage]=useState('');
+ const [mode,setMode]=useState<'welcome'|'signin'|'signup'|'reset'>(()=>{const m=nextMode;nextMode='welcome';return onBack?'signin':m}),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[name,setName]=useState(''),[loading,setLoading]=useState(false),[message,setMessage]=useState('');
  const [waitingForConfirmation,setWaitingForConfirmation]=useState(false);
  const currentCredentials=useRef<{email:string;password:string}|null>(null);
  const checking=useRef(false);
@@ -85,7 +86,8 @@ export default function AuthScreen({onLinkDevice}:{onLinkDevice?:()=>void}={}){
  return <KeyboardAvoidingView style={s.page} behavior={Platform.OS==='ios'?'padding':undefined}>
   <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
    <View style={s.brand}>
-    {mode!=='signin'?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to sign in" onPress={()=>{setMode('signin');setMessage('')}} style={s.authBack}><Text style={s.authBackText}>‹  Back</Text></TouchableOpacity>:null}
+    {mode!=='signin'?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to sign in" onPress={()=>{setMode('signin');setMessage('')}} style={s.authBack}><Text style={s.authBackText}>‹  Back</Text></TouchableOpacity>
+     :onBack?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={s.authBack}><Text style={s.authBackText}>‹  Back</Text></TouchableOpacity>:null}
     <Text style={s.logo}>Mood<Text style={s.logoMint}>Pals</Text></Text>
     <Text style={s.tagline}>A little check-in. A brighter day.</Text>
    </View>
@@ -103,10 +105,10 @@ export default function AuthScreen({onLinkDevice}:{onLinkDevice?:()=>void}={}){
     {message?<Text style={s.message}>{message}</Text>:null}
     <TouchableOpacity accessibilityRole="button" onPress={submit} disabled={loading} style={[s.primary,loading&&{opacity:.65}]}>{loading?<ActivityIndicator color="white"/>:<Text style={s.primaryText}>{mode==='signin'?'Sign in  →':mode==='signup'?'Create account  →':'Send reset email  →'}</Text>}</TouchableOpacity>
     {mode==='signin' && waitingForConfirmation?<TouchableOpacity onPress={()=>void completeConfirmation()} style={s.confirmButton}><Text style={s.confirmText}>I've confirmed my email — continue</Text></TouchableOpacity>:null}
-    {mode!=='reset'&&appleOk?<><View style={s.orRow}><View style={s.orLine}/><Text style={s.orText}>or</Text><View style={s.orLine}/></View><AppleAuthentication.AppleAuthenticationButton buttonType={mode==='signup'?AppleAuthentication.AppleAuthenticationButtonType.SIGN_UP:AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN} buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} cornerRadius={17} style={{height:54,width:'100%',opacity:loading?.6:1}} onPress={()=>{if(!loading)void apple()}}/></>:null}
+    {mode!=='reset'&&appleOk&&!onBack?<><View style={s.orRow}><View style={s.orLine}/><Text style={s.orText}>or</Text><View style={s.orLine}/></View><AppleAuthentication.AppleAuthenticationButton buttonType={mode==='signup'?AppleAuthentication.AppleAuthenticationButtonType.SIGN_UP:AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN} buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} cornerRadius={17} style={{height:54,width:'100%',opacity:loading?.6:1}} onPress={()=>{if(!loading)void apple()}}/></>:null}
     {mode==='signin'?<TouchableOpacity onPress={()=>{setMode('reset');setMessage('')}} style={s.secondaryAction}><Text style={s.link}>Forgot password?</Text></TouchableOpacity>:null}
-    {mode==='signin'&&onLinkDevice?<TouchableOpacity accessibilityRole="button" onPress={onLinkDevice} style={s.secondaryAction}><Text style={s.link}>Link as a Family Device</Text></TouchableOpacity>:null}
-    <TouchableOpacity onPress={()=>{setMode(mode==='signup'?'signin':'signup');setMessage('')}} style={s.secondaryAction}><Text style={s.link}>{mode==='signup'?'Already have an account? Sign in':mode==='reset'?'Back to sign in':'New here? Create an account'}</Text></TouchableOpacity>
+    {mode==='signin'&&onLinkDevice&&!onBack?<TouchableOpacity accessibilityRole="button" onPress={onLinkDevice} style={s.secondaryAction}><Text style={s.link}>Link as a Family Device</Text></TouchableOpacity>:null}
+    {onBack&&mode==='signin'?null:<TouchableOpacity onPress={()=>{setMode(mode==='signup'?'signin':'signup');setMessage('')}} style={s.secondaryAction}><Text style={s.link}>{mode==='signup'?'Already have an account? Sign in':mode==='reset'?'Back to sign in':'New here? Create an account'}</Text></TouchableOpacity>}
    </View>
    <Text style={s.foot}>Your reflections are private. Apple Health access is optional and requires your permission.</Text>
   </ScrollView>
