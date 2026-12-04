@@ -328,11 +328,13 @@ function Pulse({children}:{children:React.ReactNode}){
 const BITS=[C.pink,C.lilac,C.sky,C.peach,C.mint,'#F7C948'];
 function LetsGo(){
  const {width}=useWindowDimensions();
- const fall=useRef(Array.from({length:16},()=>new Animated.Value(0))).current,hop=useRef(new Animated.Value(0)).current;
+ const rain=useRef(new Animated.Value(0)).current,hop=useRef(new Animated.Value(0)).current;
+ // One looping clock, offset per piece, so the confetti falls continuously.
+ const fall=useRef(Array.from({length:16},(_,k)=>Animated.modulo(Animated.add(rain,k/16),1))).current;
  useEffect(()=>{
   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});
   const a=Animated.parallel([Animated.loop(Animated.sequence([Animated.timing(hop,{toValue:1,duration:420,easing:Easing.out(Easing.quad),useNativeDriver:true}),Animated.timing(hop,{toValue:0,duration:420,easing:Easing.in(Easing.quad),useNativeDriver:true})])),
-   ...fall.map((f,k)=>Animated.loop(Animated.sequence([Animated.delay(k*160),Animated.timing(f,{toValue:1,duration:2600,easing:Easing.linear,useNativeDriver:true})])))]);
+   Animated.loop(Animated.timing(rain,{toValue:1,duration:3200,easing:Easing.linear,useNativeDriver:true}))]);
   a.start();return()=>a.stop();
  },[]);
  return <View style={{alignItems:'center',gap:18}}>
@@ -342,8 +344,8 @@ function LetsGo(){
   <Text accessibilityRole="header" style={[s.title,{textAlign:'center'}]}>You're all set!</Text>
   <Text style={[s.sub,{textAlign:'center'}]}>Let's feel calmer, scroll less and enjoy more balanced days, one small step at a time.</Text>
   <View pointerEvents="none" style={[StyleSheet.absoluteFill,{top:-40,height:420,overflow:'visible'}]}>
-   {fall.map((f,k)=><Animated.View key={k} style={{position:'absolute',left:(k*53)%(width-60),width:10,height:k%2?10:16,borderRadius:3,backgroundColor:BITS[k%BITS.length],
-    opacity:f.interpolate({inputRange:[0,.8,1],outputRange:[1,1,0]}),transform:[{translateY:f.interpolate({inputRange:[0,1],outputRange:[-20,400]})},{rotate:f.interpolate({inputRange:[0,1],outputRange:['0deg',(k%2?'-':'')+'300deg']})}]}}/>)}
+   {fall.map((f,k)=><Animated.View key={k} style={{position:'absolute',left:(k*53)%(width-60),width:12,height:k%2?12:18,borderRadius:3,backgroundColor:BITS[k%BITS.length],
+    opacity:f.interpolate({inputRange:[0,.05,.8,1],outputRange:[0,1,1,0]}),transform:[{translateY:f.interpolate({inputRange:[0,1],outputRange:[-20,400]})},{rotate:f.interpolate({inputRange:[0,1],outputRange:['0deg',(k%2?'-':'')+'300deg']})}]}}/>)}
   </View>
  </View>;
 }
