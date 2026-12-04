@@ -241,7 +241,6 @@ export function CreateAccountScreen({accent,onBack,backLabel='Settings'}:{accent
   </TouchableOpacity>:null}
   {step==='confirm'?<View style={{gap:4}}>
    <TouchableOpacity disabled={busy} onPress={sendEmail}><Text style={[s.link,{color:accent}]}>Resend email</Text></TouchableOpacity>
-   <TouchableOpacity disabled={busy} onPress={()=>{setMessage('');setStep('details')}}><Text style={[s.link,{color:accent}]}>Use a different email</Text></TouchableOpacity>
   </View>:null}
   {step==='details'?<TouchableOpacity onPress={signInInstead}><Text style={[s.link,{color:accent}]}>Already have an account? Sign in instead</Text></TouchableOpacity>:null}
  </View>;

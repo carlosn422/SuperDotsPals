@@ -42,7 +42,7 @@ export default function AuthScreen({onLinkDevice,onBack}:{onLinkDevice?:()=>void
   setMessage('');setLoading(true);
   try{
    const {error}=await supabase.auth.signInAnonymously();
-   if(error){setMode('signup');setMessage('Guest mode isn’t available right now. Create an account to continue.');}
+   if(error){setMode('signin');setMessage('Guest mode isn’t available right now. Please try again in a moment.');}
   }finally{setLoading(false);}
  }
  async function submit(){
@@ -109,7 +109,7 @@ export default function AuthScreen({onLinkDevice,onBack}:{onLinkDevice?:()=>void
     {mode!=='reset'&&appleOk&&!onBack?<><View style={s.orRow}><View style={s.orLine}/><Text style={s.orText}>or</Text><View style={s.orLine}/></View><AppleAuthentication.AppleAuthenticationButton buttonType={mode==='signup'?AppleAuthentication.AppleAuthenticationButtonType.SIGN_UP:AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN} buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} cornerRadius={17} style={{height:54,width:'100%',opacity:loading?.6:1}} onPress={()=>{if(!loading)void apple()}}/></>:null}
     {mode==='signin'?<TouchableOpacity onPress={()=>{setMode('reset');setMessage('')}} style={s.secondaryAction}><Text style={s.link}>Forgot password?</Text></TouchableOpacity>:null}
     {mode==='signin'&&onLinkDevice&&!onBack?<TouchableOpacity accessibilityRole="button" onPress={onLinkDevice} style={s.secondaryAction}><Text style={s.link}>Link as a Family Device</Text></TouchableOpacity>:null}
-    {onBack&&mode==='signin'?null:<TouchableOpacity onPress={()=>{setMode(mode==='signin'?'signup':'signin');setMessage('')}} style={s.secondaryAction}><Text style={s.link}>{mode==='signup'?'Already have an account? Sign in':mode==='reset'?'Back to sign in':'New here? Create an account'}</Text></TouchableOpacity>}
+    {mode!=='signin'?<TouchableOpacity onPress={()=>{setMode('signin');setMessage('')}} style={s.secondaryAction}><Text style={s.link}>Back to sign in</Text></TouchableOpacity>:null}
    </View>
    <Text style={s.foot}>Your reflections are private. Apple Health access is optional and requires your permission.</Text>
   </ScrollView>
