@@ -433,7 +433,7 @@ export function Plans({onClose,top=Platform.OS==='ios'?60:30}:{onClose:()=>void;
     {plans.map(p=>{const q=prices[p],on=plan===p;return <TouchableOpacity key={p} accessibilityRole="radio" accessibilityState={{checked:on}} accessibilityLabel={`${q.label}, ${q.price} per ${q.period}`} onPress={()=>setPlan(p)} style={[s.planCard,on&&s.planOn]}>
      {p==='annual'||p==='weekly'?<View style={s.popular}><Text style={s.popularText}>{p==='annual'?'Most Popular':'No Commitment'}</Text></View>:null}
      <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center'}}><Text style={s.planLabel}>{q.label}</Text><Ionicons name={on?'checkmark-circle':'ellipse-outline'} size={22} color={on?C.teal:'#BFD9CC'}/></View>
-     <Text style={s.planSub}>{p==='weekly'?'Pay as you go':trialOf(p)?`${trialOf(p)} days free trial${q.perMonth?`, only ${q.perMonth}/month`:''}`:`per ${q.period}${q.perDay?` · ${q.perDay}/day`:''}`}</Text><Text style={s.planPrice}>{q.price}</Text>
+     <Text style={s.planSub}>{p==='weekly'?'Pay as you go':trialOf(p)?`${trialOf(p)} days free trial${q.perMonth?`, only ${q.perMonth}/month`:''}`:`per ${q.period}`}</Text><Text style={s.planPrice}>{q.price}</Text>{q.perDay?<Text style={s.planDay}>{q.perDay}/day</Text>:null}
     </TouchableOpacity>})}
    </ScrollView>
    <View style={{gap:10,paddingHorizontal:22}}>{PERKS.map(b=><Row key={b.text} icon={b.icon} color={b.color} text={b.text}/>)}</View>
@@ -472,7 +472,7 @@ const s=StyleSheet.create({
  baSub:{fontSize:13,fontWeight:'800',color:C.muted},goalRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},
  planCard:{width:164,backgroundColor:'#fff',borderRadius:22,padding:14,gap:4,borderWidth:2,borderColor:'#fff',shadowColor:C.line,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},planOn:{borderColor:C.teal,backgroundColor:C.on,shadowColor:'#9ED8C9'},
  popular:{position:'absolute',top:-11,left:12,backgroundColor:C.teal,borderRadius:10,paddingHorizontal:8,paddingVertical:3},popularText:{color:'#fff',fontSize:11,fontWeight:'900'},
- planLabel:{fontFamily:F,fontSize:17,color:C.ink},planPrice:{fontFamily:F,fontSize:26,color:C.ink,marginTop:6},planSub:{fontSize:12,fontWeight:'700',color:C.muted},
+ planLabel:{fontFamily:F,fontSize:17,color:C.ink}, planDay:{fontSize:13,fontWeight:'700',color:C.muted,marginTop:-2},planPrice:{fontFamily:F,fontSize:26,color:C.ink,marginTop:6},planSub:{fontSize:12,fontWeight:'700',color:C.muted},
  tinyLink:{fontSize:12,fontWeight:'800',color:C.teal},
  demoFace:{width:40,height:40,borderRadius:20,borderWidth:2,borderColor:'#fff'},demoName:{fontSize:12,fontWeight:'900',color:C.teal,marginBottom:2},
  demoBtn:{flexDirection:'row',alignItems:'center',gap:10,alignSelf:'center',backgroundColor:'#fff',borderRadius:22,padding:6,paddingRight:18,shadowColor:C.line,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}},demoBtnText:{fontSize:15,fontWeight:'900',color:C.ink},
