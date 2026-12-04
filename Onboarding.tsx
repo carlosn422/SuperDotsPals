@@ -35,11 +35,11 @@ const GOALS:{id:GoalId;label:string;pal:string}[]=[
 ];
 const MOODS=[{mood:'Joyful',pal:'joy'},{mood:'Calm',pal:'calm'},{mood:'Sad',pal:'sadness'},{mood:'Angry',pal:'anger'},{mood:'Anxious',pal:'fear'},{mood:'Tired',pal:'tired'}] as const;
 // Same keys as earlier onboarding versions so saved answers still load when editing.
-export type Targets={water:number;sleep:number;steps:number;mindfulness:number;social_now:number;social_goal:number};
-export const DEFAULT_TARGETS:Targets={water:8,sleep:8,steps:8000,mindfulness:10,social_now:180,social_goal:60};
+type Targets={water:number;sleep:number;steps:number;mindfulness:number;social_now:number;social_goal:number};
+const DEFAULT_TARGETS:Targets={water:8,sleep:8,steps:8000,mindfulness:10,social_now:180,social_goal:60};
 type Step='welcome'|'goals'|'water'|'socialNow'|'socialGoal'|'sleep'|'move'|'mindful'|'feeling'|'health'|'voice'|'reminders'|'plan';
 // Same daily check-in reminder (storage key, settings columns, text) as More › Reminders, so either place can change it.
-export async function setDailyCheckin(uid:string,on:boolean,hour:number){
+async function setDailyCheckin(uid:string,on:boolean,hour:number){
  const key='superdots-reminder-'+uid;
  if(on){const p=await Notifications.getPermissionsAsync().catch(()=>null);if(!p?.granted&&!(await Notifications.requestPermissionsAsync().catch(()=>null))?.granted)return}
  const previous=await AsyncStorage.getItem(key).catch(()=>null);

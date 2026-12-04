@@ -8,8 +8,6 @@ import './HealthBackground';
 import AuthScreen from './AuthScreen';
 import MainApp from './MainApp';
 import Onboarding,{DOTS} from './Onboarding';
-import Intro from './Intro';
-import {Platform} from 'react-native';
 import {PlusProvider} from './PlusStore';
 import {PlusPaywallSheet} from './PlusPaywall';
 import SatelliteMode from './SatelliteMode';
@@ -36,5 +34,5 @@ export default function App(){
  },[session?.user.id]);
  async function complete(){const {data:{user}}=await supabase.auth.getUser();if(!user)return;const {data}=await supabase.from('user_settings').select('theme,companion').eq('user_id',user.id).maybeSingle();setTheme(data?.theme||'grape');setSelectedCompanion(data?.companion||'bloop');setOnboarded(true);setEditingProfile(false)}
  if(satellite)return <SafeAreaProvider><SatelliteMode onExit={()=>setSatellite(false)}/></SafeAreaProvider>;
- return <SafeAreaProvider>{!introDone||!ready||(session&&onboarded===null)?<WiggleLogo onDone={()=>setIntroDone(true)}/>:session?(editingProfile?<Onboarding editing onCancel={()=>setEditingProfile(false)} done={()=>void complete()}/>:!onboarded?<Intro signedIn done={()=>void complete()}/>:<PlusProvider><MainApp selectedTheme={theme} selectedCompanion={selectedCompanion} onEditProfile={()=>setEditingProfile(true)} onThemeChanged={(nextTheme,nextCompanion)=>{setTheme(nextTheme);setSelectedCompanion(nextCompanion)}}/><PlusPaywallSheet/></PlusProvider>):Platform.OS==='ios'&&Platform.isPad?<AuthScreen onLinkDevice={screenBreakSupported?()=>setSatellite(true):undefined}/>:<Intro signedIn={false} onLinkDevice={screenBreakSupported?()=>setSatellite(true):undefined}/>}</SafeAreaProvider>;
+ return <SafeAreaProvider>{!introDone||!ready||(session&&onboarded===null)?<WiggleLogo onDone={()=>setIntroDone(true)}/>:session?((editingProfile||!onboarded)?<Onboarding editing={editingProfile} onCancel={()=>setEditingProfile(false)} done={()=>void complete()}/>:<PlusProvider><MainApp selectedTheme={theme} selectedCompanion={selectedCompanion} onEditProfile={()=>setEditingProfile(true)} onThemeChanged={(nextTheme,nextCompanion)=>{setTheme(nextTheme);setSelectedCompanion(nextCompanion)}}/><PlusPaywallSheet/></PlusProvider>):<AuthScreen onLinkDevice={screenBreakSupported?()=>setSatellite(true):undefined}/>}</SafeAreaProvider>;
 }
