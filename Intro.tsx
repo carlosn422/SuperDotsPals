@@ -211,13 +211,13 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
    </ScrollView>
    <View style={s.dots}>{HELPS.map((_,n)=><View key={n} style={[s.dot,n===page&&s.dotOn]}/>)}</View></>;}
   case 'hrv':return <>
-   <View style={{alignItems:'center',marginTop:20}}><Tile icon="heart" color={C.pink} size={96} glyph={52}/></View>
-   <Svg width="100%" height={70} viewBox="0 0 250 60" preserveAspectRatio="none"><Path d="M0 34 H60 L70 34 L78 10 L88 54 L96 34 H140 L150 34 L156 18 L166 50 L174 34 H250" stroke={C.teal} strokeWidth={3} fill="none" strokeLinejoin="round"/></Svg>
+   <View style={{alignItems:'center',marginTop:12}}><Tile icon="heart" color={C.pink} size={120} glyph={66}/></View>
+   <Svg width="100%" height={96} viewBox="0 0 250 60" preserveAspectRatio="none"><Path d="M0 34 H60 L70 34 L78 10 L88 54 L96 34 H140 L150 34 L156 18 L166 50 L174 34 H250" stroke={C.teal} strokeWidth={3} fill="none" strokeLinejoin="round"/></Svg>
    {title('This is ','HRV.',true)}
    <Text style={[s.sub,{textAlign:'center'}]}>The tiny gaps between heartbeats. When they shrink, your body is under stress. Your Apple Watch measures it for you.</Text>
    <View style={{flexDirection:'row',gap:10}}>
-    <View style={[s.ba,{height:150,backgroundColor:C.ring}]}><Text style={s.baText}>Higher HRV</Text><SuperdotMascot id="calm" size={80} animate={false}/><Text style={s.baSub}>Calmer</Text></View>
-    <View style={[s.ba,{height:150,backgroundColor:'#FFE1E8'}]}><Text style={s.baText}>Lower HRV</Text><SuperdotMascot id="fear" size={80} animate={false}/><Text style={s.baSub}>More stress</Text></View>
+    <View style={[s.ba,{height:210,backgroundColor:C.ring}]}><Text style={s.baText}>Higher HRV</Text><SuperdotMascot id="calm" size={124} animate={false}/><Text style={s.baSub}>Calmer</Text></View>
+    <View style={[s.ba,{height:210,backgroundColor:'#FFE1E8'}]}><Text style={s.baText}>Lower HRV</Text><SuperdotMascot id="fear" size={124} animate={false}/><Text style={s.baSub}>More stress</Text></View>
    </View>
    <Text style={s.tiny}>MoodPals isn't a medical device and doesn't diagnose.</Text></>;
   case 'ai':return <>
