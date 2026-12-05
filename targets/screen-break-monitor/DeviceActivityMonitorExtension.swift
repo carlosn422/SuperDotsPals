@@ -25,6 +25,7 @@ class DeviceActivityMonitorExtension: DeviceActivityMonitor {
     if activity == SocialTrackShared.activityName {
       // A new day: yesterday's limit screen goes away.
       SocialTrackShared.clearLimit()
+      SocialTrackShared.scheduleCheer()
       return
     }
     guard activity == ScreenBreakShared.activityName else { return }

@@ -7,6 +7,7 @@ import {computeStressPoints} from './StressEngine';
 import {maybeSendStressAlert} from './StressAlerts';
 import {publishStressSnapshot} from './WidgetBridge';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {cheerSteps} from './Nudges';
 export const HEALTH_SYNCED_FLAG='moodpals-health-synced';
 
 // HealthKit is a native module: don't require it in Expo Go.
@@ -89,7 +90,7 @@ export async function syncNativeHealth():Promise<number>{
  samples(0).forEach((v:any)=>append('hrv',v.value,'hrv-'+String(v.uuid||v.startDate),v.endDate||v.startDate));
  samples(1).forEach((v:any)=>append('resting_heart_rate',v.value,'rest-'+String(v.uuid||v.startDate),v.endDate||v.startDate));
  const steps=results[2].status==='fulfilled'?(results[2] as PromiseFulfilledResult<any>).value:null;
- if(steps&&steps.sum!==null&&steps.sum!==undefined)append('steps',steps.sum,'steps-'+keyForToday(),now);
+ if(steps&&steps.sum!==null&&steps.sum!==undefined){append('steps',steps.sum,'steps-'+keyForToday(),now);void cheerSteps(Number(steps.sum))}
  daily(3,'steps','steps','sum');
  const sleeps=samples(4);
  if(sleeps.length){

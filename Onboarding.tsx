@@ -5,6 +5,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import * as Notifications from 'expo-notifications';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {cancelCheckins,checkinKey,checkinMark,checkinOn,isLegacyCheckin,scheduleCheckins} from './Nudges';
 import {supabase} from './supabase';
 import SuperdotMascot from './SuperdotMascot';
 import {openSignInNext} from './AuthScreen';
@@ -40,15 +41,14 @@ export const DEFAULT_TARGETS:Targets={water:8,sleep:8,steps:8000,mindfulness:10,
 type Step='welcome'|'goals'|'water'|'socialNow'|'socialGoal'|'sleep'|'move'|'mindful'|'feeling'|'health'|'voice'|'reminders'|'plan';
 // Same daily check-in reminder (storage key, settings columns, text) as More › Reminders, so either place can change it.
 export async function setDailyCheckin(uid:string,on:boolean,hour:number){
- const key='superdots-reminder-'+uid;
+ const key=checkinKey(uid);
  if(on){const p=await Notifications.getPermissionsAsync().catch(()=>null);if(!p?.granted&&!(await Notifications.requestPermissionsAsync().catch(()=>null))?.granted)return}
  const previous=await AsyncStorage.getItem(key).catch(()=>null);
- const id=on?await Notifications.scheduleNotificationAsync({content:{title:'A moment for you 💜',body:'How are you feeling today? Your MoodPal is here for a quick check-in.',data:{screen:'Actions'},sound:false},trigger:{type:Notifications.SchedulableTriggerInputTypes.DAILY,hour,minute:0}}).catch(()=>null):null;
- if(on&&!id)return;
+ if(on&&!(await scheduleCheckins(hour)))return;
  const {error}=await supabase.from('user_settings').update({daily_reminders_enabled:on,daily_reminder_hour:hour,daily_reminder_minute:0,onboarding_notifications_preference:on}).eq('user_id',uid);
- if(error){if(id)await Notifications.cancelScheduledNotificationAsync(id).catch(()=>{});return}
- if(previous)await Notifications.cancelScheduledNotificationAsync(previous).catch(()=>{});
- if(id)await AsyncStorage.setItem(key,id).catch(()=>{});else await AsyncStorage.removeItem(key).catch(()=>{});
+ if(error){if(on&&!previous)await cancelCheckins();return}
+ if(previous&&isLegacyCheckin(previous))await Notifications.cancelScheduledNotificationAsync(previous).catch(()=>{});
+ if(on)await AsyncStorage.setItem(key,checkinMark(hour)).catch(()=>{});else{await cancelCheckins();await AsyncStorage.removeItem(key).catch(()=>{})}
 }
 
 export function useReduceMotion(){
@@ -145,8 +145,7 @@ export default function Onboarding({done,editing=false,onCancel}:{done:()=>void;
    ]);if(pe||se)throw pe||se;if(!active)return;
    const raw=(p?.health_goals||[]) as string[],isGoal=(g:string):g is GoalId=>GOALS.some(x=>x.id===g);
    // Reminders live on each phone, so On means one is scheduled here (as in More › Reminders).
-   const id=await AsyncStorage.getItem('superdots-reminder-'+user.id).catch(()=>null);
-   const checkin=!!id&&(await Notifications.getAllScheduledNotificationsAsync().catch(()=>[])).some(n=>n.identifier===id);
+   const checkin=await checkinOn(await AsyncStorage.getItem(checkinKey(user.id)).catch(()=>null));
    const g=raw.filter(isGoal),tt={...DEFAULT_TARGETS,...(p?.baseline_preferences||{})};
    setGoals(g);setT(tt);setCheckinReminder(checkin);
    setLoaded({goals:g,t:tt,checkin,hour:Number(settings?.daily_reminder_hour??9),legacy:raw.filter(x=>!isGoal(x))});

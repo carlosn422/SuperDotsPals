@@ -2,6 +2,7 @@ import DeviceActivity
 import FamilyControls
 import Foundation
 import ManagedSettings
+import UserNotifications
 
 // Kept byte-identical in modules/watch-link/ios and targets/screen-break-monitor.
 // The owner's own app tracking: Apple only reports "this app reached N minutes today", so the monitor
@@ -127,6 +128,7 @@ enum SocialTrackShared {
     try center.startMonitoring(activityName, during: day, events: events)
     defaults.set(scheduleVersion, forKey: scheduleVersionKey)
     checkLimit()
+    scheduleCheer()
   }
 
   /// Counts today's use from before monitoring (re)started (iOS 17.4+), so editing apps, changing the limit
@@ -150,6 +152,7 @@ enum SocialTrackShared {
   static func stop() {
     DeviceActivityCenter().stopMonitoring([activityName])
     clearLimit()
+    cancelCheer()
   }
 
   static func loadMarks() -> [SocialMark] {
@@ -223,6 +226,7 @@ enum SocialTrackShared {
     guard enabled, limitMinutes > 0, trialAllows(now: now), defaults.string(forKey: limitSkipKey) != today(now),
           runningMember() == nil, ownerMinutesToday(now: now) >= limitMinutes, let selection = loadSelection() else { return }
     defaults.set(today(now), forKey: limitHitKey)
+    cancelCheer(now: now)
     let store = ManagedSettingsStore(named: storeName)
     store.shield.applications = selection.applicationTokens.isEmpty ? nil : selection.applicationTokens
     store.shield.applicationCategories = selection.categoryTokens.isEmpty ? nil : .specific(selection.categoryTokens)
@@ -238,6 +242,28 @@ enum SocialTrackShared {
   static func skipToday() {
     defaults.set(today(), forKey: limitSkipKey)
     ManagedSettingsStore(named: storeName).clearAllSettings()
+    cancelCheer()
+  }
+
+  static let cheerPrefix = "screenTime.cheer."
+
+  /// A 9 PM "you stayed under your limit" notification for today; reaching the limit or skipping it takes it back.
+  static func scheduleCheer(now: Date = Date()) {
+    cancelCheer(now: now)
+    guard enabled, limitMinutes > 0, trialAllows(now: now), !limitHitToday,
+          defaults.string(forKey: limitSkipKey) != today(now) else { return }
+    var when = Calendar.current.dateComponents([.year, .month, .day], from: now)
+    when.hour = 21
+    guard let fire = Calendar.current.date(from: when), fire > now else { return }
+    let content = UNMutableNotificationContent()
+    content.title = "You stayed under your limit 🎉"
+    content.body = "Less scrolling, more living. Nice work with your Screen Time today."
+    let trigger = UNCalendarNotificationTrigger(dateMatching: when, repeats: false)
+    UNUserNotificationCenter.current().add(UNNotificationRequest(identifier: cheerPrefix + today(now), content: content, trigger: trigger))
+  }
+
+  static func cancelCheer(now: Date = Date()) {
+    UNUserNotificationCenter.current().removePendingNotificationRequests(withIdentifiers: [cheerPrefix + today(now)])
   }
 
   static func clearLimit() {
