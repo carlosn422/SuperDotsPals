@@ -41,7 +41,7 @@ const WANT:Opt[]=[
  {id:'circle',label:'Support from people I love',icon:'chatbubbles',color:C.sky},
 ];
 const HELPS:{h1:string;h2:string;sub:string;fromTag:string;from:string;fromDesc:string;fromPal:string;fromBg:string;toTag:string;to:string;toDesc:string;toPal:string;icon:Ion;color:string;title:string;line:string}[]=[
- {h1:'Less stress.',h2:'More calm.',sub:'One minute can reset your whole day.',fromTag:'Without a break',from:'Stressed',fromDesc:'It keeps building.',fromPal:'fear',fromBg:'#FFE1E8',toTag:'With MoodPals',to:'Calm again',toDesc:'One breath at a time.',toPal:'calm',icon:'heart',color:C.pink,title:'Spot stress early',line:'Your watch notices stress, and a 1-minute breath helps you reset.'},
+ {h1:'Less stress.',h2:'More calm.',sub:'One minute can reset your whole day.',fromTag:'Without a break',from:'Stressed',fromDesc:'It keeps building.',fromPal:'fear',fromBg:'#FFE1E8',toTag:'With MoodPals',to:'Calm again',toDesc:'One breath at a time.',toPal:'calm',icon:'heart',color:C.pink,title:'Spot stress early',line:'Your watch notices stress, and a 1‑minute breath helps you reset.'},
  {h1:'Less scrolling.',h2:'More living.',sub:'Small habits can change your entire day.',fromTag:'Without limits',from:'Doom scrolling',fromDesc:'Time slips away.',fromPal:'tired',fromBg:'#EDE5FF',toTag:'With MoodPals',to:'Time reclaimed',toDesc:"You're in control.",toPal:'joy',icon:'hourglass',color:C.lilac,title:'Set your daily limit',line:'MoodPals locks selected apps when your time is up.'},
  {h1:'Less bottling up.',h2:'More talking.',sub:'Saying it out loud really helps.',fromTag:'Keeping it in',from:'Bottled up',fromDesc:'It weighs on you.',fromPal:'anger',fromBg:'#FFEBDD',toTag:'With MoodPals',to:'Talked it out',toDesc:'Lighter already.',toPal:'calm',icon:'call',color:C.teal,title:'Call your Pal',line:'Talk it out, and your Voice Diary writes it down for you.'},
 ];
@@ -189,7 +189,7 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
  }
  const appleButton=(label:'in'|'up')=>appleOk?<AppleAuthentication.AppleAuthenticationButton buttonType={AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN} buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} cornerRadius={28} style={{height:56,width:'100%',opacity:busy?.6:1}} onPress={()=>{if(!busy)void apple()}}/>
   :<TouchableOpacity accessibilityRole="button" onPress={()=>void apple()} style={s.primary}><Text style={s.primaryText}>{label==='in'?'Continue':'Save my plan'}</Text></TouchableOpacity>;
- const title=(t:string,green?:string,center?:boolean)=><Text accessibilityRole="header" style={[s.title,center&&{textAlign:'center'}]}>{t}{green?<Text style={{color:C.teal}}>{green}</Text>:null}</Text>;
+ const title=(t:string,green?:string,_center?:boolean)=><Text accessibilityRole="header" lineBreakStrategyIOS="push-out" style={s.title}>{t}{green?<Text style={{color:C.teal}}>{green}</Text>:null}</Text>;
  const ring=(child:React.ReactNode,size=230,bg=C.ring)=><View style={{width:size,height:size,borderRadius:size/2,backgroundColor:bg,alignItems:'center',justifyContent:'center',alignSelf:'center'}}>{child}</View>;
  const icon=require('./assets/branding/app-icon.png');
 
@@ -198,7 +198,7 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
   case 'welcome':return <View style={s.center}>
    {ring(<Image source={icon} style={{width:230,height:230,borderRadius:115}} accessibilityIgnoresInvertColors/>)}
    {title('Welcome to ','MoodPals',true)}
-   <Text style={[s.sub,{textAlign:'center'}]}>Your iPhone and Apple Watch pal for calmer days.</Text>
+   <Text lineBreakStrategyIOS="push-out" style={s.sub}>Your iPhone and Apple Watch pal for calmer days.</Text>
    <View style={{flexDirection:'row',gap:10,alignSelf:'stretch',marginTop:6}}>
     {([['pulse',C.pink,'Stress'],['timer',C.lilac,'Screen Time'],['mic',C.peach,'Voice Diary']] as const).map(([n,c,l])=><View key={l} style={s.feat}><Tile icon={n} color={c} size={44} glyph={24}/><Text style={s.featText}>{l}</Text></View>)}
    </View>
@@ -207,17 +207,17 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
    <View>{ring(<View style={s.watch}><Image source={require('./assets/onboarding/watch-choice.png')} style={{width:150,height:183,borderRadius:30}}/></View>,250)}
     <Tag icon="pulse" color={C.pink} text="Stress: Calm" style={{position:'absolute',left:0,top:18}}/>
     <Tag icon="phone-portrait" color={C.lilac} text="20 min left" style={{position:'absolute',right:0,bottom:22}}/></View>
-   {title('Made for your iPhone and Apple Watch.')}
+   {title('Made for your iPhone\nand Apple Watch.')}
    <View style={{gap:10}}><Row icon="pulse" color={C.pink} text="Spot stress early from your watch"/><Row icon="timer" color={C.lilac} text="Set daily limits and scroll less"/><Row icon="mic" color={C.peach} text="Talk out your day with your Pal"/></View></>;
-  case 'feel':return <>{title('Which of these sound like you?')}<View style={{gap:10}}>{FEEL.map(o=><Choice key={o.id} o={o} on={d.feel.includes(o.id)} onPress={()=>toggle('feel',o.id)}/>)}</View></>;
-  case 'want':return <>{title('What would you like MoodPals to help with?')}<View style={{gap:10}}>{WANT.map(o=><Choice key={o.id} o={o} on={d.want.includes(o.id)} onPress={()=>toggle('want',o.id)}/>)}</View></>;
+  case 'feel':return <>{title('Which of these\nsound like you?')}<View style={{gap:10}}>{FEEL.map(o=><Choice key={o.id} o={o} on={d.feel.includes(o.id)} onPress={()=>toggle('feel',o.id)}/>)}</View></>;
+  case 'want':return <>{title('What should MoodPals\nhelp you with?')}<View style={{gap:10}}>{WANT.map(o=><Choice key={o.id} o={o} on={d.want.includes(o.id)} onPress={()=>toggle('want',o.id)}/>)}</View></>;
   case 'cheer':return <>
    <View>{ring(<SuperdotMascot id="joy" size={200}/>,260)}
     {([['leaf',C.mint,{left:10,top:16}],['water',C.sky,{right:12,top:30}],['moon',C.lilac,{left:22,bottom:30}],['mic',C.peach,{right:24,bottom:24}]] as const).map(([n,c,pos])=><View key={n} style={[{position:'absolute'},pos]}><Tile icon={n} color={c} size={44}/></View>)}</View>
-   {title("You're not alone. We've got you.")}<Text style={s.sub}>Here's a quick look at how MoodPals helps.</Text>
-   <View style={s.tags}><Tag icon="pulse" color={C.pink} text="Stress checks"/><Tag icon="timer" color={C.lilac} text="Screen limits"/><Tag icon="mic" color={C.peach} text="Voice Diary"/><Tag icon="people" color={C.sky} text="Family"/></View></>;
+   {title("You're not alone.\nWe've got you.")}<Text lineBreakStrategyIOS="push-out" style={s.sub}>Here's a quick look at how MoodPals helps.</Text>
+   <View style={{gap:8}}><View style={s.tags}><Tag icon="pulse" color={C.pink} text="Stress checks"/><Tag icon="timer" color={C.lilac} text="Screen limits"/></View><View style={s.tags}><Tag icon="mic" color={C.peach} text="Voice Diary"/><Tag icon="people" color={C.sky} text="Family"/></View></View></>;
   case 'helps':{const w=width-44,cw=(w-12)/2,ch=Math.max(250,Math.min(400,height-520)),ms=Math.round(Math.min(cw*1.1,ch-92)),cur=HELPS[page]??HELPS[0];return <>
-   <View style={{alignItems:'center',gap:6}}><Text accessibilityRole="header" style={[s.title,{textAlign:'center',fontSize:32,lineHeight:37}]}>{cur.h1}{'\n'}{cur.h2}</Text><Text style={[s.sub,{textAlign:'center'}]}>{cur.sub}</Text></View>
+   <View style={{alignItems:'center',gap:6}}><Text accessibilityRole="header" style={[s.title,{textAlign:'center',fontSize:32,lineHeight:37}]}>{cur.h1}{'\n'}{cur.h2}</Text><Text lineBreakStrategyIOS="push-out" style={s.sub}>{cur.sub}</Text></View>
    <ScrollView ref={helpsRef} horizontal pagingEnabled showsHorizontalScrollIndicator={false} onScrollBeginDrag={()=>{touched.current=Date.now()}} onMomentumScrollEnd={e=>{touched.current=Math.max(touched.current,Date.now()-2000);setPage(Math.round(e.nativeEvent.contentOffset.x/w))}} style={{width:w,flexGrow:0}}>
     {HELPS.map((h,k)=><View key={h.from} style={{width:w,gap:14}}>
      <View style={{flexDirection:'row',gap:12}}>
@@ -232,7 +232,7 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
    <View style={{alignItems:'center'}}><Tile icon="heart" color={C.pink} size={88} glyph={48}/></View>
    <Svg width="100%" height={56} viewBox="0 0 250 60" preserveAspectRatio="none"><Path d="M0 34 H60 L70 34 L78 10 L88 54 L96 34 H140 L150 34 L156 18 L166 50 L174 34 H250" stroke={C.teal} strokeWidth={3} fill="none" strokeLinejoin="round"/></Svg>
    {title('This is your ','Mood.',true)}
-   <Text style={[s.sub,{textAlign:'center'}]}>Your Pal reads it from your heart (HRV) on your Apple Watch. Feeling different? Change it anytime, and your Circle sees how you're doing.</Text>
+   <Text lineBreakStrategyIOS="push-out" style={s.sub}>Your Pal reads it from your heart (HRV){'\n'}on your Apple Watch. Feeling different?{'\n'}Change it anytime.</Text>
    <View style={{flexDirection:'row',gap:10}}>
     <View style={[s.ba,{height:170,backgroundColor:C.ring}]}><Text style={s.baText}>Higher HRV</Text><SuperdotMascot id="calm" size={104} animate={false}/><Text style={s.baSub}>Calmer</Text></View>
     <View style={[s.ba,{height:170,backgroundColor:'#FFE1E8'}]}><Text style={s.baText}>Lower HRV</Text><SuperdotMascot id="fear" size={104} animate={false}/><Text style={s.baSub}>More stress</Text></View>
@@ -252,7 +252,7 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
     </TouchableOpacity></Nudge>
    </View>
    {title('Talk to your ','Pal.')}
-   <Text style={s.sub}>Chat or call your Pal to understand your stress and talk out your day. It looks at your recent moods and health trends to give kind tips.</Text>
+   <Text lineBreakStrategyIOS="push-out" style={s.sub}>Chat or call your Pal to understand your stress and talk out your day. It looks at your recent moods and health trends to give kind tips.</Text>
    <View style={s.tags}><Tag icon="chatbubbles" color={C.sky} text="Chat"/><Tag icon="call" color={C.mint} text="Voice calls"/><Tag icon="book" color={C.peach} text="Voice Diary"/></View></>;
   case 'privacy':return <>
    <View style={{height:190,alignItems:'center',justifyContent:'center'}}>{ring(<Tile icon="shield-checkmark" color={C.teal} size={84} glyph={44}/>,170)}
@@ -266,7 +266,7 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
     <Row icon="trash" color={C.peach} text="Delete your account and data anytime in Settings."/>
    </View>
    <Text style={[s.tiny,{textDecorationLine:'underline'}]} onPress={()=>void Linking.openURL('https://moodpals.com/privacy')}>Read our Privacy Policy</Text></>;
-  case 'goals':return <>{title('Here are your daily goals.')}<Text style={s.sub}>We picked these from your answers. Tap any to change it.</Text>
+  case 'goals':return <>{title('Here are your\ndaily goals.')}<Text lineBreakStrategyIOS="push-out" style={s.sub}>We picked these from your answers.{'\n'}Tap any to change it.</Text>
    <View style={s.grid}>
     {GOALS.map(g=><TouchableOpacity key={g.k} accessibilityRole="button" accessibilityLabel={`${g.label}, ${g.fmt(d.t[g.k])}. Change`} onPress={()=>setEdit(g.k)} style={s.goal}>
      <Tile icon={g.icon} color={g.color} size={44} glyph={24}/><View style={{flex:1}}/><Text style={s.goalLabel}>{g.label}</Text><View style={s.goalRow}><Text style={s.goalValue}>{g.fmt(d.t[g.k])}</Text><Ionicons name="chevron-forward" size={18} color={C.teal}/></View></TouchableOpacity>)}
@@ -276,20 +276,20 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
    <View>{ring(<View style={s.watch}><Image source={require('./assets/onboarding/watch-breathe.png')} style={{width:150,height:183,borderRadius:30}}/></View>,250)}
     <View style={s.toast}><Tile icon="notifications" color={C.teal} size={26} glyph={15}/><Text style={s.toastText}>Time for a 1-min breath</Text></View>
     <Tag icon="water" color={C.sky} text="Drink some water" style={{position:'absolute',left:0,bottom:20}}/></View>
-   {title('Want a nudge when stress is high?')}<Text style={s.sub}>We'll remind you to breathe, drink water and check in.</Text>
+   {title('Want a nudge when\nstress is high?')}<Text lineBreakStrategyIOS="push-out" style={s.sub}>We'll remind you to breathe,{'\n'}drink water and check in.</Text>
    <View style={s.tags}><Tag icon="leaf" color={C.mint} text="Breathe"/><Tag icon="water" color={C.sky} text="Water"/><Tag icon="happy" color={C.peach} text="Check-in"/></View></>;
   case 'health':return <>
    <View>{ring(ring(<Tile icon="fitness" color={C.teal} size={84} glyph={40}/>,160,'#C2EBD8'),250)}
     <View style={{position:'absolute',left:30,top:20}}><Tile icon="heart" color={C.pink} size={44}/></View>
     <View style={{position:'absolute',right:36,bottom:24}}><Tile icon="moon" color={C.lilac} size={44}/></View></View>
-   {title('Connect ','Apple Health.')}<Text style={s.sub}>MoodPals reads these from Apple Health to show your stress. You choose what to share on the next screen.</Text>
-   <View style={s.tags}><Tag icon="pulse" color={C.pink} text="HRV"/><Tag icon="heart" color={C.pink} text="Heart rate"/><Tag icon="moon" color={C.lilac} text="Sleep"/><Tag icon="walk" color={C.peach} text="Steps"/></View></>;
+   {title('Connect\n','Apple Health.')}<Text lineBreakStrategyIOS="push-out" style={s.sub}>MoodPals reads these from Apple Health{'\n'}to show your stress. You choose what{'\n'}to share on the next screen.</Text>
+   <View style={{gap:8}}><View style={s.tags}><Tag icon="pulse" color={C.pink} text="HRV"/><Tag icon="heart" color={C.pink} text="Heart rate"/></View><View style={s.tags}><Tag icon="moon" color={C.lilac} text="Sleep"/><Tag icon="walk" color={C.peach} text="Steps"/></View></View></>;
   case 'letsgo':return <LetsGo/>;
   case 'plans':return null;
   case 'save':return <>
    {ring(<Image source={icon} style={{width:220,height:220,borderRadius:110}}/>)}
    {title(signedIn?'Your plan is ready!':'Your plan is ready!',undefined,true)}
-   {!signedIn?<Text style={[s.sub,{textAlign:'center'}]}>Sign in with Apple to keep it on all your devices, or start now and sign in later.</Text>:null}
+   {!signedIn?<Text lineBreakStrategyIOS="push-out" style={s.sub}>Sign in with Apple to keep it on all your devices, or start now and sign in later.</Text>:null}
    <View style={s.card}>{['Stress checks on your watch','6 daily goals',...(d.remind?['Reminders on']:[])].map(x=><View key={x} style={{flexDirection:'row',alignItems:'center',gap:8}}><Tile icon="checkmark" color={C.teal} size={22} glyph={14}/><Text style={s.cardText}>{x}</Text></View>)}</View></>;
  }};
  const g=edit?GOALS.find(x=>x.k===edit)!:null;
@@ -390,7 +390,7 @@ function LetsGo(){
    <Animated.View style={{transform:[{translateY:hop.interpolate({inputRange:[0,1],outputRange:[0,-22]})}]}}><SuperdotMascot id="joy" size={210}/></Animated.View>
   </View>
   <Text accessibilityRole="header" style={[s.title,{textAlign:'center'}]}>You're all set!</Text>
-  <Text style={[s.sub,{textAlign:'center'}]}>Let's feel calmer, scroll less and enjoy more balanced days, one small step at a time.</Text>
+  <Text lineBreakStrategyIOS="push-out" style={s.sub}>Let's feel calmer, scroll less and enjoy more balanced days, one small step at a time.</Text>
   <View pointerEvents="none" style={[StyleSheet.absoluteFill,{top:-40,height:420,overflow:'visible'}]}>
    {fall.map((f,k)=><Animated.View key={k} style={{position:'absolute',left:(k*53)%(width-60),width:12,height:k%2?12:18,borderRadius:3,backgroundColor:BITS[k%BITS.length],
     opacity:f.interpolate({inputRange:[0,.05,.8,1],outputRange:[0,1,1,0]}),transform:[{translateY:f.interpolate({inputRange:[0,1],outputRange:[-20,400]})},{rotate:f.interpolate({inputRange:[0,1],outputRange:['0deg',(k%2?'-':'')+'300deg']})}]}}/>)}
@@ -458,13 +458,13 @@ const s=StyleSheet.create({
  bar:{flex:1,height:8,borderRadius:4,backgroundColor:C.line,overflow:'hidden'},barFill:{height:'100%',borderRadius:4,backgroundColor:C.teal},
  content:{padding:22,paddingTop:26,flexGrow:1},
  center:{alignItems:'center',gap:14},
- title:{fontFamily:F,fontSize:28,lineHeight:33,color:C.ink},
- sub:{fontSize:16,lineHeight:23,fontWeight:'600',color:C.muted},
+ title:{fontFamily:F,fontSize:28,lineHeight:33,color:C.ink,textAlign:'center'},
+ sub:{fontSize:16,lineHeight:23,fontWeight:'600',color:C.muted,textAlign:'center'},
  altRow:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10,minHeight:30},alt:{flexDirection:'row',alignItems:'center',gap:5},altText:{fontSize:13,fontWeight:'800',color:C.teal},sep:{color:'#B8B1CC',fontSize:14,fontWeight:'900'},
  terms:{fontSize:11,lineHeight:15,fontWeight:'600',color:'#A39DB8',textAlign:'center'},
  otherRow:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#fff',borderRadius:20,padding:12},otherTitle:{fontSize:16,fontWeight:'800',color:C.ink},otherSub:{fontSize:12,fontWeight:'600',color:C.muted,marginTop:2},
  tag:{flexDirection:'row',alignItems:'center',gap:7,backgroundColor:'#fff',borderRadius:16,padding:6,paddingRight:12,shadowColor:C.line,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}},tagText:{fontSize:13,fontWeight:'800',color:C.ink},
- tags:{flexDirection:'row',flexWrap:'wrap',gap:8},
+ tags:{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:8},
  row:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#fff',borderRadius:18,padding:10,shadowColor:C.line,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}},rowText:{flex:1,fontSize:15,lineHeight:20,fontWeight:'700',color:C.ink},
  bubble:{backgroundColor:'#fff',borderRadius:20,borderBottomLeftRadius:6,padding:12,shadowColor:C.line,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}},bubbleText:{fontSize:15,lineHeight:21,fontWeight:'600',color:C.ink},
  bubbleMe:{alignSelf:'flex-end',backgroundColor:C.teal,borderBottomLeftRadius:20,borderBottomRightRadius:6,maxWidth:'80%'},bubbleMeText:{fontSize:15,fontWeight:'700',color:'#fff'},
