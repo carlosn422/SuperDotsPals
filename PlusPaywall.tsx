@@ -57,7 +57,7 @@ export function PlusSettingsScreen({onBack,accent}:{onBack:()=>void;accent:strin
   <TouchableOpacity style={s.back} onPress={onBack}><Ionicons name="chevron-back" size={18} color={accent}/><Text style={{color:accent,fontWeight:'800'}}>Settings</Text></TouchableOpacity>
   <View style={[s.card,{alignItems:'center',gap:10,paddingVertical:22}]} accessible accessibilityLabel={(isPlus?'MoodPals Plus':'MoodPals Free')+'. '+(isPlus&&plan?prices[plan].label+' plan':'Free plan')}>
    <PlusLogo/>
-   <View style={[s.planChip,isPlus&&{backgroundColor:T.primary}]}><Text style={[s.planChipText,isPlus&&{color:'#fff'}]}>{isPlus?(plan?`${prices[plan].label} plan`:'Plus active'):'Free plan'}</Text></View>
+   <View style={[s.planChip,isPlus&&{backgroundColor:'#3AA9A1'}]}><Text style={[s.planChipText,isPlus&&{color:'#fff'}]}>{isPlus?(plan?`${prices[plan].label} plan`:'Plus active'):'Free plan'}</Text></View>
   </View>
   <View style={s.card}>
    <View style={s.row}><Text style={[s.cell,{flex:1.6}]}/><Text style={s.head}>Free</Text><Text style={[s.head,{color:T.primary}]}>Plus</Text></View>
@@ -98,9 +98,9 @@ const s=StyleSheet.create({
  planRow:{flexDirection:'row',alignItems:'center',gap:12,padding:15},
  popular:{backgroundColor:'#8FCBAE',paddingVertical:4,alignItems:'center'},popularText:{color:'#fff',fontSize:11,fontWeight:'900',letterSpacing:0.4},
  planLabel:{fontSize:16,fontWeight:'900',color:T.ink},
- plusLogo:{alignSelf:'center',marginTop:4,marginBottom:2},plusWord:{alignSelf:'flex-end',marginTop:-2,marginRight:6,fontSize:28,fontWeight:'900',color:'#33033A',letterSpacing:-0.5},
- planChip:{paddingHorizontal:14,paddingVertical:7,borderRadius:16,backgroundColor:T.primarySoft},
- planChipText:{fontSize:14,fontWeight:'800',color:T.primary},
+ plusLogo:{alignSelf:'center',marginTop:4,marginBottom:2},plusWord:{alignSelf:'flex-end',marginTop:-6,marginRight:4,fontFamily:'Fredoka_700Bold',fontSize:34,lineHeight:40,color:'#33033A',letterSpacing:-0.5},
+ planChip:{paddingHorizontal:16,paddingVertical:8,borderRadius:18,backgroundColor:'#E3F7EE'},
+ planChipText:{fontFamily:'Fredoka_700Bold',fontSize:15,color:'#2C8A83'},
  planSub:{fontSize:13,color:T.muted,marginTop:2},
  badge:{backgroundColor:T.primary,borderRadius:10,paddingHorizontal:9,paddingVertical:4},
  ribbon:{position:'absolute',top:-11,left:14,backgroundColor:T.primary,borderRadius:10,paddingHorizontal:9,paddingVertical:4},
