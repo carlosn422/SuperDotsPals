@@ -66,8 +66,8 @@ function Tile({icon,color,size=40,glyph=22}:{icon:Ion;color:string;size?:number;
 function Tag({icon,color,text,style}:{icon:Ion;color:string;text:string;style?:any}){
  return <View style={[s.tag,style]}><Tile icon={icon} color={color} size={26} glyph={15}/><Text style={s.tagText}>{text}</Text></View>;
 }
-function Row({icon,color,text}:{icon:Ion;color:string;text:string}){
- return <View style={s.row}><Tile icon={icon} color={color} size={40} glyph={21}/><Text style={s.rowText}>{text}</Text></View>;
+function Row({icon,color,text,done}:{icon:Ion;color:string;text:string;done?:boolean}){
+ return <View style={s.row}><Tile icon={icon} color={color} size={40} glyph={21}/><Text style={s.rowText}>{text}</Text>{done?<Ionicons name="checkmark-circle" size={26} color={C.teal} style={{marginRight:4}}/>:null}</View>;
 }
 function Choice({o,on,onPress}:{o:Opt;on:boolean;onPress:()=>void}){
  return <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{checked:on}} accessibilityLabel={o.label} onPress={()=>{onPress();void Haptics.selectionAsync().catch(()=>{})}} style={[s.opt,on&&s.optOn]}>
@@ -290,7 +290,7 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
    {ring(<Image source={icon} style={{width:220,height:220,borderRadius:110}}/>)}
    {title(signedIn?'Your plan is ready!':'Your plan is ready!',undefined,true)}
    {!signedIn?<Text lineBreakStrategyIOS="push-out" style={s.sub}>Sign in with Apple to keep it on all your devices, or start now and sign in later.</Text>:null}
-   <View style={s.card}>{['Stress checks on your watch','6 daily goals',...(d.remind?['Reminders on']:[])].map(x=><View key={x} style={{flexDirection:'row',alignItems:'center',gap:8}}><Tile icon="checkmark" color={C.teal} size={22} glyph={14}/><Text style={s.cardText}>{x}</Text></View>)}</View></>;
+   <View style={{gap:10}}>{([['watch',C.pink,'Stress checks on your watch'],['flag',C.peach,'6 daily goals'],...(d.remind?[['notifications',C.lilac,'Reminders on']]:[])] as [Ion,string,string][]).map(([n,c,t])=><Row key={t} icon={n} color={c} text={t} done/>)}</View></>;
  }};
  const g=edit?GOALS.find(x=>x.k===edit)!:null;
  const foot=()=>{
