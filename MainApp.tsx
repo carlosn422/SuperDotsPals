@@ -14,7 +14,8 @@ import SuperdotMascot from './SuperdotMascot';
 import BreathingStudio from './BreathingStudio';
 import WellnessCompanion from './WellnessCompanion';
 import DrinkDetail from './DrinkDetail';
-import {rowAmount} from './Drinks';
+import {rowAmount,useDrinkGoals} from './Drinks';
+import {cheer,refreshNudges} from './Nudges';
 import WellnessReminders from './WellnessReminders';
 import {signOutAndUnregister} from './PushRegistration';
 import WellnessReportExport from './WellnessReportExport';
@@ -31,7 +32,7 @@ import CircleNavigator,{CircleRoute} from './MyCircleScreens';
 import WatchThemesScreen from './WatchThemesScreen';
 import {PlusPaywallSheet,PlusSettingsScreen} from './PlusPaywall';
 import {usePlus} from './PlusStore';
-import {AccountRequired,AccountSummary,CreateAccountScreen,DeleteAccountScreen,useAppleLink,useIsGuest} from './Account';
+import {AccountRequired,AccountSummary,AppleLinkPrompt,CreateAccountScreen,DeleteAccountScreen,useAppleLink,useIsGuest} from './Account';
 import {useWatchAutoLink} from './WatchAutoLink';
 import {CIRCLE_MOODS} from './LittleSignalsData';
 import {useStress,ChartScrubContext} from './StressDashboard';
@@ -198,6 +199,13 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
  };
  useEffect(()=>{void loadDrinks();const sub=AppState.addEventListener('change',st=>{if(st==='active')void loadDrinks()});return()=>sub.remove()},[]);
  useEffect(()=>{if(tab==='Today'||tab==='Actions')void loadDrinks()},[tab]);
+ const {goals:drinkGoals}=useDrinkGoals(isPlus);
+ useEffect(()=>{if(water>0&&water>=drinkGoals.water)void cheer('water','Water goal reached 💧',`${drinkGoals.water} oz today. Your body thanks you!`)},[water,drinkGoals.water]);
+ // Each open pushes the "come back" reminders out, so they only arrive on days MoodPals wasn't opened.
+ useEffect(()=>{
+  const run=()=>void supabase.auth.getUser().then(({data:{user}})=>{if(user)void refreshNudges(user.id).catch(()=>{})});
+  run();const sub=AppState.addEventListener('change',st=>{if(st==='active')run()});return()=>sub.remove();
+ },[]);
  const [breathing,setBreathing]=useState(false);
  const [companion,setCompanion]=useState<'happy'|'sleepy'>('happy');
  const [seconds,setSeconds]=useState(60);
@@ -319,6 +327,7 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
   </View>
   <MoreSheet visible={moreOpen} items={MORE_ITEMS} onClose={()=>setMoreOpen(false)} onSelect={pickMore} buddy={{companion:shownMood,onChat:()=>{if(!isPlus){showPaywall('reflections');return}go('Actions');openAction('chat');setBuddyTyping(true)},onCall:()=>setMoreCall(true)}}/>
   <VoiceFriend visible={moreCall} onClose={()=>setMoreCall(false)} companion={shownMood}/>
+  <AppleLinkPrompt/>
   <Modal visible={!!circleSheet} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setCircleSheet(null)}>
    <View style={{flex:1,backgroundColor:C.bg,paddingTop:circleSheet&&!isGuest?8:0}}>{circleSheet&&!isGuest?<CircleNavigator initial={circleSheet} exitLabel="Close" onExit={()=>setCircleSheet(null)} mood={mood} contentStyle={[s.scroll,{paddingTop:18,paddingBottom:48}]}/>:<ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[s.scroll,{paddingTop:18,paddingBottom:48}]} keyboardShouldPersistTaps="handled">
     {circleSheet&&isGuest?<AccountRequired accent={colors.accent} backLabel="Close" onBack={()=>setCircleSheet(null)} onCreate={()=>{setCircleSheet(null);go('Settings');setSettingsPage('account')}}/>:null}

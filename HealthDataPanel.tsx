@@ -7,6 +7,7 @@ import {computeStressPoints} from './StressEngine';
 import {maybeSendStressAlert} from './StressAlerts';
 import {publishStressSnapshot} from './WidgetBridge';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import {cheerSteps} from './Nudges';
 export const HEALTH_SYNCED_FLAG='moodpals-health-synced';
 
 // HealthKit is a native module: don't require it in Expo Go.
@@ -46,14 +47,20 @@ async function fetchReadings(force=false):Promise<Reading[]>{
 
 // Re-reads saved readings (including what the Apple Watch uploaded) and updates every card and the widget.
 export async function refreshSavedHealth(){const fresh=await fetchReadings(true);publishStressSnapshot(fresh);return fresh}
+function healthReadTypes(h:any):string[]{
+ const Q=h.QuantityType,C=h.CategoryType;
+ const wanted=[Q.heartRateVariabilitySDNN,Q.restingHeartRate,Q.stepCount,C.sleepAnalysis,Q.heartRate,Q.activeEnergyBurned,Q.appleExerciseTime,Q.appleStandTime,C.mindfulSession,Q.environmentalAudioExposure,DAYLIGHT,ACTIVITY_SUMMARY].filter(Boolean);
+ let unsupported:string[]=[];try{unsupported=h.getUnsupportedTypes?.(wanted)||[]}catch{unsupported=[]}
+ return wanted.filter((t:string)=>!unsupported.includes(t));
+}
+// Shows Apple's Health permission sheet without syncing, so it can run before sign-in.
+export async function requestHealthAccess(){const h=nativeHealth();if(!h||!h.isAvailable())return;await h.requestAuthorization({toRead:healthReadTypes(h)})}
 export async function syncNativeHealth():Promise<number>{
  const h=nativeHealth();
  if(!h||!h.isAvailable())throw Error('Apple Health is not available. Install a native iOS development build on an iPhone.');
  const {data:{user}}=await supabase.auth.getUser();if(!user)throw Error('Sign in before syncing health data.');
  const Q=h.QuantityType,C=h.CategoryType;
- const wanted=[Q.heartRateVariabilitySDNN,Q.restingHeartRate,Q.stepCount,C.sleepAnalysis,Q.heartRate,Q.activeEnergyBurned,Q.appleExerciseTime,Q.appleStandTime,C.mindfulSession,Q.environmentalAudioExposure,DAYLIGHT,ACTIVITY_SUMMARY].filter(Boolean);
- let unsupported:string[]=[];try{unsupported=h.getUnsupportedTypes?.(wanted)||[]}catch{unsupported=[]}
- const toRead=wanted.filter((t:string)=>!unsupported.includes(t));
+ const toRead=healthReadTypes(h);
  await h.requestAuthorization({toRead});
  const can=(t:string)=>toRead.includes(t);
  const now=new Date(),recent=new Date(now.getTime()-30*86400000),week=new Date(now.getTime()-7*86400000),day=new Date();day.setHours(0,0,0,0);
@@ -83,7 +90,7 @@ export async function syncNativeHealth():Promise<number>{
  samples(0).forEach((v:any)=>append('hrv',v.value,'hrv-'+String(v.uuid||v.startDate),v.endDate||v.startDate));
  samples(1).forEach((v:any)=>append('resting_heart_rate',v.value,'rest-'+String(v.uuid||v.startDate),v.endDate||v.startDate));
  const steps=results[2].status==='fulfilled'?(results[2] as PromiseFulfilledResult<any>).value:null;
- if(steps&&steps.sum!==null&&steps.sum!==undefined)append('steps',steps.sum,'steps-'+keyForToday(),now);
+ if(steps&&steps.sum!==null&&steps.sum!==undefined){append('steps',steps.sum,'steps-'+keyForToday(),now);void cheerSteps(Number(steps.sum))}
  daily(3,'steps','steps','sum');
  const sleeps=samples(4);
  if(sleeps.length){

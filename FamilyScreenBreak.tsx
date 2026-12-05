@@ -66,7 +66,7 @@ function cacheEntitlement(e:Entitlement,isPlus:boolean){
  setBreakEntitlement({hasPlus:isPlus||e.has_plus,trialAvailable:e.trial_available,trialStartedAt:toSec(e.trial_started_at),trialEndsAt:toSec(e.trial_ends_at)});
 }
 
-/** Starts the shared 14-day trial when Screen Time & Stress tracking is turned on. Null when offline. */
+/** Starts the shared 7-day trial when Screen Time & Stress tracking is turned on. Null when offline. */
 export async function startScreenTimeTrial(isPlus:boolean):Promise<Entitlement|null>{
  const {data,error}=await supabase.rpc('screen_time_trial_start');
  if(error||!data)return null;
@@ -725,7 +725,7 @@ function TrialBanner(){
  const [state]=useBreakState(),{isPlus,showPaywall}=usePlus();
  if(!state?.entitlementKnown||state.hasPlus||isPlus)return null;
  const days=state.trialEndsAt?Math.max(0,Math.ceil((state.trialEndsAt*1000-Date.now())/864e5)):null;
- const [title,sub]=state.trialAvailable?['14 days free','Starts with your first timer']:state.allowed&&days!==null?[days+' day'+(days===1?'':'s')+' left','Free trial']:['Free trial ended','Timers can still be stopped'];
+ const [title,sub]=state.trialAvailable?['7 days free','Starts with your first timer']:state.allowed&&days!==null?[days+' day'+(days===1?'':'s')+' left','Free trial']:['Free trial ended','Timers can still be stopped'];
  return <TouchableOpacity accessibilityRole="button" accessibilityLabel={title+'. '+sub+'. Upgrade to MoodPals Plus'} activeOpacity={0.85} onPress={()=>showPaywall('screenBreak')} style={st.trialBanner}>
   <Ionicons name="sparkles" size={18} color="#7B5CE6"/>
   <Text style={{flex:1,fontSize:14,color:'#6B5AA6',fontWeight:'600'}} numberOfLines={1}><Text style={st.trialTitle}>{title}</Text>{'  ·  '+sub}</Text>
