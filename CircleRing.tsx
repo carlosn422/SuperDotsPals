@@ -74,7 +74,7 @@ export default function CircleRing({onAdd,onOpen,onSignal,onGroup,onGroups}:Prop
    ()=>selecting?toggle('p:'+id):onOpen(id),undefined,isNew?(lm?MOOD_TINTS[lm.mood].color:'#FF5A7A'):undefined);
  };
  const ring=(ids:string[],p:number)=>{
-  const extra=p===0&&pages.length>1?order.length-ids.length:0;const add=p===0?1:0;const n=Math.max(ids.length+(extra?1:0)+add,order.length?0:6);
+  const extra=p===0&&pages.length>1?order.length-ids.length:0;const add=p===0?1:0;const n=ids.length+(extra?1:0)+add;
   const at=(i:number)=>[cx+R*Math.cos((-90+360/Math.max(n,1)*i)*Math.PI/180),cy+R*Math.sin((-90+360/Math.max(n,1)*i)*Math.PI/180)];
   const m=p===0?groups.length+(moreGroups?1:0):0;
   const gi=(i:number)=>{const a=(-90+180/Math.max(m,1)+360/Math.max(m,1)*i)*Math.PI/180;return [cx+RI*Math.cos(a),cy+RI*Math.sin(a)]};
@@ -91,8 +91,7 @@ export default function CircleRing({onAdd,onOpen,onSignal,onGroup,onGroups}:Prop
    {p===0&&moreGroups?(()=>{const [x,y]=gi(groups.length);return more(x,y,G,0.34+0.04*groups.length,'g:more',moreGroups,moreGroups+' more groups',onGroups)})():null}
    {ids.map((id,i)=>{const [x,y]=at(i);return person(id,x,y,Math.min(0.5+0.03*i,0.86))})}
    {extra?(()=>{const [x,y]=at(ids.length);return more(x,y,P,Math.min(0.5+0.03*ids.length,0.86),'p:more',extra,extra+' more people',()=>goTo(1))})():null}
-   {add?(()=>{const k=ids.length+(extra?1:0);const [x,y]=at(k);return slot(x,y,P,Math.min(0.5+0.03*k,0.86),'p:add',<View style={{width:P,height:P,borderRadius:P/2,backgroundColor:'#EEF8F2',borderWidth:2,borderStyle:'dashed',borderColor:GREEN,alignItems:'center',justifyContent:'center'}}><Ionicons name="person-add" size={20} color={GREEN}/></View>,'Add friend','Add a friend',()=>{void Haptics.selectionAsync();onAdd()})})():null}
-   {!order.length?Array.from({length:n-1},(_,i)=>{const [x,y]=at(i+1);return <Animated.View key={'e'+i} pointerEvents="none" style={[{position:'absolute',left:x-P/2,top:y-P/2,width:P,height:P,borderRadius:P/2,borderWidth:1.5,borderStyle:'dashed',borderColor:'#E3D3DA'},appear(0.55+0.03*i)]}/>}):null}
+   {add?(()=>{const k=ids.length+(extra?1:0);const [x,y]=at(k);return slot(x,y,P,Math.min(0.5+0.03*k,0.86),'p:add',<View style={{width:P,height:P,borderRadius:P/2,backgroundColor:'#EEF8F2',borderWidth:2,borderStyle:'dashed',borderColor:GREEN,alignItems:'center',justifyContent:'center'}}><Ionicons name="add" size={28} color={GREEN}/></View>,'','Add a friend',()=>{void Haptics.selectionAsync();onAdd()})})():null}
    {p>0?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to your circle" onPress={()=>goTo(0)} hitSlop={10} style={{position:'absolute',right:4,top:0,width:34,height:34,borderRadius:17,backgroundColor:'#F3F1F4',alignItems:'center',justifyContent:'center'}}><Ionicons name="close" size={18} color={CT.ink}/></TouchableOpacity>:null}
   </View>;
  };
