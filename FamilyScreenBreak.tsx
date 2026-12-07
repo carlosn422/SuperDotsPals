@@ -297,7 +297,7 @@ export function HabitBreakCard({onOpenKid,onAddKid}:{onOpenKid:(childId:string)=
  const idle=kids.filter(k=>!k.watch_only&&!rows.some(r=>r.childId===k.id));
  const R=19,C=2*Math.PI*R,round={width:40,height:40,borderRadius:20,alignItems:'center',justifyContent:'center'} as const;
  return <View style={{backgroundColor:'#fff',borderRadius:22,padding:14,gap:12,...CARD_EDGE}}>
-  {rows.length?null:<View style={{flexDirection:'row',alignItems:'center',gap:12}}>
+  {rows.length||kids.length?null:<View style={{flexDirection:'row',alignItems:'center',gap:12}}>
    <IconTile icon="timer" color={T.primary} size={40}/>
    <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'900',color:T.ink}}>Screen break</Text><Text style={{fontSize:12,color:T.muted}}>Pause a kid's apps for a set time</Text></View>
   </View>}
@@ -316,14 +316,12 @@ export function HabitBreakCard({onOpenKid,onAddKid}:{onOpenKid:(childId:string)=
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Add 5 minutes for ${r.name}`} disabled={b} onPress={r.add} style={[round,{width:58,flexDirection:'row',gap:2,backgroundColor:'#EEEDF2'}]}><Ionicons name="add" size={15} color={T.primary}/><Text style={{fontSize:13,fontWeight:'800',color:T.primary}}>5</Text></TouchableOpacity>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={`End ${r.name}'s screen break now`} disabled={b} onPress={r.end} style={[round,{backgroundColor:T.primary}]}>{b?<ActivityIndicator size="small" color="#fff"/>:<Ionicons name="stop" size={14} color="#fff"/>}</TouchableOpacity>
    </View>;})}
-  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8}}>
-   {idle.map(k=><TouchableOpacity key={k.id} accessibilityRole="button" accessibilityLabel={'Start a screen break for '+k.name} onPress={()=>onOpenKid(k.id)} style={{flexDirection:'row',alignItems:'center',gap:6,height:36,paddingLeft:4,paddingRight:12,borderRadius:18,backgroundColor:'#F1F0F5'}}>
-    <View style={{width:28,height:28,borderRadius:14,backgroundColor:'#fff',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:13,fontWeight:'900',color:T.primary}}>{k.name.slice(0,1).toUpperCase()}</Text></View>
-    <Text style={{fontSize:13,fontWeight:'800',color:T.ink}} numberOfLines={1}>{shortProfileName(k.name)}</Text>
-    <Ionicons name="play" size={12} color={T.primary}/>
-   </TouchableOpacity>)}
-   {kids.length?null:<TouchableOpacity accessibilityRole="button" accessibilityLabel="Add a kid" onPress={onAddKid} style={{flexDirection:'row',alignItems:'center',gap:6,height:36,paddingHorizontal:12,borderRadius:18,backgroundColor:'#F1F0F5'}}><Ionicons name="person-add" size={14} color={T.primary}/><Text style={{fontSize:13,fontWeight:'800',color:T.ink}}>Add a kid</Text></TouchableOpacity>}
-  </ScrollView>
+  {idle.map(k=><TouchableOpacity key={k.id} accessibilityRole="button" accessibilityLabel={'Start a screen break for '+k.name} onPress={()=>onOpenKid(k.id)} style={{flexDirection:'row',alignItems:'center',gap:10}}>
+   <View style={{width:46,height:46,borderRadius:23,borderWidth:4,borderColor:'#ECEAF2',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:16,fontWeight:'900',color:T.primary}}>{k.name.slice(0,1).toUpperCase()}</Text></View>
+   <View style={{flex:1}}><Text style={{fontSize:15,fontWeight:'900',color:T.ink}} numberOfLines={1}>{k.name}</Text><Text style={{fontSize:12,color:T.muted}}>No timer</Text></View>
+   <View style={{height:40,paddingHorizontal:16,borderRadius:20,backgroundColor:'#EEEDF2',flexDirection:'row',alignItems:'center',gap:5}}><Ionicons name="play" size={13} color={T.primary}/><Text style={{fontSize:13,fontWeight:'800',color:T.primary}}>Start</Text></View>
+  </TouchableOpacity>)}
+  {kids.length?null:<TouchableOpacity accessibilityRole="button" accessibilityLabel="Add a kid" onPress={onAddKid} style={{alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:6,height:36,paddingHorizontal:12,borderRadius:18,backgroundColor:'#F1F0F5'}}><Ionicons name="person-add" size={14} color={T.primary}/><Text style={{fontSize:13,fontWeight:'800',color:T.ink}}>Add a kid</Text></TouchableOpacity>}
  </View>;
 }
 
