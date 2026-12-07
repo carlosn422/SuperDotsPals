@@ -471,11 +471,13 @@ function ChatBar({onChat,onCall}:{onChat:()=>void;onCall:()=>void}){
 const QUICK:[k:'screen'|'water'|'caffeine'|'breathe',icon:React.ComponentProps<typeof Ionicons>['name'],label:string,color:string][]=[['water','water','Water','#5DA8CF'],['caffeine','cafe','Caffeine','#B48A66'],['breathe','leaf','Breathe','#4FA39A'],['screen','phone-portrait','Screen Time','#5B8DEF']];
 function QuickLog({visible,bottom,onClose,onPick}:{visible:boolean;bottom:number;onClose:()=>void;onPick:(k:'screen'|'water'|'caffeine'|'breathe')=>void}){
  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-  <Pressable accessibilityLabel="Close" style={{flex:1,backgroundColor:'rgba(20,14,40,0.35)'}} onPress={onClose}/>
+  <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(20,14,40,0.35)'}}>
+  <Pressable accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose}/>
   <View style={[s.qlSheet,{paddingBottom:bottom+20}]}>
    <View style={s.qlGrab}/>
    <Text style={s.qlTitle} accessibilityRole="header">Log</Text>
    <View style={{flexDirection:'row',justifyContent:'space-between'}}>{QUICK.map(([k,icon,label,color])=><Pressable key={k} accessibilityRole="button" accessibilityLabel={label} onPress={()=>onPick(k)} style={({pressed})=>[s.qlItem,pressed&&{opacity:.7}]}><View style={[s.qlIcon,{backgroundColor:color+'24'}]}>{k==='water'||k==='caffeine'?<MiniCup kind={k} progress={0} size={28}/>:<Ionicons name={icon} size={28} color={color}/>}</View><Text style={s.qlLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{label}</Text></Pressable>)}</View>
+  </View>
   </View>
  </Modal>;
 }
