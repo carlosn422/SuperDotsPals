@@ -229,20 +229,11 @@ function Home({nav,tab='messages',onTab=()=>{}}:{nav:Nav;tab?:HomeTab;onTab?:(t:
  return <>
   <CircleSignalSheet visible={signal} onClose={()=>setSignal(false)} onInvite={()=>shareInvite()}/>
   {tab==='messages'?<>
-  {store.friends.length?<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginHorizontal:-20}} contentContainerStyle={{paddingHorizontal:20,gap:14}}>
-   <TouchableOpacity onPress={()=>shareInvite()} accessibilityRole="button" accessibilityLabel="Invite friends" style={{alignItems:'center',gap:5,width:62}}>
-    <View style={{width:58,height:58,borderRadius:29,borderWidth:2,borderStyle:'dashed',borderColor:'#C9D6CF',alignItems:'center',justifyContent:'center'}}><Ionicons name="add" size={26} color={CT.primary}/></View>
-    <Text style={{fontSize:12,fontWeight:'800',color:CT.ink}}>Invite</Text>
-   </TouchableOpacity>
-   {store.friends.map(f=><TouchableOpacity key={f.id} onPress={()=>nav.push({name:'chat',id:f.id})} accessibilityRole="button" accessibilityLabel={'Open '+f.name} style={{alignItems:'center',gap:5,width:62}}>
-    <PersonAvatar store={store} id={f.id} size={58}/>
-    <Text numberOfLines={1} style={{fontSize:12,fontWeight:'800',color:CT.ink}}>{f.name.split(' ')[0]}</Text>
-   </TouchableOpacity>)}
-  </ScrollView>:null}
   {pending?<RequestsCard pending={pending} onPress={()=>nav.push({name:'requests'})}/>:null}
   <MessagesInbox onOpen={id=>nav.push({name:'chat',id})} onInvite={()=>shareInvite()} onSend={()=>setSignal(true)}/>
   <CCard style={{paddingVertical:4}}>
    <CRow icon="people" color="#8A63D2" title="People & groups" subtitle={store.friends.length+(store.friends.length===1?' friend':' friends')+' · '+store.groups.length+(store.groups.length===1?' group':' groups')} onPress={()=>onTab('people')}/>
+   {store.friends.length?<CRow icon="person-add" color="#2E9A6B" title="Invite friends" subtitle="Share your personal code" onPress={()=>shareInvite()}/>:null}
    <CRow icon="keypad" color="#5B8DEF" title="Enter a code" subtitle="Add a friend with their code" onPress={()=>nav.push({name:'enterCode'})} last/>
   </CCard>
   </>:<>

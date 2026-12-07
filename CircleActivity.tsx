@@ -27,7 +27,7 @@ export default function CircleActivity({nav}:{nav:Nav}){
   activeFriendMoods(store).forEach(m=>list.push({key:'m'+m.id,kind:'mood',at:m.sharedAt,unread:isMoodNew(store,m),friendId:m.friendId,title:friendName(store,m.friendId)+' feels '+moodLabel(m.mood),mood:m.mood,moodId:m.id,myReaction:m.myReaction,markRead:()=>store.markMoodSeen(m.id)}));
   store.inbox.forEach(n=>list.push({key:'r'+n.id,kind:'reaction',at:n.at,unread:!n.read,friendId:n.friendId,title:n.name+' reacted to your '+moodLabel(n.mood)+' mood',emoji:n.emoji,initials:person(n.friendId)?.initials,color:person(n.friendId)?.color,markRead:()=>store.markReactionRead(n.id)}));
   store.requests.filter(r=>r.direction==='incoming'&&r.status==='pending').forEach(r=>list.push({key:'q'+r.id,kind:'request',at:r.sentAt,unread:true,title:r.name+' wants to join your Circle',initials:r.initials,color:r.color,markRead:()=>{}}));
-  return list.sort((a,b)=>b.at.localeCompare(a.at));
+  return list.filter(i=>i.kind==='request'||Date.parse(i.at)>Date.now()-864e5).sort((a,b)=>b.at.localeCompare(a.at));
  },[store.signals,store.friendMoods,store.inbox,store.requests,store.friends,store.seenMoodIds,store.moodsSeenAt]);
  const unread=items.filter(i=>i.unread&&i.kind!=='request').length;
  const markAll=()=>{store.markSignalsSeen();store.markMoodsSeen();store.inbox.filter(n=>!n.read).forEach(n=>store.markReactionRead(n.id))};
