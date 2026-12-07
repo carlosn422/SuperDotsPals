@@ -3,7 +3,7 @@ import {ActivityIndicator,Alert,Animated,Easing,AppState,PanResponder,ScrollView
 import Svg,{Path} from 'react-native-svg';
 import {Ionicons} from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import {CircleMood,Friend,FriendSharedMood,MOOD_REACTIONS,MOOD_TINTS,REACTION_LABELS,ReceivedSignal,SignalId,signalById,moodLabel} from './LittleSignalsData';
+import {CircleMood,FREE_SIGNAL_IDS,Friend,FriendSharedMood,MOOD_REACTIONS,MOOD_TINTS,REACTION_LABELS,ReceivedSignal,SignalId,signalById,moodLabel} from './LittleSignalsData';
 import {CircleStore,canSignal,familyFriend,isMoodNew,useCircle} from './CircleStore';
 import {Avatar,CT,EmptyState,MoodPalThumb,OfflineBanner,cs,useReduceMotion} from './CircleComponents';
 import {Emoji,EmojiStyle} from './EmojiCatalog';
@@ -207,7 +207,7 @@ type Who={initials:string;color:string};
 function PathStop({mood,big,isNew,selected,who,onPress,onLongPress,a11y,hint}:{mood:CircleMood;big:boolean;isNew?:boolean;selected?:boolean;who:Who;onPress?:()=>void;onLongPress?:()=>void;a11y:string;hint?:string}){
  const reduce=useReduceMotion();const v=useRef(new Animated.Value(0)).current;
  useEffect(()=>{if(!big||reduce)return;const a=Animated.loop(Animated.timing(v,{toValue:1,duration:2200,easing:Easing.inOut(Easing.sin),useNativeDriver:true}));a.start();return()=>a.stop()},[big,reduce]);
- const t=MOOD_TINTS[mood];const s=big?84:64;
+ const t=MOOD_TINTS[mood];const s=big?60:48;
  return <TouchableOpacity activeOpacity={.85} disabled={!onPress&&!onLongPress} onPress={onPress} onLongPress={onLongPress} delayLongPress={350}
    accessibilityRole={onPress||onLongPress?'button':undefined} accessibilityLabel={a11y} accessibilityHint={hint} accessibilityState={{selected:!!selected}}
    accessibilityActions={onLongPress?[{name:'longpress',label:'Stop sharing'}]:undefined} onAccessibilityAction={onLongPress}>
@@ -221,11 +221,11 @@ function PathStop({mood,big,isNew,selected,who,onPress,onLongPress,a11y,hint}:{m
 }
 function SignalStop({emoji,mine,lit}:{emoji:string;mine?:boolean;lit?:boolean}){
  const c=mine?{bg:CT.primarySoft,br:CT.primary,dk:'#1F7E5A'}:{bg:'#FFF1F4',br:lit?'#E76B8A':'#F4A7BA',dk:'#D77D96'};
- return <View style={{width:48,height:48,borderRadius:24,borderWidth:3,borderColor:c.br,backgroundColor:c.bg,alignItems:'center',justifyContent:'center',shadowColor:c.dk,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}}}><Text style={{fontSize:22}}>{emoji}</Text></View>;
+ return <View style={{width:44,height:44,borderRadius:22,borderWidth:3,borderColor:c.br,backgroundColor:c.bg,alignItems:'center',justifyContent:'center',shadowColor:c.dk,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}}}><Text style={{fontSize:22}}>{emoji}</Text></View>;
 }
 function StopLabel({title,mood,time}:{title:string;mood?:CircleMood;time:string}){
- return <View style={{alignItems:'center',backgroundColor:CT.background,borderRadius:10,paddingHorizontal:6,paddingVertical:2}}>
-  <Text numberOfLines={2} style={{fontSize:13,fontWeight:'800',color:CT.ink,textAlign:'center'}}>{title}{mood?<Text style={{fontWeight:'900',color:MOOD_TINTS[mood].color}}>{moodLabel(mood)}</Text>:null}</Text>
+ return <View style={{flexShrink:1,gap:2}}>
+  <Text numberOfLines={2} style={{fontSize:15,fontWeight:'800',color:CT.ink}}>{title}{mood?<Text style={{fontWeight:'900',color:MOOD_TINTS[mood].color}}>{moodLabel(mood)}</Text>:null}</Text>
   <Text style={meta}>{time}</Text>
  </View>;
 }
@@ -248,6 +248,24 @@ function UndoPill({draft,onUndo}:{draft:Draft;onUndo:()=>void}){
   <Text style={{fontSize:13,fontWeight:'800',color:CT.ink}}>Sending in {Math.ceil(left/1000)}s</Text>
   <TouchableOpacity onPress={onUndo} accessibilityRole="button" accessibilityLabel="Undo reaction" hitSlop={8} style={{width:30,height:30,borderRadius:15,backgroundColor:'#FDECEF',alignItems:'center',justifyContent:'center'}}><Ionicons name="trash-outline" size={16} color={CT.danger}/></TouchableOpacity>
   <View style={{position:'absolute',left:0,bottom:0,height:3,width:(left/UNDO_MS*100)+'%' as any,backgroundColor:CT.primary}}/>
+ </View>;
+}
+
+function QuickSignals({id,first,onMore}:{id:string;first:string;onMore:()=>void}){
+ const store=useCircle();
+ const send=(sig:SignalId)=>{
+  const hourAgo=Date.now()-3600e3;
+  if(store.sentSignals.filter(s=>Date.parse(s.at)>hourAgo&&s.friendIds.includes(id)).length>=3){Alert.alert('Try again a little later','You can send '+first+' 3 signals per hour.');return}
+  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});
+  store.sendSignal([id],sig);recordKindness('signal',{signal:sig});
+ };
+ return <View style={{gap:6}}>
+  <Text style={{fontSize:12,fontWeight:'800',color:CT.muted}}>Send {first} a signal</Text>
+  <View style={{flexDirection:'row',justifyContent:'space-between'}}>
+   {(FREE_SIGNAL_IDS as SignalId[]).slice(0,5).map(s=>{const sg=signalById(s);return <TouchableOpacity key={s} onPress={()=>send(s)} accessibilityRole="button" accessibilityLabel={'Send '+sg.label+' to '+first}
+    style={{width:48,height:48,borderRadius:24,backgroundColor:'#FFF1F4',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:24}}>{sg.emoji}</Text></TouchableOpacity>})}
+   <TouchableOpacity onPress={onMore} accessibilityRole="button" accessibilityLabel="More signals" style={{width:48,height:48,borderRadius:24,backgroundColor:'#F5F8F6',alignItems:'center',justifyContent:'center'}}><Ionicons name="ellipsis-horizontal" size={22} color={CT.primary}/></TouchableOpacity>
+  </View>
  </View>;
 }
 
@@ -320,10 +338,6 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
    <Text style={[cs.muted,{textAlign:'center',lineHeight:18}]}>When {first} shares a mood with you, it shows up here and you can react with an emoji. Shared moods stay visible for 24 hours.</Text>
   </View>:
   <View onLayout={e=>setTw(e.nativeEvent.layout.width)}>
-   <View style={{flexDirection:'row',justifyContent:'space-between',marginBottom:6}}>
-    {[{n:first,w:personFor(store,id)},{n:'You',w:undefined}].map((l,i)=><View key={i} style={{flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#fff',borderRadius:14,paddingLeft:3,paddingRight:10,paddingVertical:3}}>
-     <Mini initials={i?'Y':l.w?.initials||first[0]||'?'} color={i?CT.primary:l.w?.color||'#B79CEB'} size={16}/><Text style={{fontSize:13,fontWeight:'900',color:CT.ink}}>{l.n}</Text></View>)}
-   </View>
    {items.length>shown.length?<TouchableOpacity onPress={()=>{atBottom.current=false;setLimit(l=>l+40)}} accessibilityRole="button" style={{alignSelf:'center',paddingVertical:8,paddingHorizontal:14}}><Text style={{color:CT.primary,fontWeight:'800',fontSize:13}}>Show earlier</Text></TouchableOpacity>:null}
    {(()=>{const rows=shown.filter(it=>it.kind!=='myShare');
     const newest=[...rows].reverse().find(it=>it.kind==='theirMood'||it.kind==='myMood')?.key;
@@ -351,12 +365,13 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
      stop=<View accessible accessibilityLabel={'You sent '+sg.label+', '+clock(it.at)}><SignalStop emoji={sg.emoji} mine/></View>;
      label=<StopLabel title={'You sent '+sg.label.toLowerCase()} time={'Little Signal · '+clock(it.at)}/>;
     }
-    return <View key={it.key}>
-     {i>0||sep?<PathLink width={tw} from={px} to={x} day={sep?day:undefined} connect={i>0}/>:null}
-     <View>
-      {tw&&i>0?<View style={{position:'absolute',left:x-ROAD/2,width:ROAD,top:0,height:size/2,backgroundColor:TRAIL}}/>:null}
-      {tw&&!last?<View style={{position:'absolute',left:x-ROAD/2,width:ROAD,top:size/2,bottom:0,backgroundColor:TRAIL}}/>:null}
-      <View style={{width:COL,marginLeft:Math.max(0,Math.min(tw-COL,x-COL/2)),alignItems:'center',gap:6}}>{stop}{label}{chips}</View>
+    const mine=it.kind==='myMood'||it.kind==='sentSignal';
+    return <View key={it.key} style={{gap:6,marginTop:sep?6:0}}>
+     {sep?<View style={{alignSelf:'center',backgroundColor:'#fff',borderRadius:12,paddingHorizontal:12,paddingVertical:4}}><Text style={{fontSize:12,fontWeight:'900',color:CT.muted}}>{day}</Text></View>:null}
+     <View style={{alignItems:mine?'flex-end':'flex-start',gap:4}}>
+      <View style={{maxWidth:'86%',flexDirection:'row',alignItems:'center',gap:10,paddingVertical:8,paddingLeft:8,paddingRight:14,borderRadius:22,
+       backgroundColor:mine?CT.primarySoft:'#fff',borderWidth:lit?2:1,borderColor:lit?CT.primary:CT.line,...(mine?{borderBottomRightRadius:6}:{borderBottomLeftRadius:6})}}>{stop}{label}</View>
+      {chips}
      </View>
     </View>;
    })})()}
@@ -383,12 +398,12 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
      {!isPlus?<View style={{position:'absolute',top:4,right:6,backgroundColor:CT.primary,borderRadius:8,width:16,height:16,alignItems:'center',justifyContent:'center'}}><Ionicons name="lock-closed" size={9} color="#fff"/></View>:null}
     </TouchableOpacity>
    </View>}
-   {isFriend?<SignalCTA onPress={onSend} sub="A hug, sunshine, a high five…"/>:null}
+   {isFriend?<QuickSignals id={id} first={first} onMore={onSend}/>:null}
    <EmojiPickerSheet visible={sheet} mood={m.mood} title={'React to '+first+'’s '+moodLabel(m.mood)+' mood'} onClose={()=>setSheet(false)} onPick={(e,st)=>{setSheet(false);react(m,e,st)}}/>
   </>})()
 :<View style={{gap:10}}>
    <Text style={[cs.rowSub,{textAlign:'center',fontSize:12}]}>You can react when {first} shares a mood.</Text>
-   {isFriend?<SignalCTA onPress={onSend} sub={'Brighten '+first+'’s day'}/>:null}
+   {isFriend?<QuickSignals id={id} first={first} onMore={onSend}/>:null}
   </View>}
  </View>;
  const header=<ConversationHeader id={id} onBack={onBack} onInfo={onInfo}/>;

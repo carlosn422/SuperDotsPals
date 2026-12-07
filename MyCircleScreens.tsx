@@ -8,7 +8,7 @@ import {CIRCLE_MOODS,CircleGroup,CircleMood,Friend,FriendRequest,FriendSharedMoo
 import {CodePreview,activeFriendMoods,circleNewCount,familyFriend,friendName,isMoodNew,uniqueAudience,useCircle} from './CircleStore';
 import {usePlus} from './PlusStore';
 import {Avatar,CCard,CHeading,CRow,CT,Chip,EmptyState,MoodPalThumb,OfflineBanner,PrimaryButton,SampleDataNote,SignalBurst,SoftButton,ToggleRow,cs} from './CircleComponents';
-import {ConversationScreen,MessagesInbox,conversationRef,conversationsFor} from './CircleConversations';
+import {ConversationScreen,MessagesInbox,PersonAvatar,conversationRef,conversationsFor} from './CircleConversations';
 import CircleSignalSheet,{SentBubble,SignalPicker} from './CircleSignalSheet';
 import CircleActivity from './CircleActivity';
 import {KindnessCelebrationHost,KindnessChip,KindnessSheet} from './KindnessRewards';
@@ -227,10 +227,26 @@ function Home({nav,tab='messages',onTab=()=>{}}:{nav:Nav;tab?:HomeTab;onTab?:(t:
  const unread=conversationsFor(store).reduce((n,c)=>n+c.unread,0);
  const [signal,setSignal]=useState(false);
  return <>
-  <HomeTabs tab={tab} onTab={onTab} unread={unread}/>
-  {store.friends.length?<TouchableOpacity onPress={()=>setSignal(true)} accessibilityRole="button" style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,backgroundColor:CT.primarySoft,borderRadius:22,paddingVertical:12}}><Ionicons name="heart" size={18} color={CT.primary}/><Text style={{color:CT.primary,fontWeight:'900',fontSize:15}}>Send a Little Signal</Text></TouchableOpacity>:null}
   <CircleSignalSheet visible={signal} onClose={()=>setSignal(false)} onInvite={()=>shareInvite()}/>
-  {tab==='messages'?<MessagesInbox onOpen={id=>nav.push({name:'chat',id})} onInvite={()=>shareInvite()} onSend={()=>nav.push({name:'send'})}/>:<>
+  {tab==='messages'?<>
+  {store.friends.length?<ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginHorizontal:-20}} contentContainerStyle={{paddingHorizontal:20,gap:14}}>
+   <TouchableOpacity onPress={()=>shareInvite()} accessibilityRole="button" accessibilityLabel="Invite friends" style={{alignItems:'center',gap:5,width:62}}>
+    <View style={{width:58,height:58,borderRadius:29,borderWidth:2,borderStyle:'dashed',borderColor:'#C9D6CF',alignItems:'center',justifyContent:'center'}}><Ionicons name="add" size={26} color={CT.primary}/></View>
+    <Text style={{fontSize:12,fontWeight:'800',color:CT.ink}}>Invite</Text>
+   </TouchableOpacity>
+   {store.friends.map(f=><TouchableOpacity key={f.id} onPress={()=>nav.push({name:'chat',id:f.id})} accessibilityRole="button" accessibilityLabel={'Open '+f.name} style={{alignItems:'center',gap:5,width:62}}>
+    <PersonAvatar store={store} id={f.id} size={58}/>
+    <Text numberOfLines={1} style={{fontSize:12,fontWeight:'800',color:CT.ink}}>{f.name.split(' ')[0]}</Text>
+   </TouchableOpacity>)}
+  </ScrollView>:null}
+  {pending?<RequestsCard pending={pending} onPress={()=>nav.push({name:'requests'})}/>:null}
+  <MessagesInbox onOpen={id=>nav.push({name:'chat',id})} onInvite={()=>shareInvite()} onSend={()=>setSignal(true)}/>
+  <CCard style={{paddingVertical:4}}>
+   <CRow icon="people-outline" title="People & groups" subtitle={store.friends.length+(store.friends.length===1?' friend':' friends')+' · '+store.groups.length+(store.groups.length===1?' group':' groups')} onPress={()=>onTab('people')}/>
+   <CRow icon="keypad-outline" title="Enter a code" subtitle="Add a friend with their code" onPress={()=>nav.push({name:'enterCode'})} last/>
+  </CCard>
+  </>:<>
+  <TouchableOpacity onPress={()=>onTab('messages')} accessibilityRole="button" style={{flexDirection:'row',alignItems:'center',gap:4,minHeight:40}}><Ionicons name="chevron-back" size={20} color={CT.ink}/><Text style={{fontSize:16,fontWeight:'900',color:CT.ink}}>Messages{unread?' ('+unread+')':''}</Text></TouchableOpacity>
   <CCard style={{gap:14}}>
    <View style={{flexDirection:'row',gap:9}}>
     <Stat icon="people-outline" value={store.friends.length} label={store.friends.length===1?'Friend':'Friends'} onPress={()=>nav.push({name:'friends'})}/>
