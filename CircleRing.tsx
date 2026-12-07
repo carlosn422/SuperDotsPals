@@ -22,8 +22,8 @@ function GroupDot({store,g}:{store:CircleStore;g:CircleGroup}){
  </View>;
 }
 
-type Props={onAdd:()=>void;onOpen:(id:string)=>void;onSignal:(ids:string[])=>void;onGroup:(id:string)=>void;onGroups:()=>void};
-export default function CircleRing({onAdd,onOpen,onSignal,onGroup,onGroups}:Props){
+type Props={onOpen:(id:string)=>void;onSignal:(ids:string[])=>void;onGroup:(id:string)=>void;onGroups:()=>void};
+export default function CircleRing({onOpen,onSignal,onGroup,onGroups}:Props){
  const store=useCircle();
  const [w,setW]=useState(0);const [page,setPage]=useState(0);
  const [selecting,setSelecting]=useState(false);const [sel,setSel]=useState<Set<string>>(new Set());
@@ -35,7 +35,7 @@ export default function CircleRing({onAdd,onOpen,onSignal,onGroup,onGroups}:Prop
   conv.filter(c=>c.unread).forEach(c=>add(c.id));conv.forEach(c=>add(c.id));store.friends.forEach(f=>add(f.id));
   return {order:ids,fresh:new Set(conv.filter(c=>c.unread).map(c=>c.id))};
  },[store]);
- const first=order.length>PAGE-1?order.slice(0,PAGE-2):order;
+ const first=order.length>PAGE?order.slice(0,PAGE-1):order;
  const pages=[first,...chunk(order.slice(first.length),PAGE)];
  const groups=store.groups.length>INNER?store.groups.slice(0,INNER-1):store.groups;
  const moreGroups=store.groups.length-groups.length;
@@ -74,7 +74,7 @@ export default function CircleRing({onAdd,onOpen,onSignal,onGroup,onGroups}:Prop
    ()=>selecting?toggle('p:'+id):onOpen(id),undefined,isNew?(lm?MOOD_TINTS[lm.mood].color:'#FF5A7A'):undefined);
  };
  const ring=(ids:string[],p:number)=>{
-  const extra=p===0&&pages.length>1?order.length-ids.length:0;const add=p===0?1:0;const n=Math.max(ids.length+(extra?1:0)+add,order.length?0:6);
+  const extra=p===0&&pages.length>1?order.length-ids.length:0;const n=ids.length+(extra?1:0);
   const at=(i:number)=>[cx+R*Math.cos((-90+360/Math.max(n,1)*i)*Math.PI/180),cy+R*Math.sin((-90+360/Math.max(n,1)*i)*Math.PI/180)];
   const m=p===0?groups.length+(moreGroups?1:0):0;
   const gi=(i:number)=>{const a=(-90+180/Math.max(m,1)+360/Math.max(m,1)*i)*Math.PI/180;return [cx+RI*Math.cos(a),cy+RI*Math.sin(a)]};
@@ -87,12 +87,10 @@ export default function CircleRing({onAdd,onOpen,onSignal,onGroup,onGroups}:Prop
     <View style={{width:ME,height:ME,borderRadius:ME/2,backgroundColor:me?MOOD_TINTS[me].tint:'#F1EAFF',alignItems:'center',justifyContent:'center'}}><MoodPalThumb mood={me||'Joyful'} size={ME*0.86}/></View>
     <Text numberOfLines={1} style={{marginTop:3,fontSize:11,fontWeight:'900',color:me?MOOD_TINTS[me].color:'#8A5BE0'}}>{me?'You · '+moodLabel(me):'You'}</Text>
    </Animated.View>
-   {p===0?groups.map((g,i)=>{const [x,y]=gi(i);const k='g:'+g.id;return slot(x,y,G,0.34+0.04*i,k,<GroupDot store={store} g={g}/>,g.name,g.name+', group of '+g.memberIds.length,()=>selecting?toggle(k):g.memberIds.length?onSignal(g.memberIds):onAdd(),()=>onGroup(g.id))}):null}
+   {p===0?groups.map((g,i)=>{const [x,y]=gi(i);const k='g:'+g.id;return slot(x,y,G,0.34+0.04*i,k,<GroupDot store={store} g={g}/>,g.name,g.name+', group of '+g.memberIds.length,()=>selecting?toggle(k):onSignal(g.memberIds),()=>onGroup(g.id))}):null}
    {p===0&&moreGroups?(()=>{const [x,y]=gi(groups.length);return more(x,y,G,0.34+0.04*groups.length,'g:more',moreGroups,moreGroups+' more groups',onGroups)})():null}
    {ids.map((id,i)=>{const [x,y]=at(i);return person(id,x,y,Math.min(0.5+0.03*i,0.86))})}
    {extra?(()=>{const [x,y]=at(ids.length);return more(x,y,P,Math.min(0.5+0.03*ids.length,0.86),'p:more',extra,extra+' more people',()=>goTo(1))})():null}
-   {add?(()=>{const k=ids.length+(extra?1:0);const [x,y]=at(k);return slot(x,y,P,Math.min(0.5+0.03*k,0.86),'p:add',<View style={{width:P,height:P,borderRadius:P/2,backgroundColor:'#EEF8F2',borderWidth:2,borderStyle:'dashed',borderColor:GREEN,alignItems:'center',justifyContent:'center'}}><Ionicons name="person-add" size={20} color={GREEN}/></View>,'Add friend','Add a friend',()=>{void Haptics.selectionAsync();onAdd()})})():null}
-   {!order.length?Array.from({length:n-1},(_,i)=>{const [x,y]=at(i+1);return <Animated.View key={'e'+i} pointerEvents="none" style={[{position:'absolute',left:x-P/2,top:y-P/2,width:P,height:P,borderRadius:P/2,borderWidth:1.5,borderStyle:'dashed',borderColor:'#E3D3DA'},appear(0.55+0.03*i)]}/>}):null}
    {p>0?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to your circle" onPress={()=>goTo(0)} hitSlop={10} style={{position:'absolute',right:4,top:0,width:34,height:34,borderRadius:17,backgroundColor:'#F3F1F4',alignItems:'center',justifyContent:'center'}}><Ionicons name="close" size={18} color={CT.ink}/></TouchableOpacity>:null}
   </View>;
  };
@@ -101,7 +99,7 @@ export default function CircleRing({onAdd,onOpen,onSignal,onGroup,onGroups}:Prop
  return <View onLayout={e=>setW(e.nativeEvent.layout.width)} style={{backgroundColor:'#fff',borderRadius:26,paddingTop:12,paddingBottom:14,shadowColor:'#1E1432',shadowOpacity:0.06,shadowRadius:14,shadowOffset:{width:0,height:5}}}>
   <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:16,minHeight:24}}>
    <Text style={{flex:1,fontSize:selecting?15:11,fontWeight:'900',letterSpacing:selecting?0:1,color:selecting?CT.ink:'#7A6FA0'}}>{selecting?'Pick who to send to':'YOUR PEOPLE'}</Text>
-   {order.length?<TouchableOpacity accessibilityRole="button" hitSlop={10} onPress={()=>{void Haptics.selectionAsync();setSelecting(s=>!s);setSel(new Set())}}><Text style={{fontSize:14,fontWeight:'900',color:GREEN}}>{selecting?'Cancel':'Select'}</Text></TouchableOpacity>:null}
+   <TouchableOpacity accessibilityRole="button" hitSlop={10} onPress={()=>{void Haptics.selectionAsync();setSelecting(s=>!s);setSel(new Set())}}><Text style={{fontSize:14,fontWeight:'900',color:GREEN}}>{selecting?'Cancel':'Select'}</Text></TouchableOpacity>
   </View>
   {w>0?<Animated.View style={{transform:[{scale:pop.interpolate({inputRange:[0,0.3],outputRange:[0.82,1],extrapolate:'clamp'})}],opacity:pop.interpolate({inputRange:[0,0.08],outputRange:[0,1],extrapolate:'clamp'})}}>
    <ScrollView ref={pager} horizontal pagingEnabled showsHorizontalScrollIndicator={false} scrollEnabled={pages.length>1} onMomentumScrollEnd={e=>setPage(Math.round(e.nativeEvent.contentOffset.x/w))}>

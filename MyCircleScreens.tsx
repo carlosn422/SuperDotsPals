@@ -231,7 +231,7 @@ function Home({nav,tab='messages',onTab=()=>{}}:{nav:Nav;tab?:HomeTab;onTab?:(t:
   <CircleSignalSheet visible={!!signal} initial={signal||undefined} onClose={()=>setSignal(false)} onInvite={()=>shareInvite()}/>
   {tab==='messages'?<>
   {pending?<RequestsCard pending={pending} onPress={()=>nav.push({name:'requests'})}/>:null}
-  <CircleRing onAdd={()=>shareInvite()} onOpen={id=>nav.push({name:'chat',id})} onSignal={ids=>setSignal(ids)} onGroup={id=>nav.push({name:'group',id})} onGroups={()=>nav.push({name:'groups'})}/>
+  {store.friends.length?<CircleRing onOpen={id=>nav.push({name:'chat',id})} onSignal={ids=>setSignal(ids)} onGroup={id=>nav.push({name:'group',id})} onGroups={()=>nav.push({name:'groups'})}/>:null}
   <MessagesInbox onOpen={id=>nav.push({name:'chat',id})} onInvite={()=>shareInvite()} onSend={()=>setSignal([])}/>
   <CCard style={{paddingVertical:4}}>
    <CRow icon="people" color="#8A63D2" title="People & groups" subtitle={store.friends.length+(store.friends.length===1?' friend':' friends')+' · '+store.groups.length+(store.groups.length===1?' group':' groups')} onPress={()=>onTab('people')}/>
