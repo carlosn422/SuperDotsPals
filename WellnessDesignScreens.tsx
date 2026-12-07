@@ -113,7 +113,7 @@ function TodayHealthDays({accent,onBreathing,onChat,day:dayProp,onDay}:{accent:s
   <BodyTodayCard day={day} onMindfulness={onBreathing} onChat={onChat}/>
  </>;
 }
-export function WellnessActions({onOpenKid,onAddKid,checkinMood,checkinAt,companion,accent,water,onWater,onCaffeine,onChat,onMood,onJournal,onBreathing,onSocial,caffeine,onAddWater,onAddCaffeine,addingWater,addingCaffeine}:{onOpenKid?:(childId:string)=>void;onAddKid?:()=>void;checkinMood?:string;checkinAt?:string|null;onAddWater:(delta:number)=>Promise<boolean>;onAddCaffeine:(delta:number)=>Promise<boolean>;addingWater:boolean;addingCaffeine:boolean;onSocial?:()=>void;companion:string;accent:string;water:number;caffeine:number;onWater:()=>void;onCaffeine:()=>void;onChat:()=>void;onMood:()=>void;onJournal:()=>void;onBreathing:()=>void}){
+export function WellnessActions({onOpenKid,onAddKid,checkinMood,checkinAt,companion,accent,water,onWater,onCaffeine,onChat,onMood,onJournal,onBreathing,onSocial,caffeine,onAddWater,onAddCaffeine,addingWater,addingCaffeine}:{onOpenKid?:(childId:string,start?:boolean)=>void;onAddKid?:()=>void;checkinMood?:string;checkinAt?:string|null;onAddWater:(delta:number)=>Promise<boolean>;onAddCaffeine:(delta:number)=>Promise<boolean>;addingWater:boolean;addingCaffeine:boolean;onSocial?:()=>void;companion:string;accent:string;water:number;caffeine:number;onWater:()=>void;onCaffeine:()=>void;onChat:()=>void;onMood:()=>void;onJournal:()=>void;onBreathing:()=>void}){
  const {goals:drinkGoals}=useDrinkGoals(usePlus().isPlus);
  const {goals}=useHealthGoals();
  const screenTime=useScreenTimeToday();
