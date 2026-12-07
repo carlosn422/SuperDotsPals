@@ -45,8 +45,8 @@ export function PrimaryButton({label,onPress,icon,disabled}:{label:string;onPres
  return <TouchableOpacity disabled={disabled} onPress={onPress} accessibilityRole="button" style={[cs.primary,disabled&&{opacity:.45}]}>{icon?<Ionicons name={icon} size={18} color="#fff"/>:null}<Text style={cs.primaryText}>{label}</Text></TouchableOpacity>;
 }
 export function SoftButton({label,onPress,icon,danger,disabled}:{label:string;onPress:()=>void;icon?:any;danger?:boolean;disabled?:boolean}){
- const c=danger?CT.danger:CT.primary;
- return <TouchableOpacity disabled={disabled} onPress={onPress} accessibilityRole="button" style={[cs.soft,{backgroundColor:danger?'#FDECF1':CT.primarySoft},disabled&&{opacity:.45}]}>{icon?<Ionicons name={icon} size={17} color={c}/>:null}<Text style={{color:c,fontWeight:'800',fontSize:14}}>{label}</Text></TouchableOpacity>;
+ const c=danger?CT.danger:'#7A4FD0';
+ return <TouchableOpacity disabled={disabled} onPress={onPress} accessibilityRole="button" style={[cs.soft,{backgroundColor:danger?'#FDECF1':'#F1EBFE'},disabled&&{opacity:.45}]}>{icon?<Ionicons name={icon} size={17} color={c}/>:null}<Text style={{color:c,fontWeight:'800',fontSize:14}}>{label}</Text></TouchableOpacity>;
 }
 export function Chip({label,selected,onPress,color=CT.primary}:{label:string;selected:boolean;onPress:()=>void;color?:string}){
  return <TouchableOpacity onPress={onPress} accessibilityRole="checkbox" accessibilityState={{checked:selected}} style={[cs.chip,selected&&{backgroundColor:color,borderColor:color}]}><Text style={{fontWeight:'800',fontSize:12,color:selected?'#fff':CT.ink}}>{label}</Text></TouchableOpacity>;

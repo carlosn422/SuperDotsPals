@@ -242,8 +242,8 @@ function Home({nav,tab='messages',onTab=()=>{}}:{nav:Nav;tab?:HomeTab;onTab?:(t:
   {pending?<RequestsCard pending={pending} onPress={()=>nav.push({name:'requests'})}/>:null}
   <MessagesInbox onOpen={id=>nav.push({name:'chat',id})} onInvite={()=>shareInvite()} onSend={()=>setSignal(true)}/>
   <CCard style={{paddingVertical:4}}>
-   <CRow icon="people-outline" title="People & groups" subtitle={store.friends.length+(store.friends.length===1?' friend':' friends')+' · '+store.groups.length+(store.groups.length===1?' group':' groups')} onPress={()=>onTab('people')}/>
-   <CRow icon="keypad-outline" title="Enter a code" subtitle="Add a friend with their code" onPress={()=>nav.push({name:'enterCode'})} last/>
+   <CRow icon="people" color="#8A63D2" title="People & groups" subtitle={store.friends.length+(store.friends.length===1?' friend':' friends')+' · '+store.groups.length+(store.groups.length===1?' group':' groups')} onPress={()=>onTab('people')}/>
+   <CRow icon="keypad" color="#5B8DEF" title="Enter a code" subtitle="Add a friend with their code" onPress={()=>nav.push({name:'enterCode'})} last/>
   </CCard>
   </>:<>
   <TouchableOpacity onPress={()=>onTab('messages')} accessibilityRole="button" style={{flexDirection:'row',alignItems:'center',gap:4,minHeight:40}}><Ionicons name="chevron-back" size={20} color={CT.ink}/><Text style={{fontSize:16,fontWeight:'900',color:CT.ink}}>Messages{unread?' ('+unread+')':''}</Text></TouchableOpacity>

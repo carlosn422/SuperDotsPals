@@ -549,7 +549,7 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
  // One device per member: a running (or starting) timer pins the member to its device.
  const busyOn=deviceInUse(child.id,family);
  const inUse=mine?PHONE:family.devices.some(d=>d.id===busyOn)?busyOn:undefined;
- const [startOpen,setStartOpen]=useState(false),[custom,setCustom]=useState(false),[historyOpen,setHistoryOpen]=useState(false),[locOpen,setLocOpen]=useState(false);
+ const [menuOpen,setMenuOpen]=useState(false),[startOpen,setStartOpen]=useState(false),[custom,setCustom]=useState(false),[historyOpen,setHistoryOpen]=useState(false),[locOpen,setLocOpen]=useState(false);
  useEffect(()=>{if(inUse)setStartOpen(false)},[!!inUse]);
  const usable=(id:string)=>id===PHONE||family.devices.some(d=>d.id===id&&d.status==='active');
  const target=inUse||(picked&&usable(picked)?picked:usable(family.defaultId)?family.defaultId:PHONE);
@@ -594,8 +594,7 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
     <View style={{width:44}}/>
     <Text style={[st.heroTitle,{flex:1,textAlign:'center',fontSize:30,lineHeight:36,color:'#0F4D3A'}]} numberOfLines={1} accessibilityRole="header">{child.name}</Text>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={'More for '+child.name} onPress={()=>{void Haptics.selectionAsync();
-     const items=([['Insights',onInsights],['History',()=>setHistoryOpen(true)],...(state?.selectionCount?[['Apps to pause',()=>void pick()]]:[]),['Apple Watch',()=>setWatchOpen(true)],['Edit '+child.name,()=>setEditing(true)],...(onDevices?[['Devices',onDevices]]:[])] as [string,()=>void][]);
-     ActionSheetIOS.showActionSheetWithOptions({options:[...items.map(x=>x[0]),'Cancel'],cancelButtonIndex:items.length},i=>items[i]?.[1]())}} style={st.roundBtn}><Ionicons name="ellipsis-horizontal" size={20} color={T.primary}/></TouchableOpacity>
+     setMenuOpen(true)}} style={st.roundBtn}><Ionicons name="ellipsis-horizontal" size={20} color={T.primary}/></TouchableOpacity>
    </View>
   </View>:<View style={{flexDirection:'row',alignItems:'center',gap:12}}>
    <View style={[st.avatar,{width:52,height:52,borderRadius:26}]}><Text style={[st.avatarText,{fontSize:22}]}>{child.name.slice(0,1).toUpperCase()}</Text></View>
@@ -666,6 +665,18 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
    </Modal>
   </>}
   {screenBreakSupported&&!inline?<ChildMedals child={child} devices={family.devices}/>:null}
+  {inline?<Modal visible={menuOpen} transparent animationType="slide" onRequestClose={()=>setMenuOpen(false)}>
+   <TouchableOpacity activeOpacity={1} accessibilityLabel="Close" onPress={()=>setMenuOpen(false)} style={{flex:1,backgroundColor:'rgba(20,14,40,0.35)',justifyContent:'flex-end'}}>
+    <TouchableOpacity activeOpacity={1} style={{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,paddingHorizontal:18,paddingTop:10,paddingBottom:38}}>
+     <View style={{alignSelf:'center',width:40,height:5,borderRadius:3,backgroundColor:'#E2DFEA',marginBottom:8}}/>
+     <Text style={[st.sheetTitle,{marginBottom:4}]} accessibilityRole="header">{child.name}</Text>
+     {([['bar-chart','#4A8CFF','Insights',onInsights],['trophy','#F2A93B','History',()=>setHistoryOpen(true)],...(state?.selectionCount?[['apps','#5B8DEF','Apps to pause',()=>void pick()]]:[]),['watch','#8A63D2','Apple Watch',()=>setWatchOpen(true)],['create','#2E9A6B','Edit '+child.name,()=>setEditing(true)],...(onDevices?[['tablet-portrait','#5B8DEF','Devices',onDevices]]:[])] as [any,string,string,()=>void][]).map(([icon,color,label,fn],i)=>
+      <TouchableOpacity key={label} accessibilityRole="button" onPress={()=>{setMenuOpen(false);setTimeout(fn,350)}} style={{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:12,borderTopWidth:i?1:0,borderTopColor:'#F1EFF6'}}>
+       <IconTile icon={icon} color={color} size={38}/><Text style={{flex:1,fontSize:17,fontWeight:'700',color:T.ink}}>{label}</Text><Ionicons name="chevron-forward" size={18} color={T.muted}/>
+      </TouchableOpacity>)}
+    </TouchableOpacity>
+   </TouchableOpacity>
+  </Modal>:null}
   {inline?<Modal visible={historyOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setHistoryOpen(false)}>
    <ScrollView contentContainerStyle={{padding:20,gap:14}}>
     <TouchableOpacity accessibilityRole="button" onPress={()=>setHistoryOpen(false)} style={{alignSelf:'flex-end',minHeight:44,justifyContent:'center'}}><Text style={st.link}>Done</Text></TouchableOpacity>
