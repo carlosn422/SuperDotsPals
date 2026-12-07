@@ -19,7 +19,7 @@ import {WatchColorGrid,WatchColorSheet,WatchImage,colorName,isWatchColor,type Wa
 import {ackBreakSync,getBreakState,onBreakState,pendingBreakSync,pickBreakApps,requestScreenTimeAccess,screenBreakSupported,sendBreakCommand,setBreakChildren,setBreakEntitlement,type BreakAction,type BreakSession,type BreakState,type BreakSyncRow} from './modules/watch-link/screenBreak';
 import {configureSocialTrack,getSocialState} from './modules/watch-link/socialTrack';
 import {DeviceCard,DeviceDock,DeviceSelect,FamilyDevicesScreen,PHONE,cancelDeviceCommand,deviceCommand,deviceStatus,useDeviceNames,useFamilyDevices,type DeviceCommand,type FamilyDevice,type RemoteSession} from './FamilyDevices';
-import {BreakMedals,SetupPath,WatchArt} from './ScreenBreakPath';
+import {BreakMedals,DeviceArt,SetupPath,WatchArt} from './ScreenBreakPath';
 import {comparison,formatDuration,observations,periodRange,periodStats,type BreakPeriod,type Bucket,type SessionRow} from './ScreenBreakInsights';
 
 export type FamilyChild={id:string;name:string;profile_user_id:string|null;watch_only?:boolean};
@@ -212,7 +212,7 @@ export default function FamilyScreenBreak({onBack,backLabel='Settings',target,on
  if(route.name==='child'&&child)return <ChildScreen child={child} children={children} onBack={()=>setRoute({name:'list'})} onInsights={()=>setRoute({name:'insights',id:child.id})} onChanged={()=>{void load();familyChildrenChanged()}} onRemoved={()=>{setRoute({name:'list'});void load()}} onAddWatch={onAddWatch} onOpen={id=>setRoute({name:'child',id})}/>;
  return <View style={{gap:14}}>
   {!embedded&&onBack?<Back label={backLabel} onPress={onBack}/>:null}
-  <View style={[st.row,{paddingVertical:0}]}><Text style={st.title} accessibilityRole="header">Family</Text>{screenBreakSupported&&!guest?<HeaderLock/>:null}</View>
+  <View style={[st.row,{paddingVertical:0}]}><Text style={st.title} accessibilityRole="header">Children</Text>{screenBreakSupported&&!guest?<HeaderLock/>:null}</View>
   {guest?<AccountRequired accent={T.primary} icon="people" title="Family needs an account" body="Add your children, link family devices and set screen time from your iPhone or Apple Watch. Create a free account to get started." onCreate={()=>onCreateAccount?.()}/>:<>
    {error?<Text style={[st.sub,{color:red}]}>{error}</Text>:null}
    {loading?<ActivityIndicator color={T.primary}/>:null}
@@ -611,7 +611,7 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
  const trialDaysLeft=state?.trialEndsAt?Math.max(0,Math.ceil((state.trialEndsAt*1000-Date.now())/864e5)):null;
 
  return <View style={{gap:14}}>
-  {inline?null:<Back label="Family" onPress={onBack}/>}
+  {inline?null:<Back label="Children" onPress={onBack}/>}
   {inline?<View style={{alignItems:'center',gap:8,paddingTop:0}}>
    <View style={st.waveBack} pointerEvents="none"><MintWave edge="top" height={560}/></View>
    <View style={{flexDirection:'row',alignItems:'center',alignSelf:'stretch'}}>
@@ -663,7 +663,7 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
         return <TouchableOpacity key={c.id} activeOpacity={.9} onPress={()=>{carRef.current?.scrollTo({x:i*(CARD_W+GAP)});setPicked(c.id)}} accessibilityRole="button" accessibilityState={{selected:on}}
          accessibilityLabel={c.name+(busy?', in use by '+c.busyName+', '+minLeft(c.busyMs!):c.setup?', finish setup on the device':'')}
          style={{width:CARD_W,height:168,marginRight:i<devCards.length-1||onAddDevice?GAP:0,borderRadius:22,backgroundColor:busy?'#F4F3F7':'#fff',borderWidth:on?3:1.5,borderColor:busy?'#C9C5D3':on?SB:'#ECEAF2',alignItems:'center',justifyContent:'center',gap:4,padding:10,opacity:on?1:.55}}>
-         <View style={{width:44,height:44,borderRadius:22,backgroundColor:busy?'#E6E3EC':'#EAF1FF',alignItems:'center',justifyContent:'center'}}><Ionicons name={c.tablet?'tablet-portrait':'phone-portrait'} size={22} color={busy?T.muted:SB}/></View>
+         <View style={{opacity:busy?.45:1}}><DeviceArt tablet={c.tablet} height={58}/></View>
          {busy?<>
           <View style={{position:'absolute',top:8,right:8,flexDirection:'row',alignItems:'center',gap:3,backgroundColor:'#E5484D',borderRadius:10,paddingHorizontal:7,paddingVertical:3}}><Ionicons name="timer" size={12} color="#fff"/><Text style={{color:'#fff',fontSize:12,fontWeight:'900'}}>{Math.max(1,Math.ceil(c.busyMs!/60000))}m</Text></View>
           <View style={{position:'absolute',top:8,left:8,maxWidth:CARD_W/2-14,backgroundColor:'#fff',borderRadius:10,paddingHorizontal:8,paddingVertical:3,borderWidth:1,borderColor:'#DCD8E6'}}><Text style={{fontSize:12,fontWeight:'900',color:T.ink}} numberOfLines={1}>{shortProfileName(c.busyName!)}</Text></View>
