@@ -406,7 +406,7 @@ const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.conte
     </Pressable>
    })}</View>
   </View>
-  <QuickLog visible={quickOpen} bottom={insets.bottom} onClose={()=>setQuickOpen(false)} onPick={k=>{setQuickOpen(false);if(k==='mood'){go('Actions');openAction('checkin')}else if(k==='breathe'){go('Actions');openAction('breathing')}else{go('Actions');setActionView(null);setActionDetail(k)}}}/>
+  <QuickLog visible={quickOpen} bottom={insets.bottom} onClose={()=>setQuickOpen(false)} onPick={k=>{setQuickOpen(false);if(k==='screen'){go('Actions');openAction('social')}else if(k==='breathe'){go('Actions');openAction('breathing')}else{go('Actions');setActionView(null);setActionDetail(k)}}}/>
   <VoiceFriend visible={moreCall} onClose={()=>setMoreCall(false)} companion={shownMood}/>
   <AppleLinkPrompt/>
   <Modal visible={!!circleSheet} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setCircleSheet(null)}>
@@ -467,8 +467,8 @@ function ChatBar({onChat,onCall}:{onChat:()=>void;onCall:()=>void}){
   <Pressable accessibilityRole="button" accessibilityLabel="Call your Pal" hitSlop={8} onPress={onCall} style={({pressed})=>[s.chatMic,pressed&&{opacity:.6}]}><Ionicons name="mic" size={21} color={NAV_ON}/></Pressable>
  </View>;
 }
-const QUICK:[k:'mood'|'water'|'caffeine'|'breathe',icon:React.ComponentProps<typeof Ionicons>['name'],label:string,color:string][]=[['mood','happy','Mood','#9A7BCF'],['water','water','Water','#5DA8CF'],['caffeine','cafe','Caffeine','#B48A66'],['breathe','leaf','Breathe','#4FA39A']];
-function QuickLog({visible,bottom,onClose,onPick}:{visible:boolean;bottom:number;onClose:()=>void;onPick:(k:'mood'|'water'|'caffeine'|'breathe')=>void}){
+const QUICK:[k:'screen'|'water'|'caffeine'|'breathe',icon:React.ComponentProps<typeof Ionicons>['name'],label:string,color:string][]=[['water','water','Water','#5DA8CF'],['caffeine','cafe','Caffeine','#B48A66'],['breathe','leaf','Breathe','#4FA39A'],['screen','phone-portrait','Screen Time','#5B8DEF']];
+function QuickLog({visible,bottom,onClose,onPick}:{visible:boolean;bottom:number;onClose:()=>void;onPick:(k:'screen'|'water'|'caffeine'|'breathe')=>void}){
  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
   <Pressable accessibilityLabel="Close" style={{flex:1,backgroundColor:'rgba(20,14,35,0.25)'}} onPress={onClose}/>
   <View style={[s.qlSheet,{paddingBottom:bottom+20}]}>
