@@ -287,7 +287,6 @@ export function HabitBreakCard({onOpenKid,onAddKid}:{onOpenKid:(childId:string,s
  useEffect(()=>{const f=()=>{loadChildren().then(setKids,()=>setKids([]))};f();return onFamilyChildrenChanged(f)},[]);
  const local=state?.session&&state.session.status==='active'?state.session:null;
  const [busy,setBusy]=useState<string|null>(null);
- const [devicesOpen,setDevicesOpen]=useState(false);
  const now=useNow(true);
  const nameOf=(id:string)=>kids?.find(k=>k.id===id)?.name||'Someone';
  type Row={key:string;childId:string;name:string;device:string;deadline:number;granted:number;add:()=>void;end:()=>void};
@@ -332,46 +331,15 @@ export function HabitBreakCard({onOpenKid,onAddKid}:{onOpenKid:(childId:string,s
    <View style={{flex:1}}><Text style={{fontSize:15,fontWeight:'900',color:T.ink}} numberOfLines={1}>{k.name}</Text><Text style={{fontSize:12,color:T.muted}}>No timer</Text></View>
    <View style={{height:40,paddingHorizontal:16,borderRadius:20,backgroundColor:SB+'1F',flexDirection:'row',alignItems:'center',gap:5}}><Ionicons name="play" size={13} color={SB}/><Text style={{fontSize:13,fontWeight:'800',color:SB}}>Start</Text></View>
   </TouchableOpacity>)}
-  <View style={{flexDirection:'row',gap:10,borderTopWidth:1,borderTopColor:'#F0EEF4',paddingTop:12}}>
-   <TouchableOpacity accessibilityRole="button" accessibilityLabel="Devices: lock or unlock" onPress={()=>{void Haptics.selectionAsync();setDevicesOpen(true)}} style={{flex:1,height:40,borderRadius:20,backgroundColor:SB+'1F',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6}}><Ionicons name="phone-portrait" size={14} color={SB}/><Text style={{fontSize:13,fontWeight:'800',color:SB}}>Devices</Text></TouchableOpacity>
-  </View>
-  <LockSheet open={devicesOpen} onClose={()=>setDevicesOpen(false)} family={family} state={state} setState={setState} now={now}/>
   {kids.length?null:<TouchableOpacity accessibilityRole="button" accessibilityLabel="Add a child" onPress={onAddKid} style={{alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:6,height:36,paddingHorizontal:12,borderRadius:18,backgroundColor:SB+'1F'}}><Ionicons name="person-add" size={14} color={SB}/><Text style={{fontSize:13,fontWeight:'800',color:SB}}>Add a child</Text></TouchableOpacity>}
  </View>;
 }
 
-// Every device with its status; lock or unlock its paused apps right away, without a timer.
-function LockSheet({open,onClose,family,state,setState,now}:{open:boolean;onClose:()=>void;family:FamilyDevicesData;state:BreakState|null;setState:(s:BreakState)=>void;now:number}){
- const {showPaywall}=usePlus();
- const [sending,setSending]=useState<string|null>(null);
- const phoneTimer=state?.session?.status==='active'&&state.session.deadline*1000>now;
- const rows=[{id:PHONE,name:'This iPhone',tablet:false,locked:!!state?.manualLock,timer:!!phoneTimer,ready:!!state?.authorized&&(state?.selectionCount||0)>0,pending:false},
-  ...family.devices.filter(d=>d.status==='active').map(d=>({id:d.id,name:d.name,tablet:d.device_type==='ipad',locked:d.restricted,timer:family.sessions.some(x=>x.family_device_id===d.id&&Date.parse(x.deadline_at)>now),ready:d.auth_status==='approved'&&d.selection_count>0,pending:family.commands.some(c=>c.device_id===d.id&&(c.type==='LOCK_APPS'||c.type==='UNLOCK_APPS')&&(c.status==='pending'||c.status==='delivered'))}))];
- const go=async(id:string,lock:boolean)=>{
-  setSending(id);
-  try{
-   if(id===PHONE){const r=sendBreakCommand(lock?'lock':'unlock');if(r.state)setState(r.state);if(!r.ok){if(r.code==='plus')showPaywall('screenBreak');else Alert.alert('This iPhone',r.error||'Something went wrong. Please try again.');return}}
-   else await deviceCommand(id,lock?'LOCK_APPS':'UNLOCK_APPS');
-   void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});
-  }catch(e:any){if(/trial|Plus/i.test(e.message))showPaywall('screenBreak');else Alert.alert(lock?'Lock':'Unlock',e.message)}
-  finally{setSending(null)}
- };
- return <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
-  <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'}}>
-   <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close"/>
-   <View style={st.sheet}>
-    <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6',alignSelf:'center'}}/>
-    <Text style={[st.sheetTitle,{textAlign:'center'}]} accessibilityRole="header">Devices</Text>
-    {rows.map(r=>{const lock=!r.locked,color=lock?'#8A63D2':'#34B37E',note=r.pending?'Updating…':r.locked?'Locked':r.timer?'Timer running':!r.ready?'Finish setup':'',off=lock&&(r.timer||!r.ready)||r.pending;
-     return <TouchableOpacity key={r.id} accessibilityRole="button" accessibilityLabel={(lock?'Lock ':'Unlock ')+r.name+(note?', '+note:'')} disabled={off||!!sending} onPress={()=>void go(r.id,lock)}
-      style={{flexDirection:'row',alignItems:'center',gap:14,backgroundColor:off?'#F5F4F8':'#fff',borderRadius:20,padding:12,borderWidth:1.5,borderColor:off?'#ECEAF2':color+'55'}}>
-      <View style={{width:44,alignItems:'center',opacity:off?.45:1}}><DeviceArt tablet={r.tablet} height={48}/></View>
-      <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'900',color:off?T.muted:T.ink}} numberOfLines={1}>{r.name}</Text><Text style={{fontSize:12,fontWeight:'700',color:T.muted}}>{note||'Open'}</Text></View>
-      {off?null:<View style={{height:36,paddingHorizontal:14,borderRadius:18,backgroundColor:color+'1F',flexDirection:'row',alignItems:'center',gap:5}}>{sending===r.id?<ActivityIndicator size="small" color={color}/>:<><Ionicons name={lock?'lock-closed':'lock-open'} size={13} color={color}/><Text style={{fontSize:13,fontWeight:'800',color}}>{lock?'Lock':'Unlock'}</Text></>}</View>}
-     </TouchableOpacity>})}
-   </View>
-  </View>
- </Modal>;
+// Lock or unlock a device's paused apps right away, without a timer.
+async function toggleLock(id:string,lock:boolean,setState:(s:BreakState)=>void){
+ if(id===PHONE){const r=sendBreakCommand(lock?'lock':'unlock');if(r.state)setState(r.state);if(!r.ok)throw Object.assign(new Error(r.error||'Something went wrong. Please try again.'),{plus:r.code==='plus'})}
+ else await deviceCommand(id,lock?'LOCK_APPS':'UNLOCK_APPS');
+ void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});
 }
 
 function TimerHero({remainingMs,grantedSec,endsAt,name,device,disabled,onAdd,onEnd}:{remainingMs:number;grantedSec:number;endsAt:number;name:string;device:string;disabled:boolean;onAdd:()=>void;onEnd:()=>void}){
@@ -625,12 +593,18 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
  const {width:winW}=useWindowDimensions();
  const CARD_W=184,GAP=12,SIDE=(winW-CARD_W)/2;
  const carRef=useRef<ScrollView>(null);
- type DevCard={id:string;name:string;tablet:boolean;busyName?:string;busyMs?:number;stop?:()=>void;setup?:boolean;apps:number};
- const devCards:DevCard[]=[{id:PHONE,name:'This iPhone',tablet:false,apps:state?.selectionCount||0,...(other?{busyName:other.childName,busyMs:other.deadline*1000-t,stop:()=>{const r=sendBreakCommand('cancel',{childId:other.childId,session:other});if(r.state)setState(r.state);if(!r.ok)setError(r.error||'Something went wrong. Please try again.');else void syncScreenBreak(isPlus)}}:{})},
+ type DevCard={id:string;name:string;tablet:boolean;busyName?:string;busyMs?:number;stop?:()=>void;setup?:boolean;apps:number;locked:boolean;pending?:boolean};
+ const devCards:DevCard[]=[{id:PHONE,name:'This iPhone',tablet:false,apps:state?.selectionCount||0,locked:!!state?.manualLock,setup:!state?.authorized||!state?.selectionCount,...(other?{busyName:other.childName,busyMs:other.deadline*1000-t,stop:()=>{const r=sendBreakCommand('cancel',{childId:other.childId,session:other});if(r.state)setState(r.state);if(!r.ok)setError(r.error||'Something went wrong. Please try again.');else void syncScreenBreak(isPlus)}}:{})},
   ...family.devices.filter(d=>d.status==='active').map(d=>{const x=family.sessions.find(y=>y.family_device_id===d.id&&Date.parse(y.deadline_at)>t);
-   return {id:d.id,name:d.name,tablet:d.device_type==='ipad',apps:d.selection_count||0,setup:d.auth_status!=='approved'||!d.selection_count,
+   return {id:d.id,name:d.name,tablet:d.device_type==='ipad',apps:d.selection_count||0,setup:d.auth_status!=='approved'||!d.selection_count,locked:d.restricted,pending:family.commands.some(c=>c.device_id===d.id&&(c.type==='LOCK_APPS'||c.type==='UNLOCK_APPS')&&(c.status==='pending'||c.status==='delivered')),
     ...(x&&x.child_id!==child.id?{busyName:nameOf(x.child_id),busyMs:Date.parse(x.deadline_at)-t,stop:()=>{void deviceCommand(d.id,'END_SESSION').catch((e:any)=>setError(e.message))}}:{})}})];
  const selIdx=Math.max(0,devCards.findIndex(c=>c.id===target));const sel=devCards[selIdx];
+ const canLock=sel.locked||(!sel.busyName&&!sel.setup),lockColor=sel.locked?'#34B37E':'#8A63D2';
+ const lockPill=sel.pending?<View style={{height:34,paddingHorizontal:10,justifyContent:'center'}}><Text style={{fontSize:12,fontWeight:'800',color:T.muted}}>Updating…</Text></View>
+  :canLock?<TouchableOpacity accessibilityRole="button" accessibilityLabel={(sel.locked?'Unlock ':'Lock ')+sel.name} disabled={!!busy} onPress={async()=>{setBusy('lock');setError('');try{await toggleLock(sel.id,!sel.locked,setState)}catch(e:any){if(e.plus||/trial|Plus/i.test(e.message))showPaywall('screenBreak');else setError(e.message)}finally{setBusy(null)}}}
+   style={{height:34,paddingHorizontal:12,borderRadius:17,backgroundColor:lockColor+'1F',flexDirection:'row',alignItems:'center',gap:5}}>
+   {busy==='lock'?<ActivityIndicator size="small" color={lockColor}/>:<><Ionicons name={sel.locked?'lock-open':'lock-closed'} size={13} color={lockColor}/><Text style={{fontSize:13,fontWeight:'800',color:lockColor}}>{sel.locked?'Unlock':'Lock'}</Text></>}
+  </TouchableOpacity>:null;
  async function startRemote(id:string){
   setBusy('remote');setError('');
   try{void AsyncStorage.setItem(LAST_MINUTES_KEY,String(minutes));await deviceCommand(id,'START_SESSION',{minutes,child:child.id});void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(()=>{})}
@@ -701,7 +675,7 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
        style={{marginHorizontal:-22}} contentContainerStyle={{paddingLeft:SIDE,paddingRight:onAddDevice?Math.max(0,SIDE-GAP-64):SIDE,paddingVertical:6}}>
        {devCards.map((c,i)=>{const on=i===selIdx,busy=!!c.busyName;
         return <TouchableOpacity key={c.id} activeOpacity={.9} onPress={()=>{carRef.current?.scrollTo({x:i*(CARD_W+GAP)});setPicked(c.id)}} accessibilityRole="button" accessibilityState={{selected:on}}
-         accessibilityLabel={c.name+(busy?', in use by '+c.busyName+', '+minLeft(c.busyMs!):c.setup?', finish setup on the device':'')}
+         accessibilityLabel={c.name+(busy?', in use by '+c.busyName+', '+minLeft(c.busyMs!):c.locked?', locked':c.setup?', finish setup':'')}
          style={{width:CARD_W,height:168,marginRight:i<devCards.length-1||onAddDevice?GAP:0,borderRadius:22,backgroundColor:busy?'#F4F3F7':'#fff',borderWidth:on?3:1.5,borderColor:busy?'#C9C5D3':on?SB:'#ECEAF2',alignItems:'center',justifyContent:'center',gap:4,padding:10,opacity:on?1:.55}}>
          <View style={{opacity:busy?.45:1}}><DeviceArt tablet={c.tablet} height={58}/></View>
          {busy?<>
@@ -712,7 +686,7 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Stop the timer on '+c.name} onPress={c.stop} style={{marginTop:4,flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#FDECF1',borderRadius:12,paddingHorizontal:12,paddingVertical:7}}><Ionicons name="stop" size={12} color="#D6456A"/><Text style={{fontSize:13,fontWeight:'900',color:'#D6456A'}}>Stop timer</Text></TouchableOpacity>
          </>:<>
           <Text style={{fontSize:16,fontWeight:'900',color:T.ink}} numberOfLines={1}>{c.name}</Text>
-          <Text style={{fontSize:12,fontWeight:'700',color:c.setup?'#B7791F':T.muted}} numberOfLines={1}>{c.setup?'Finish setup on the device':'Ready'}</Text>
+          <Text style={{fontSize:12,fontWeight:'700',color:c.locked?'#8A63D2':c.setup?'#B7791F':T.muted}} numberOfLines={1}>{c.locked?'Locked':c.setup?(c.id===PHONE?'Choose apps to pause':'Finish setup on the device'):'Ready'}</Text>
          </>}
         </TouchableOpacity>})}
        {onAddDevice?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Add device" onPress={()=>{setStartOpen(false);setTimeout(onAddDevice,350)}}
@@ -721,16 +695,19 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
        </TouchableOpacity>:null}
       </ScrollView>
       {devCards.length>1?<View style={{flexDirection:'row',justifyContent:'center',gap:6,marginTop:-6}}>{devCards.map((c,i)=><View key={c.id} style={{width:i===selIdx?18:7,height:7,borderRadius:4,backgroundColor:i===selIdx?SB:'#DCD8E6'}}/>)}</View>:null}
-      {sel.id===PHONE?<TouchableOpacity accessibilityRole="button" disabled={busy==='pick'||busy==='auth'} onPress={()=>void(state?.authorized?pick():authorize())} style={{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#F7F6FB',borderRadius:16,paddingVertical:9,paddingHorizontal:12}}>
+      <View style={{flexDirection:'row',alignItems:'center',gap:8,backgroundColor:'#F7F6FB',borderRadius:16,paddingVertical:9,paddingHorizontal:12}}>
+      {sel.id===PHONE?<TouchableOpacity accessibilityRole="button" disabled={busy==='pick'||busy==='auth'} onPress={()=>void(state?.authorized?pick():authorize())} style={{flex:1,flexDirection:'row',alignItems:'center',gap:10}}>
         <IconTile icon={state?.authorized?'pause':'shield-checkmark'} color="#8A63D2" size={32}/>
         <Text style={{flex:1,fontSize:15,fontWeight:'900',color:T.ink}}>{state?.authorized?'Apps to pause':'Allow Screen Time access'}</Text>
         {busy==='pick'||busy==='auth'?<ActivityIndicator color={T.muted}/>:<Text style={{fontSize:14,fontWeight:'800',color:T.muted}}>{state?.authorized?(sel.apps?sel.apps+' apps':'Choose')+' ›':'›'}</Text>}
        </TouchableOpacity>
-       :<View accessible style={{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#F7F6FB',borderRadius:16,paddingVertical:9,paddingHorizontal:12}}>
+       :<View accessible style={{flex:1,flexDirection:'row',alignItems:'center',gap:10}}>
         <IconTile icon="pause" color="#8A63D2" size={32}/>
         <Text style={{flex:1,fontSize:15,fontWeight:'900',color:T.ink}}>Apps to pause</Text>
         <Text style={{fontSize:14,fontWeight:'800',color:T.muted}}>{sel.setup?'Set up on '+sel.name:sel.apps+' apps'}</Text>
        </View>}
+       {lockPill}
+      </View>
       <TouchableOpacity accessibilityRole="button" disabled={!!sel.busyName||(sel.id!==PHONE&&!!sel.setup)||!validMinutes||!!busy} onPress={startNow}
        style={[st.cta,{backgroundColor:sel.busyName||(sel.id!==PHONE&&sel.setup)?'#E6E3EC':SB},!!busy&&{opacity:.6}]}>
        {busy==='remote'||busy==='start'?<ActivityIndicator color="#fff"/>:<Text style={[st.ctaText,(sel.busyName||(sel.id!==PHONE&&sel.setup))&&{color:'#9A95A8'}]}>{sel.busyName?sel.name+' is in use':'Start'}</Text>}
