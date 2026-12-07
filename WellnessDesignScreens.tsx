@@ -156,7 +156,7 @@ export function WellnessActions({onOpenKid,onAddKid,checkinMood,checkinAt,compan
   <View style={{gap:8}}>
    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
     <Text style={{fontSize:13,fontWeight:'800',color:MUTED}}>This week</Text>
-    {streak?<View style={{flexDirection:'row',alignItems:'center',gap:4,paddingHorizontal:10,height:26,borderRadius:13,backgroundColor:'#fff'}}><Ionicons name="flame" size={14} color="#3E9B74"/><Text style={{fontSize:12,fontWeight:'900',color:'#2E7D5B'}}>{streak}-day streak</Text></View>:null}
+    {streak?<View style={{flexDirection:'row',alignItems:'center',gap:4,paddingHorizontal:10,height:26,borderRadius:13,backgroundColor:'#FFF1DC'}}><Ionicons name="flame" size={14} color="#E07B14"/><Text style={{fontSize:12,fontWeight:'900',color:'#B8610C'}}>{streak}-day streak</Text></View>:null}
    </View>
    <View style={{flexDirection:'row'}}>{days.map(d=>{const k=d.toDateString(),now=k===todayKey,ok=done(k),on=(sel||todayKey)===k;return <TouchableOpacity key={k} onPress={()=>setSel(now?null:k)} accessibilityRole="button" accessibilityState={{selected:on}} accessibilityLabel={(now?'Today':d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))+(ok?', habits logged':', nothing logged')} style={{flex:1,alignItems:'center',gap:4,paddingVertical:6,marginHorizontal:2,borderRadius:16,backgroundColor:on?'#fff':'transparent'}}>
     <Text style={{fontSize:11,fontWeight:'800',color:on?'#2E7D5B':MUTED}}>{'SMTWTFS'[d.getDay()]}</Text>
