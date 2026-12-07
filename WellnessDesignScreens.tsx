@@ -10,7 +10,7 @@ import {supabase} from './supabase';
 import {usePlus} from './PlusStore';
 import {useScreenTimeToday} from './SocialHrv';
 import {rowAmount,useDrinkGoals} from './Drinks';
-import {DrinkQuickCard,DRINK_STEP} from './DrinkQuickAdd';
+import {DrinkQuickCard,DRINK_STEP,MiniCup} from './DrinkQuickAdd';
 import HealthDataPanel,{HealthMiniStats,useSavedHealth} from './HealthDataPanel';
 import RecoveryInsights from './RecoveryInsights';
 import {InviteFriendsCard,LockedPreviewCard,PlusBadge,PlusOfferCard,UpgradePill} from './TodayUpsell';
@@ -129,10 +129,10 @@ export function WellnessActions({checkinMood,checkinAt,companion,accent,water,on
  const checked=!!checkinAt&&new Date(checkinAt).toDateString()===todayKey;
  const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i-6);return d});
  const cap=(v:string)=>v.charAt(0).toUpperCase()+v.slice(1);
- const rows:{k:string;icon:any;color:string;label:string;value:string;done:boolean;open:()=>void;add?:()=>void;busy?:boolean}[]=[
+ const rows:{k:string;icon:any;color:string;label:string;value:string;done:boolean;open:()=>void;add?:()=>void;busy?:boolean;art?:React.ReactNode}[]=[
   {k:'checkin',icon:'partly-sunny',color:'#8A63D2',label:'Check-in',value:checked&&checkinMood?cap(checkinMood):'Not yet',done:checked,open:onMood,add:onMood},
-  {k:'water',icon:'water',color:'#3F8FD8',label:'Water',value:`${water} / ${drinkGoals.water} oz`,done:water>=drinkGoals.water,open:onWater,add:()=>void onAddWater(DRINK_STEP.water),busy:addingWater},
-  {k:'caffeine',icon:'cafe',color:'#A8743F',label:'Caffeine',value:`${caffeine} / ${drinkGoals.caffeine} mg`,done:false,open:onCaffeine,add:()=>void onAddCaffeine(DRINK_STEP.caffeine),busy:addingCaffeine},
+  {k:'water',icon:'water',color:'#3F8FD8',label:'Water',value:`${water} / ${drinkGoals.water} oz`,done:water>=drinkGoals.water,art:<MiniCup kind="water" progress={drinkGoals.water?water/drinkGoals.water:0} size={22}/>,open:onWater,add:()=>void onAddWater(DRINK_STEP.water),busy:addingWater},
+  {k:'caffeine',icon:'cafe',color:'#A8743F',label:'Caffeine',value:`${caffeine} / ${drinkGoals.caffeine} mg`,done:false,art:<MiniCup kind="caffeine" progress={drinkGoals.caffeine?caffeine/drinkGoals.caffeine:0} size={22}/>,open:onCaffeine,add:()=>void onAddCaffeine(DRINK_STEP.caffeine),busy:addingCaffeine},
   ...(onSocial?[{k:'screen',icon:'phone-portrait',color:'#5B8DEF',label:'Screen Time',value:screenTime?(screenTime.limitMin?`${screenTime.usedMin} / ${screenTime.limitMin} min`:screenTime.used):'Set up',done:false,open:onSocial}]:[]),
   {k:'breathe',icon:'leaf',color:'#2E9A6B',label:'Breathe',value:`${Math.round(breathe)} / ${goals.mindfulness} min`,done:breathe>=goals.mindfulness,open:onBreathing,add:onBreathing},
  ];
@@ -146,7 +146,7 @@ export function WellnessActions({checkinMood,checkinAt,companion,accent,water,on
   <HabitBreakCard/>
   <SectionHeading title="Today"/>
   <View style={{backgroundColor:'#fff',borderRadius:22,paddingHorizontal:14,...CARD_EDGE}}>{rows.map((r,i)=><TouchableOpacity key={r.k} onPress={r.open} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={r.label+', '+r.value} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12,borderTopWidth:i?StyleSheet.hairlineWidth:0,borderColor:'#E4E2EA'}}>
-   <View style={{width:36,height:36,borderRadius:12,backgroundColor:r.color+'1F',alignItems:'center',justifyContent:'center'}}><Ionicons name={r.icon} size={19} color={r.color}/></View>
+   <View style={{width:36,height:36,borderRadius:12,backgroundColor:r.color+'1F',alignItems:'center',justifyContent:'center'}}>{r.art||<Ionicons name={r.icon} size={19} color={r.color}/>}</View>
    <Text style={{flex:1,fontSize:15,fontWeight:'800',color:INK}} numberOfLines={1}>{r.label}</Text>
    <Text style={{fontSize:14,fontWeight:'800',color:r.color}} numberOfLines={1}>{r.value}</Text>
    {r.done?<View style={[dot,{backgroundColor:'#3E9B74'}]}><Ionicons name="checkmark" size={17} color="#fff"/></View>:<TouchableOpacity accessibilityRole="button" accessibilityLabel={r.add?'Add '+r.label:'Open '+r.label} hitSlop={6} disabled={r.busy} onPress={r.add||r.open} style={[dot,{backgroundColor:'#F1F0F5'}]}>{r.busy?<ActivityIndicator size="small" color={MUTED}/>:<Ionicons name={r.add?'add':'chevron-forward'} size={17} color={MUTED}/>}</TouchableOpacity>}
