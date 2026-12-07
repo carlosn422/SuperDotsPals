@@ -364,7 +364,7 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
 const handledNotifications=new Set<string>();
 export default function MainApp({selectedTheme='grape',selectedCompanion='bloop',onEditProfile=()=>{},onThemeChanged=()=>{}}:{selectedTheme?:string;selectedCompanion?:string;onEditProfile?:()=>void;onThemeChanged?:(theme:string,companion:string)=>void}){return <CircleProvider><AppContent selectedTheme={selectedTheme} selectedCompanion={selectedCompanion} onEditProfile={onEditProfile} onThemeChanged={onThemeChanged}/></CircleProvider>}
 // Frosted bottom navigation: soft grey active pill, green active tab, near-black icons.
-const NAV_GREEN='#6DBE8C',NAV_INK='#161616',NAV_PILL='#EEF6F1',NAV_TEAL_DARK='#2B1E45',NAV_GREY='#8E8A9C',NAV_ON='#2B1E45',NAV_OFF='#A9A5B6',NAV_SPACE=150,WAVE_TEAL='#3AA9A1';
+const NAV_GREEN='#6DBE8C',NAV_INK='#161616',NAV_PILL='#EEF6F1',NAV_TEAL_DARK='#2B1E45',NAV_GREY='#8E8A9C',NAV_ON='#2B1E45',NAV_OFF='#A9A5B6',NAV_SPACE=150,WAVE_TEAL='#59B77D';
 const SOFT_SHADOW={shadowColor:'#1E1432',shadowOpacity:0.08,shadowRadius:16,shadowOffset:{width:0,height:6},elevation:6} as const;
 // Soft color wash at the top of each tab; fades into the page.
 function TabGlow({color}:{color:string}){
@@ -428,7 +428,7 @@ function TipRow({icon,color,text}:{icon:React.ComponentProps<typeof Ionicons>['n
 }
 const s=StyleSheet.create({
  safe:{flex:1,backgroundColor:C.bg},
- chatBar:{flexDirection:'row',alignItems:'center',height:54,borderRadius:27,backgroundColor:'rgba(255,255,255,0.97)',paddingLeft:7,paddingRight:16,...SOFT_SHADOW},chatMain:{flex:1,flexDirection:'row',alignItems:'center',gap:11,height:54},chatWave:{width:40,height:40,borderRadius:20,backgroundColor:'#E3F4F2',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:3},chatText:{flex:1,fontSize:16,fontWeight:'600',color:'#6E6488'},chatMic:{width:36,height:36,alignItems:'center',justifyContent:'center'},
+ chatBar:{flexDirection:'row',alignItems:'center',height:54,borderRadius:27,backgroundColor:'rgba(255,255,255,0.97)',paddingLeft:7,paddingRight:16,...SOFT_SHADOW},chatMain:{flex:1,flexDirection:'row',alignItems:'center',gap:11,height:54},chatWave:{width:40,height:40,borderRadius:20,backgroundColor:'#E6F4EA',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:3},chatText:{flex:1,fontSize:16,fontWeight:'600',color:'#6E6488'},chatMic:{width:36,height:36,alignItems:'center',justifyContent:'center'},
  plusBtn:{width:50,height:50,borderRadius:25,backgroundColor:'#fff',borderWidth:1.5,borderColor:'#ECECF1',alignItems:'center',justifyContent:'center',...SOFT_SHADOW},
  qlSheet:{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,paddingHorizontal:24,paddingTop:10,gap:16},qlGrab:{alignSelf:'center',width:40,height:5,borderRadius:3,backgroundColor:'#E2E0E8'},qlTitle:{fontSize:20,fontWeight:'900',color:'#2B1E45'},qlItem:{alignItems:'center',gap:7,width:72},qlIcon:{width:60,height:60,borderRadius:30,alignItems:'center',justifyContent:'center'},qlLabel:{fontSize:13,fontWeight:'700',color:'#2B1E45'},
  palTitle:{fontSize:26,fontWeight:'900',color:'#2B1E45',marginBottom:4},palRow:{alignSelf:'stretch',flexDirection:'row',alignItems:'center',gap:14,borderRadius:24,padding:12,borderWidth:2,borderColor:'#fff'},palIcon:{width:48,height:48,borderRadius:24,alignItems:'center',justifyContent:'center'},palLabel:{flex:1,fontSize:18,fontWeight:'900',color:'#2B1E45'},
