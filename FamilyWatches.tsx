@@ -287,7 +287,7 @@ export function FamilyFaces({onOpen}:{onOpen:(childId:string)=>void}){
 }
 
 /** Family kid page: the kid's latest mood and one-tap Signal, Chat and Screen Break. */
-export function KidMoodCard({profileId,name,onSignal,onChat,onScreenBreak}:{profileId:string;name:string;onSignal?:()=>void;onChat?:()=>void;onScreenBreak?:()=>void}){
+export function KidMoodCard({profileId,name,onSignal,onChat,onScreenBreak,onLocation}:{profileId:string;name:string;onSignal?:()=>void;onChat?:()=>void;onScreenBreak?:()=>void;onLocation?:()=>void}){
  const [latest,setLatest]=useState<MoodRow|null|undefined>(undefined),[tick,setTick]=useState(0);
  useEffect(()=>{const sub=AppState.addEventListener('change',st=>{if(st==='active')setTick(t=>t+1)});return()=>sub.remove()},[]);
  useEffect(()=>{
@@ -318,6 +318,7 @@ export function KidMoodCard({profileId,name,onSignal,onChat,onScreenBreak}:{prof
    {action('heart','Signal','#E0567B','#FDE8EE',onSignal)}
    {action('chatbubble-ellipses','Chat','#6953CA','#F1EEFB',onChat)}
    {action('timer','Screen Break','#2E9A6B','#E4F6EA',onScreenBreak)}
+   {action('location','Location','#5B8DEF','#EAF1FF',onLocation)}
   </View>
  </View>;
 }
