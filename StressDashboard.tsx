@@ -40,7 +40,7 @@ export function StressHero({name,mood,onCheckin,onHealthMood,onChat,onBreathing,
  async function sync(silent=false){
   setSyncing(true);
   try{await syncNativeHealth();await AsyncStorage.setItem(SYNC_FLAG,'1');await reload();void enableHealthBackgroundUpdates();if(!silent)onHealthMood?.()}
-  catch(e:any){if(!silent)Alert.alert('Health sync unavailable','Could not connect to Apple Health. Please make sure you have granted permissions in the Health app.')}
+  catch(e:any){if(!silent)Alert.alert('Health sync unavailable','Could not read your Health data. Please check permissions in the Health app.')}
   finally{setSyncing(false)}
  }
  useEffect(()=>{if(autoSynced||!available)return;autoSynced=true;void AsyncStorage.getItem(SYNC_FLAG).then(flag=>{if(flag)void sync(true)})},[available]);
@@ -388,12 +388,12 @@ export function HealthOverview({onTrends,trendsOpen,onPermissions}:{onTrends:()=
   ['Sleep','bed','#6C63E0',(lastSleep||0)/goals.sleep,sl?sl.h+'h '+sl.m+'m':'—','sleep'],
   ['Energy','battery-charging','#34B37E',(energy||0)/100,energy!=null?String(energy):'—',null]];
  const week=(()=>{const d=new Date(base);const back=(d.getDay()+6)%7;return Array.from({length:7},(_,i)=>addDays(d,i-back))})();
- async function sync(){setSyncing(true);try{await syncNativeHealth();await reload()}catch{Alert.alert('Health sync unavailable','Could not connect to Apple Health. Please make sure you have granted permissions in the Health app.')}finally{setSyncing(false)}}
+ async function sync(){setSyncing(true);try{await syncNativeHealth();await reload()}catch{Alert.alert('Health sync unavailable','Could not read your Health data. Please check permissions in the Health app.')}finally{setSyncing(false)}}
  const pick=(x:HKey)=>{setSel(null);setK(x)};
  return <View style={{gap:14}}>
   <View style={{flexDirection:'row',gap:8}}>{(Object.keys(HMETA) as HKey[]).map(x=>{const on=x===k;return <TouchableOpacity key={x} accessibilityRole="tab" accessibilityState={{selected:on}} onPress={()=>pick(x)} style={[ho.pill,on&&ho.pillOn]}><Text style={[ho.pillText,on&&{color:'#fff'}]}>{HMETA[x].pill}</Text></TouchableOpacity>})}</View>
   <View style={ho.card}>
-   <Text style={ho.eyebrow}>{HRANGE.find(r=>r[1]===days)![2]} · {k==='mood'?'MOODPALS':'APPLE HEALTH'}</Text>
+   <Text style={ho.eyebrow}>{HRANGE.find(r=>r[1]===days)![2]} · {k==='mood'?'MOODPALS':'HEALTH'}</Text>
    <Text style={ho.title}>{m.title}</Text>
    <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
     <Text style={ho.big}>{shownI>=0?fmt(vals[shownI]!):'—'}<Text style={ho.unit}>{shownI>=0&&m.unit?' '+m.unit:''}</Text></Text>
@@ -420,7 +420,7 @@ export function HealthOverview({onTrends,trendsOpen,onPermissions}:{onTrends:()=
    <Text style={[ho.muted,{fontWeight:'800'},future&&{opacity:.5}]}>{'MTWTFSS'[i]}</Text></View>})}</View>
   <View style={[ho.card,{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12}]}>
    <Ionicons name="heart-circle" size={36} color="#EF6491"/>
-   <View style={{flex:1,gap:2}}><Text style={ho.ringValue}>Health Readings</Text><Text style={ho.muted} numberOfLines={1}>{readings.length?'Last reading '+shortDate(new Date(readings[0].recorded_at))+', '+fmtTime(readings[0].recorded_at):'Not connected yet'}</Text></View>
+   <View style={{flex:1,gap:2}}><Text style={ho.ringValue}>Health</Text><Text style={ho.muted} numberOfLines={1}>{readings.length?'Last reading '+shortDate(new Date(readings[0].recorded_at))+', '+fmtTime(readings[0].recorded_at):'Not connected yet'}</Text></View>
    <TouchableOpacity accessibilityRole="button" accessibilityLabel={readings.length?'Sync health readings':'Connect health readings'} disabled={syncing||!healthKitAvailable()} onPress={()=>void sync()} style={[ho.sync,(!healthKitAvailable()||syncing)&&{opacity:.5}]}>{syncing?<ActivityIndicator color="#fff" size="small"/>:readings.length?<Ionicons name="sync" size={18} color="#fff"/>:<Text style={{color:'#fff',fontWeight:'800',fontSize:13}}>Connect</Text>}</TouchableOpacity>
   </View>
   <Text style={[ho.muted,{textAlign:'center'}]}>Private to you. Not a medical measurement. <Text accessibilityRole="link" onPress={onPermissions} style={{color:'#8A63D2',fontWeight:'800'}}>Health permissions</Text></Text>
