@@ -1,5 +1,5 @@
 import React,{useMemo,useState} from 'react';
-import {View,Text,TouchableOpacity,TextInput,StyleSheet,Alert,ActivityIndicator,ActionSheetIOS,Modal,Platform,ScrollView} from 'react-native';
+import {View,Text,TouchableOpacity,TextInput,StyleSheet,Alert,ActivityIndicator,Modal,Platform,ScrollView} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {supabase} from './supabase';
 import {useStress} from './StressDashboard';
@@ -53,7 +53,9 @@ export function weeklySummary(entries:DiaryEntry[],points:StressPoint[]){
 
 const weekday=(d:Date)=>d.toLocaleDateString(undefined,{weekday:'long'});
 
+type SheetAction={label:string;icon:React.ComponentProps<typeof Ionicons>['name'];color:string;bg:string;run:()=>void;destructive?:boolean};
 export default function StressDiary({entries,onChanged,onAsk}:{entries:DiaryEntry[];onChanged:()=>Promise<void>|void;onAsk?:(text:string)=>void}){
+ const [sheet,setSheet]=useState<SheetAction[]|null>(null);
  const {points,today}=useStress();
  // Stress levels to show; empty means all entries.
  const [filter,setFilter]=useState<StressLevel[]>([]),[filtering,setFiltering]=useState(false);
@@ -83,15 +85,18 @@ export default function StressDiary({entries,onChanged,onAsk}:{entries:DiaryEntr
   }}]);
  }
  function more(e:DiaryEntry,p:StressPoint|null,auto:boolean){
-  const actions:{label:string;run:()=>void;destructive?:boolean}[]=[];
-  if(onAsk)actions.push({label:'Ask MoodPal',run:()=>onAsk(`Help me reflect on what I wrote on ${new Date(e.occurred_at).toLocaleDateString(undefined,{month:'short',day:'numeric'})}: "${e.body.slice(0,500)}"${e.mood?` I was feeling ${e.mood.toLowerCase()}.`:''}`)});
-  if(!auto)actions.push({label:'Edit',run:()=>{setEditing(e.id);setEditText(e.body)}});
-  actions.push({label:'Delete',run:()=>remove(e.id),destructive:true});
-  if(Platform.OS!=='ios'){Alert.alert('Entry',undefined,[...actions.map(a=>({text:a.label,style:a.destructive?'destructive' as const:'default' as const,onPress:a.run})),{text:'Cancel',style:'cancel'}],{cancelable:true});return}
-  ActionSheetIOS.showActionSheetWithOptions({options:[...actions.map(a=>a.label),'Cancel'],cancelButtonIndex:actions.length,destructiveButtonIndex:actions.findIndex(a=>a.destructive)},i=>{if(i<actions.length)actions[i].run()});
+  const actions:SheetAction[]=[];
+  if(onAsk)actions.push({label:'Ask MoodPal',icon:'chatbubble-ellipses',color:'#8A63D2',bg:'#F1EBFE',run:()=>onAsk(`Help me reflect on what I wrote on ${new Date(e.occurred_at).toLocaleDateString(undefined,{month:'short',day:'numeric'})}: "${e.body.slice(0,500)}"${e.mood?` I was feeling ${e.mood.toLowerCase()}.`:''}`)});
+  if(!auto)actions.push({label:'Edit',icon:'create',color:'#2B1E45',bg:'#EFEDF4',run:()=>{setEditing(e.id);setEditText(e.body)}});
+  actions.push({label:'Delete',icon:'trash',color:'#D9485F',bg:'#FDE8EC',run:()=>remove(e.id),destructive:true});
+  setSheet(actions);
  }
 
  return <View style={{gap:12}}>
+  <Modal visible={!!sheet} transparent animationType="slide" onRequestClose={()=>setSheet(null)}><TouchableOpacity activeOpacity={1} accessibilityLabel="Close" onPress={()=>setSheet(null)} style={st.menuScrim}><TouchableOpacity activeOpacity={1} style={st.menuBox}>
+   <View style={st.menuGrab}/>
+   {(sheet||[]).map((a,i)=><TouchableOpacity key={a.label} accessibilityRole="button" onPress={()=>{setSheet(null);a.run()}} style={[st.menuRow,i>0&&st.menuLine]}><View style={[st.menuIcon,{backgroundColor:a.bg}]}><Ionicons name={a.icon} size={18} color={a.color}/></View><Text style={[st.menuText,a.destructive&&{color:a.color}]}>{a.label}</Text></TouchableOpacity>)}
+  </TouchableOpacity></TouchableOpacity></Modal>
   <View style={[st.card,{backgroundColor:SW.mint}]}>
    <View style={st.row}><Ionicons name="calendar" size={18} color={SW.green}/><Text style={st.title}>Your week</Text></View>
    {summary.best||summary.entries?<>
@@ -192,7 +197,7 @@ function FilterSheet({visible,applied,onApply,onClose}:{visible:boolean;applied:
 
 function Mini({label,value,color}:{label:string;value:string;color:string}){return <View style={{flex:1,backgroundColor:'#fff',borderRadius:14,padding:10,gap:3}}><Text style={st.muted}>{label}</Text><Text style={{fontSize:14,fontWeight:'800',color}} numberOfLines={1}>{value}</Text></View>}
 
-const st=StyleSheet.create({
+const st=StyleSheet.create({menuScrim:{flex:1,backgroundColor:'rgba(20,14,40,0.35)',justifyContent:'flex-end'},menuBox:{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,paddingHorizontal:18,paddingTop:10,paddingBottom:38},menuGrab:{alignSelf:'center',width:40,height:5,borderRadius:3,backgroundColor:'#E2DFEA',marginBottom:8},menuRow:{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:14},menuLine:{borderTopWidth:1,borderTopColor:'#F1EFF6'},menuIcon:{width:38,height:38,borderRadius:12,alignItems:'center',justifyContent:'center'},menuText:{fontSize:17,fontWeight:'700',color:'#25145C'},
  card:{backgroundColor:'#fff',borderRadius:22,padding:16,gap:11,borderWidth:0,shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5}},row:{flexDirection:'row',alignItems:'center',gap:7},between:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8},
  title:{fontSize:16,fontWeight:'800',color:SW.ink,flexShrink:1},body:{fontSize:13,lineHeight:19,color:SW.ink},muted:{fontSize:11,lineHeight:16,color:SW.muted},factor:{fontSize:14,fontWeight:'800',color:SW.ink},
  track:{height:8,borderRadius:4,backgroundColor:'#EEF3F0'},input:{backgroundColor:SW.bg,borderRadius:14,padding:12,minHeight:70,color:SW.ink,textAlignVertical:'top',fontSize:13},
