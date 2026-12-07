@@ -151,7 +151,7 @@ export function WellnessActions({companion,accent,water,onWater,onCaffeine,onCha
   </TouchableOpacity>);
  return <View style={[s.page,{gap:15}]}>
   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-   <View><Text style={{fontSize:29,fontWeight:'900',color:INK}}>Actions</Text><Text style={{color:MUTED,fontSize:12,marginTop:2}}>Small steps for a calmer day</Text></View>
+   <View><Text style={{fontSize:29,fontWeight:'900',color:INK}}>Habits</Text><Text style={{color:MUTED,fontSize:12,marginTop:2}}>Small steps for a calmer day</Text></View>
   </View>
   <TouchableOpacity onPress={onMood} style={{backgroundColor:'#E8F5EF',borderRadius:23,padding:18,flexDirection:'row',alignItems:'center',gap:13}}>
    <View style={{flex:1,gap:7}}><Text style={{fontSize:11,letterSpacing:1,fontWeight:'900',color:'#3B8A6A'}}>YOUR DAILY CHECK-IN</Text>
@@ -163,8 +163,6 @@ export function WellnessActions({companion,accent,water,onWater,onCaffeine,onCha
   <View style={{gap:9}}><SectionHeading title="Tools"/>
    <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
     {onSocial?tile({title:'Screen Time',icon:'phone-portrait',tint:'#EAF1FF',color:'#5B8DEF',onPress:onSocial,stat:screenTime?screenTime.used+' today':'Set up',detail:screenTime?screenTime.detail:'Track app time & stress'}):null}
-    {tile({title:'Journal',icon:'book',tint:'#F4EBFF',color:'#8A63D2',onPress:onJournal,stat:activitySummary.journal?activitySummary.journal+(activitySummary.journal===1?' entry':' entries'):'No entries',detail:lastJournal})}
-    {tile({title:'Ask AI',icon:'chatbubble-ellipses',tint:'#F1ECFF',color:'#7B5CE6',onPress:onChat,plus:!plusMember,peek:'joy',stat:'Your stress',detail:'Chat with your pal'})}
     {tile({title:'Breathing',pal:'calm',tint:'#E4F6EA',color:'#2E9A6B',onPress:onBreathing,play:true,stat:'1 min calm',detail:'Box & unwind too'})}
    </View>
   </View>
