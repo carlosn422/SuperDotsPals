@@ -95,7 +95,7 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
  const [seen,setSeen]=useState<Set<string>>(()=>new Set(['Today','Actions']));
  useEffect(()=>{const order=[...tabs.map(t=>t.name as string)];const i=order.indexOf(tab);const want=[order[i-1],tab,order[i+1]].filter(Boolean) as string[];setSeen(prev=>want.every(w=>prev.has(w))?prev:new Set([...prev,...want]))},[tab]);
  const [familyDock,setFamilyDock]=useState<React.ReactNode>(null);
- const [todayDay,setTodayDay]=useState(0);const [topPill,setTopPill]=useState(false);const [dayPick,setDayPick]=useState(false);
+ const [todayDay,setTodayDay]=useState(0);const pillAnim=useRef(new Animated.Value(0)).current;const [topPill,setTopPill]=useState(false);const [dayPick,setDayPick]=useState(false);
  const [quickOpen,setQuickOpen]=useState(false),[moreOpen,setMoreOpen]=useState(false),[buddyTyping,setBuddyTyping]=useState(false),[moreCall,setMoreCall]=useState(false);
  const actionScroll=useRef<ScrollView>(null);
  const settingsScroll=useRef<ScrollView>(null);
@@ -277,14 +277,16 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
   }
  }
 
- const showPill=topPill&&tab==='Today'&&!moreScreen;const todayHead=tab==='Today'&&!moreScreen;const topInset=Platform.OS==='ios'?insets.top:(StatusBar.currentHeight||0);const topH=topInset+44;
+ const showPill=topPill&&tab==='Today'&&!moreScreen;
+ useEffect(()=>{Animated.spring(pillAnim,{toValue:showPill?1:0,useNativeDriver:true,damping:18,stiffness:180,mass:0.8}).start()},[showPill]);
+const todayHead=tab==='Today'&&!moreScreen;const topInset=Platform.OS==='ios'?insets.top:(StatusBar.currentHeight||0);const topH=topInset+44;
  return <View style={s.safe}><StatusBar barStyle="dark-content" backgroundColor={C.bg}/><TabGlow color={GLOW[moreScreen?'Settings':tab]||GLOW.Settings}/>
   <View pointerEvents={showPill?'none':'box-none'} style={[s.top,{position:'absolute',top:topInset,left:0,right:0,zIndex:20,opacity:showPill?0:1}]}><View style={{flexDirection:'row',alignItems:'center',gap:10}}><Pressable accessibilityRole="button" accessibilityLabel={moreScreen?'Close settings':'Profile and settings'} hitSlop={8} onPress={()=>moreScreen?setMoreScreen(null):go('Settings')} style={({pressed})=>[s.profileBtn,pressed&&{opacity:.7}]}><Ionicons name={moreScreen?'close':'person'} size={19} color={NAV_TEAL_DARK}/></Pressable>{todayHead?<Pressable accessibilityRole="button" accessibilityLabel={'Change day, showing '+dayLabel(todayDay)} onPress={()=>setDayPick(true)} style={s.titleBtn}><Text style={s.titleText}>{dayLabel(todayDay)}</Text><Ionicons name="chevron-down" size={16} color={NAV_TEAL_DARK}/></Pressable>:null}</View>{todayHead&&!isGuest?<Pressable accessibilityRole="button" accessibilityLabel={circleUnread?`Activity, ${circleUnread} new`:'Activity'} hitSlop={6} onPress={()=>setCircleSheet([{name:'activity'}])} style={s.profileBtn}><Ionicons name="notifications" size={18} color={NAV_TEAL_DARK}/>{circleUnread?<View style={s.pillDot}/>:null}</Pressable>:null}</View>
-  {showPill?<View pointerEvents="box-none" style={[s.pillWrap,{top:topInset+4}]}><View style={s.pill}>
+  {tab==='Today'&&!moreScreen?<Animated.View pointerEvents={showPill?'box-none':'none'} style={[s.pillWrap,{top:topInset+4,opacity:pillAnim,transform:[{translateY:pillAnim.interpolate({inputRange:[0,1],outputRange:[-64,0]})}]}]}><View style={s.pill}>
    <Pressable accessibilityRole="button" accessibilityLabel="Profile and settings" hitSlop={6} onPress={()=>go('Settings')} style={s.pillBtn}><Ionicons name="person" size={17} color={NAV_TEAL_DARK}/></Pressable>
    <Pressable accessibilityRole="button" accessibilityLabel={'Change day, showing '+dayLabel(todayDay)} onPress={()=>setDayPick(true)} style={s.pillDay}><Ionicons name="calendar" size={15} color={NAV_TEAL_DARK}/><Text style={s.pillDayText}>{dayLabel(todayDay)}</Text></Pressable>
    {isGuest?null:<Pressable accessibilityRole="button" accessibilityLabel={circleUnread?`Activity, ${circleUnread} new`:'Activity'} hitSlop={6} onPress={()=>setCircleSheet([{name:'activity'}])} style={s.pillBtn}><Ionicons name="notifications" size={17} color={NAV_TEAL_DARK}/>{circleUnread?<View style={s.pillDot}/>:null}</Pressable>}
-  </View></View>:null}
+  </View></Animated.View>:null}
   <Modal visible={dayPick} transparent animationType="fade" onRequestClose={()=>setDayPick(false)}><Pressable accessibilityLabel="Close" style={s.dayScrim} onPress={()=>setDayPick(false)}><Pressable style={s.daySheet}><DayCalendar offset={todayDay} onPick={o=>{setTodayDay(o);setDayPick(false)}}/></Pressable></Pressable></Modal>
   <View style={{flex:1}}>
   <ScrollView ref={pager} horizontal pagingEnabled scrollEnabled={!chartScrubbing&&!(tab==='People'&&peopleView==='family')} bounces={false} showsHorizontalScrollIndicator={false} scrollEventThrottle={16} onMomentumScrollEnd={onPageSettled} directionalLockEnabled style={{flex:1}} keyboardShouldPersistTaps="handled">
