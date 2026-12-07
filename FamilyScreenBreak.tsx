@@ -269,25 +269,61 @@ function MintWave({edge,height=560}:{edge:'top'|'bottom';height?:number}){
  </Svg>;
 }
 
-// Compact live break card for the Habits page; controls this iPhone's running break.
-export function HabitBreakCard(){
+// Habits: running screen breaks (this iPhone and linked devices) with +5/End, and a chip per kid to start one.
+export function HabitBreakCard({onOpenKid,onAddKid}:{onOpenKid:(childId:string)=>void;onAddKid:()=>void}){
  const [state,setState]=useBreakState();const {isPlus,showPaywall}=usePlus();
- const s=state?.session&&state.session.status==='active'?state.session:null;
- const now=useNow(!!s);const [busy,setBusy]=useState(false);
- if(!s||s.deadline*1000<=now)return null;
- const ms=s.deadline*1000-now,frac=Math.max(0,Math.min(1,ms/1000/Math.max(1,s.grantedSeconds))),color=heroColor(frac,ms);
- const add=state?.addTimeOptions?.includes(5)?5:(state?.addTimeOptions?.[0]||5);
- const run=(a:BreakAction)=>{if(busy)return;setBusy(true);try{const r=sendBreakCommand(a,{childId:s.childId,minutes:a==='addTime'?add:undefined,session:s});if(r.state)setState(r.state);if(!r.ok){if(r.code==='plus')showPaywall('screenBreak');else Alert.alert('Screen break',r.error||'Something went wrong. Please try again.')}else void syncScreenBreak(isPlus)}finally{setBusy(false)}};
- const R=23,C=2*Math.PI*R,btn={flex:1,height:44,borderRadius:22,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6} as const;
+ const family=useFamilyDevices();
+ const [kids,setKids]=useState<FamilyChild[]|null>(null);
+ useEffect(()=>{const f=()=>{loadChildren().then(setKids,()=>setKids([]))};f();return onFamilyChildrenChanged(f)},[]);
+ const local=state?.session&&state.session.status==='active'?state.session:null;
+ const [busy,setBusy]=useState<string|null>(null);
+ const now=useNow(true);
+ const nameOf=(id:string)=>kids?.find(k=>k.id===id)?.name||'Someone';
+ type Row={key:string;childId:string;name:string;device:string;deadline:number;granted:number;add:()=>void;end:()=>void};
+ const rows:Row[]=[];
+ if(local&&local.deadline*1000>now){
+  const step=state?.addTimeOptions?.includes(5)?5:(state?.addTimeOptions?.[0]||5);
+  const run=(a:BreakAction)=>{setBusy('phone');try{const r=sendBreakCommand(a,{childId:local.childId,minutes:a==='addTime'?step:undefined,session:local});if(r.state)setState(r.state);
+   if(!r.ok){if(r.code==='plus')showPaywall('screenBreak');else Alert.alert('Screen break',r.error||'Something went wrong. Please try again.')}else void syncScreenBreak(isPlus)}finally{setBusy(null)}};
+  rows.push({key:'phone',childId:local.childId,name:local.childName,device:'This iPhone',deadline:local.deadline*1000,granted:local.grantedSeconds,add:()=>run('addTime'),end:()=>run('endNow')});
+ }
+ family.sessions.forEach(x=>{const dl=Date.parse(x.deadline_at);if(dl<=now)return;const d=family.devices.find(v=>v.id===x.family_device_id);if(!d)return;
+  const cmd=async(type:string,opts:{minutes?:number}={})=>{setBusy(x.id);try{await deviceCommand(d.id,type,opts);void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(()=>{})}
+   catch(e:any){if(/trial|Plus/i.test(e.message))showPaywall('screenBreak');else Alert.alert('Screen break',e.message)}finally{setBusy(null)}};
+  rows.push({key:x.id,childId:x.child_id,name:nameOf(x.child_id),device:d.name,deadline:dl,granted:x.granted_seconds,add:()=>void cmd('EXTEND_SESSION',{minutes:5}),end:()=>void cmd('END_SESSION')});
+ });
+ rows.sort((a,b)=>a.deadline-b.deadline);
+ if(!kids)return null;
+ const idle=kids.filter(k=>!k.watch_only&&!rows.some(r=>r.childId===k.id));
+ const R=19,C=2*Math.PI*R,round={width:40,height:40,borderRadius:20,alignItems:'center',justifyContent:'center'} as const;
  return <View style={{backgroundColor:'#fff',borderRadius:22,padding:14,gap:12,...CARD_EDGE}}>
-  <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
-   <View style={{width:56,height:56,alignItems:'center',justifyContent:'center'}}><Svg width={56} height={56} style={{position:'absolute'}}><Circle cx={28} cy={28} r={R} stroke="#ECEAF2" strokeWidth={5} fill="none"/><Circle cx={28} cy={28} r={R} stroke={color} strokeWidth={5} fill="none" strokeLinecap="round" strokeDasharray={`${C*frac} ${C}`} transform="rotate(-90 28 28)"/></Svg><Ionicons name="time" size={21} color={color}/></View>
-   <View style={{flex:1,gap:2}}><Text style={{fontSize:11,fontWeight:'900',letterSpacing:.8,color}}>SCREEN BREAK ON</Text><Text style={{fontSize:17,fontWeight:'900',color:T.ink}} numberOfLines={1}>{s.childName} · This iPhone</Text><Text style={{fontSize:12,color:T.muted}} accessibilityRole="timer">{countdown(ms)} left · ends {clock(s.deadline)}</Text></View>
-  </View>
-  <View style={{flexDirection:'row',gap:10}}>
-   <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Add '+add+' minutes'} disabled={busy} onPress={()=>run('addTime')} style={[btn,{backgroundColor:'#EEEDF2'}]}><Ionicons name="add" size={17} color={T.primary}/><Text style={{fontSize:14,fontWeight:'800',color:T.primary}}>{add} min</Text></TouchableOpacity>
-   <TouchableOpacity accessibilityRole="button" accessibilityLabel="End screen break now" disabled={busy} onPress={()=>run('endNow')} style={[btn,{backgroundColor:T.primary}]}><Ionicons name="stop" size={14} color="#fff"/><Text style={{fontSize:14,fontWeight:'800',color:'#fff'}}>End now</Text></TouchableOpacity>
-  </View>
+  {rows.length?null:<View style={{flexDirection:'row',alignItems:'center',gap:12}}>
+   <IconTile icon="timer" color={T.primary} size={40}/>
+   <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'900',color:T.ink}}>Screen break</Text><Text style={{fontSize:12,color:T.muted}}>Pause a kid's apps for a set time</Text></View>
+  </View>}
+  {rows.map(r=>{const ms=r.deadline-now,frac=Math.max(0,Math.min(1,ms/1000/Math.max(1,r.granted))),color=heroColor(frac,ms),b=busy===r.key;
+   return <View key={r.key} style={{flexDirection:'row',alignItems:'center',gap:10}}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${r.name} on ${r.device}, ${countdown(ms)} left. Open in Family.`} onPress={()=>onOpenKid(r.childId)} style={{flex:1,flexDirection:'row',alignItems:'center',gap:10}}>
+     <View style={{width:46,height:46,alignItems:'center',justifyContent:'center'}}>
+      <Svg width={46} height={46} style={{position:'absolute'}}><Circle cx={23} cy={23} r={R} stroke="#ECEAF2" strokeWidth={4} fill="none"/><Circle cx={23} cy={23} r={R} stroke={color} strokeWidth={4} fill="none" strokeLinecap="round" strokeDasharray={`${C*frac} ${C}`} transform="rotate(-90 23 23)"/></Svg>
+      <Text style={{fontSize:16,fontWeight:'900',color}}>{r.name.slice(0,1).toUpperCase()}</Text>
+     </View>
+     <View style={{flex:1}}>
+      <Text style={{fontSize:15,fontWeight:'900',color:T.ink}} numberOfLines={1}>{r.name} · {r.device}</Text>
+      <Text style={{fontSize:12,color:T.muted}} accessibilityRole="timer" numberOfLines={1}><Text style={{fontWeight:'800',color}}>{countdown(ms)}</Text> left · ends {clock(r.deadline/1000)}</Text>
+     </View>
+    </TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Add 5 minutes for ${r.name}`} disabled={b} onPress={r.add} style={[round,{width:58,flexDirection:'row',gap:2,backgroundColor:'#EEEDF2'}]}><Ionicons name="add" size={15} color={T.primary}/><Text style={{fontSize:13,fontWeight:'800',color:T.primary}}>5</Text></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`End ${r.name}'s screen break now`} disabled={b} onPress={r.end} style={[round,{backgroundColor:T.primary}]}>{b?<ActivityIndicator size="small" color="#fff"/>:<Ionicons name="stop" size={14} color="#fff"/>}</TouchableOpacity>
+   </View>;})}
+  <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:8}}>
+   {idle.map(k=><TouchableOpacity key={k.id} accessibilityRole="button" accessibilityLabel={'Start a screen break for '+k.name} onPress={()=>onOpenKid(k.id)} style={{flexDirection:'row',alignItems:'center',gap:6,height:36,paddingLeft:4,paddingRight:12,borderRadius:18,backgroundColor:'#F1F0F5'}}>
+    <View style={{width:28,height:28,borderRadius:14,backgroundColor:'#fff',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:13,fontWeight:'900',color:T.primary}}>{k.name.slice(0,1).toUpperCase()}</Text></View>
+    <Text style={{fontSize:13,fontWeight:'800',color:T.ink}} numberOfLines={1}>{shortProfileName(k.name)}</Text>
+    <Ionicons name="play" size={12} color={T.primary}/>
+   </TouchableOpacity>)}
+   {kids.length?null:<TouchableOpacity accessibilityRole="button" accessibilityLabel="Add a kid" onPress={onAddKid} style={{flexDirection:'row',alignItems:'center',gap:6,height:36,paddingHorizontal:12,borderRadius:18,backgroundColor:'#F1F0F5'}}><Ionicons name="person-add" size={14} color={T.primary}/><Text style={{fontSize:13,fontWeight:'800',color:T.ink}}>Add a kid</Text></TouchableOpacity>}
+  </ScrollView>
  </View>;
 }
 

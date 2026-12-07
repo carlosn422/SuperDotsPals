@@ -113,7 +113,7 @@ function TodayHealthDays({accent,onBreathing,onChat,day:dayProp,onDay}:{accent:s
   <BodyTodayCard day={day} onMindfulness={onBreathing} onChat={onChat}/>
  </>;
 }
-export function WellnessActions({checkinMood,checkinAt,companion,accent,water,onWater,onCaffeine,onChat,onMood,onJournal,onBreathing,onSocial,caffeine,onAddWater,onAddCaffeine,addingWater,addingCaffeine}:{checkinMood?:string;checkinAt?:string|null;onAddWater:(delta:number)=>Promise<boolean>;onAddCaffeine:(delta:number)=>Promise<boolean>;addingWater:boolean;addingCaffeine:boolean;onSocial?:()=>void;companion:string;accent:string;water:number;caffeine:number;onWater:()=>void;onCaffeine:()=>void;onChat:()=>void;onMood:()=>void;onJournal:()=>void;onBreathing:()=>void}){
+export function WellnessActions({onOpenKid,onAddKid,checkinMood,checkinAt,companion,accent,water,onWater,onCaffeine,onChat,onMood,onJournal,onBreathing,onSocial,caffeine,onAddWater,onAddCaffeine,addingWater,addingCaffeine}:{onOpenKid?:(childId:string)=>void;onAddKid?:()=>void;checkinMood?:string;checkinAt?:string|null;onAddWater:(delta:number)=>Promise<boolean>;onAddCaffeine:(delta:number)=>Promise<boolean>;addingWater:boolean;addingCaffeine:boolean;onSocial?:()=>void;companion:string;accent:string;water:number;caffeine:number;onWater:()=>void;onCaffeine:()=>void;onChat:()=>void;onMood:()=>void;onJournal:()=>void;onBreathing:()=>void}){
  const {goals:drinkGoals}=useDrinkGoals(usePlus().isPlus);
  const {goals}=useHealthGoals();
  const screenTime=useScreenTimeToday();
@@ -143,7 +143,7 @@ export function WellnessActions({checkinMood,checkinAt,companion,accent,water,on
    <Text style={{fontSize:15,fontWeight:'900',color:INK}}>{d.getDate()}</Text>
    <View style={[dot,{backgroundColor:ok?'#3E9B74':'transparent',borderWidth:ok?0:now?2:1.5,borderColor:now?'#3E9B74':'#D9D6E2',borderStyle:ok||now?'solid':'dashed'}]}>{ok?<Ionicons name="checkmark" size={17} color="#fff"/>:null}</View>
   </View>})}</View>
-  <HabitBreakCard/>
+  {onOpenKid&&onAddKid?<HabitBreakCard onOpenKid={onOpenKid} onAddKid={onAddKid}/>:null}
   <SectionHeading title="Today"/>
   <View style={{backgroundColor:'#fff',borderRadius:22,paddingHorizontal:14,...CARD_EDGE}}>{rows.map((r,i)=><TouchableOpacity key={r.k} onPress={r.open} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={r.label+', '+r.value} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12,borderTopWidth:i?StyleSheet.hairlineWidth:0,borderColor:'#E4E2EA'}}>
    <View style={{width:36,height:36,borderRadius:12,backgroundColor:r.color+'1F',alignItems:'center',justifyContent:'center'}}>{r.art||<Ionicons name={r.icon} size={19} color={r.color}/>}</View>
