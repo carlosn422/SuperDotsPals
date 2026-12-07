@@ -1,6 +1,7 @@
 import React,{createContext,useContext,useEffect,useMemo,useState} from 'react';
 import {View,Text,TouchableOpacity,StyleSheet,ActivityIndicator,Alert,Animated,Easing} from 'react-native';
-import {CARD_EDGE} from './MoodMascot';
+import MoodMascot,{CARD_EDGE} from './MoodMascot';
+import {usePlus} from './PlusStore';
 import Svg,{Circle,Line,Path,Rect,Defs,LinearGradient,Stop} from 'react-native-svg';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -343,3 +344,100 @@ const st=StyleSheet.create({
  grid:{flexDirection:'row',flexWrap:'wrap',gap:11},tile:{width:'48%',minHeight:170,gap:6},tileValue:{fontSize:24,fontWeight:'800',color:SW.ink},
  tileIcon:{width:52,height:52,borderRadius:26,alignItems:'center',justifyContent:'center',alignSelf:'center'}
 });
+
+type HKey='hrv'|'sleep'|'heart'|'mood';
+const HMETA:Record<HKey,{pill:string;title:string;unit:string;color:string;metric?:Metric;up:'good'|'bad'|null}>={
+ hrv:{pill:'HRV',title:'Heart rate variability',unit:'ms',color:'#8A6FE8',metric:'hrv',up:'good'},
+ sleep:{pill:'Sleep',title:'Sleep',unit:'',color:'#6C63E0',metric:'sleep_minutes',up:'good'},
+ heart:{pill:'Heart',title:'Resting heart rate',unit:'bpm',color:'#EE6F86',metric:'resting_heart_rate',up:'bad'},
+ mood:{pill:'Mood',title:'Mood check-ins',unit:'check-ins',color:'#E3A426',up:null}};
+const HRANGE:[string,7|14|30,string][]=[['W',7,'LAST WEEK'],['2W',14,'LAST 2 WEEKS'],['M',30,'LAST MONTH']];
+const INK='#25145C',MUTE='#8A7FA3';
+const shortDate=(d:Date)=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+export function HealthOverview({onTrends,trendsOpen,onPermissions}:{onTrends:()=>void;trendsOpen:boolean;onPermissions:()=>void}){
+ const {readings,reload}=useSavedHealth();
+ const {today}=useStress();
+ const {goals}=useHealthGoals();
+ const {isPlus,showPaywall}=usePlus();
+ const {width,onLayout}=useWidth();
+ const [k,setK]=useState<HKey>('hrv'),[days,setDays]=useState<7|14|30>(14),[sel,setSel]=useState<number|null>(null),[syncing,setSyncing]=useState(false);
+ const [moods,setMoods]=useState<{mood:string;occurred_at:string}[]>([]);
+ useEffect(()=>{let live=true;(async()=>{const {data:{user}}=await supabase.auth.getUser();if(!user)return;const since=new Date();since.setDate(since.getDate()-31);
+  const {data}=await supabase.from('wellness_journal').select('mood,occurred_at').eq('user_id',user.id).not('mood','is',null).gte('occurred_at',since.toISOString()).order('occurred_at',{ascending:false});if(live)setMoods((data||[]) as any)})();return()=>{live=false}},[]);
+ const m=HMETA[k],base=noon(new Date());
+ const valueFor=(d:Date):number|null=>{
+  if(k==='mood'){const n=moods.filter(x=>sameDay(new Date(x.occurred_at),d)).length;return n||null}
+  if(k==='hrv'){const xs=readings.filter(r=>r.metric==='hrv'&&sameDay(new Date(r.recorded_at),d)).map(r=>r.value);return xs.length?median(xs):null}
+  return dayValue(readings,m.metric!,d)};
+ const dayList=Array.from({length:days},(_,i)=>addDays(base,i-days+1));
+ const vals=dayList.map(valueFor);
+ const avg=(from:number,to:number)=>{const xs:number[]=[];for(let i=from;i<to;i++){const v=valueFor(addDays(base,-i));if(v!=null)xs.push(v)}return xs.length?xs.reduce((a,b)=>a+b,0)/xs.length:null};
+ const cur=k==='mood'?null:avg(0,7),prev=k==='mood'?null:avg(7,14);
+ const pct=cur!=null&&prev?Math.round((cur-prev)/prev*100):null;
+ const good=pct!=null&&pct!==0&&((pct>0)===(m.up==='good'));
+ let lastI=-1;vals.forEach((v,i)=>{if(v!=null)lastI=i});
+ const shownI=sel!=null&&vals[sel]!=null?sel:lastI;
+ const fmt=(v:number)=>{if(k==='sleep'){const t=formatMinutes(v);return t.h+'h '+t.m+'m'}return String(Math.round(v))};
+ const max=Math.max(1,...vals.map(v=>v??0)),H=124,bw=width/days;
+ const rest=latestValue(readings,'resting_heart_rate');
+ const lastSleep=readings.find(r=>r.metric==='sleep_minutes'&&Date.now()-new Date(r.recorded_at).getTime()<36*3600000)?.value??null;
+ const energy=energyScore({sleepMinutes:lastSleep,stress:today?.score??null,activeKcal:todayValue(readings,'active_energy_kcal')});
+ const sl=lastSleep!=null?formatMinutes(lastSleep):null;
+ const rings:[string,any,string,number,string,HKey|null][]=[
+  ['Resting heart','heart','#EE6F86',rest!=null?1:0,rest!=null?Math.round(rest)+' bpm':'—','heart'],
+  ['Sleep','bed','#6C63E0',(lastSleep||0)/goals.sleep,sl?sl.h+'h '+sl.m+'m':'—','sleep'],
+  ['Energy','battery-charging','#34B37E',(energy||0)/100,energy!=null?String(energy):'—',null]];
+ const week=(()=>{const d=new Date(base);const back=(d.getDay()+6)%7;return Array.from({length:7},(_,i)=>addDays(d,i-back))})();
+ async function sync(){setSyncing(true);try{await syncNativeHealth();await reload()}catch{Alert.alert('Health sync unavailable','Could not connect to Apple Health. Please make sure you have granted permissions in the Health app.')}finally{setSyncing(false)}}
+ const pick=(x:HKey)=>{setSel(null);setK(x)};
+ return <View style={{gap:14}}>
+  <View style={{flexDirection:'row',gap:8}}>{(Object.keys(HMETA) as HKey[]).map(x=>{const on=x===k;return <TouchableOpacity key={x} accessibilityRole="tab" accessibilityState={{selected:on}} onPress={()=>pick(x)} style={[ho.pill,on&&ho.pillOn]}><Text style={[ho.pillText,on&&{color:'#fff'}]}>{HMETA[x].pill}</Text></TouchableOpacity>})}</View>
+  <View style={ho.card}>
+   <Text style={ho.eyebrow}>{HRANGE.find(r=>r[1]===days)![2]} · {k==='mood'?'MOODPALS':'APPLE HEALTH'}</Text>
+   <Text style={ho.title}>{m.title}</Text>
+   <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
+    <Text style={ho.big}>{shownI>=0?fmt(vals[shownI]!):'—'}<Text style={ho.unit}>{shownI>=0&&m.unit?' '+m.unit:''}</Text></Text>
+    {pct!=null?<View style={[ho.delta,{backgroundColor:pct===0?'#EFEDF4':good?'#E3F4EA':'#FDEBDD'}]}><Text style={[ho.deltaText,{color:pct===0?MUTE:good?'#2E9E6A':'#C2410C'}]}>{pct>0?'▲ ':pct<0?'▼ ':''}{Math.abs(pct)}% vs last week</Text></View>:null}
+    <View style={{flex:1}}/>
+    <View style={ho.seg}>{HRANGE.map(([l,n])=>{const lock=n===30&&!isPlus,on=days===n;return <TouchableOpacity key={l} accessibilityLabel={l+(lock?', MoodPals Plus':'')} onPress={()=>lock?showPaywall('trends'):(setSel(null),setDays(n))} style={[ho.segItem,on&&ho.segOn]}>{lock?<Ionicons name="lock-closed" size={9} color={MUTE}/>:null}<Text style={[ho.segText,on&&{color:INK}]}>{l}</Text></TouchableOpacity>})}</View>
+   </View>
+   <View onLayout={onLayout} style={[ho.chart,{height:H+16}]}>
+    <View style={{flexDirection:'row',alignItems:'flex-end',height:H}}>{vals.map((v,i)=><TouchableOpacity key={i} disabled={v==null} accessibilityLabel={shortDate(dayList[i])+(v!=null?', '+fmt(v)+' '+m.unit:', no data')} onPress={()=>setSel(i===sel?null:i)} style={{flex:1,height:H,justifyContent:'flex-end',paddingHorizontal:days>14?1.5:3}}>
+     <View style={{height:v!=null?10+(H-34)*(v/max):5,borderRadius:days>14?3:6,backgroundColor:v==null?'#E9E6F1':i===shownI?m.color:m.color+'55'}}/>
+    </TouchableOpacity>)}</View>
+    {sel!=null&&vals[sel]!=null?<View pointerEvents="none" style={[ho.tip,{left:Math.max(0,Math.min(width-92,(sel+0.5)*bw-46)),bottom:10+(H-34)*(vals[sel]!/max)+12}]}><Text style={ho.tipValue}>{fmt(vals[sel]!)}{m.unit&&k!=='mood'?' '+m.unit:''}</Text><Text style={ho.tipDate}>{dayList[sel].toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</Text></View>:null}
+    {lastI<0?<View pointerEvents="none" style={[StyleSheet.absoluteFill,{alignItems:'center',justifyContent:'center'}]}><Text style={ho.muted}>{k==='mood'?'No check-ins yet':'No '+m.pill+' readings yet'}</Text></View>:null}
+   </View>
+   <View style={{flexDirection:'row',justifyContent:'space-between'}}>{[0,Math.floor((days-1)/2),days-1].map(i=><Text key={i} style={ho.muted}>{shortDate(dayList[i])}</Text>)}</View>
+  </View>
+  <View style={[ho.card,{flexDirection:'row',justifyContent:'space-around',paddingVertical:16}]}>{rings.map(([label,icon,color,p,value,target])=><TouchableOpacity key={label} disabled={!target} accessibilityRole={target?'button':undefined} accessibilityLabel={label+', '+value} onPress={()=>target&&pick(target)} style={{alignItems:'center',gap:6}}>
+   <Ring progress={p} color={color} size={72} stroke={8}><Ionicons name={icon} size={22} color={color}/></Ring>
+   <Text style={ho.ringValue}>{value}</Text><Text style={ho.muted}>{label}</Text>
+  </TouchableOpacity>)}</View>
+  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:4}}><Text style={ho.head} accessibilityRole="header">Mood this week</Text><TouchableOpacity accessibilityRole="button" hitSlop={8} onPress={onTrends}><Text style={ho.link}>{trendsOpen?'Hide trends':'Trends'}</Text></TouchableOpacity></View>
+  <View style={[ho.card,{flexDirection:'row',justifyContent:'space-between',paddingVertical:14}]}>{week.map((d,i)=>{const mood=moods.find(x=>sameDay(new Date(x.occurred_at),d))?.mood;const future=d>base;return <View key={i} style={{alignItems:'center',gap:6,flex:1}} accessible accessibilityLabel={d.toLocaleDateString(undefined,{weekday:'long'})+(mood?', '+mood:', no mood logged')}>
+   {mood?<MoodMascot mood={mood} size={32}/>:<View style={[ho.noMood,future&&{opacity:.45}]}/>}
+   <Text style={[ho.muted,{fontWeight:'800'},future&&{opacity:.5}]}>{'MTWTFSS'[i]}</Text></View>})}</View>
+  <View style={[ho.card,{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12}]}>
+   <Ionicons name="heart-circle" size={36} color="#EF6491"/>
+   <View style={{flex:1,gap:2}}><Text style={ho.ringValue}>Apple Health</Text><Text style={ho.muted} numberOfLines={1}>{readings.length?'Last reading '+shortDate(new Date(readings[0].recorded_at))+', '+fmtTime(readings[0].recorded_at):'Not connected yet'}</Text></View>
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel={readings.length?'Sync Apple Health':'Connect Apple Health'} disabled={syncing||!healthKitAvailable()} onPress={()=>void sync()} style={[ho.sync,(!healthKitAvailable()||syncing)&&{opacity:.5}]}>{syncing?<ActivityIndicator color="#fff" size="small"/>:readings.length?<Ionicons name="sync" size={18} color="#fff"/>:<Text style={{color:'#fff',fontWeight:'800',fontSize:13}}>Connect</Text>}</TouchableOpacity>
+  </View>
+  <Text style={[ho.muted,{textAlign:'center'}]}>Private to you. Not a medical measurement. <Text accessibilityRole="link" onPress={onPermissions} style={{color:'#8A63D2',fontWeight:'800'}}>Health permissions</Text></Text>
+ </View>;
+}
+const ho=StyleSheet.create({
+ pill:{paddingHorizontal:16,paddingVertical:8,borderRadius:18,backgroundColor:'#fff',shadowColor:'#1E1432',shadowOpacity:0.06,shadowRadius:8,shadowOffset:{width:0,height:3}},
+ pillOn:{backgroundColor:INK},pillText:{fontSize:14,fontWeight:'800',color:INK},
+ card:{backgroundColor:'#fff',borderRadius:24,padding:16,gap:8,shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5}},
+ eyebrow:{fontSize:11,fontWeight:'800',letterSpacing:0.6,color:MUTE},title:{fontSize:20,fontWeight:'900',color:INK,marginTop:-2},
+ big:{fontSize:34,fontWeight:'900',color:INK},unit:{fontSize:14,fontWeight:'700',color:MUTE},
+ delta:{borderRadius:10,paddingHorizontal:8,paddingVertical:4},deltaText:{fontSize:12,fontWeight:'800'},
+ seg:{flexDirection:'row',backgroundColor:'#F3F1F8',borderRadius:12,padding:3},segItem:{flexDirection:'row',alignItems:'center',gap:3,paddingHorizontal:8,paddingVertical:5,borderRadius:9},segOn:{backgroundColor:'#fff'},segText:{fontSize:12,fontWeight:'800',color:MUTE},
+ chart:{backgroundColor:'#F7F5FC',borderRadius:16,paddingTop:16,marginTop:4,justifyContent:'flex-end'},
+ tip:{position:'absolute',width:92,alignItems:'center',backgroundColor:'#fff',borderRadius:10,paddingVertical:5,shadowColor:'#1E1432',shadowOpacity:0.12,shadowRadius:8,shadowOffset:{width:0,height:3}},
+ tipValue:{fontSize:13,fontWeight:'900',color:INK},tipDate:{fontSize:10,color:MUTE},
+ muted:{fontSize:12,color:MUTE},ringValue:{fontSize:15,fontWeight:'900',color:INK},
+ head:{fontSize:20,fontWeight:'900',color:INK},link:{fontSize:14,fontWeight:'800',color:'#8A63D2'},
+ noMood:{width:32,height:32,borderRadius:16,borderWidth:2,borderStyle:'dashed',borderColor:'#DDD8E8'},
+ sync:{minWidth:40,height:40,borderRadius:20,paddingHorizontal:10,backgroundColor:INK,alignItems:'center',justifyContent:'center'}});

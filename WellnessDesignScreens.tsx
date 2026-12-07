@@ -13,7 +13,7 @@ import HealthDataPanel,{HealthMiniStats,useSavedHealth} from './HealthDataPanel'
 import RecoveryInsights from './RecoveryInsights';
 import {InviteFriendsCard,LockedPreviewCard,PlusBadge,PlusOfferCard,UpgradePill} from './TodayUpsell';
 import HealthTrendOverview from './HealthTrendOverview';
-import {useStress,StressHero,EnergyCard,HrvTrendCard,HeartRateCard,HealthActionsGrid,StressTrendCard,BodyTodayCard} from './StressDashboard';
+import {useStress,StressHero,EnergyCard,HrvTrendCard,HeartRateCard,HealthActionsGrid,StressTrendCard,BodyTodayCard,HealthOverview} from './StressDashboard';
 import {useCircle} from './CircleStore';
 
 const P=APP_THEME.primary,INK=APP_THEME.ink,MUTED=APP_THEME.muted;
@@ -194,7 +194,7 @@ export function WellnessTrends({companion,accent,period,onPeriod,mood}:{companio
   return {label:period==='Week'?['S','M','T','W','T','F','S'][d.getDay()]:period==='Day'?'Today':String(d.getDate()),count:bucket.length};
  });
  const maxCount=Math.max(1,...groups.map(g=>g.count));
- return <View style={s.page}><PageHero title="Your stress," highlight="visualized." detail="Hourly, daily, monthly and yearly trends from your own readings." companion={companion} accent={accent}/>
+ return <View style={s.page}><SectionHeading title="Stress trends"/>
  <View style={s.segment}>{(['Day','Week','Month','Year'] as const).map(p=><TouchableOpacity key={p} onPress={()=>locked(p)?showPaywall('trends'):onPeriod(p)} accessibilityLabel={p+(locked(p)?', MoodPals Plus':'')} style={[s.seg,period===p&&{backgroundColor:accent},{flexDirection:'row',justifyContent:'center',gap:4}]}>{locked(p)?<Ionicons name="lock-closed" size={10} color={MUTED}/>:null}<Text style={{color:period===p?'#fff':MUTED,fontWeight:'800',fontSize:12}}>{p}</Text></TouchableOpacity>)}</View>
  <StressTrendCard period={period as any}/>
 <SectionHeading title="Mood trend"/><View style={s.white}><Text style={s.cardTitle}>How you've been feeling</Text>
@@ -205,13 +205,8 @@ export function WellnessTrends({companion,accent,period,onPeriod,mood}:{companio
  <HealthTrendOverview period={period}/>
  <View style={[s.white,{backgroundColor:'#FFF8E9'}]}><Text style={s.celebrateTitle}>💡 Your wellness insights</Text><Text style={s.body}>These are your recorded check-ins. Any connection between sleep, activity and mood needs real synchronized data before conclusions can be drawn.</Text></View></View>;
 }
-export function WellnessHealth({companion,accent,onPermissions,onChat}:{companion:string;accent:string;onPermissions:()=>void;onChat:()=>void}){
- return <View style={s.page}>
- <PageHero title="Health signals" highlight="from your day." detail="Understand your activity, recovery and body signals through real readings." companion={companion} accent={accent}/>
- <HealthDataPanel/>
- <RecoveryInsights companion={companion} onChat={onChat}/>
- <TouchableOpacity onPress={onPermissions} style={[s.white,{backgroundColor:'#F1EAFE'}]}><Text style={s.cardTitle}>Privacy & health permissions  →</Text><Text style={s.body}>Choose what Apple Health shares with MoodPals. No measurements are requested until you tap Connect.</Text></TouchableOpacity>
- </View>;
+export function WellnessHealth({onPermissions,onTrends,trendsOpen}:{onPermissions:()=>void;onTrends:()=>void;trendsOpen:boolean}){
+ return <View style={s.page}><HealthOverview onPermissions={onPermissions} onTrends={onTrends} trendsOpen={trendsOpen}/></View>;
 }
 export function WellnessSettingsIntro({companion,accent}:{companion:string;accent:string}){
  return <View style={s.page}><View style={[s.hero,{backgroundColor:APP_THEME.mint,minHeight:145}]}><View style={{flex:1,gap:8}}><Text style={s.heroTitle}>Your wellness,{'\n'}<Text style={{color:accent}}>your way.</Text></Text><Text style={s.heroText}>Your companion reflects how you feel. App colors remain calm and consistent.</Text></View></View></View>;
