@@ -87,9 +87,9 @@ export function SocialHrvScreen(){
   </View>:<>
    <LimitHero limit={state.limitMinutes} used={ownerMinutesOn(byDay)} chosen={chosen} enabled={state.enabled}/>
    <View style={{flexDirection:'row',gap:10}}>
-    <Tile icon="apps" label="Edit Apps" busy={busy==='pick'} onPress={()=>void pick()}/>
-    <Tile icon="time" label="Set Limit" disabled={!state.enabled} onPress={()=>setLimitSheet(true)}/>
-    <Tile icon={state.enabled?'pause':'play'} label={state.enabled?'Pause':'Resume'} busy={busy==='resume'} onPress={()=>state.enabled?set(false,state.limitMinutes):void resume()}/>
+    <Tile icon="apps" color="#5B8DEF" label="Edit Apps" busy={busy==='pick'} onPress={()=>void pick()}/>
+    <Tile icon="time" color="#7B6CF6" label="Set Limit" disabled={!state.enabled} onPress={()=>setLimitSheet(true)}/>
+    <Tile icon={state.enabled?'pause':'play'} color={state.enabled?'#E46A7D':'#3E9B74'} label={state.enabled?'Pause':'Resume'} busy={busy==='resume'} onPress={()=>state.enabled?set(false,state.limitMinutes):void resume()}/>
    </View>
    <CustomDurationSheet visible={limitSheet} title="Daily limit" initialMinutes={state.limitMinutes||60} onClose={()=>setLimitSheet(false)} onChoose={n=>{setLimitSheet(false);set(true,n)}} onOff={state.limitMinutes?()=>{setLimitSheet(false);set(true,0)}:undefined}/>
    <UsageChart byDay={byDay} marks={marks} points={points}/>
@@ -109,32 +109,29 @@ function TrialNote({ent,onUpgrade}:{ent:Entitlement;onUpgrade:()=>void}){
  </TouchableOpacity>;
 }
 
-const SB='#5B8DEF';
 function LimitHero({limit,used,chosen,enabled}:{limit:number;used:number;chosen:number;enabled:boolean}){
- const size=96,r=40,c=2*Math.PI*r,p=limit?Math.min(1,used/limit):0,over=!!limit&&used>=limit,ring=over?'#D65B79':SB;
+ const size=112,r=48,c=2*Math.PI*r,p=limit?Math.min(1,used/limit):0;
  return <View accessible accessibilityLabel={`Daily limit ${limit?formatMins(limit)+' total, shared by '+chosen+' selected apps':'off'}. ${formatMins(used)} used${limit?' of '+formatMins(limit):''}`} style={st.hero}>
-  <View style={{flex:1,gap:8}}>
-   <View style={{width:40,height:40,borderRadius:12,backgroundColor:SB+'1F',alignItems:'center',justifyContent:'center'}}><Ionicons name="phone-portrait" size={20} color={SB}/></View>
-   <View style={{gap:1}}>
-    <Text style={st.heroLabel}>Daily limit</Text>
-    <Text style={st.heroValue} numberOfLines={1} adjustsFontSizeToFit>{limit?formatMins(limit):'Off'}</Text>
-    <Text style={[st.heroLabel,{fontWeight:'600'}]}>{!enabled?'Tracking paused':`Shared by ${chosen} ${chosen===1?'app':'apps'}`}</Text>
-   </View>
+  <View style={{flex:1,gap:2}}>
+   <Text style={st.heroLabel}>Daily limit</Text>
+   <Text style={st.heroValue} numberOfLines={1} adjustsFontSizeToFit>{limit?formatMins(limit):'Off'}</Text>
+   <Text style={st.heroLabel}>{!enabled?'Tracking paused':`Shared by ${chosen} ${chosen===1?'app':'apps'}`}</Text>
   </View>
+  <View style={st.divider}/>
   <View style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}>
    <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-    <Circle cx={size/2} cy={size/2} r={r} stroke={SB+'26'} strokeWidth={9} fill="none"/>
-    {p>0?<Circle cx={size/2} cy={size/2} r={r} stroke={ring} strokeWidth={9} fill="none" strokeLinecap="round" strokeDasharray={`${c*p} ${c}`} transform={`rotate(-90 ${size/2} ${size/2})`}/>:null}
+    <Circle cx={size/2} cy={size/2} r={r} stroke="#DDF2E5" strokeWidth={10} fill="#fff"/>
+    {p>0?<Circle cx={size/2} cy={size/2} r={r} stroke={T.primary} strokeWidth={10} fill="none" strokeLinecap="round" strokeDasharray={`${c*p} ${c}`} transform={`rotate(-90 ${size/2} ${size/2})`}/>:null}
    </Svg>
-   <Text style={[st.ringValue,{color:over?ring:T.ink}]}>{formatMins(used)}</Text>
+   <Text style={st.ringValue}>{formatMins(used)}</Text>
    <Text style={st.ringLabel}>{limit?'of '+formatMins(limit):'used'}</Text>
   </View>
  </View>;
 }
 
-function Tile({icon,label,onPress,disabled,busy}:{icon:keyof typeof Ionicons.glyphMap;label:string;onPress:()=>void;disabled?:boolean;busy?:boolean}){
+function Tile({icon,label,color,onPress,disabled,busy}:{icon:keyof typeof Ionicons.glyphMap;label:string;color:string;onPress:()=>void;disabled?:boolean;busy?:boolean}){
  return <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} disabled={disabled||busy} onPress={onPress} style={[st.tile,disabled&&{opacity:0.5}]}>
-  <View style={{width:40,height:40,borderRadius:12,backgroundColor:SB+'1F',alignItems:'center',justifyContent:'center'}}>{busy?<ActivityIndicator color={SB}/>:<Ionicons name={icon} size={20} color={SB}/>}</View>
+  <View style={{width:50,height:50,borderRadius:25,borderWidth:4,borderColor:color,backgroundColor:color+'1F',alignItems:'center',justifyContent:'center'}}>{busy?<ActivityIndicator color={color}/>:<Ionicons name={icon} size={22} color={color}/>}</View>
   <Text style={st.tileText}>{label}</Text>
  </TouchableOpacity>;
 }
@@ -286,10 +283,10 @@ const st=StyleSheet.create({
  appRow:{gap:4,paddingVertical:8,borderTopWidth:1,borderTopColor:T.border},
  minutes:{fontSize:13,fontWeight:'800',color:T.muted},
  axis:{fontSize:11,fontWeight:'700',color:T.muted},
- hero:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#fff',borderRadius:22,padding:16,...CARD_EDGE},
- heroLabel:{fontSize:13,fontWeight:'800',color:T.muted},
+ hero:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#EAF7EF',borderRadius:24,padding:20,borderWidth:1,borderColor:'#D3EEDC'},
+ heroLabel:{fontSize:16,fontWeight:'700',color:T.muted},
  divider:{width:1,alignSelf:'stretch',backgroundColor:'#CFE5D7',marginVertical:6},
- heroValue:{fontSize:30,fontWeight:'900',color:T.ink},
+ heroValue:{fontSize:40,fontWeight:'900',color:T.ink},
  ringValue:{fontSize:18,fontWeight:'900',color:T.ink},
  ringLabel:{fontSize:13,fontWeight:'700',color:T.muted},
  tile:{flex:1,alignItems:'center',justifyContent:'center',gap:8,minHeight:96,backgroundColor:'#fff',borderRadius:22,...CARD_EDGE,paddingHorizontal:4},
