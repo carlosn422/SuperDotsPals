@@ -7,7 +7,7 @@ import StressDiary from './StressDiary';
 import {ChatAction,ACTION_META,actionsFor,useStressContext,StressContextBar,promptsFor,TypingBubble} from './ChatExtras';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {usePlus} from './PlusStore';
-import VoiceFriend,{BuddyCall,RoundButton} from './VoiceFriend';
+import VoiceFriend,{RoundButton} from './VoiceFriend';
 
 const feelings=['Good','Calm','Joyful','Angry','Frustrated','Stressed','Anxious','Sad','Tired','Overwhelmed'];
 const activities=['Walking','Workout','Work','Meeting','Rest','Social time','Other'];
@@ -116,13 +116,12 @@ export default function WellnessCompanion({companion,color,initialView='checkin'
   <VoiceFriend visible={talking} onClose={()=>setTalking(false)} companion={companion} topic={topic} onTextChat={()=>setTalking(false)} onDiary={()=>{setTalking(false);onClose?.()}}/>
  </KeyboardAvoidingView>;
  return <View style={s.container}>
- {view!=='checkin'?<><View style={s.header}><SuperdotMascot id={companion} color={color} size={66}/><View style={{flex:1}}><Text style={s.title}>{view==='chat'?'Your pal':'Stress diary'}</Text><Text style={s.sub}>{view==='chat'?'Here whenever you want to talk.':'See what drives your stress over time.'}</Text></View>
- {view==='chat'?(typing?<RoundButton icon="call" label="Call" tint="#2B1E45" bg="#2B1E45" a11y="Call your pal" onPress={()=>{setTyping(false);call()}}/>:<RoundButton icon="chatbubble-ellipses" label="Chat" tint="#8A63D2" bg="#F4EBFF" a11y="Type a message instead" onPress={()=>isPlus?setTyping(true):showPaywall('reflections')}/>):null}</View>
- <View style={s.tabs}>{(['chat','history'] as const).map(t=><TouchableOpacity key={t} onPress={()=>{setView(t);if(t==='history')void loadEntries()}} style={[s.tab,view===t&&{backgroundColor:color}]}><Text style={[s.tabText,view===t&&{color:'#fff'}]}>{t==='chat'?'Pal':'Stress diary'}</Text></TouchableOpacity>)}</View></>:null}
+ {view!=='checkin'?<><View style={s.header}><SuperdotMascot id={companion} color={color} size={66}/><View style={{flex:1}}><Text style={s.title}>{view==='chat'?'Your pal':'Diary'}</Text><Text style={s.sub}>{view==='chat'?'Here whenever you want to talk.':'See what drives your stress over time.'}</Text></View>
+ {view==='chat'?<RoundButton icon="call" label="Call" tint="#2B1E45" bg="#2B1E45" a11y="Call your pal" onPress={()=>call()}/>:null}</View>
+ </>:null}
  {view==='checkin'?<MoodCheckinWizard color={color} onShareWithCircle={onShareWithCircle} onSaved={nextMood=>onMoodSaved?.(nextMood)} onDone={()=>onCheckinDone?.()} onJournal={()=>{setView('history');void loadEntries()}} onInsights={()=>onOpenInsights?.()} onFindVerse={(selectedMood,answers)=>onFindVerse?.(selectedMood,answers)} onNavigate={onWizardNavigate} onExploreAI={selectedMood=>{setChatText("I'd like to explore feeling "+selectedMood+". Please ask me one supportive, open-ended question.");setTyping(true);setView('chat');}}/>:null}
  <VoiceFriend visible={talking} onClose={()=>{setTalking(false);void loadEntries()}} companion={companion} topic={topic} onTextChat={()=>{setTalking(false);setView('chat');setTyping(true)}} onDiary={()=>{setTalking(false);setView('history');void loadEntries()}}/>
- {view==='chat'&&!typing?<BuddyCall companion={companion} name={firstName} onCall={call}/>:null}
- {view==='chat'&&typing?<View style={s.card}>
+  {view==='chat'?<View style={s.card}>
   <StressContextBar chips={ctx.chips}/>
   <View>
   <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets ref={scroller} style={{maxHeight:420}} contentContainerStyle={{gap:10}} onContentSizeChange={()=>scroller.current?.scrollToEnd({animated:true})}>
