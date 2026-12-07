@@ -420,8 +420,8 @@ export function HealthOverview({onTrends,trendsOpen,onPermissions}:{onTrends:()=
    <Text style={[ho.muted,{fontWeight:'800'},future&&{opacity:.5}]}>{'MTWTFSS'[i]}</Text></View>})}</View>
   <View style={[ho.card,{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12}]}>
    <Ionicons name="heart-circle" size={36} color="#EF6491"/>
-   <View style={{flex:1,gap:2}}><Text style={ho.ringValue}>Apple Health</Text><Text style={ho.muted} numberOfLines={1}>{readings.length?'Last reading '+shortDate(new Date(readings[0].recorded_at))+', '+fmtTime(readings[0].recorded_at):'Not connected yet'}</Text></View>
-   <TouchableOpacity accessibilityRole="button" accessibilityLabel={readings.length?'Sync Apple Health':'Connect Apple Health'} disabled={syncing||!healthKitAvailable()} onPress={()=>void sync()} style={[ho.sync,(!healthKitAvailable()||syncing)&&{opacity:.5}]}>{syncing?<ActivityIndicator color="#fff" size="small"/>:readings.length?<Ionicons name="sync" size={18} color="#fff"/>:<Text style={{color:'#fff',fontWeight:'800',fontSize:13}}>Connect</Text>}</TouchableOpacity>
+   <View style={{flex:1,gap:2}}><Text style={ho.ringValue}>Health Readings</Text><Text style={ho.muted} numberOfLines={1}>{readings.length?'Last reading '+shortDate(new Date(readings[0].recorded_at))+', '+fmtTime(readings[0].recorded_at):'Not connected yet'}</Text></View>
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel={readings.length?'Sync health readings':'Connect health readings'} disabled={syncing||!healthKitAvailable()} onPress={()=>void sync()} style={[ho.sync,(!healthKitAvailable()||syncing)&&{opacity:.5}]}>{syncing?<ActivityIndicator color="#fff" size="small"/>:readings.length?<Ionicons name="sync" size={18} color="#fff"/>:<Text style={{color:'#fff',fontWeight:'800',fontSize:13}}>Connect</Text>}</TouchableOpacity>
   </View>
   <Text style={[ho.muted,{textAlign:'center'}]}>Private to you. Not a medical measurement. <Text accessibilityRole="link" onPress={onPermissions} style={{color:'#8A63D2',fontWeight:'800'}}>Health permissions</Text></Text>
  </View>;
