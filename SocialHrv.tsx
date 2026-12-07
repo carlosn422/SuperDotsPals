@@ -86,7 +86,7 @@ export function SocialHrvScreen(){
    <TouchableOpacity accessibilityRole="button" disabled={!!busy} onPress={()=>void pick()} style={st.cta}>{busy==='pick'?<ActivityIndicator color="#fff"/>:<Text style={st.ctaText}>Choose Apps</Text>}</TouchableOpacity>
   </View>:<>
    <LimitHero limit={state.limitMinutes} used={ownerMinutesOn(byDay)} chosen={chosen} enabled={state.enabled}/>
-   <View style={{flexDirection:'row',gap:10}}>
+   <View style={st.tileCard}>
     <Tile icon="apps" color="#5B8DEF" label="Edit Apps" busy={busy==='pick'} onPress={()=>void pick()}/>
     <Tile icon="time" color="#7B6CF6" label="Set Limit" disabled={!state.enabled} onPress={()=>setLimitSheet(true)}/>
     <Tile icon={state.enabled?'pause':'play'} color={state.enabled?'#E46A7D':'#3E9B74'} label={state.enabled?'Pause':'Resume'} busy={busy==='resume'} onPress={()=>state.enabled?set(false,state.limitMinutes):void resume()}/>
@@ -121,7 +121,7 @@ function LimitHero({limit,used,chosen,enabled}:{limit:number;used:number;chosen:
   <View style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}>
    <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
     <Circle cx={size/2} cy={size/2} r={r} stroke="#DDF2E5" strokeWidth={10} fill="#fff"/>
-    {p>0?<Circle cx={size/2} cy={size/2} r={r} stroke={T.primary} strokeWidth={10} fill="none" strokeLinecap="round" strokeDasharray={`${c*p} ${c}`} transform={`rotate(-90 ${size/2} ${size/2})`}/>:null}
+    {p>0?<Circle cx={size/2} cy={size/2} r={r} stroke="#2E9A6B" strokeWidth={10} fill="none" strokeLinecap="round" strokeDasharray={`${c*p} ${c}`} transform={`rotate(-90 ${size/2} ${size/2})`}/>:null}
    </Svg>
    <Text style={st.ringValue}>{formatMins(used)}</Text>
    <Text style={st.ringLabel}>{limit?'of '+formatMins(limit):'used'}</Text>
@@ -131,7 +131,7 @@ function LimitHero({limit,used,chosen,enabled}:{limit:number;used:number;chosen:
 
 function Tile({icon,label,color,onPress,disabled,busy}:{icon:keyof typeof Ionicons.glyphMap;label:string;color:string;onPress:()=>void;disabled?:boolean;busy?:boolean}){
  return <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} disabled={disabled||busy} onPress={onPress} style={[st.tile,disabled&&{opacity:0.5}]}>
-  <View style={{width:50,height:50,borderRadius:25,borderWidth:4,borderColor:color,backgroundColor:color+'1F',alignItems:'center',justifyContent:'center'}}>{busy?<ActivityIndicator color={color}/>:<Ionicons name={icon} size={22} color={color}/>}</View>
+  <View style={{width:56,height:56,borderRadius:28,borderWidth:5,borderColor:color,backgroundColor:color+'1F',alignItems:'center',justifyContent:'center'}}>{busy?<ActivityIndicator color={color}/>:<Ionicons name={icon} size={22} color={color}/>}</View>
   <Text style={st.tileText}>{label}</Text>
  </TouchableOpacity>;
 }
@@ -289,7 +289,8 @@ const st=StyleSheet.create({
  heroValue:{fontSize:40,fontWeight:'900',color:T.ink},
  ringValue:{fontSize:18,fontWeight:'900',color:T.ink},
  ringLabel:{fontSize:13,fontWeight:'700',color:T.muted},
- tile:{flex:1,alignItems:'center',justifyContent:'center',gap:8,minHeight:96,backgroundColor:'#fff',borderRadius:22,...CARD_EDGE,paddingHorizontal:4},
+ tileCard:{flexDirection:'row',backgroundColor:'#fff',borderRadius:22,paddingVertical:14,...CARD_EDGE},
+ tile:{flex:1,alignItems:'center',justifyContent:'center',gap:8,paddingHorizontal:4},
  tileText:{fontSize:14,fontWeight:'800',color:T.ink,textAlign:'center'},
  segment:{flexDirection:'row',backgroundColor:'#EEF2F0',borderRadius:18,padding:3},
  segItem:{paddingHorizontal:16,paddingVertical:7,borderRadius:15},
