@@ -78,7 +78,7 @@ export function WellnessToday({healthDay,onHealthDay,activityCount=0,onActivity,
   {familyRow}
   {screenCard}
   {stressHigh?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Breathing for Calm. Start a one-minute breathing exercise" onPress={onBreathing} activeOpacity={0.85} style={{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#FFFFFF',borderRadius:24,padding:17,...CARD_EDGE}}>
-   <View style={{width:78,height:78,borderRadius:39,borderWidth:9,borderColor:'rgba(58,170,176,0.18)',backgroundColor:'#E6F7F8',alignItems:'center',justifyContent:'center'}}><SuperdotMascot id="calm" size={48} animate={false}/></View>
+   <View style={{width:56,height:56,borderRadius:18,backgroundColor:'#E3F3F1',alignItems:'center',justifyContent:'center'}}><Ionicons name="leaf" size={26} color="#4FA39A"/></View>
    <View style={{flex:1,gap:4}}>
     <Text style={{fontSize:19,fontWeight:'800',color:INK}}>Breathing <Text style={{color:'#3AAAB0'}}>1 min</Text></Text>
     <Text style={{fontSize:14,fontWeight:'800',color:'#3AAAB0'}}>For calm</Text>
