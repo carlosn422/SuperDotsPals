@@ -245,6 +245,11 @@ final class WatchCircleStore: ObservableObject {
         openRequest += 1
     }
 
+    /// Answering a friend clears their reactions and Little Signals too.
+    func markRead(from name: String) {
+        for item in unread where item.name == name { markRead(item) }
+    }
+
     /// Marks one item read; the server call is retried until it succeeds.
     func markRead(_ item: WatchReaction) {
         let key = item.readKey
@@ -545,7 +550,8 @@ struct WatchCircleList: View {
 
     private var items: [Item] {
         let r = circle.unread.filter { onDay($0.at) }.map(Item.reaction)
-        let m = sync.moodOnly ? [] : replies.moods.filter { onDay($0.sharedAt) }.map(Item.mood)
+        // A mood already answered here or on the iPhone leaves the list.
+        let m = sync.moodOnly ? [] : replies.moods.filter { $0.myEmoji == nil && onDay($0.sharedAt) }.map(Item.mood)
         return (r + m).sorted { $0.at > $1.at }
     }
 
@@ -582,7 +588,12 @@ struct WatchCircleList: View {
         .navigationDestination(for: WatchReaction.self) { WatchReactionDetail(reaction: $0) }
         .navigationDestination(item: $openMood) { WatchMoodReplyView(mood: $0) }
         .navigationDestination(item: $openPerson) { WatchFriendCard(person: $0) }
-        .task { await replies.refresh() }
+        .task {
+            while !Task.isCancelled {
+                await replies.refresh()
+                try? await Task.sleep(for: .seconds(30))
+            }
+        }
         .onChange(of: circle.openMoodRef, initial: true) { _, ref in
             guard let ref, let mood = replies.moods.first(where: { $0.id == ref }) else { return }
             circle.openMoodRef = nil
@@ -782,6 +793,7 @@ struct WatchFriendCard: View {
         Task { @MainActor in
             if await replies.react(mood, emoji: emoji) {
                 WKInterfaceDevice.current().play(.success)
+                circle.markRead(from: person.name)
                 burst = emoji
                 try? await Task.sleep(for: .seconds(1.5))
                 burst = nil
@@ -829,6 +841,7 @@ struct WatchSendSignalView: View {
         Task { @MainActor in
             if await replies.sendSignal(to: person.id, signal: id) {
                 WKInterfaceDevice.current().play(.success)
+                WatchCircleStore.shared.markRead(from: person.name)
                 burst = emoji
                 note = "Sent to \(person.name)!"
                 try? await Task.sleep(for: .seconds(1.3))
@@ -1101,6 +1114,7 @@ struct WatchMoodReplyView: View {
         Task { @MainActor in
             if await replies.react(mood, emoji: emoji) {
                 WKInterfaceDevice.current().play(.success)
+                WatchCircleStore.shared.markRead(from: mood.name)
                 burst = emoji
                 note = "Sent to \(mood.name)!"
                 try? await Task.sleep(for: .seconds(1.3))
