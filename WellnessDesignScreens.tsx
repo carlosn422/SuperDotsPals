@@ -102,10 +102,11 @@ export function WellnessToday({healthDay,onHealthDay,activityCount=0,onActivity,
 function TodayHealthDays({accent,onBreathing,onChat,day:dayProp,onDay}:{accent:string;onBreathing:()=>void;onChat:()=>void;day?:number;onDay?:(d:number)=>void}){
  const [own,setOwn]=React.useState(0);
  const day=dayProp??own;const setDay=onDay??setOwn;
- const dates=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i-6);return d});
+ const end=day<-6?Math.min(0,day+3):0;
+ const dates=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+end+i-6);return d});
  return <>
-  <View style={{flexDirection:'row',gap:5}}>{dates.map((d,i)=><TouchableOpacity key={i} onPress={()=>setDay(i-6)} style={{flex:1,alignItems:'center',paddingVertical:11,borderRadius:17,backgroundColor:day===i-6?APP_THEME.primarySoft:'#FFFFFF',gap:4,borderWidth:day===i-6?1.5:1,borderColor:day===i-6?accent:'#ECEAF2'}}>
-    <Text style={{fontSize:11,fontWeight:'700',color:MUTED}}>{['Su','Mo','Tu','We','Th','Fr','Sa'][d.getDay()]}</Text><Text style={{fontWeight:'900',fontSize:15,color:day===i-6?accent:INK}}>{d.getDate()}</Text>
+  <View style={{flexDirection:'row',gap:5}}>{dates.map((d,i)=><TouchableOpacity key={i} onPress={()=>setDay(end+i-6)} style={{flex:1,alignItems:'center',paddingVertical:11,borderRadius:17,backgroundColor:day===end+i-6?APP_THEME.primarySoft:'#FFFFFF',gap:4,borderWidth:day===end+i-6?1.5:1,borderColor:day===end+i-6?accent:'#ECEAF2'}}>
+    <Text style={{fontSize:11,fontWeight:'700',color:MUTED}}>{['Su','Mo','Tu','We','Th','Fr','Sa'][d.getDay()]}</Text><Text style={{fontWeight:'900',fontSize:15,color:day===end+i-6?accent:INK}}>{d.getDate()}</Text>
    </TouchableOpacity>)}</View>
   <BodyTodayCard day={day} onMindfulness={onBreathing} onChat={onChat}/>
  </>;
@@ -136,7 +137,8 @@ export function WellnessActions({companion,accent,water,onWater,onCaffeine,onCha
  }catch(e){console.warn('Daily habit history unavailable',e)}})();return()=>{alive=false};
  },[day]);
  const shownWater=day===0?water:pastAmounts.water,shownCaffeine=day===0?caffeine:pastAmounts.caffeine;
- const dates=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i-6);return d});
+ const end=day<-6?Math.min(0,day+3):0;
+ const dates=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+end+i-6);return d});
  const {isPlus:plusMember}=usePlus();
  const onDay=day===0?'today':'that day';
  const lastJournal=(()=>{if(!activitySummary.lastJournal)return 'Your private reflections';const d=new Date(activitySummary.lastJournal);d.setHours(0,0,0,0);const t=new Date();t.setHours(0,0,0,0);const n=Math.round((t.getTime()-d.getTime())/864e5);return 'Last: '+(n<=0?'today':n===1?'yesterday':n+' days ago')})();

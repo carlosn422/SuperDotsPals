@@ -93,8 +93,8 @@ function BodyBar({label,unit,icon,color,value,fill,dot,note,kind,onPress}:BodyBa
  const a11y=`${label} ${value} ${unit}`+(fill!=null?`, ${Math.round((fill||0)*100)} percent ${note}`:dot!=null?`, within your ${note}`:'')+(onPress?'. Open details':'');
  return <TouchableOpacity disabled={!onPress} accessibilityRole={onPress?'button':undefined} accessibilityLabel={a11y} onPress={onPress} style={{alignItems:'center',gap:6,flex:1}}>
   <View style={{width:34,height:H,borderRadius:17,backgroundColor:color+'1C',overflow:'hidden',justifyContent:'flex-end'}}>
-   {fill!=null?<View style={{height:Math.max(34,H*(p||0)),borderRadius:17,backgroundColor:color+'40'}}/>:null}
-   {p!==null?<View style={{position:'absolute',left:7,bottom:Math.max(0,Math.min(H-20,(H-20)*p)),width:20,height:20,borderRadius:10,backgroundColor:'#fff',borderWidth:5,borderColor:color}}/>:null}
+   {fill!=null?<View style={{height:Math.max(34,H*(p||0)),borderRadius:17,backgroundColor:color+'8C'}}/>:null}
+   {p!==null?<View style={{position:'absolute',left:6,bottom:Math.max(6,Math.min(H-28,(H-28)*p+6)),width:22,height:22,borderRadius:11,backgroundColor:color,borderWidth:3,borderColor:'#fff'}}/>:null}
   </View>
   <Text style={{fontSize:15,fontWeight:'900',color:SW.ink}} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
   <View style={{alignItems:'center',marginTop:-4,gap:2}}><Text style={[st.muted,{fontSize:11}]}>{unit}</Text><Ionicons name={icon} size={13} color={color}/></View>
