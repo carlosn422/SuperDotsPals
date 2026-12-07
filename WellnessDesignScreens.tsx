@@ -64,7 +64,7 @@ export function MeetYourMoods({onCheckin}:{onCheckin:()=>void}){
    </TouchableOpacity>
  </View>;
 }
-export function WellnessToday({activityCount=0,onActivity,familyRow,companion,accent,water,caffeine,mood,onCheckin,onHealthMood,onChat,onBreathing,onActions,onCaffeine,onJournal,onAddWater,onAddCaffeine,addingWater,addingCaffeine,socialCard,screenCard,dayRow,onInvite,onPlans}:{activityCount?:number;onActivity?:()=>void;familyRow?:React.ReactNode;onInvite:()=>void;onPlans:()=>void;socialCard?:React.ReactNode;screenCard?:React.ReactNode;dayRow?:React.ReactNode;companion:string;accent:string;water:number;caffeine:number;mood:string;onCheckin:()=>void;onChat:()=>void;onBreathing:()=>void;onActions:()=>void;onCaffeine:()=>void;onJournal:()=>void;onAddWater:(delta:number)=>Promise<boolean>;onAddCaffeine:(delta:number)=>Promise<boolean>;addingWater:boolean;addingCaffeine:boolean;onHealthMood?:()=>void}){
+export function WellnessToday({healthDay,onHealthDay,activityCount=0,onActivity,familyRow,companion,accent,water,caffeine,mood,onCheckin,onHealthMood,onChat,onBreathing,onActions,onCaffeine,onJournal,onAddWater,onAddCaffeine,addingWater,addingCaffeine,socialCard,screenCard,dayRow,onInvite,onPlans}:{healthDay?:number;onHealthDay?:(d:number)=>void;activityCount?:number;onActivity?:()=>void;familyRow?:React.ReactNode;onInvite:()=>void;onPlans:()=>void;socialCard?:React.ReactNode;screenCard?:React.ReactNode;dayRow?:React.ReactNode;companion:string;accent:string;water:number;caffeine:number;mood:string;onCheckin:()=>void;onChat:()=>void;onBreathing:()=>void;onActions:()=>void;onCaffeine:()=>void;onJournal:()=>void;onAddWater:(delta:number)=>Promise<boolean>;onAddCaffeine:(delta:number)=>Promise<boolean>;addingWater:boolean;addingCaffeine:boolean;onHealthMood?:()=>void}){
  const today=new Date();
  const {goals:drinkGoals}=useDrinkGoals(usePlus().isPlus);
  const date=today.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
@@ -74,7 +74,7 @@ export function WellnessToday({activityCount=0,onActivity,familyRow,companion,ac
  const stressHigh=!!stressToday&&(stressToday.level==='elevated'||stressToday.level==='overload');
  return <View style={[s.page,{gap:17}]}>
   <StressHero mood={companion} onCheckin={onCheckin} onHealthMood={onHealthMood} onChat={onChat} onBreathing={onBreathing} corner={<View style={{flexDirection:'row',alignItems:'center',gap:8}}>{isPlus?null:<UpgradePill compact/>}{onActivity?<TouchableOpacity accessibilityRole="button" accessibilityLabel={activityCount?'Activity, '+activityCount+' new':'Activity'} onPress={onActivity} style={{width:44,height:44,borderRadius:22,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',borderWidth:2,borderColor:'#E9EEF0'}}><Ionicons name="notifications" size={22} color="#2B1E45"/>{activityCount>0?<View style={{position:'absolute',top:-4,right:-4,minWidth:20,height:20,borderRadius:10,paddingHorizontal:4,backgroundColor:'#D65B79',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#fff',fontSize:11,fontWeight:'900'}}>{activityCount>9?'9+':activityCount}</Text></View>:null}</TouchableOpacity>:null}</View>}/>
-  <View style={{gap:9}}><SectionHeading title="Goals" detail="Apple Health"/><TodayHealthDays accent={accent} onBreathing={onBreathing} onChat={onChat}/></View>
+  <View style={{gap:9}}><SectionHeading title="Goals" detail="Apple Health"/><TodayHealthDays accent={accent} onBreathing={onBreathing} onChat={onChat} day={healthDay} onDay={onHealthDay}/></View>
   {familyRow}
   {screenCard}
   {stressHigh?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Breathing for Calm. Start a one-minute breathing exercise" onPress={onBreathing} activeOpacity={0.85} style={{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#FFFFFF',borderRadius:24,padding:17,...CARD_EDGE}}>
@@ -99,8 +99,9 @@ export function WellnessToday({activityCount=0,onActivity,familyRow,companion,ac
 </View>;
 }
 /** Apple Health summary for today or one of the past 6 days. */
-function TodayHealthDays({accent,onBreathing,onChat}:{accent:string;onBreathing:()=>void;onChat:()=>void}){
- const [day,setDay]=React.useState(0);
+function TodayHealthDays({accent,onBreathing,onChat,day:dayProp,onDay}:{accent:string;onBreathing:()=>void;onChat:()=>void;day?:number;onDay?:(d:number)=>void}){
+ const [own,setOwn]=React.useState(0);
+ const day=dayProp??own;const setDay=onDay??setOwn;
  const dates=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i-6);return d});
  return <>
   <View style={{flexDirection:'row',gap:5}}>{dates.map((d,i)=><TouchableOpacity key={i} onPress={()=>setDay(i-6)} style={{flex:1,alignItems:'center',paddingVertical:11,borderRadius:17,backgroundColor:day===i-6?APP_THEME.primarySoft:'#FFFFFF',gap:4,borderWidth:day===i-6?1.5:1,borderColor:day===i-6?accent:'#ECEAF2'}}>
