@@ -156,18 +156,18 @@ export function WellnessActions({onOpenKid,onAddKid,checkinMood,checkinAt,compan
   <View style={{gap:8}}>
    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
     <Text style={{fontSize:13,fontWeight:'800',color:MUTED}}>This week</Text>
-    {streak?<View style={{flexDirection:'row',alignItems:'center',gap:4,paddingHorizontal:10,height:26,borderRadius:13,backgroundColor:'#FFF1DC'}}><Ionicons name="flame" size={14} color="#E07B14"/><Text style={{fontSize:12,fontWeight:'900',color:'#B8610C'}}>{streak}-day streak</Text></View>:null}
+    {streak?<View style={{flexDirection:'row',alignItems:'center',gap:4,paddingHorizontal:10,height:26,borderRadius:13,backgroundColor:'#fff'}}><Ionicons name="flame" size={14} color="#3E9B74"/><Text style={{fontSize:12,fontWeight:'900',color:'#2E7D5B'}}>{streak}-day streak</Text></View>:null}
    </View>
-   <View style={{flexDirection:'row'}}>{days.map(d=>{const k=d.toDateString(),now=k===todayKey,ok=done(k),on=(sel||todayKey)===k;return <TouchableOpacity key={k} onPress={()=>setSel(now?null:k)} accessibilityRole="button" accessibilityState={{selected:on}} accessibilityLabel={(now?'Today':d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))+(ok?', habits logged':', nothing logged')} style={{flex:1,alignItems:'center',gap:4,paddingVertical:6,marginHorizontal:2,borderRadius:16,backgroundColor:on?'#EFE7FB':'transparent'}}>
-    <Text style={{fontSize:11,fontWeight:'800',color:on?'#8A63D2':MUTED}}>{'SMTWTFS'[d.getDay()]}</Text>
-    <Text style={{fontSize:15,fontWeight:'900',color:on?'#8A63D2':INK}}>{d.getDate()}</Text>
+   <View style={{flexDirection:'row'}}>{days.map(d=>{const k=d.toDateString(),now=k===todayKey,ok=done(k),on=(sel||todayKey)===k;return <TouchableOpacity key={k} onPress={()=>setSel(now?null:k)} accessibilityRole="button" accessibilityState={{selected:on}} accessibilityLabel={(now?'Today':d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))+(ok?', habits logged':', nothing logged')} style={{flex:1,alignItems:'center',gap:4,paddingVertical:6,marginHorizontal:2,borderRadius:16,backgroundColor:on?'#fff':'transparent'}}>
+    <Text style={{fontSize:11,fontWeight:'800',color:on?'#2E7D5B':MUTED}}>{'SMTWTFS'[d.getDay()]}</Text>
+    <Text style={{fontSize:15,fontWeight:'900',color:on?'#2E7D5B':INK}}>{d.getDate()}</Text>
     <View style={[dot,{backgroundColor:ok?'#3E9B74':'transparent',borderWidth:ok?0:now?2:1.5,borderColor:now?'#3E9B74':'#D9D6E2',borderStyle:ok||now?'solid':'dashed'}]}>{ok?<Ionicons name="checkmark" size={17} color="#fff"/>:null}</View>
    </TouchableOpacity>})}</View>
   </View>
   {onOpenKid&&onAddKid?<HabitBreakCard onOpenKid={onOpenKid} onAddKid={onAddKid}/>:null}
   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
    <Text accessibilityRole="header" style={{fontSize:22,fontWeight:'900',color:INK}}>{selDate&&past?selDate.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}):'Today'}</Text>
-   {past?<TouchableOpacity accessibilityRole="button" onPress={()=>setSel(null)} hitSlop={8} style={{flexDirection:'row',alignItems:'center',gap:2}}><Text style={{fontSize:14,fontWeight:'800',color:'#8A63D2'}}>Back to today</Text><Ionicons name="chevron-forward" size={15} color="#8A63D2"/></TouchableOpacity>:null}
+   {past?<TouchableOpacity accessibilityRole="button" onPress={()=>setSel(null)} hitSlop={8} style={{flexDirection:'row',alignItems:'center',gap:2}}><Text style={{fontSize:14,fontWeight:'800',color:'#2E7D5B'}}>Back to today</Text><Ionicons name="chevron-forward" size={15} color="#2E7D5B"/></TouchableOpacity>:null}
   </View>
   <View style={{backgroundColor:'#fff',borderRadius:22,paddingHorizontal:14,...CARD_EDGE}}>{rows.map((r,i)=><TouchableOpacity key={r.k} onPress={r.open} disabled={!r.open} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={r.label+', '+r.value} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12,borderTopWidth:i?StyleSheet.hairlineWidth:0,borderColor:'#E4E2EA'}}>
    <View style={{width:36,height:36,borderRadius:12,backgroundColor:r.color+'1F',alignItems:'center',justifyContent:'center'}}>{r.art||<Ionicons name={r.icon} size={19} color={r.color}/>}</View>
