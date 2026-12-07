@@ -666,8 +666,9 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
          <View style={{width:44,height:44,borderRadius:22,backgroundColor:busy?'#E6E3EC':'#EAF1FF',alignItems:'center',justifyContent:'center'}}><Ionicons name={c.tablet?'tablet-portrait':'phone-portrait'} size={22} color={busy?T.muted:SB}/></View>
          {busy?<>
           <View style={{position:'absolute',top:8,right:8,flexDirection:'row',alignItems:'center',gap:3,backgroundColor:'#E5484D',borderRadius:10,paddingHorizontal:7,paddingVertical:3}}><Ionicons name="timer" size={12} color="#fff"/><Text style={{color:'#fff',fontSize:12,fontWeight:'900'}}>{Math.max(1,Math.ceil(c.busyMs!/60000))}m</Text></View>
-          <Text style={{fontSize:22,fontWeight:'900',color:T.muted}} numberOfLines={1}>{shortProfileName(c.busyName!)}</Text>
-          <Text style={{fontSize:12,fontWeight:'700',color:T.muted}} numberOfLines={1}>{c.name} · in use</Text>
+          <View style={{position:'absolute',top:8,left:8,maxWidth:CARD_W/2-14,backgroundColor:'#fff',borderRadius:10,paddingHorizontal:8,paddingVertical:3,borderWidth:1,borderColor:'#DCD8E6'}}><Text style={{fontSize:12,fontWeight:'900',color:T.ink}} numberOfLines={1}>{shortProfileName(c.busyName!)}</Text></View>
+          <Text style={{fontSize:16,fontWeight:'900',color:T.muted}} numberOfLines={1}>{c.name}</Text>
+          <Text style={{fontSize:12,fontWeight:'700',color:T.muted}} numberOfLines={1}>In use</Text>
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Stop the timer on '+c.name} onPress={c.stop} style={{marginTop:4,flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#FDECF1',borderRadius:12,paddingHorizontal:12,paddingVertical:7}}><Ionicons name="stop" size={12} color="#D6456A"/><Text style={{fontSize:13,fontWeight:'900',color:'#D6456A'}}>Stop timer</Text></TouchableOpacity>
          </>:<>
           <Text style={{fontSize:16,fontWeight:'900',color:T.ink}} numberOfLines={1}>{c.name}</Text>
