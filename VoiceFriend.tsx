@@ -411,25 +411,14 @@ function ConnectingWave({active}:{active:boolean}){
 }
 const wv=StyleSheet.create({row:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,height:96},bar:{width:12,borderRadius:6,backgroundColor:'#3AA9A1'}});
 
-export function BuddyCall({companion,name,onCall}:{companion:string;name?:string;onCall:(topic?:string)=>void}){
- const reduce=useReduceMotion();
- const p=useRef(new Animated.Value(0)).current;
- useEffect(()=>{if(reduce)return;const a=Animated.loop(Animated.timing(p,{toValue:1,duration:2200,easing:Easing.out(Easing.ease),useNativeDriver:true}));a.start();return()=>a.stop()},[reduce]);
+export function VoicePalChip({label}:{label?:string}){
  const [palId,setPalId]=useState<VoicePalId>('maya'),[picking,setPicking]=useState(false);
  useEffect(()=>{void loadVoicePal().then(setPalId)},[]);
  const pal=voicePal(palId),close=()=>setPicking(false);
  const choose=(id:VoicePalId)=>{setPalId(id);void saveVoicePal(id)};
- const wave={transform:[{scale:p.interpolate({inputRange:[0,1],outputRange:[0.85,1.12]})}],opacity:p.interpolate({inputRange:[0,1],outputRange:[0.8,0]})};
- return <View style={b.wrap}>
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Call your pal" activeOpacity={0.85} onPress={()=>onCall()} style={b.stage}>
-   <Animated.View style={[b.ring,{width:300,height:300,borderRadius:150},reduce?null:wave]}/>
-   <View style={[b.ring,{width:250,height:250,borderRadius:125,borderColor:'rgba(154,123,207,0.35)'}]}/>
-   <View style={b.face}><SuperdotMascot id={companion} size={160}/></View>
-   <View style={b.say}><Text style={b.sayText}>Hey{name?' '+name:''}! 👋 Wanna talk?</Text></View>
-   <View style={b.tap}><Ionicons name="call" size={18} color="#fff"/><Text style={b.tapText}>Tap me to call</Text></View>
-  </TouchableOpacity>
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Your pal: '+pal.name+'. Change pal'} onPress={()=>setPicking(true)} style={b.voice}>
-   <Image source={pal.photo} style={b.chipPhoto}/><Text style={b.voiceText}>{pal.name}</Text><Ionicons name="chevron-forward" size={13} color="#2E8F64"/>
+ return <>
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel={(label?'Change voice, ':'Your pal: ')+pal.name} onPress={()=>setPicking(true)} style={b.voice}>
+   <Image source={pal.photo} style={b.chipPhoto}/><Text style={b.voiceText}>{label?label+' \u00B7 '+pal.name:pal.name}</Text><Ionicons name="chevron-forward" size={13} color="#2E8F64"/>
   </TouchableOpacity>
   <Modal visible={picking} transparent animationType="slide" onRequestClose={close}>
    <TouchableOpacity activeOpacity={1} onPress={close} style={b.backdrop}>
@@ -442,6 +431,22 @@ export function BuddyCall({companion,name,onCall}:{companion:string;name?:string
     </TouchableOpacity>
    </TouchableOpacity>
   </Modal>
+ </>;
+}
+export function BuddyCall({companion,name,onCall}:{companion:string;name?:string;onCall:(topic?:string)=>void}){
+ const reduce=useReduceMotion();
+ const p=useRef(new Animated.Value(0)).current;
+ useEffect(()=>{if(reduce)return;const a=Animated.loop(Animated.timing(p,{toValue:1,duration:2200,easing:Easing.out(Easing.ease),useNativeDriver:true}));a.start();return()=>a.stop()},[reduce]);
+ const wave={transform:[{scale:p.interpolate({inputRange:[0,1],outputRange:[0.85,1.12]})}],opacity:p.interpolate({inputRange:[0,1],outputRange:[0.8,0]})};
+ return <View style={b.wrap}>
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Call your pal" activeOpacity={0.85} onPress={()=>onCall()} style={b.stage}>
+   <Animated.View style={[b.ring,{width:300,height:300,borderRadius:150},reduce?null:wave]}/>
+   <View style={[b.ring,{width:250,height:250,borderRadius:125,borderColor:'rgba(154,123,207,0.35)'}]}/>
+   <View style={b.face}><SuperdotMascot id={companion} size={160}/></View>
+   <View style={b.say}><Text style={b.sayText}>Hey{name?' '+name:''}! 👋 Wanna talk?</Text></View>
+   <View style={b.tap}><Ionicons name="call" size={18} color="#fff"/><Text style={b.tapText}>Tap me to call</Text></View>
+  </TouchableOpacity>
+  <VoicePalChip/>
   <View style={b.quick}>{TOPICS.map(t=><TouchableOpacity key={t.l} accessibilityRole="button" accessibilityLabel={'Call about: '+t.l} onPress={()=>onCall(t.l)} style={b.q}><Text style={b.qText}>{t.e} {t.l}</Text></TouchableOpacity>)}</View>
  </View>;
 }

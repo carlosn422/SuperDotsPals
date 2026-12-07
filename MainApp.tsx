@@ -27,7 +27,7 @@ import {WatchThemesCard,SettingsItem} from './SettingsComponents';
 import {APP_THEME,MascotPlayback,CARD_EDGE} from './MoodMascot';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MoreSheet,{type MoreItem} from './MoreSheet';
-import VoiceFriend from './VoiceFriend';
+import VoiceFriend,{VoicePalChip} from './VoiceFriend';
 import * as Notifications from 'expo-notifications';
 import {Linking} from 'react-native';
 import {CircleProvider,circleNewCount,useCircle} from './CircleStore';
@@ -76,16 +76,17 @@ function PalHome({active,onCall,onChat,onJournal}:{active:boolean;onCall:()=>voi
   const since=new Date();since.setDate(since.getDate()-6);since.setHours(0,0,0,0);
   const [m,j,c]=await Promise.all([
    supabase.from('wellness_messages').select('content,created_at').eq('user_id',user.id).eq('role','user').order('created_at',{ascending:false}).limit(1),
-   supabase.from('wellness_journal').select('id,body,occurred_at').eq('user_id',user.id).not('body','is',null).neq('body','').order('occurred_at',{ascending:false}).limit(3),
-   supabase.from('wellness_journal').select('id',{count:'exact',head:true}).eq('user_id',user.id).not('body','is',null).gte('occurred_at',since.toISOString())]);
+   supabase.from('wellness_journal').select('id,body,occurred_at').eq('user_id',user.id).not('body','is',null).not('body','in','("","Mood check-in","Watch mood check-in")').order('occurred_at',{ascending:false}).limit(3),
+   supabase.from('wellness_journal').select('id',{count:'exact',head:true}).eq('user_id',user.id).not('body','is',null).not('body','in','("","Mood check-in","Watch mood check-in")').gte('occurred_at',since.toISOString())]);
   if(!live)return;
-  const rows:PalRecent[]=[...(m.data||[]).map((r:any)=>({key:'c',kind:'chat' as const,text:r.content,at:r.created_at})),...(j.data||[]).map((r:any)=>({key:'j'+r.id,kind:'journal' as const,text:r.body,at:r.occurred_at}))];
+  const rows:PalRecent[]=[...(m.data||[]).map((r:any)=>({key:'c',kind:'chat' as const,text:r.content,at:r.created_at})),...(j.data||[]).map((r:any)=>({key:'j'+r.id,kind:'journal' as const,text:String(r.body).replace(/^From Ask MoodPal: /,''),at:r.occurred_at}))];
   setRecent(rows.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,3));setWeek(c.count||0);
  })();return()=>{live=false}},[active]);
  const lastChat=recent.find(r=>r.kind==='chat');
- const tiles:[string,string,string,string,string,()=>void][]=[['call','Call','Talk by voice','#34B37E','#E3F4EA',onCall],['chatbubble-ellipses','Chat',lastChat?lastChat.text:'Type anything','#8A63D2','#F1EBFE',onChat],['book','Journal',week?week+' this week':'Write or talk','#E3A426','#FFF3D6',onJournal]];
- const meta={chat:['chatbubble-ellipses','Chat','#8A63D2','#F1EBFE',onChat],journal:['book','Journal','#E3A426','#FFF3D6',onJournal]} as const;
+ const tiles:[string,string,string,string,string,()=>void][]=[['call','Call','Talk by voice','#34B37E','#E3F4EA',onCall],['chatbubble-ellipses','Chat',lastChat?lastChat.text:'Type anything','#8A63D2','#F1EBFE',onChat],['book','Diary',week?week+' this week':'Write or talk','#E3A426','#FFF3D6',onJournal]];
+ const meta={chat:['chatbubble-ellipses','Chat','#8A63D2','#F1EBFE',onChat],journal:['book','Diary','#E3A426','#FFF3D6',onJournal]} as const;
  return <View style={{gap:18}}>
+  <View style={{alignItems:'center',gap:8}}><View style={s.palRing}><SuperdotMascot id="Joyful" size={104}/></View><Text style={s.palTileSub}>Here whenever you want to talk</Text><VoicePalChip label="Voice"/></View>
   <View style={{flexDirection:'row',gap:10}}>{tiles.map(([icon,label,sub,fg,bg,onPress])=><Pressable key={label} accessibilityRole="button" accessibilityLabel={label+', '+sub} onPress={onPress} style={({pressed})=>[s.palTile,pressed&&{opacity:.8}]}>
    <View style={[s.palTileIcon,{backgroundColor:bg}]}><Ionicons name={icon as React.ComponentProps<typeof Ionicons>['name']} size={18} color={fg}/></View>
    <Text style={s.palTileLabel}>{label}</Text><Text style={s.palTileSub} numberOfLines={1}>{sub}</Text>
@@ -460,7 +461,7 @@ const s=StyleSheet.create({
  chatBar:{flexDirection:'row',alignItems:'center',height:54,borderRadius:27,backgroundColor:'rgba(255,255,255,0.97)',paddingLeft:7,paddingRight:16,...SOFT_SHADOW},chatMain:{flex:1,flexDirection:'row',alignItems:'center',gap:11,height:54},chatWave:{width:40,height:40,borderRadius:20,backgroundColor:'#E6F4EA',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:3},chatText:{flex:1,fontSize:16,fontWeight:'600',color:'#6E6488'},chatMic:{width:36,height:36,alignItems:'center',justifyContent:'center'},
  plusBtn:{width:50,height:50,borderRadius:25,backgroundColor:'#fff',borderWidth:1.5,borderColor:'#ECECF1',alignItems:'center',justifyContent:'center',...SOFT_SHADOW},
  qlSheet:{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,paddingHorizontal:24,paddingTop:10,gap:16},qlGrab:{alignSelf:'center',width:40,height:5,borderRadius:3,backgroundColor:'#E2E0E8'},qlTitle:{fontSize:20,fontWeight:'900',color:'#2B1E45'},qlItem:{alignItems:'center',gap:7,width:72},qlIcon:{width:60,height:60,borderRadius:30,alignItems:'center',justifyContent:'center'},qlLabel:{fontSize:13,fontWeight:'700',color:'#2B1E45'},
- palTile:{flex:1,backgroundColor:'#fff',borderRadius:20,padding:12,gap:4,...SOFT_SHADOW},palTileIcon:{width:36,height:36,borderRadius:18,alignItems:'center',justifyContent:'center',marginBottom:6},palTileLabel:{fontSize:16,fontWeight:'900',color:C.ink},palTileSub:{fontSize:12,color:C.muted},palHead:{fontSize:19,fontWeight:'900',color:C.ink},palSee:{fontSize:13,fontWeight:'800',color:'#6B5BA8'},palCard:{backgroundColor:'#fff',borderRadius:22,paddingHorizontal:14,...SOFT_SHADOW},palRecent:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12},palRecentLine:{borderTopWidth:1,borderTopColor:'#F0EEF4'},palRecentTitle:{fontSize:15,fontWeight:'800',color:C.ink},
+ palRing:{width:136,height:136,borderRadius:68,borderWidth:6,borderColor:'#9B7BE0',backgroundColor:'#F1EBFE',alignItems:'center',justifyContent:'center'},palTile:{flex:1,backgroundColor:'#fff',borderRadius:20,padding:12,gap:4,...SOFT_SHADOW},palTileIcon:{width:36,height:36,borderRadius:18,alignItems:'center',justifyContent:'center',marginBottom:6},palTileLabel:{fontSize:16,fontWeight:'900',color:C.ink},palTileSub:{fontSize:12,color:C.muted},palHead:{fontSize:19,fontWeight:'900',color:C.ink},palSee:{fontSize:13,fontWeight:'800',color:'#6B5BA8'},palCard:{backgroundColor:'#fff',borderRadius:22,paddingHorizontal:14,...SOFT_SHADOW},palRecent:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12},palRecentLine:{borderTopWidth:1,borderTopColor:'#F0EEF4'},palRecentTitle:{fontSize:15,fontWeight:'800',color:C.ink},
  profileBtn:{width:36,height:36,borderRadius:18,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',...CARD_EDGE},
  seg:{flexDirection:'row',marginHorizontal:20,marginTop:8,padding:4,borderRadius:20,backgroundColor:'rgba(255,255,255,0.6)',gap:4},segItem:{flex:1,height:38,borderRadius:16,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6},segOn:{backgroundColor:'#fff',...SOFT_SHADOW,elevation:2},segText:{fontSize:14,fontWeight:'800'},segBadge:{minWidth:17,height:17,borderRadius:9,paddingHorizontal:4,backgroundColor:'#EF4444',alignItems:'center',justifyContent:'center'},
  navIco:{width:52,height:30,borderRadius:15,alignItems:'center',justifyContent:'center'},navIcoOn:{backgroundColor:'#E3F7EE'},
