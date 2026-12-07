@@ -1,5 +1,5 @@
 import React,{createContext,useContext,useEffect,useMemo,useState} from 'react';
-import {View,Text,TouchableOpacity,StyleSheet,ActivityIndicator,Alert} from 'react-native';
+import {View,Text,TouchableOpacity,StyleSheet,ActivityIndicator,Alert,Animated,Easing} from 'react-native';
 import {CARD_EDGE} from './MoodMascot';
 import Svg,{Circle,Line,Path,Rect,Defs,LinearGradient,Stop} from 'react-native-svg';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -88,12 +88,14 @@ export function StressHero({name,mood,onCheckin,onHealthMood,onChat,onBreathing,
 
 type BodyBarProps={label:string;unit:string;icon:any;color:string;value:string;fill?:number|null;dot?:number|null;note:string;kind?:HealthKind};
 // Fill bars rise toward a goal; dot bars mark where today sits in your own past week.
-function BodyBar({label,unit,icon,color,value,fill,dot,note,kind,onPress}:BodyBarProps&{onPress?:()=>void}){
+function BodyBar({label,unit,icon,color,value,fill,dot,note,kind,onPress,order=0}:BodyBarProps&{onPress?:()=>void;order?:number}){
  const H=96,p=fill!=null?Math.max(0,Math.min(1,fill)):dot!=null?Math.max(0,Math.min(1,dot)):null;
+ const rise=React.useRef(new Animated.Value(0)).current;
+ useEffect(()=>{if(p===null){rise.setValue(0);return}Animated.timing(rise,{toValue:34+(H-34)*p,duration:700,delay:order*80,easing:Easing.out(Easing.cubic),useNativeDriver:false}).start()},[p,order,rise]);
  const a11y=`${label} ${value} ${unit}`+(fill!=null?`, ${Math.round((fill||0)*100)} percent ${note}`:dot!=null?`, within your ${note}`:'')+(onPress?'. Open details':'');
  return <TouchableOpacity disabled={!onPress} accessibilityRole={onPress?'button':undefined} accessibilityLabel={a11y} onPress={onPress} style={{alignItems:'center',gap:6,flex:1}}>
   <View style={{width:34,height:H,borderRadius:17,backgroundColor:color+'1C',overflow:'hidden',justifyContent:'flex-end'}}>
-   {p!==null?<View style={{height:34+(H-34)*p,borderRadius:17,backgroundColor:color+'8C',alignItems:'center',paddingTop:6}}><View style={{width:22,height:22,borderRadius:11,backgroundColor:color,borderWidth:3,borderColor:'#fff'}}/></View>:null}
+   {p!==null?<Animated.View style={{height:rise,borderRadius:17,backgroundColor:color+'8C',alignItems:'center',paddingTop:6}}><View style={{width:22,height:22,borderRadius:11,backgroundColor:color,borderWidth:3,borderColor:'#fff'}}/></Animated.View>:null}
   </View>
   <Text style={{fontSize:15,fontWeight:'900',color:SW.ink}} numberOfLines={1} adjustsFontSizeToFit>{value}</Text>
   <View style={{alignItems:'center',marginTop:-4,gap:2}}><Text style={[st.muted,{fontSize:11}]}>{unit}</Text><Ionicons name={icon} size={13} color={color}/></View>
@@ -253,11 +255,11 @@ export function BodyTodayCard({day=0,onMindfulness,onChat}:{day?:number;onMindfu
   {label:'Resting heart',unit:'bpm',icon:'heart',color:'#EE6F86',value:restV!==null?String(Math.round(restV)):dash,dot:weekRange('resting_heart_rate',restV),note:'past-week range'},
   {label:'Steps',unit:'steps',icon:'footsteps',color:'#34B37E',value:steps!==null?short(steps):dash,fill:steps!==null?steps/goals.steps:null,note:'of goal',kind:'steps'},
   {label:'Daylight',unit:'min',icon:'sunny',color:'#F4A83A',value:daylight!==null?String(Math.round(daylight)):dash,fill:daylight!==null?daylight/goals.daylight:null,note:'of goal',kind:'daylight'},
-  {label:'Energy',unit:'/100',icon:'battery-charging',color:'#4FA9E8',value:day===0&&energy!==null?String(energy):dash,fill:day===0&&energy!==null?energy/100:null,note:'energy'}];
+  {label:'Energy',unit:'energy',icon:'battery-charging',color:'#4FA9E8',value:day===0&&energy!==null?String(energy):dash,fill:day===0&&energy!==null?energy/100:null,note:'energy'}];
  return <View style={[st.card,{gap:14}]}>
   <HealthDetail kind={open} initialDay={date} readings={readings} onClose={()=>setOpen(null)} onAskAI={()=>onChat?.()} onBreathing={onMindfulness}/>
   <View style={{flexDirection:'row',justifyContent:'space-between'}}>
-   {bars.map(b=><BodyBar key={b.label} {...b} onPress={b.kind?()=>setOpen(b.kind!):undefined}/>)}
+   {bars.map((b,i)=><BodyBar key={b.label} {...b} order={i} onPress={b.kind?()=>setOpen(b.kind!):undefined}/>)}
   </View>
   <View style={{flexDirection:'row',gap:8}}>
    <TouchableOpacity accessibilityRole="button" onPress={()=>setOpen('mindfulness')} style={[st.pill,{flex:1}]}><Ionicons name="flower" size={16} color="#4FA9E8"/><Text style={[st.pillTitle,{fontSize:13,color:SW.ink}]}>Mindful {Math.round(mindful)} min</Text></TouchableOpacity>
