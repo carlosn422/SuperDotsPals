@@ -11,6 +11,7 @@ import {Avatar,CCard,CHeading,CRow,CT,Chip,EmptyState,MoodPalThumb,OfflineBanner
 import {ConversationScreen,MessagesInbox,PersonAvatar,conversationRef,conversationsFor} from './CircleConversations';
 import CircleSignalSheet,{SentBubble,SignalPicker} from './CircleSignalSheet';
 import CircleActivity from './CircleActivity';
+import CircleRing from './CircleRing';
 import {KindnessCelebrationHost,KindnessChip,KindnessSheet} from './KindnessRewards';
 
 export type CircleRoute=
@@ -225,12 +226,13 @@ function Home({nav,tab='messages',onTab=()=>{}}:{nav:Nav;tab?:HomeTab;onTab?:(t:
  useEffect(()=>{void store.ensurePush()},[]);
  const pending=store.requests.filter(r=>r.status==='pending'&&r.direction==='incoming').length;
  const unread=conversationsFor(store).reduce((n,c)=>n+c.unread,0);
- const [signal,setSignal]=useState(false);
+ const [signal,setSignal]=useState<string[]|false>(false);
  return <>
-  <CircleSignalSheet visible={signal} onClose={()=>setSignal(false)} onInvite={()=>shareInvite()}/>
+  <CircleSignalSheet visible={!!signal} initial={signal||undefined} onClose={()=>setSignal(false)} onInvite={()=>shareInvite()}/>
   {tab==='messages'?<>
   {pending?<RequestsCard pending={pending} onPress={()=>nav.push({name:'requests'})}/>:null}
-  <MessagesInbox onOpen={id=>nav.push({name:'chat',id})} onInvite={()=>shareInvite()} onSend={()=>setSignal(true)}/>
+  {store.friends.length?<CircleRing onOpen={id=>nav.push({name:'chat',id})} onSignal={ids=>setSignal(ids)} onGroup={id=>nav.push({name:'group',id})} onGroups={()=>nav.push({name:'groups'})}/>:null}
+  <MessagesInbox onOpen={id=>nav.push({name:'chat',id})} onInvite={()=>shareInvite()} onSend={()=>setSignal([])}/>
   <CCard style={{paddingVertical:4}}>
    <CRow icon="people" color="#8A63D2" title="People & groups" subtitle={store.friends.length+(store.friends.length===1?' friend':' friends')+' · '+store.groups.length+(store.groups.length===1?' group':' groups')} onPress={()=>onTab('people')}/>
    {store.friends.length?<CRow icon="person-add" color="#2E9A6B" title="Invite friends" subtitle="Share your personal code" onPress={()=>shareInvite()}/>:null}

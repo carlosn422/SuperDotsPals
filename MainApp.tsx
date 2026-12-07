@@ -283,7 +283,7 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
  const [companion,setCompanion]=useState<'happy'|'sleepy'>('happy');
  const [seconds,setSeconds]=useState(60);
  useEffect(()=>{if(!breathing)return;const id=setInterval(()=>setSeconds(v=>{if(v<=1){setBreathing(false);return 60;}return v-1;}),1000);return()=>clearInterval(id);},[breathing]);
- const go=(t:Tab)=>{setPeriod('Day');setSettingsPage('main');setWatchesPage('main');if(t==='Watches'){setFamilyTarget(null);setPeopleView('family');t='People';}else if(t==='Circle'){setPeopleView('circle');t='People';}else if(t==='Trends')t='Health';if(t==='Settings'){setMoreScreen(t);return;}const index=tabs.findIndex(item=>item.name===t);if(index<0)return;setMoreScreen(null);pager.current?.scrollTo({x:index*pageWidth,animated:true});setTab(t);Animated.timing(activePosition,{toValue:index,duration:250,useNativeDriver:true}).start();};
+ const go=(t:Tab)=>{if(tab==='People'&&peopleView==='circle'&&t!=='People'&&t!=='Circle')setCircleReset(n=>n+1);setPeriod('Day');setSettingsPage('main');setWatchesPage('main');if(t==='Watches'){setFamilyTarget(null);setPeopleView('family');t='People';}else if(t==='Circle'){setPeopleView('circle');t='People';}else if(t==='Trends')t='Health';if(t==='Settings'){setMoreScreen(t);return;}const index=tabs.findIndex(item=>item.name===t);if(index<0)return;setMoreScreen(null);pager.current?.scrollTo({x:index*pageWidth,animated:true});setTab(t);Animated.timing(activePosition,{toValue:index,duration:250,useNativeDriver:true}).start();};
  // Tapping the tab you're already on returns it to its main screen, scrolled to the top.
  const resetTab=(t:Tab)=>{
   if(t==='Today')todayScroll.current?.scrollTo({y:0,animated:true});
