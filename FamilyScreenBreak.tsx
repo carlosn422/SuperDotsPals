@@ -212,7 +212,7 @@ export default function FamilyScreenBreak({onBack,backLabel='Settings',target,on
  return <View style={{gap:14}}>
   {!embedded&&onBack?<Back label={backLabel} onPress={onBack}/>:null}
   <View style={[st.row,{paddingVertical:0}]}><Text style={st.title} accessibilityRole="header">Family</Text>{screenBreakSupported&&!guest?<HeaderLock/>:null}</View>
-  {guest?<AccountRequired accent={T.primary} icon="people" title="Family needs an account" body="Add your kids, link family devices and set screen time from your iPhone or Apple Watch. Create a free account to get started." onCreate={()=>onCreateAccount?.()}/>:<>
+  {guest?<AccountRequired accent={T.primary} icon="people" title="Family needs an account" body="Add your children, link family devices and set screen time from your iPhone or Apple Watch. Create a free account to get started." onCreate={()=>onCreateAccount?.()}/>:<>
    {error?<Text style={[st.sub,{color:red}]}>{error}</Text>:null}
    {loading?<ActivityIndicator color={T.primary}/>:null}
    {!loading&&!error?<TrialBanner/>:null}
@@ -269,7 +269,8 @@ function MintWave({edge,height=560}:{edge:'top'|'bottom';height?:number}){
  </Svg>;
 }
 
-// Habits: running screen breaks (this iPhone and linked devices) with +5/End, and a chip per kid to start one.
+const SB='#5B8DEF';
+// Habits: running screen breaks (this iPhone and linked devices) with +5/End, and a row per child to start one.
 export function HabitBreakCard({onOpenKid,onAddKid}:{onOpenKid:(childId:string)=>void;onAddKid:()=>void}){
  const [state,setState]=useBreakState();const {isPlus,showPaywall}=usePlus();
  const family=useFamilyDevices();
@@ -298,8 +299,8 @@ export function HabitBreakCard({onOpenKid,onAddKid}:{onOpenKid:(childId:string)=
  const R=19,C=2*Math.PI*R,round={width:40,height:40,borderRadius:20,alignItems:'center',justifyContent:'center'} as const;
  return <View style={{backgroundColor:'#fff',borderRadius:22,padding:14,gap:12,...CARD_EDGE}}>
   {rows.length||kids.length?null:<View style={{flexDirection:'row',alignItems:'center',gap:12}}>
-   <IconTile icon="timer" color={T.primary} size={40}/>
-   <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'900',color:T.ink}}>Screen break</Text><Text style={{fontSize:12,color:T.muted}}>Pause a kid's apps for a set time</Text></View>
+   <View style={{width:40,height:40,borderRadius:12,backgroundColor:SB+'1F',alignItems:'center',justifyContent:'center'}}><Ionicons name="timer" size={21} color={SB}/></View>
+   <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'900',color:T.ink}}>Screen break</Text><Text style={{fontSize:12,color:T.muted}}>Pause a child's apps for a set time</Text></View>
   </View>}
   {rows.map(r=>{const ms=r.deadline-now,frac=Math.max(0,Math.min(1,ms/1000/Math.max(1,r.granted))),color=heroColor(frac,ms),b=busy===r.key;
    return <View key={r.key} style={{flexDirection:'row',alignItems:'center',gap:10}}>
@@ -313,15 +314,15 @@ export function HabitBreakCard({onOpenKid,onAddKid}:{onOpenKid:(childId:string)=
       <Text style={{fontSize:12,color:T.muted}} accessibilityRole="timer" numberOfLines={1}><Text style={{fontWeight:'800',color}}>{countdown(ms)}</Text> left · ends {clock(r.deadline/1000)}</Text>
      </View>
     </TouchableOpacity>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Add 5 minutes for ${r.name}`} disabled={b} onPress={r.add} style={[round,{width:58,flexDirection:'row',gap:2,backgroundColor:'#EEEDF2'}]}><Ionicons name="add" size={15} color={T.primary}/><Text style={{fontSize:13,fontWeight:'800',color:T.primary}}>5</Text></TouchableOpacity>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`End ${r.name}'s screen break now`} disabled={b} onPress={r.end} style={[round,{backgroundColor:T.primary}]}>{b?<ActivityIndicator size="small" color="#fff"/>:<Ionicons name="stop" size={14} color="#fff"/>}</TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Add 5 minutes for ${r.name}`} disabled={b} onPress={r.add} style={[round,{width:58,flexDirection:'row',gap:2,backgroundColor:SB+'1F'}]}><Ionicons name="add" size={15} color={SB}/><Text style={{fontSize:13,fontWeight:'800',color:SB}}>5</Text></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`End ${r.name}'s screen break now`} disabled={b} onPress={r.end} style={[round,{backgroundColor:SB}]}>{b?<ActivityIndicator size="small" color="#fff"/>:<Ionicons name="stop" size={14} color="#fff"/>}</TouchableOpacity>
    </View>;})}
   {idle.map(k=><TouchableOpacity key={k.id} accessibilityRole="button" accessibilityLabel={'Start a screen break for '+k.name} onPress={()=>onOpenKid(k.id)} style={{flexDirection:'row',alignItems:'center',gap:10}}>
-   <View style={{width:46,height:46,borderRadius:23,borderWidth:4,borderColor:'#ECEAF2',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:16,fontWeight:'900',color:T.primary}}>{k.name.slice(0,1).toUpperCase()}</Text></View>
+   <View style={{width:46,height:46,borderRadius:23,borderWidth:4,borderColor:'#ECEAF2',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:16,fontWeight:'900',color:SB}}>{k.name.slice(0,1).toUpperCase()}</Text></View>
    <View style={{flex:1}}><Text style={{fontSize:15,fontWeight:'900',color:T.ink}} numberOfLines={1}>{k.name}</Text><Text style={{fontSize:12,color:T.muted}}>No timer</Text></View>
-   <View style={{height:40,paddingHorizontal:16,borderRadius:20,backgroundColor:'#EEEDF2',flexDirection:'row',alignItems:'center',gap:5}}><Ionicons name="play" size={13} color={T.primary}/><Text style={{fontSize:13,fontWeight:'800',color:T.primary}}>Start</Text></View>
+   <View style={{height:40,paddingHorizontal:16,borderRadius:20,backgroundColor:SB+'1F',flexDirection:'row',alignItems:'center',gap:5}}><Ionicons name="play" size={13} color={SB}/><Text style={{fontSize:13,fontWeight:'800',color:SB}}>Start</Text></View>
   </TouchableOpacity>)}
-  {kids.length?null:<TouchableOpacity accessibilityRole="button" accessibilityLabel="Add a kid" onPress={onAddKid} style={{alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:6,height:36,paddingHorizontal:12,borderRadius:18,backgroundColor:'#F1F0F5'}}><Ionicons name="person-add" size={14} color={T.primary}/><Text style={{fontSize:13,fontWeight:'800',color:T.ink}}>Add a kid</Text></TouchableOpacity>}
+  {kids.length?null:<TouchableOpacity accessibilityRole="button" accessibilityLabel="Add a child" onPress={onAddKid} style={{alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:6,height:36,paddingHorizontal:12,borderRadius:18,backgroundColor:SB+'1F'}}><Ionicons name="person-add" size={14} color={SB}/><Text style={{fontSize:13,fontWeight:'800',color:SB}}>Add a child</Text></TouchableOpacity>}
  </View>;
 }
 

@@ -29,14 +29,14 @@ type Opt={id:string;label:string;icon:Ion;color:string};
 const FEEL:Opt[]=[
  {id:'stressed',label:'I often feel stressed',icon:'pulse',color:C.pink},
  {id:'scroll',label:'I scroll more than I want',icon:'phone-portrait',color:C.lilac},
- {id:'kids',label:'My kids are on screens too long',icon:'people',color:C.sky},
+ {id:'kids',label:'My children are on screens too long',icon:'people',color:C.sky},
  {id:'tired',label:'I wake up tired',icon:'bed',color:C.peach},
  {id:'bottled',label:'I keep things bottled up',icon:'cloud',color:C.mint},
 ];
 const WANT:Opt[]=[
  {id:'stress',label:'See where my stress comes from',icon:'heart',color:C.pink},
  {id:'scroll',label:'Less doom scrolling',icon:'timer',color:C.lilac},
- {id:'kids',label:'Healthy screen time for my kids',icon:'people',color:C.teal},
+ {id:'kids',label:'Healthy screen time for my children',icon:'people',color:C.teal},
  {id:'diary',label:'Talk out my day (Voice Diary)',icon:'mic',color:C.peach},
  {id:'circle',label:'Support from people I love',icon:'chatbubbles',color:C.sky},
 ];
@@ -270,7 +270,7 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
    <View style={s.grid}>
     {GOALS.map(g=><TouchableOpacity key={g.k} accessibilityRole="button" accessibilityLabel={`${g.label}, ${g.fmt(d.t[g.k])}. Change`} onPress={()=>setEdit(g.k)} style={s.goal}>
      <Tile icon={g.icon} color={g.color} size={44} glyph={24}/><View style={{flex:1}}/><Text style={s.goalLabel}>{g.label}</Text><View style={s.goalRow}><Text style={s.goalValue}>{g.fmt(d.t[g.k])}</Text><Ionicons name="chevron-forward" size={18} color={C.teal}/></View></TouchableOpacity>)}
-    <View style={s.goal}><Tile icon="people" color={C.teal} size={44} glyph={24}/><View style={{flex:1}}/><Text style={s.goalLabel}>Kids screen time</Text><Text style={[s.goalValue,{fontSize:16}]}>Set in Family</Text></View>
+    <View style={s.goal}><Tile icon="people" color={C.teal} size={44} glyph={24}/><View style={{flex:1}}/><Text style={s.goalLabel}>Children's screen time</Text><Text style={[s.goalValue,{fontSize:16}]}>Set in Family</Text></View>
    </View></>;
   case 'remind':return <>
    <View>{ring(<View style={s.watch}><Image source={require('./assets/onboarding/watch-breathe.png')} style={{width:150,height:183,borderRadius:30}}/></View>,250)}
@@ -326,7 +326,7 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
    <TouchableOpacity activeOpacity={1} onPress={()=>setOther(false)} style={s.backdrop}>
     <TouchableOpacity activeOpacity={1} style={[s.sheet,{alignItems:'stretch',gap:12}]}>
      <Text style={[s.sheetTitle,{textAlign:'center'}]}>Other ways to sign in</Text>
-     {([['people',C.lilac,'Family device','Link a kid\'s iPad or iPhone',onLinkDevice],['mail',C.sky,'Email','For members who signed up with email',onEmail]] as const).map(([n,c,t,sub,fn])=>fn?
+     {([['people',C.lilac,'Family device','Link a child\'s iPad or iPhone',onLinkDevice],['mail',C.sky,'Email','For members who signed up with email',onEmail]] as const).map(([n,c,t,sub,fn])=>fn?
       <TouchableOpacity key={t} accessibilityRole="button" onPress={()=>{setOther(false);fn()}} style={s.otherRow}>
        <Tile icon={n} color={c} size={44} glyph={22}/><View style={{flex:1}}><Text style={s.otherTitle}>{t}</Text><Text style={s.otherSub}>{sub}</Text></View><Ionicons name="chevron-forward" size={18} color={C.muted}/>
       </TouchableOpacity>:null)}
@@ -399,7 +399,7 @@ function LetsGo(){
 }
 const PERKS:{icon:Ion;color:string;text:string}[]=[
  {icon:'call',color:C.mint,text:'Talk time with your Pal every month'},
- {icon:'timer',color:C.lilac,text:'Screen Time limits for you and your kids'},
+ {icon:'timer',color:C.lilac,text:'Screen Time limits for you and your children'},
  {icon:'stats-chart',color:C.sky,text:'30-day trends and insights'},
  {icon:'watch',color:C.peach,text:'Up to 4 family watches'},
  {icon:'sparkles',color:C.pink,text:'Up to 100 AI reflections each month'},
