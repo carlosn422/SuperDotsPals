@@ -46,7 +46,7 @@ export function StressHero({name,mood,onCheckin,onHealthMood,corner}:{name?:stri
  return <View style={[st.hero,{backgroundColor:'#FFFFFF',...CARD_EDGE}]}>
   {corner?<View style={{position:'absolute',top:12,right:12,zIndex:2}}>{corner}</View>:null}
   <TouchableOpacity accessibilityRole="button" accessibilityLabel="Log how you feel" activeOpacity={0.8} onPress={onCheckin} style={{alignSelf:'center'}}><SuperdotMascot id={mood||level?.mascot||'calm'} size={112}/></TouchableOpacity>
-  <Text style={st.heroGreeting}>{name?`Hi ${name}, here's your daily score`:"Here's your daily stress score"}</Text>
+  <Text style={st.heroGreeting}>{(()=>{const h=new Date().getHours();return (h<12?'Good morning':h<18?'Good afternoon':'Good evening')+(name?', '+name:'')})()}</Text>
   <View accessible accessibilityLabel={today?`Stress ${title}, score ${today.score} of 100`:title} style={{flexDirection:'row',alignItems:'center',gap:10}}>
    <Text style={[st.heroLevel,{color:level?.color||SW.ink}]}>{title}</Text>
    {today?<View style={[st.scoreChip,{borderColor:level!.color+'55'}]}><Text style={[st.scoreValue,{color:level!.color}]}>{today.score}</Text><Text style={st.scoreOf}>STRESS</Text></View>:null}

@@ -193,7 +193,7 @@ function FilterSheet({visible,applied,onApply,onClose}:{visible:boolean;applied:
 function Mini({label,value,color}:{label:string;value:string;color:string}){return <View style={{flex:1,backgroundColor:'#fff',borderRadius:14,padding:10,gap:3}}><Text style={st.muted}>{label}</Text><Text style={{fontSize:14,fontWeight:'800',color}} numberOfLines={1}>{value}</Text></View>}
 
 const st=StyleSheet.create({
- card:{backgroundColor:'#fff',borderRadius:22,padding:16,gap:11,borderWidth:2,borderColor:'#E9EEF0',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},row:{flexDirection:'row',alignItems:'center',gap:7},between:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8},
+ card:{backgroundColor:'#fff',borderRadius:22,padding:16,gap:11,borderWidth:0,shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5}},row:{flexDirection:'row',alignItems:'center',gap:7},between:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',gap:8},
  title:{fontSize:16,fontWeight:'800',color:SW.ink,flexShrink:1},body:{fontSize:13,lineHeight:19,color:SW.ink},muted:{fontSize:11,lineHeight:16,color:SW.muted},factor:{fontSize:14,fontWeight:'800',color:SW.ink},
  track:{height:8,borderRadius:4,backgroundColor:'#EEF3F0'},input:{backgroundColor:SW.bg,borderRadius:14,padding:12,minHeight:70,color:SW.ink,textAlignVertical:'top',fontSize:13},
  chips:{flexDirection:'row',flexWrap:'wrap',gap:6},chip:{backgroundColor:'#EEF3F0',borderRadius:14,paddingHorizontal:11,paddingVertical:7},chipText:{fontSize:12,fontWeight:'700',color:SW.ink},

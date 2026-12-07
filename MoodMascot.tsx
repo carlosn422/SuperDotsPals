@@ -8,7 +8,7 @@ export type Emotion='joy'|'sadness'|'anger'|'fear'|'disgust';
 /** Shared 3D card edge: soft border plus a solid 4 pt bottom shadow. */
 // Floating white cards: no outline, one soft shadow.
 export const CARD_EDGE={borderWidth:0,borderColor:'transparent',shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5}} as const;
-export const APP_THEME={primary:'#2B1E45',primarySoft:'#EEEDF2',background:'#FAFAFB',surface:'#FFFFFF',ink:'#1D2B33',muted:'#6E7D86',mint:'#E4F6EA',border:'#ECECF1'} as const;
+export const APP_THEME={primary:'#2B1E45',primarySoft:'#EEEDF2',background:'#FAFAFB',surface:'#FFFFFF',ink:'#1D2B33',muted:'#6E7D86',mint:'#F4F3F8',border:'#ECECF1'} as const;
 export function moodToEmotion(value?:string|null):Emotion{
  const m=(value||'').trim().toLowerCase();
  // Direct mascot identifiers must resolve before human mood synonyms.

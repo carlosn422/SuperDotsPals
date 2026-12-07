@@ -41,17 +41,17 @@ export default function SpiritualReading({initialCheckin}:{initialCheckin?:{mood
   <View style={{alignItems:'center'}}><SuperdotMascot id="Calm" size={110}/></View>
   <Text style={{fontSize:22,fontWeight:'900',color:ink}}>Let's find encouragement for how you feel.</Text>
   <Text style={{color:muted,lineHeight:20}}>Answer a few gentle questions, then discover a verified Bible passage and a personal reflection.</Text>
-  <View style={{backgroundColor:'#FFFFFF',padding:12,borderRadius:15,flexDirection:'row',alignItems:'center',gap:8,borderWidth:2,borderColor:'#E9EEF0',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}}}><View style={{flex:1}}><Text style={{fontWeight:'800',color:ink}}>Use my recent wellness records</Text><Text style={{fontSize:11,color:muted}}>Optional: mood, habits, and connected Apple Health data. Only shared with Gemini for this reading when enabled.</Text></View><Switch value={useHistory} onValueChange={setUseHistory} trackColor={{true:purple}}/></View>
+  <View style={{backgroundColor:'#FFFFFF',padding:12,borderRadius:15,flexDirection:'row',alignItems:'center',gap:8,borderWidth:0,shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5}}}><View style={{flex:1}}><Text style={{fontWeight:'800',color:ink}}>Use my recent wellness records</Text><Text style={{fontSize:11,color:muted}}>Optional: mood, habits, and connected Apple Health data. Only shared with Gemini for this reading when enabled.</Text></View><Switch value={useHistory} onValueChange={setUseHistory} trackColor={{true:purple}}/></View>
   {btn('Start spiritual reading →',()=>setStep('mood'))}
   <Text style={{fontSize:11,color:muted}}>Uses World English Bible (public domain). AI-generated reflections are not Scripture or medical advice.</Text>
  </View>:null}
- {step==='mood'?<View style={{backgroundColor:'white',padding:16,borderRadius:22,gap:14,borderWidth:2,borderColor:'#E9EEF0',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}}}>
+ {step==='mood'?<View style={{backgroundColor:'white',padding:16,borderRadius:22,gap:14,borderWidth:0,shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5}}}>
   <Text style={{color:ink,fontSize:20,fontWeight:'900'}}>How are you feeling?</Text>
   <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{moods.map(m=><TouchableOpacity key={m} onPress={()=>setMood(m)} style={{width:'48%',backgroundColor:mood===m?'#F0EAFF':'#FAF9FC',borderColor:mood===m?purple:'#EBE7F1',borderWidth:1,borderRadius:15,alignItems:'center',padding:10,gap:4}}><SuperdotMascot id={m} size={64}/><Text style={{fontWeight:'800',color:ink}}>{moodLabel(m)}</Text></TouchableOpacity>)}</View>
   {mood?btn('Continue →',()=>void generateQuestions()):null}
   {btn('Back',()=>setStep('start'),false)}
  </View>:null}
- {step==='questions'?<View style={{backgroundColor:'white',padding:17,borderRadius:22,gap:13,borderWidth:2,borderColor:'#E9EEF0',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}}}>
+ {step==='questions'?<View style={{backgroundColor:'white',padding:17,borderRadius:22,gap:13,borderWidth:0,shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5}}}>
   <View style={{flexDirection:'row',alignItems:'center',gap:12}}><SuperdotMascot id={mood} size={58}/><View style={{flex:1}}><Text style={{color:ink,fontWeight:'800'}}>{moodLabel(mood)}</Text><Text style={{color:muted,fontSize:11}}>Question {index+1} of {questions.length}</Text></View></View>
   <Text style={{fontSize:19,fontWeight:'900',color:ink}}>{questions[index]}</Text>
   {[...(current?.choices||[]),'Something else','Prefer not to say'].map(x=>radio(x,answers[questions[index]]===x,()=>setAnswers(a=>({...a,[questions[index]]:x}))))}
@@ -63,13 +63,13 @@ export default function SpiritualReading({initialCheckin}:{initialCheckin?:{mood
   <Text style={{fontSize:22,fontWeight:'900',color:ink}}>{passage.reference}</Text>
   <Text style={{fontSize:15,lineHeight:24,color:ink}}>{passage.verse_text}</Text>
   <Text style={{fontSize:11,color:muted}}>World English Bible · {passage.translation}</Text>
-  <View style={{backgroundColor:'white',padding:13,borderRadius:15,gap:6,borderWidth:2,borderColor:'#E9EEF0',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}}}><Text style={{fontWeight:'900',color:ink}}>A reflection for today</Text><Text style={{color:muted,lineHeight:21}}>{reflection}</Text></View>
+  <View style={{backgroundColor:'white',padding:13,borderRadius:15,gap:6,borderWidth:0,shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5}}}><Text style={{fontWeight:'900',color:ink}}>A reflection for today</Text><Text style={{color:muted,lineHeight:21}}>{reflection}</Text></View>
   {btn(isFavorite?'Remove from favorites':'♡ Save favorite verse',()=>void saveFavorite())}
   {btn('Read from source',()=>void Linking.openURL(passage.source_url),false)}
   {btn('Choose another mood',()=>{setMood('');setStep('mood')},false)}
   {btn('Start again',()=>{setMood('');setStep('start')},false)}
  </View>:null}
- {step==='favorites'?<View style={{backgroundColor:'white',padding:16,borderRadius:22,gap:12,borderWidth:2,borderColor:'#E9EEF0',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}}}>
+ {step==='favorites'?<View style={{backgroundColor:'white',padding:16,borderRadius:22,gap:12,borderWidth:0,shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5}}}>
   <Text style={{color:ink,fontSize:19,fontWeight:'900'}}>Favorite verses</Text>
   {favorites.length?favorites.map(f=><View key={f.passage_id} style={{padding:12,borderRadius:14,backgroundColor:'#F3EFFB',gap:5}}><Text style={{color:ink,fontWeight:'900'}}>{f.scripture_passages.reference}</Text><Text style={{color:muted,lineHeight:19}}>{f.scripture_passages.verse_text}</Text><TouchableOpacity onPress={()=>void Linking.openURL(f.scripture_passages.source_url)}><Text style={{color:purple,fontWeight:'800'}}>Read passage →</Text></TouchableOpacity></View>):<Text style={{color:muted}}>Your saved verses will appear here.</Text>}
   {btn('Back to spiritual reading',()=>setStep(passage?'result':'start'))}

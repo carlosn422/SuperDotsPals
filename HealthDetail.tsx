@@ -312,7 +312,7 @@ const st=StyleSheet.create({
  dateRow:{flexDirection:'row',alignItems:'center',justifyContent:'space-between'},arrow:{width:34,height:34,borderRadius:17,alignItems:'center',justifyContent:'center'},date:{fontSize:16,fontWeight:'800'},
  chip:{width:42,alignItems:'center',paddingVertical:7,borderRadius:13,backgroundColor:BG,gap:2},
  ringValue:{fontSize:38,fontWeight:'900',color:INK,marginTop:4},ringGoal:{fontSize:15,color:MUTED},status:{fontSize:26,fontWeight:'900',color:INK},
- card:{backgroundColor:'#fff',borderRadius:24,padding:18,gap:14,borderWidth:2,borderColor:'#E9EEF0',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
+ card:{backgroundColor:'#fff',borderRadius:24,padding:18,gap:14,borderWidth:0,shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5}},
  cardTitle:{fontSize:19,fontWeight:'800',color:INK},stat:{fontSize:28,fontWeight:'800',color:INK},none:{color:'#B8C1C5'},
  body:{fontSize:14,lineHeight:21,color:'#4E5C64'},muted:{fontSize:12,lineHeight:17,color:MUTED},axis:{fontSize:11,color:'#9AA7AD'},dot:{width:10,height:10,borderRadius:5},
  cta:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,minHeight:52,borderRadius:16},

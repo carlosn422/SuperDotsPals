@@ -409,7 +409,7 @@ function ConnectingWave({active}:{active:boolean}){
   {WAVE.map((h,i)=><Animated.View key={i} style={[wv.bar,{height:88*h,opacity:0.55+0.45*h},reduce?null:{transform:[{scaleY:bars[i].interpolate({inputRange:[0,1],outputRange:[0.3,1]})}]}]}/>)}
  </View>;
 }
-const wv=StyleSheet.create({row:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,height:96},bar:{width:12,borderRadius:6,backgroundColor:APP_THEME.primary}});
+const wv=StyleSheet.create({row:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,height:96},bar:{width:12,borderRadius:6,backgroundColor:'#3AA9A1'}});
 
 export function BuddyCall({companion,name,onCall}:{companion:string;name?:string;onCall:(topic?:string)=>void}){
  const reduce=useReduceMotion();
@@ -423,7 +423,7 @@ export function BuddyCall({companion,name,onCall}:{companion:string;name?:string
  return <View style={b.wrap}>
   <TouchableOpacity accessibilityRole="button" accessibilityLabel="Call your pal" activeOpacity={0.85} onPress={()=>onCall()} style={b.stage}>
    <Animated.View style={[b.ring,{width:300,height:300,borderRadius:150},reduce?null:wave]}/>
-   <View style={[b.ring,{width:250,height:250,borderRadius:125,borderColor:'rgba(52,179,126,0.4)'}]}/>
+   <View style={[b.ring,{width:250,height:250,borderRadius:125,borderColor:'rgba(154,123,207,0.35)'}]}/>
    <View style={b.face}><SuperdotMascot id={companion} size={160}/></View>
    <View style={b.say}><Text style={b.sayText}>Hey{name?' '+name:''}! 👋 Wanna talk?</Text></View>
    <View style={b.tap}><Ionicons name="call" size={18} color="#fff"/><Text style={b.tapText}>Tap me to call</Text></View>
@@ -447,7 +447,7 @@ export function BuddyCall({companion,name,onCall}:{companion:string;name?:string
 }
 export function RoundButton({icon,label,tint,bg,a11y,onPress}:{icon:any;label:string;tint:string;bg:string;a11y:string;onPress:()=>void}){
  return <TouchableOpacity accessibilityRole="button" accessibilityLabel={a11y} onPress={onPress} style={b.rb}>
-  <View style={[b.rbc,{backgroundColor:bg,shadowColor:tint}]}><Ionicons name={icon} size={26} color={bg==='#34B37E'?'#fff':tint}/></View>
+  <View style={[b.rbc,{backgroundColor:bg,shadowColor:tint}]}><Ionicons name={icon} size={26} color={bg==='#34B37E'||bg==='#2B1E45'?'#fff':tint}/></View>
   <Text style={[b.rbl,{color:tint}]}>{label}</Text>
  </TouchableOpacity>;
 }
@@ -491,7 +491,7 @@ const b=StyleSheet.create({
  face:{width:200,height:200,borderRadius:100,backgroundColor:'#E4F6EA',alignItems:'center',justifyContent:'center',shadowColor:'#34B37E',shadowOpacity:0.25,shadowRadius:15,shadowOffset:{width:0,height:10}},
  say:{position:'absolute',top:6,left:4,backgroundColor:'#fff',borderRadius:18,borderBottomLeftRadius:4,paddingHorizontal:12,paddingVertical:9,shadowColor:'#000',shadowOpacity:0.08,shadowRadius:8,shadowOffset:{width:0,height:3}},
  sayText:{fontSize:15,fontWeight:'800',color:APP_THEME.ink},
- tap:{position:'absolute',bottom:14,flexDirection:'row',alignItems:'center',gap:8,backgroundColor:'#34B37E',borderRadius:24,paddingHorizontal:20,paddingVertical:12,shadowColor:'#34B37E',shadowOpacity:0.35,shadowRadius:10,shadowOffset:{width:0,height:6}},
+ tap:{position:'absolute',bottom:14,flexDirection:'row',alignItems:'center',gap:8,backgroundColor:'#2B1E45',borderRadius:24,paddingHorizontal:20,paddingVertical:12,shadowColor:'#2B1E45',shadowOpacity:0.25,shadowRadius:10,shadowOffset:{width:0,height:6}},
  tapText:{fontSize:16,fontWeight:'900',color:'#fff'},
  quick:{flexDirection:'row',flexWrap:'wrap',justifyContent:'center',gap:8},
  q:{backgroundColor:'#fff',borderWidth:1,borderColor:'#DCEBE2',borderRadius:18,paddingHorizontal:13,paddingVertical:9},qText:{fontSize:14,fontWeight:'800',color:APP_THEME.ink},

@@ -73,7 +73,7 @@ export function WellnessToday({activityCount=0,onActivity,familyRow,companion,ac
  const friendCount=useCircle().friends.length;
  const stressHigh=!!stressToday&&(stressToday.level==='elevated'||stressToday.level==='overload');
  return <View style={[s.page,{gap:17}]}>
-  <StressHero mood={companion} onCheckin={onCheckin} onHealthMood={onHealthMood} corner={<View style={{flexDirection:'row',alignItems:'center',gap:8}}>{isPlus?null:<UpgradePill compact/>}{onActivity?<TouchableOpacity accessibilityRole="button" accessibilityLabel={activityCount?'Activity, '+activityCount+' new':'Activity'} onPress={onActivity} style={{width:44,height:44,borderRadius:22,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',borderWidth:2,borderColor:'#E9EEF0'}}><Ionicons name="notifications" size={22} color="#2F9E6F"/>{activityCount>0?<View style={{position:'absolute',top:-4,right:-4,minWidth:20,height:20,borderRadius:10,paddingHorizontal:4,backgroundColor:'#D65B79',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#fff',fontSize:11,fontWeight:'900'}}>{activityCount>9?'9+':activityCount}</Text></View>:null}</TouchableOpacity>:null}</View>}/>
+  <StressHero mood={companion} onCheckin={onCheckin} onHealthMood={onHealthMood} corner={<View style={{flexDirection:'row',alignItems:'center',gap:8}}>{isPlus?null:<UpgradePill compact/>}{onActivity?<TouchableOpacity accessibilityRole="button" accessibilityLabel={activityCount?'Activity, '+activityCount+' new':'Activity'} onPress={onActivity} style={{width:44,height:44,borderRadius:22,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',borderWidth:2,borderColor:'#E9EEF0'}}><Ionicons name="notifications" size={22} color="#2B1E45"/>{activityCount>0?<View style={{position:'absolute',top:-4,right:-4,minWidth:20,height:20,borderRadius:10,paddingHorizontal:4,backgroundColor:'#D65B79',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#fff',fontSize:11,fontWeight:'900'}}>{activityCount>9?'9+':activityCount}</Text></View>:null}</TouchableOpacity>:null}</View>}/>
   <View style={{gap:9}}><SectionHeading title="Body today" detail="Apple Health"/><TodayHealthDays accent={accent} onBreathing={onBreathing} onChat={onChat}/></View>
   {familyRow}
   {screenCard}
@@ -153,8 +153,8 @@ export function WellnessActions({companion,accent,water,onWater,onCaffeine,onCha
   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
    <View><Text style={{fontSize:29,fontWeight:'900',color:INK}}>Habits</Text><Text style={{color:MUTED,fontSize:12,marginTop:2}}>Small steps for a calmer day</Text></View>
   </View>
-  <TouchableOpacity onPress={onMood} style={{backgroundColor:'#E8F5EF',borderRadius:23,padding:18,flexDirection:'row',alignItems:'center',gap:13}}>
-   <View style={{flex:1,gap:7}}><Text style={{fontSize:11,letterSpacing:1,fontWeight:'900',color:'#3B8A6A'}}>YOUR DAILY CHECK-IN</Text>
+  <TouchableOpacity onPress={onMood} style={{backgroundColor:'#FFFFFF',shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5},borderRadius:23,padding:18,flexDirection:'row',alignItems:'center',gap:13}}>
+   <View style={{flex:1,gap:7}}><Text style={{fontSize:11,letterSpacing:1,fontWeight:'900',color:'#7A6FA0'}}>YOUR DAILY CHECK-IN</Text>
     <Text style={{fontSize:20,fontWeight:'900',color:INK}}>How are you feeling?</Text>
     <Text style={{fontSize:12,color:MUTED,lineHeight:18}}>Name the emotion, then add details only if you want to.</Text>
     <Text style={{fontSize:13,fontWeight:'800',color:accent,marginTop:3}}>Check in  →</Text></View>
@@ -215,7 +215,7 @@ export function WellnessSettingsIntro({companion,accent}:{companion:string;accen
 }
 const s=StyleSheet.create({
  page:{gap:14,paddingBottom:12},brand:{flexDirection:'row',alignItems:'center',gap:7,marginBottom:4},brandWord:{fontSize:25,fontWeight:'900',color:INK},
- hero:{borderRadius:26,backgroundColor:APP_THEME.mint,padding:20,flexDirection:'row',minHeight:202,alignItems:'center',overflow:'hidden'},heroTitle:{fontSize:29,lineHeight:34,fontWeight:'900',color:INK},heroText:{fontSize:13,lineHeight:19,color:MUTED},heroButton:{alignSelf:'stretch',minHeight:56,paddingVertical:14,paddingHorizontal:16,borderRadius:15,alignItems:'center',justifyContent:'center'},
+ hero:{borderRadius:26,backgroundColor:'#FFFFFF',borderWidth:0,shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5},padding:20,flexDirection:'row',minHeight:202,alignItems:'center',overflow:'hidden'},heroTitle:{fontSize:29,lineHeight:34,fontWeight:'900',color:INK},heroText:{fontSize:13,lineHeight:19,color:MUTED},heroButton:{alignSelf:'stretch',minHeight:56,paddingVertical:14,paddingHorizontal:16,borderRadius:15,alignItems:'center',justifyContent:'center'},
  heading:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:5},headingText:{fontSize:22,fontWeight:'900',color:INK},headingDetail:{fontSize:11,color:P},
  celebrate:{borderRadius:24,padding:18,flexDirection:'row',gap:10,alignItems:'center'},celebrateTitle:{fontWeight:'900',fontSize:20,color:INK,lineHeight:24},body:{color:MUTED,fontSize:12,lineHeight:18},
  grid:{flexDirection:'row',flexWrap:'wrap',gap:10},stat:{backgroundColor:'#fff',borderRadius:21,padding:15,width:'48%',minHeight:137,gap:6,...CARD_EDGE},statIcon:{width:38,height:38,borderRadius:20,alignItems:'center',justifyContent:'center'},statTitle:{fontSize:12,fontWeight:'800',color:INK},statValue:{fontWeight:'900',fontSize:18,color:INK},statDetail:{fontSize:11,color:MUTED},
