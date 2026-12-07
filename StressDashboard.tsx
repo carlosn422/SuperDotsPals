@@ -1,7 +1,7 @@
 import React,{createContext,useContext,useEffect,useMemo,useState} from 'react';
 import {View,Text,TouchableOpacity,StyleSheet,ActivityIndicator,Alert} from 'react-native';
 import {CARD_EDGE} from './MoodMascot';
-import Svg,{Circle,Line,Path,Rect} from 'react-native-svg';
+import Svg,{Circle,Line,Path,Rect,Defs,LinearGradient,Stop} from 'react-native-svg';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import SuperdotMascot from './SuperdotMascot';
@@ -43,7 +43,7 @@ export function StressHero({name,mood,onCheckin,onHealthMood,corner}:{name?:stri
  const title=loading?'Loading…':level?level.label:readings.length?'Calibrating':'Connect';
  const detail=level?level.summary:!readings.length?'Connect Apple Health so your MoodPal can read HRV and heart rate from your iPhone and Apple Watch.':!baseline.ready?`Building your personal baseline: ${baseline.samples}/${MIN_BASELINE_SAMPLES} HRV readings across ${baseline.days}/${MIN_BASELINE_DAYS} days.`:'No HRV reading in the last 24 hours. Wear your Apple Watch to get a fresh score.';
  const position=today?100-today.score:50;
- return <View style={[st.hero,{backgroundColor:tint}]}>
+ return <View style={[st.hero,{backgroundColor:'#FFFFFF',...CARD_EDGE}]}>
   {corner?<View style={{position:'absolute',top:12,right:12,zIndex:2}}>{corner}</View>:null}
   <TouchableOpacity accessibilityRole="button" accessibilityLabel="Log how you feel" activeOpacity={0.8} onPress={onCheckin} style={{alignSelf:'center'}}><SuperdotMascot id={mood||level?.mascot||'calm'} size={112}/></TouchableOpacity>
   <Text style={st.heroGreeting}>{name?`Hi ${name}, here's your daily score`:"Here's your daily stress score"}</Text>
@@ -130,9 +130,11 @@ export function HeartRateCard(){
 
 function Stat({label,value,unit,color=SW.ink}:{label:string;value:string;unit?:string;color?:string}){return <View style={{gap:2}}><Text style={[st.statLabel,{color}]}>{label}</Text><Text style={st.statValue}>{value}<Text style={st.statUnit}>{unit?' '+unit:''}</Text></Text></View>}
 function Segmented({value,options,onChange}:{value:string;options:[string,string][];onChange:(v:string)=>void}){return <View style={st.segment}>{options.map(([k,l])=><TouchableOpacity key={k} onPress={()=>onChange(k)} style={[st.seg,value===k&&st.segActive]}><Text style={[st.segText,value===k&&{color:SW.ink}]}>{l}</Text></TouchableOpacity>)}</View>}
+// Rings blend from a lighter shade into the metric color.
+const RING_FROM:Record<string,string>={'#6C63E0':'#A596FF','#F2685A':'#FFB86B','#34B37E':'#B8E35C','#F4A83A':'#FFE07A'};
 function Ring({progress,color,size=64,stroke=8,children}:{progress:number;color:string;size?:number;stroke?:number;children?:React.ReactNode}){
- const r=(size-stroke)/2,c=2*Math.PI*r,p=Math.max(0,Math.min(1,progress));
- return <View style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}><Svg width={size} height={size} style={{position:'absolute'}}><Circle cx={size/2} cy={size/2} r={r} stroke={color} strokeOpacity={0.18} strokeWidth={stroke} fill="none"/><Circle cx={size/2} cy={size/2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={`${c*p} ${c}`} transform={`rotate(-90 ${size/2} ${size/2})`}/></Svg>{children}</View>;
+ const r=(size-stroke)/2,c=2*Math.PI*r,p=Math.max(0,Math.min(1,progress)),id='ring'+color.slice(1);
+ return <View style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}><Svg width={size} height={size} style={{position:'absolute'}}><Defs><LinearGradient id={id} x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor={RING_FROM[color]||color}/><Stop offset="1" stopColor={color}/></LinearGradient></Defs><Circle cx={size/2} cy={size/2} r={r} stroke="#ECEEF1" strokeWidth={stroke} fill="none"/><Circle cx={size/2} cy={size/2} r={r} stroke={`url(#${id})`} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={`${c*p} ${c}`} transform={`rotate(-90 ${size/2} ${size/2})`}/></Svg>{children}</View>;
 }
 
 export function todayValue(readings:Reading[],metric:Metric){return readings.find(r=>r.metric===metric&&sameDay(new Date(r.recorded_at),new Date()))?.value??null}
