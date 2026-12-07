@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {View,Text,TouchableOpacity,ScrollView,StyleSheet,ActivityIndicator,Alert,Image,Modal,Animated,Easing,useWindowDimensions,Platform,Linking} from 'react-native';
+import SwipeSheet from './SwipeSheet';
 import Svg,{Path,Defs,LinearGradient,Stop,Rect} from 'react-native-svg';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
@@ -324,25 +325,25 @@ export default function Intro({signedIn,done,onLinkDevice,onEmail}:{signedIn:boo
   </>}
   <Modal visible={other} transparent animationType="slide" onRequestClose={()=>setOther(false)}>
    <TouchableOpacity activeOpacity={1} onPress={()=>setOther(false)} style={s.backdrop}>
-    <TouchableOpacity activeOpacity={1} style={[s.sheet,{alignItems:'stretch',gap:12}]}>
+    <SwipeSheet onClose={()=>setOther(false)}><TouchableOpacity activeOpacity={1} style={[s.sheet,{alignItems:'stretch',gap:12}]}>
      <Text style={[s.sheetTitle,{textAlign:'center'}]}>Other ways to sign in</Text>
      {([['people',C.lilac,'Family device','Link a child\'s iPad or iPhone',onLinkDevice],['mail',C.sky,'Email','For members who signed up with email',onEmail]] as const).map(([n,c,t,sub,fn])=>fn?
       <TouchableOpacity key={t} accessibilityRole="button" onPress={()=>{setOther(false);fn()}} style={s.otherRow}>
        <Tile icon={n} color={c} size={44} glyph={22}/><View style={{flex:1}}><Text style={s.otherTitle}>{t}</Text><Text style={s.otherSub}>{sub}</Text></View><Ionicons name="chevron-forward" size={18} color={C.muted}/>
       </TouchableOpacity>:null)}
      <TouchableOpacity accessibilityRole="button" onPress={()=>setOther(false)} style={s.linkRow}><Text style={s.link}>Cancel</Text></TouchableOpacity>
-    </TouchableOpacity>
+    </TouchableOpacity></SwipeSheet>
    </TouchableOpacity>
   </Modal>
   <Modal visible={!!g} transparent animationType="slide" onRequestClose={()=>setEdit(null)}>
    <TouchableOpacity activeOpacity={1} onPress={()=>setEdit(null)} style={s.backdrop}>
-    {g?<TouchableOpacity activeOpacity={1} style={s.sheet}>
+    <SwipeSheet onClose={()=>setEdit(null)}>{g?<TouchableOpacity activeOpacity={1} style={s.sheet}>
      <Text style={s.sheetTitle}>{g.label}</Text>
      <Dial value={d.t[g.k]} min={g.min} max={g.max} step={g.step} color={g.color} label={g.label+' goal'} format={g.fmt} onChange={v=>update({t:{...d.t,[g.k]:v}})} onDrag={()=>{}}>
       <Tile icon={g.icon} color={g.color} size={72} glyph={40}/>
      </Dial>
      <TouchableOpacity accessibilityRole="button" onPress={()=>setEdit(null)} style={[s.primary,{alignSelf:'stretch'}]}><Text style={s.primaryText}>Save</Text></TouchableOpacity>
-    </TouchableOpacity>:null}
+    </TouchableOpacity>:null}</SwipeSheet>
    </TouchableOpacity>
   </Modal>
  </View>;

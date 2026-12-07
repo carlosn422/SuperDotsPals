@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Alert,AppState,Modal,View,Text,TouchableOpacity,StyleSheet,Animated,Easing,ActivityIndicator,Image,ScrollView} from 'react-native';
+import SwipeSheet from './SwipeSheet';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
@@ -422,13 +423,13 @@ export function VoicePalChip({label}:{label?:string}){
   </TouchableOpacity>
   <Modal visible={picking} transparent animationType="slide" onRequestClose={close}>
    <TouchableOpacity activeOpacity={1} onPress={close} style={b.backdrop}>
-    <TouchableOpacity activeOpacity={1} style={b.sheet}>
+    <SwipeSheet onClose={close}><TouchableOpacity activeOpacity={1} style={b.sheet}>
      <View style={b.grab}/>
      <Text style={b.sheetTitle}>Pick your Pal</Text>
      <Text style={b.sheetSub}>Tap to hear them say hi</Text>
      <VoicePalGrid value={palId} onPick={choose}/>
      <TouchableOpacity accessibilityRole="button" onPress={close} style={b.done}><Text style={b.doneText}>Done</Text></TouchableOpacity>
-    </TouchableOpacity>
+    </TouchableOpacity></SwipeSheet>
    </TouchableOpacity>
   </Modal>
  </>;

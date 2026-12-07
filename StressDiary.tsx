@@ -1,5 +1,6 @@
 import React,{useMemo,useState} from 'react';
 import {View,Text,TouchableOpacity,TextInput,StyleSheet,Alert,ActivityIndicator,Modal,Platform,ScrollView} from 'react-native';
+import SwipeSheet from './SwipeSheet';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {supabase} from './supabase';
 import {useStress} from './StressDashboard';
@@ -93,11 +94,11 @@ export default function StressDiary({entries,onChanged,onAsk}:{entries:DiaryEntr
  }
 
  return <View style={{gap:12}}>
-  <Modal visible={!!sheet} transparent animationType="slide" onRequestClose={()=>setSheet(null)}><TouchableOpacity activeOpacity={1} accessibilityLabel="Close" onPress={()=>setSheet(null)} style={st.menuScrim}><TouchableOpacity activeOpacity={1} style={st.menuBox}>
+  <Modal visible={!!sheet} transparent animationType="slide" onRequestClose={()=>setSheet(null)}><TouchableOpacity activeOpacity={1} accessibilityLabel="Close" onPress={()=>setSheet(null)} style={st.menuScrim}><SwipeSheet onClose={()=>setSheet(null)}><TouchableOpacity activeOpacity={1} style={st.menuBox}>
    <View style={st.menuGrab}/>
    {sheet?<View style={st.menuPeek}><Text style={st.menuPeekMeta}>{new Date(sheet.e.occurred_at).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}{sheet.e.mood?' · '+sheet.e.mood:''}</Text><Text style={st.menuPeekText} numberOfLines={3}>{sheet.e.body}</Text></View>:null}
    {(sheet?.actions||[]).map((a,i)=><TouchableOpacity key={a.label} accessibilityRole="button" onPress={()=>{setSheet(null);a.run()}} style={[st.menuRow,i>0&&st.menuLine]}><View style={[st.menuIcon,{backgroundColor:a.bg}]}><Ionicons name={a.icon} size={18} color={a.color}/></View><Text style={[st.menuText,a.destructive&&{color:a.color}]}>{a.label}</Text></TouchableOpacity>)}
-  </TouchableOpacity></TouchableOpacity></Modal>
+  </TouchableOpacity></SwipeSheet></TouchableOpacity></Modal>
   <View style={[st.card,{backgroundColor:SW.mint}]}>
    <View style={st.row}><Ionicons name="calendar" size={18} color={SW.green}/><Text style={st.title}>Your week</Text></View>
    {summary.best||summary.entries?<>
@@ -184,14 +185,14 @@ function FilterSheet({visible,applied,onApply,onClose}:{visible:boolean;applied:
  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
   <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'}}>
    <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close"/>
-   <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{maxHeight:'88%',flexGrow:0}} contentContainerStyle={st.sheet}>
+   <SwipeSheet onClose={onClose} style={{maxHeight:'88%'}}><ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{flexGrow:0}} contentContainerStyle={st.sheet}>
     <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6',alignSelf:'center'}}/>
     <View style={{gap:4}}><Text style={[st.title,{fontSize:22}]}>Filter Entries</Text><Text style={st.body}>Choose which stress levels to show.</Text></View>
     {option('all','All entries',!draft.length,()=>setDraft([]),<Ionicons name="layers-outline" size={22} color={SW.green}/>)}
     {FILTER_LEVELS.map(l=>option(l,STRESS_LEVELS[l].label,draft.includes(l),()=>toggle(l),<Ionicons name="stats-chart" size={20} color={STRESS_LEVELS[l].color}/>))}
     <TouchableOpacity accessibilityRole="button" onPress={()=>onApply(draft)} style={[st.button,{marginTop:6}]}><Text style={st.buttonText}>Show Results</Text></TouchableOpacity>
     <TouchableOpacity accessibilityRole="button" onPress={()=>setDraft([])} style={{alignItems:'center',minHeight:44,justifyContent:'center'}}><Text style={[st.link,{fontSize:15}]}>Clear Filters</Text></TouchableOpacity>
-   </ScrollView>
+   </ScrollView></SwipeSheet>
   </View>
  </Modal>;
 }

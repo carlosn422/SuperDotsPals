@@ -1,6 +1,7 @@
 import {IconTile} from './IconTile';
 import React,{useCallback,useEffect,useMemo,useRef,useState} from 'react';
 import {ActionSheetIOS,ActivityIndicator,Alert,Animated,AppState,Modal,ScrollView,StyleSheet,Switch,Text,TextInput,TouchableOpacity,View} from 'react-native';
+import SwipeSheet from './SwipeSheet';
 import Svg,{Circle} from 'react-native-svg';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {supabase} from './supabase';
@@ -123,7 +124,7 @@ export function DeviceSelect({options,selected,defaultId,onSelect}:{options:Devi
   <Modal visible={open} transparent animationType="slide" onRequestClose={()=>setOpen(false)}>
    <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'}}>
     <TouchableOpacity style={StyleSheet.absoluteFill} onPress={()=>setOpen(false)} accessibilityLabel="Close"/>
-    <View style={s.sheet} accessibilityRole="radiogroup" accessibilityLabel="Device">
+    <SwipeSheet onClose={()=>setOpen(false)} style={{maxHeight:'85%'}}><View style={s.sheet} accessibilityRole="radiogroup" accessibilityLabel="Device">
      <View style={s.grabber}/>
      <Text style={s.sheetTitle}>Choose a device</Text>
      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{flexGrow:0}} contentContainerStyle={{gap:10}}>
@@ -133,7 +134,7 @@ export function DeviceSelect({options,selected,defaultId,onSelect}:{options:Devi
       {on?<Ionicons name="checkmark-circle" size={24} color={T.primary}/>:null}
      </TouchableOpacity>})}
      </ScrollView>
-    </View>
+    </View></SwipeSheet>
    </View>
   </Modal>
  </>;
@@ -371,7 +372,7 @@ const s=StyleSheet.create({
  addBtnText:{color:'#fff',fontWeight:'800',fontSize:13},
  select:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#fff',borderRadius:18,borderWidth:1.5,borderColor:T.border,paddingHorizontal:14,paddingVertical:10,minHeight:64},
  selectLink:{fontSize:15,fontWeight:'800',color:T.primary},
- sheet:{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,padding:22,paddingBottom:40,gap:10,maxHeight:'85%'},
+ sheet:{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,padding:22,paddingBottom:40,gap:10,maxHeight:'85%',flexShrink:1},
  dockCard:{width:80,minHeight:86,paddingVertical:8,borderRadius:20,alignItems:'center',justifyContent:'center',gap:6,backgroundColor:'#fff',borderWidth:0,shadowColor:'#DCE8E1',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
  dockName:{fontSize:12,fontWeight:'800'},
  statBox:{backgroundColor:'#fff',borderRadius:24,padding:16,gap:12,flexDirection:'row',alignItems:'center',...CARD_EDGE},

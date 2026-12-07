@@ -1,5 +1,6 @@
 import React,{useEffect,useRef,useState} from 'react';
 import {Animated,Easing,Modal,ScrollView,StyleSheet,Text,TouchableOpacity,View,useWindowDimensions} from 'react-native';
+import SwipeSheet from './SwipeSheet';
 import Svg,{Circle,Defs,LinearGradient,Path,RadialGradient,Rect,Stop} from 'react-native-svg';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
@@ -57,13 +58,13 @@ function PathSheet({visible,title,sub,onClose,children}:{visible:boolean;title:s
  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
   <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.35)'}}>
    <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close"/>
-   <View style={{backgroundColor:'#fff',borderTopLeftRadius:30,borderTopRightRadius:30,paddingHorizontal:18,paddingTop:10,paddingBottom:34,maxHeight:'85%'}}>
+   <SwipeSheet onClose={onClose} style={{maxHeight:'85%'}}><View style={{backgroundColor:'#fff',borderTopLeftRadius:30,borderTopRightRadius:30,paddingHorizontal:18,paddingTop:10,paddingBottom:34,maxHeight:'85%',flexShrink:1}}>
     <View style={{width:44,height:5,borderRadius:3,backgroundColor:'#D5DDD9',alignSelf:'center',marginBottom:12}}/>
     <Text accessibilityRole="header" style={{fontSize:21,fontWeight:'900',color:T.ink,textAlign:'center'}}>{title}</Text>
     <Text style={{fontSize:13,fontWeight:'700',color:T.muted,textAlign:'center',marginTop:4,marginBottom:14}}>{sub}</Text>
     <ScrollView bounces={false} style={{flexGrow:0}} contentContainerStyle={{paddingHorizontal:3,paddingTop:4,paddingBottom:10}}>{children}</ScrollView>
     <TouchableOpacity onPress={onClose} accessibilityRole="button" style={{marginTop:16,height:54,borderRadius:18,backgroundColor:T.primary,alignItems:'center',justifyContent:'center',shadowColor:'#1F7E5A',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:5}}}><Text style={{color:'#fff',fontSize:17,fontWeight:'900'}}>Done</Text></TouchableOpacity>
-   </View>
+   </View></SwipeSheet>
   </View>
  </Modal>;
 }

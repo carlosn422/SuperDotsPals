@@ -1,5 +1,6 @@
 import React,{useCallback,useEffect,useState} from 'react';
 import {ActivityIndicator,Alert,AppState,Image,Modal,StyleSheet,Text,TextInput,TouchableOpacity,View} from 'react-native';
+import SwipeSheet from './SwipeSheet';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import {supabase} from './supabase';
@@ -260,13 +261,13 @@ export function AppleLinkPrompt(){
  };
  return <Modal visible={show} transparent animationType="slide" onRequestClose={()=>setShow(false)}>
   <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(20,30,25,.35)'}}>
-   <View style={[s.card,{alignItems:'center',borderBottomLeftRadius:0,borderBottomRightRadius:0,paddingBottom:40,gap:12}]}>
+   <SwipeSheet onClose={()=>setShow(false)}><View style={[s.card,{alignItems:'center',borderBottomLeftRadius:0,borderBottomRightRadius:0,paddingBottom:40,gap:12}]}>
     <View style={[s.iconBubble,{backgroundColor:'#E3F7EE'}]}><Ionicons name="logo-apple" size={44} color={T.ink}/></View>
     <Text style={s.title}>Sign in with Apple from now on</Text>
     <Text style={s.body}>Connect Apple to your MoodPals account. It's faster and more secure, and everything you've saved stays the same.</Text>
     <AppleAuthentication.AppleAuthenticationButton buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE} buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} cornerRadius={28} style={{height:54,alignSelf:'stretch',opacity:busy?.6:1}} onPress={()=>void go()}/>
     <TouchableOpacity accessibilityRole="button" onPress={()=>setShow(false)}><Text style={[s.link,{color:T.muted}]}>Not now</Text></TouchableOpacity>
-   </View>
+   </View></SwipeSheet>
   </View>
  </Modal>;
 }

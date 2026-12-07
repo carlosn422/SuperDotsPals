@@ -2,6 +2,7 @@ import {IconTile} from './IconTile';
 import React,{useCallback,useContext,useEffect,useMemo,useRef,useState} from 'react';
 import {ChartScrubContext} from './StressDashboard';
 import {ActionSheetIOS,ActivityIndicator,Alert,Animated,AppState,KeyboardAvoidingView,Modal,PanResponder,ScrollView,StyleSheet,Text,TextInput,TouchableOpacity,View,useWindowDimensions} from 'react-native';
+import SwipeSheet from './SwipeSheet';
 import Svg,{Circle,Defs,Line,LinearGradient,Path,Stop} from 'react-native-svg';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
@@ -359,7 +360,7 @@ function DevicesSheet({open,onClose,family,state,setState,now}:{open:boolean;onC
  return <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
   <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'}}>
    <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close"/>
-   <View style={st.sheet}>
+   <SwipeSheet onClose={onClose}><View style={st.sheet}>
     <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6',alignSelf:'center'}}/>
     <Text style={[st.sheetTitle,{textAlign:'center'}]} accessibilityRole="header">Devices</Text>
     <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" snapToOffsets={devs.map((_,j)=>j*(CARD_W+GAP))}
@@ -379,7 +380,7 @@ function DevicesSheet({open,onClose,family,state,setState,now}:{open:boolean;onC
      style={[st.cta,{backgroundColor:why?'#E6E3EC':lock?'#8A63D2':'#34B37E',flexDirection:'row',gap:8}]}>
      {sending?<ActivityIndicator color="#fff"/>:<><Ionicons name={lock?'lock-closed':'lock-open'} size={17} color={why?'#9A95A8':'#fff'}/><Text style={[st.ctaText,!!why&&{color:'#9A95A8'}]}>{why||(lock?'Lock':'Unlock')}</Text></>}
     </TouchableOpacity>
-   </View>
+   </View></SwipeSheet>
   </View>
  </Modal>;
 }
@@ -508,7 +509,7 @@ function StartTimerSheet({device,members,onClose}:{device:FamilyDevice|null;memb
  return <Modal visible transparent animationType="slide" onRequestClose={onClose}>
   <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'}}>
    <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close"/>
-   <View style={[st.sheet,{alignItems:'center'}]}>
+   <SwipeSheet onClose={onClose}><View style={[st.sheet,{alignItems:'center'}]}>
     <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6'}}/>
     <Text style={st.sheetTitle} numberOfLines={1}>Start timer on {device.name}</Text>
     <View style={st.chips}>{members.map(c=><Chip key={c.id} label={c.name} on={c.id===sel} disabled={busyElsewhere(c.id)} onPress={()=>setChild(c.id)}/>)}</View>
@@ -516,7 +517,7 @@ function StartTimerSheet({device,members,onClose}:{device:FamilyDevice|null;memb
     <DurationRing minutes={minutes} onChange={setMinutes} min={5} max={180}/>
     <TouchableOpacity accessibilityRole="button" disabled={busy||!sel} onPress={()=>void start()} style={[st.cta,{alignSelf:'stretch'},(busy||!sel)&&{opacity:.5}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={st.ctaText}>Start {formatDuration(minutes*60)}</Text>}</TouchableOpacity>
     {error?<Text style={[st.sub,{color:red,textAlign:'center'}]}>{error}</Text>:null}
-   </View>
+   </View></SwipeSheet>
   </View>
  </Modal>;
 }
@@ -688,12 +689,12 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
     <Modal visible={adding} transparent animationType="slide" onRequestClose={()=>setAdding(false)}>
      <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'}}>
       <TouchableOpacity style={StyleSheet.absoluteFill} onPress={()=>setAdding(false)} accessibilityLabel="Close"/>
-      <View style={[st.sheet,{alignItems:'center'}]}>
+      <SwipeSheet onClose={()=>setAdding(false)}><View style={[st.sheet,{alignItems:'center'}]}>
        <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6'}}/>
        <Text style={st.sheetTitle}>Add time for {child.name}</Text>
        <DurationRing minutes={extra} onChange={setExtra} min={5} max={120} prefix="+"/>
        <TouchableOpacity accessibilityRole="button" disabled={!!busy} onPress={()=>{setAdding(false);run('addTime',{minutes:extra})}} style={[st.cta,{alignSelf:'stretch'}]}><Text style={st.ctaText}>Add {formatDuration(extra*60)}</Text></TouchableOpacity>
-      </View>
+      </View></SwipeSheet>
      </View>
     </Modal>
    </View>:null):<>
@@ -701,7 +702,7 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
    <Modal visible={startOpen} transparent animationType="slide" onRequestClose={()=>setStartOpen(false)}>
     <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'}}>
      <TouchableOpacity style={StyleSheet.absoluteFill} onPress={()=>setStartOpen(false)} accessibilityLabel="Close"/>
-     <View style={st.sheet}>
+     <SwipeSheet onClose={()=>setStartOpen(false)}><View style={st.sheet}>
       <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6',alignSelf:'center'}}/>
       <Text style={[st.sheetTitle,{textAlign:'center'}]} accessibilityRole="header">{child.name}</Text>
       <View style={{alignItems:'center'}}><DurationRing minutes={minutes} onChange={setMinutes} min={5} max={180}/></View>
@@ -754,21 +755,21 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
       {error?<Text style={[st.sub,{color:red,textAlign:'center'}]}>{error}</Text>:null}
       {remote?null:<>
    {state&&!state.authorized&&mine?<Text style={[st.sub,{color:red}]}>Screen Time access was turned off, so apps can't be paused. Allow access again to restore the break.</Text>:null}</>}
-     </View>
+     </View></SwipeSheet>
     </View>
    </Modal>
   </>}
   {screenBreakSupported&&!inline?<ChildMedals child={child} devices={family.devices}/>:null}
   {inline?<Modal visible={menuOpen} transparent animationType="slide" onRequestClose={()=>setMenuOpen(false)}>
    <TouchableOpacity activeOpacity={1} accessibilityLabel="Close" onPress={()=>setMenuOpen(false)} style={{flex:1,backgroundColor:'rgba(20,14,40,0.35)',justifyContent:'flex-end'}}>
-    <TouchableOpacity activeOpacity={1} style={{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,paddingHorizontal:18,paddingTop:10,paddingBottom:38}}>
+    <SwipeSheet onClose={()=>setMenuOpen(false)}><TouchableOpacity activeOpacity={1} style={{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,paddingHorizontal:18,paddingTop:10,paddingBottom:38}}>
      <View style={{alignSelf:'center',width:40,height:5,borderRadius:3,backgroundColor:'#E2DFEA',marginBottom:8}}/>
      <Text style={[st.sheetTitle,{marginBottom:4}]} accessibilityRole="header">{child.name}</Text>
      {([['bar-chart','#4A8CFF','Insights',onInsights],['trophy','#F2A93B','History',()=>setHistoryOpen(true)],...(state?.selectionCount?[['apps','#5B8DEF','Apps to pause',()=>void pick()]]:[]),['watch','#8A63D2','Apple Watch',()=>setWatchOpen(true)],['create','#2E9A6B','Edit '+child.name,()=>setEditing(true)],...(onDevices?[['tablet-portrait','#5B8DEF','Devices',onDevices]]:[])] as [any,string,string,()=>void][]).map(([icon,color,label,fn],i)=>
       <TouchableOpacity key={label} accessibilityRole="button" onPress={()=>{setMenuOpen(false);setTimeout(fn,350)}} style={{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:12,borderTopWidth:i?1:0,borderTopColor:'#F1EFF6'}}>
        <IconTile icon={icon} color={color} size={38}/><Text style={{flex:1,fontSize:17,fontWeight:'700',color:T.ink}}>{label}</Text><Ionicons name="chevron-forward" size={18} color={T.muted}/>
       </TouchableOpacity>)}
-    </TouchableOpacity>
+    </TouchableOpacity></SwipeSheet>
    </TouchableOpacity>
   </Modal>:null}
   {inline?<Modal visible={historyOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setHistoryOpen(false)}>
@@ -827,12 +828,12 @@ function RemoteTimer({child,children,device,family,minutes,setMinutes,onOpen,onP
  const extendSheet=session?<Modal visible={adding} transparent animationType="slide" onRequestClose={()=>setAdding(false)}>
   <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'}}>
    <TouchableOpacity style={StyleSheet.absoluteFill} onPress={()=>setAdding(false)} accessibilityLabel="Close"/>
-   <View style={[st.sheet,{alignItems:'center'}]}>
+   <SwipeSheet onClose={()=>setAdding(false)}><View style={[st.sheet,{alignItems:'center'}]}>
     <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6'}}/>
     <Text style={st.sheetTitle}>Add time for {who(session.child_id)}</Text>
     <DurationRing minutes={extra} onChange={setExtra} min={5} max={120} prefix="+"/>
     <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={()=>{setAdding(false);void act('EXTEND_SESSION',{minutes:extra})}} style={[st.cta,{alignSelf:'stretch'}]}><Text style={st.ctaText}>Add {formatDuration(extra*60)}</Text></TouchableOpacity>
-   </View>
+   </View></SwipeSheet>
   </View>
  </Modal>:null;
  const pendingStart=status.pending?.type==='START_SESSION'?status.pending:undefined;
@@ -972,7 +973,7 @@ export function CustomDurationSheet({visible,initialMinutes,onClose,onChoose,tit
  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
   <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.25)'}}>
    <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close custom time" accessibilityRole="button"/>
-   <View style={st.durationSheet}>
+   <SwipeSheet onClose={onClose}><View style={st.durationSheet}>
     <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6',alignSelf:'center'}}/>
     <Text style={[st.heading,{textAlign:'center'}]}>{title}</Text>
     <View style={{flexDirection:'row',gap:12}}>
@@ -982,7 +983,7 @@ export function CustomDurationSheet({visible,initialMinutes,onClose,onChoose,tit
     {hours===12&&mins>0?<Text style={[st.sub,{textAlign:'center',color:red}]}>Up to 12 hours.</Text>:null}
     <TouchableOpacity accessibilityRole="button" disabled={!valid} onPress={()=>onChoose(total)} style={[st.cta,!valid&&{opacity:0.5}]}><Text style={st.ctaText}>{valid?'Use '+fmt(hours,mins):'Choose a time'}</Text></TouchableOpacity>
     {onOff?<TouchableOpacity accessibilityRole="button" onPress={onOff} style={st.ghost}><Text style={st.ghostText}>Turn Off</Text></TouchableOpacity>:null}
-   </View>
+   </View></SwipeSheet>
   </View>
  </Modal>;
 }
@@ -1103,7 +1104,7 @@ function EditMemberSheet({visible,child,children,onClose,onChanged,onRemoved}:{v
   <Modal visible={visible&&stage==='edit'&&!leaving} transparent animationType="slide" onRequestClose={busy?undefined:onClose} onDismiss={()=>{if(leaving){setStage(leaving);setLeaving(null)}}}>
    <KeyboardAvoidingView behavior="padding" style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'}}>
     <TouchableOpacity style={StyleSheet.absoluteFill} disabled={!!busy} onPress={onClose} accessibilityLabel="Close"/>
-    <ScrollView automaticallyAdjustKeyboardInsets style={{maxHeight:'88%',flexGrow:0}} contentContainerStyle={st.sheet} keyboardShouldPersistTaps="handled">
+    <SwipeSheet onClose={busy?undefined:onClose} style={{maxHeight:'88%'}}><ScrollView automaticallyAdjustKeyboardInsets style={{flexGrow:0}} contentContainerStyle={st.sheet} keyboardShouldPersistTaps="handled">
      <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6',alignSelf:'center'}}/>
      <Text style={st.sheetTitle}>Edit {child.name}</Text>
      <Text style={st.kicker}>Name</Text>
@@ -1127,7 +1128,7 @@ function EditMemberSheet({visible,child,children,onClose,onChanged,onRemoved}:{v
      <TouchableOpacity accessibilityRole="button" disabled={locked||!!busy} onPress={remove} style={[st.ghost,{marginTop:6},(locked||!!busy)&&{opacity:0.5}]}><Text style={[st.ghostText,{color:red}]}>Remove Member</Text></TouchableOpacity>
      {locked?<Text style={[st.sub,{textAlign:'center'}]}>Stop {child.name}'s timer before removing them.</Text>:null}
      {error?<Text style={[st.sub,{color:red,textAlign:'center'}]}>{error}</Text>:null}
-    </ScrollView>
+    </ScrollView></SwipeSheet>
    </KeyboardAvoidingView>
   </Modal>
   <AssignWatchSheet visible={visible&&stage==='assign'} child={child} spare={spare} link={p=>linkWatch(child,p)} onClose={()=>setStage('edit')} onAssigned={()=>{familyProfilesChanged();onChanged()}}/>
@@ -1170,7 +1171,7 @@ function AssignWatchSheet({visible,child,spare,link,onClose,onAssigned}:{visible
  return <Modal visible={visible} transparent animationType="slide" onRequestClose={busy?undefined:onClose}>
   <KeyboardAvoidingView behavior="padding" style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'}}>
    <TouchableOpacity style={StyleSheet.absoluteFill} disabled={busy} onPress={onClose} accessibilityLabel="Close"/>
-   <ScrollView automaticallyAdjustKeyboardInsets style={{maxHeight:'88%',flexGrow:0}} contentContainerStyle={st.sheet} keyboardShouldPersistTaps="handled">
+   <SwipeSheet onClose={busy?undefined:onClose} style={{maxHeight:'88%'}}><ScrollView automaticallyAdjustKeyboardInsets style={{flexGrow:0}} contentContainerStyle={st.sheet} keyboardShouldPersistTaps="handled">
     <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6',alignSelf:'center'}}/>
     {step==='start'?<>
      <Text style={st.sheetTitle}>Assign a watch to {name}</Text>
@@ -1198,7 +1199,7 @@ function AssignWatchSheet({visible,child,spare,link,onClose,onAssigned}:{visible
      <TouchableOpacity accessibilityRole="button" onPress={onClose} style={[st.cta,{alignSelf:'stretch'}]}><Text style={st.ctaText}>Done</Text></TouchableOpacity>
     </View>}
     {error?<Text style={[st.sub,{color:red,textAlign:'center'}]}>{error}</Text>:null}
-   </ScrollView>
+   </ScrollView></SwipeSheet>
   </KeyboardAvoidingView>
  </Modal>;
 }

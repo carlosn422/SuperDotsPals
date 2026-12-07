@@ -9,6 +9,7 @@ import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { BlurView } from 'expo-blur';
 const HAS_BLUR=(()=>{try{const x=(globalThis as any).expo;return !!(x?.modules?.ExpoBlur||x?.getViewConfig?.('ExpoBlur','ExpoBlurView'))}catch{return false}})();
 import { AppState, StatusBar, ScrollView, View, Text, TouchableOpacity, StyleSheet, Platform, Alert, useWindowDimensions, NativeSyntheticEvent, NativeScrollEvent, Animated, Modal, Pressable } from 'react-native';
+import SwipeSheet from './SwipeSheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {supabase} from './supabase';
 import {sendMoodToWatch} from './modules/watch-link';
@@ -112,7 +113,7 @@ function PalHome({active,onCall,onChat,onJournal}:{active:boolean;onCall:()=>voi
    <View style={{flex:1}}><Text style={s.palRecentTitle}>{label}{items.length?<Text style={s.palTileSub}>{'  '+items.length}</Text>:null}</Text><Text style={s.palTileSub} numberOfLines={1}>{sub}</Text></View>
    {top?<Ionicons name="chevron-forward" size={18} color={NAV_OFF}/>:null}
   </Pressable>})}</View>
-  <Modal visible={!!open} transparent animationType="slide" onRequestClose={close}><Pressable accessibilityLabel="Close" style={s.palScrim} onPress={close}><Pressable style={s.palSheet}>
+  <Modal visible={!!open} transparent animationType="slide" onRequestClose={close}><Pressable accessibilityLabel="Close" style={s.palScrim} onPress={close}><SwipeSheet onClose={close}><Pressable style={s.palSheet}>
    {cur?<><View style={s.palGrab}/><View style={{flexDirection:'row',alignItems:'center',gap:10,marginBottom:6}}><View style={[s.palTileIcon,{backgroundColor:cur[4],marginBottom:0}]}><Ionicons name={cur[1] as React.ComponentProps<typeof Ionicons>['name']} size={18} color={cur[3]}/></View><Text style={[s.palHead,{flex:1}]}>{cur[2]}</Text><Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={close}><Ionicons name="close" size={22} color={NAV_GREY}/></Pressable></View>
    {detail?<ScrollView style={{maxHeight:460}} showsVerticalScrollIndicator={false} contentContainerStyle={{gap:12,paddingTop:4}}>
     <Pressable accessibilityRole="button" accessibilityLabel="Back to calls" hitSlop={8} onPress={()=>setDetail(null)} style={{flexDirection:'row',alignItems:'center',gap:6}}><Ionicons name="chevron-back" size={18} color={NAV_GREY}/><Text style={s.palTileSub}>{whenLabel(detail.at)+(detail.meta?' \u00B7 '+detail.meta:'')}</Text></Pressable>
@@ -122,7 +123,7 @@ function PalHome({active,onCall,onChat,onJournal}:{active:boolean;onCall:()=>voi
     <View style={{flex:1,gap:2}}><Text style={s.palRecentTitle} numberOfLines={2}>{it.text.replace(/\s+/g,' ').trim()}</Text><Text style={s.palTileSub}>{whenLabel(it.at)+(it.meta?' \u00B7 '+it.meta:'')}</Text></View>
     <Pressable accessibilityRole="button" accessibilityLabel="Delete" hitSlop={10} onPress={()=>remove(cur[0],it)} style={s.palTrash}><Ionicons name="trash-outline" size={17} color="#D9485F"/></Pressable>
    </Pressable>)}</ScrollView>}</>:null}
-  </Pressable></Pressable></Modal>
+  </Pressable></SwipeSheet></Pressable></Modal>
  </View>;
 }
 function Card({children,style}: {children:React.ReactNode;style?:any}) { return <View style={[s.card,style]}>{children}</View>; }
@@ -473,11 +474,11 @@ function QuickLog({visible,bottom,onClose,onPick}:{visible:boolean;bottom:number
  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
   <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(20,14,40,0.35)'}}>
   <Pressable accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose}/>
-  <View style={[s.qlSheet,{paddingBottom:bottom+20}]}>
+  <SwipeSheet onClose={onClose}><View style={[s.qlSheet,{paddingBottom:bottom+20}]}>
    <View style={s.qlGrab}/>
    <Text style={s.qlTitle} accessibilityRole="header">Log</Text>
    <View style={{flexDirection:'row',justifyContent:'space-between'}}>{QUICK.map(([k,icon,label,color])=><Pressable key={k} accessibilityRole="button" accessibilityLabel={label} onPress={()=>onPick(k)} style={({pressed})=>[s.qlItem,pressed&&{opacity:.7}]}><View style={[s.qlIcon,{backgroundColor:color+'24'}]}>{k==='water'||k==='caffeine'?<MiniCup kind={k} progress={0} size={28}/>:<Ionicons name={icon} size={28} color={color}/>}</View><Text style={s.qlLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{label}</Text></Pressable>)}</View>
-  </View>
+  </View></SwipeSheet>
   </View>
  </Modal>;
 }

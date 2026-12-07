@@ -1,5 +1,6 @@
 import React,{useState} from 'react';
 import {View,Text,TouchableOpacity,ActivityIndicator,Alert,StyleSheet,Modal,ScrollView} from 'react-native';
+import SwipeSheet from './SwipeSheet';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {SvgXml} from 'react-native-svg';
 import * as Print from 'expo-print';
@@ -193,18 +194,18 @@ export default function WellnessReportExport(){
   <Modal visible={!!draft} transparent animationType="slide" onRequestClose={()=>setDraft(null)}>
    <View style={s.backdrop}>
     <TouchableOpacity style={StyleSheet.absoluteFill} onPress={()=>setDraft(null)} accessibilityLabel="Close"/>
-    {draft?<View style={[s.sheet,{gap:14}]}>
+    <SwipeSheet onClose={()=>setDraft(null)} style={{maxHeight:'92%'}}>{draft?<View style={[s.sheet,{gap:14}]}>
      <View style={s.grabber}/>
      <Text style={{fontSize:20,fontWeight:'900',color:INK,textAlign:'center'}}>Choose dates</Text>
      <RangeCalendar value={draft} onChange={setDraft}/>
      <TouchableOpacity accessibilityRole="button" onPress={()=>{setCustom(draft);setPreset('custom');setDraft(null)}} style={s.button}><Text style={{color:'#fff',fontWeight:'900'}}>Use {rangeText(draft)}</Text></TouchableOpacity>
-    </View>:null}
+    </View>:null}</SwipeSheet>
    </View>
   </Modal>
   <Modal visible={!!report} transparent animationType="slide" onRequestClose={()=>setReport(null)}>
    <View style={s.backdrop}>
     <TouchableOpacity style={StyleSheet.absoluteFill} onPress={()=>setReport(null)} accessibilityLabel="Close"/>
-    {report?<View style={s.sheet}>
+    <SwipeSheet onClose={()=>setReport(null)} style={{maxHeight:'92%'}}>{report?<View style={s.sheet}>
      <View style={[s.grabber,{marginBottom:10}]}/>
      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{gap:12,paddingBottom:12}}>
       <View style={s.hero}><Text style={{fontSize:24,fontWeight:'900',color:VIOLET}}>Wellness report</Text>{report.name?<Text style={{fontSize:15,fontWeight:'800',color:INK}}>{report.name}</Text>:null}<Text style={s.sub}>{rangeText(report)} · {report.days} days · {GROUP[report.group]}</Text></View>
@@ -227,7 +228,7 @@ export default function WellnessReportExport(){
       <Text style={[s.sub,{textAlign:'center',paddingHorizontal:8}]}>The PDF adds a summary table and {GROUP[report.group].toLowerCase()} for your doctor. Not a diagnosis.</Text>
      </ScrollView>
      <TouchableOpacity accessibilityRole="button" disabled={sharing} onPress={()=>void share()} style={s.button}>{sharing?<ActivityIndicator color="#fff"/>:<Ionicons name="share-outline" size={20} color="#fff"/>}<Text style={{color:'#fff',fontWeight:'900'}}>Share</Text></TouchableOpacity>
-    </View>:null}
+    </View>:null}</SwipeSheet>
    </View>
   </Modal>
  </View>;
@@ -235,5 +236,5 @@ export default function WellnessReportExport(){
 const s=StyleSheet.create({panel:{backgroundColor:'#fff',borderRadius:23,padding:17,gap:14,shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5}},title:{fontSize:18,fontWeight:'900',color:INK},sub:{fontSize:12,lineHeight:18,color:MUTED},row:{flexDirection:'row',gap:7},chip:{flex:1,height:40,borderRadius:14,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:5},button:{height:52,borderRadius:26,backgroundColor:VIOLET,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8},
  rangeRow:{flexDirection:'row',alignItems:'center',gap:9,backgroundColor:'#F7F4FD',borderRadius:14,paddingHorizontal:13,height:44},
  backdrop:{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'},grabber:{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6',alignSelf:'center'},navBtn:{width:40,height:40,borderRadius:20,backgroundColor:'#F1EAFC',alignItems:'center',justifyContent:'center'},
- sheet:{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,padding:18,paddingBottom:34,maxHeight:'92%'},hero:{backgroundColor:'#F1EAFF',borderRadius:22,padding:18,gap:2},
+ sheet:{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,padding:18,paddingBottom:34,maxHeight:'92%',flexShrink:1},hero:{backgroundColor:'#F1EAFF',borderRadius:22,padding:18,gap:2},
  tile:{width:'48.5%',backgroundColor:'#fff',borderRadius:18,borderWidth:1,borderColor:'#EEEAF6',padding:12,gap:4},card:{backgroundColor:'#fff',borderRadius:18,borderWidth:1,borderColor:'#EEEAF6',padding:14,gap:10},cardTitle:{fontSize:15,fontWeight:'900',color:INK}});

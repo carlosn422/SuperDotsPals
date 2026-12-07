@@ -1,5 +1,6 @@
 import React,{useState} from 'react';
 import {Modal,Pressable,Text,TouchableOpacity,View} from 'react-native';
+import SwipeSheet from './SwipeSheet';
 import {Ionicons} from '@expo/vector-icons';
 import {Emoji,EmojiStyle} from './EmojiCatalog';
 import {usePlus} from './PlusStore';
@@ -19,7 +20,7 @@ export default function EmojiPickerSheet({visible,title,mood,onClose,onPick}:{vi
  };
  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
   <Pressable style={{flex:1,backgroundColor:'rgba(0,0,0,.25)'}} onPress={onClose} accessibilityLabel="Close reaction picker"/>
-  <View style={{backgroundColor:'#fff',borderTopLeftRadius:26,borderTopRightRadius:26,padding:18,gap:16}}>
+  <SwipeSheet onClose={onClose}><View style={{backgroundColor:'#fff',borderTopLeftRadius:26,borderTopRightRadius:26,padding:18,gap:16}}>
    <View style={{alignSelf:'center',width:38,height:5,borderRadius:3,backgroundColor:'#DDE5E0'}}/>
    <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
     <Text style={{flex:1,fontSize:16,fontWeight:'900',color:CT.ink}} numberOfLines={2}>{title}</Text>
@@ -33,7 +34,7 @@ export default function EmojiPickerSheet({visible,title,mood,onClose,onPick}:{vi
     {PLUS_MOOD_REACTIONS[mood].map(e=><TouchableOpacity key={e} onPress={()=>select(e)} accessibilityRole="button" accessibilityLabel={REACTION_LABELS[e]+(isPlus?'':', Plus')} style={{width:'22%',minWidth:72,flexGrow:1,borderRadius:16,backgroundColor:'#F5F8F6',paddingVertical:10,paddingHorizontal:4,alignItems:'center',gap:4,opacity:isPlus?1:.55}}><Emoji e={e} style={style} size={26}/><Text style={{fontSize:11,color:CT.ink,fontWeight:'700',textAlign:'center'}} numberOfLines={2}>{REACTION_LABELS[e]}</Text></TouchableOpacity>)}
    </View>
    {!isPlus?<TouchableOpacity onPress={()=>showPaywall('circles')} style={{padding:12,borderRadius:12,backgroundColor:CT.primarySoft,flexDirection:'row',gap:8,alignItems:'center'}}><Ionicons name="lock-closed" color={CT.primary} size={16}/><Text style={{flex:1,color:CT.ink,fontWeight:'700'}}>Unlock 12 emojis for every mood with Plus</Text></TouchableOpacity>:null}
-  </View>
+  </View></SwipeSheet>
   {visible?<PlusPaywallSheet nested/>:null}
  </Modal>;
 }
