@@ -220,12 +220,19 @@ export default function VoiceFriend({visible,onClose,companion='calm',topic,onTe
      if(m.setupComplete){
       clearTimeout(timer);
       if(!alive)return;
+      let lastLoud=0,streaming=false,preroll:Float32Array[]=[];
       const mic=new AudioRecorder({iosVoiceProcessing:false});recorder=mic;
       mic.onAudioReady({sampleRate:16000,bufferLength:1600,channelCount:1},({buffer,numFrames})=>{
        // The mic stays closed while the pal talks (plus a short tail) so it never hears itself; that is why
        // voice processing is off: it moves the call to iOS call volume, out of step with previews and the ring.
        if(mutedRef.current||ws?.readyState!==1||!ctx||ctx.currentTime<playEnd+0.35)return;
-       ws.send(JSON.stringify({realtimeInput:{audio:{data:toBase64(buffer.getChannelData(0).subarray(0,numFrames)),mimeType:'audio/pcm;rate=16000'}}}));
+       // Silence is billed like speech: after 2s of quiet, stop streaming and keep a short pre-roll so the next word isn't clipped.
+       const pcm=buffer.getChannelData(0).subarray(0,numFrames);let e=0;for(let i=0;i<pcm.length;i+=4)e+=pcm[i]*pcm[i];
+       if(Math.sqrt(e/Math.max(1,pcm.length/4))>0.012)lastLoud=Date.now();
+       if(Date.now()-lastLoud>2000){if(streaming){streaming=false;ws.send(JSON.stringify({realtimeInput:{audioStreamEnd:true}}))}preroll.push(pcm.slice());if(preroll.length>3)preroll.shift();return}
+       const send=(f:Float32Array)=>ws?.send(JSON.stringify({realtimeInput:{audio:{data:toBase64(f),mimeType:'audio/pcm;rate=16000'}}}));
+       if(!streaming){streaming=true;preroll.forEach(send);preroll=[]}
+       send(pcm);
       });
       await mic.start();
       if(recorder!==mic){try{mic.clearOnAudioReady()}catch{}void mic.stop().catch(()=>{})}
