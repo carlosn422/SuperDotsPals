@@ -299,9 +299,9 @@ export function KidMoodCard({profileId,name,onSignal,onChat,onScreenBreak,onLoca
   });
   return()=>{live=false};
  },[profileId,tick]);
- const action=(icon:any,label:string,color:string,tint:string,fn?:()=>void)=>fn?<TouchableOpacity key={label} accessibilityRole="button" accessibilityLabel={label+' for '+name} onPress={fn} style={{alignItems:'center',gap:5,flex:1}}>
-  <View style={{width:54,height:54,borderRadius:27,backgroundColor:tint,alignItems:'center',justifyContent:'center',borderBottomWidth:4,borderBottomColor:color+'55'}}><Ionicons name={icon} size={24} color={color}/></View>
-  <Text style={{fontSize:12,fontWeight:'800',color:'#1D2B33'}}>{label}</Text>
+ const action=(icon:any,label:string,color:string,tint:string,fn?:()=>void)=>fn?<TouchableOpacity key={label} accessibilityRole="button" accessibilityLabel={label+' for '+name} onPress={fn} style={{flex:1,height:42,borderRadius:21,backgroundColor:tint,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6}}>
+  <Ionicons name={icon} size={16} color={color}/>
+  <Text style={{fontSize:13,fontWeight:'800',color}} numberOfLines={1}>{label}</Text>
  </TouchableOpacity>:null;
  return <View style={[styles.card,{gap:14}]}>
   <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
@@ -314,7 +314,7 @@ export function KidMoodCard({profileId,name,onSignal,onChat,onScreenBreak,onLoca
     {latest?<Text style={styles.sub}>{moodAgo(latest.occurred_at)}</Text>:null}
    </View>
   </View>
-  <View style={{flexDirection:'row'}}>
+  <View style={{flexDirection:'row',gap:8}}>
    {action('heart','Signal','#E0567B','#FDE8EE',onSignal)}
    {action('chatbubble-ellipses','Chat','#6953CA','#F1EEFB',onChat)}
    {action('timer','Screen Break','#2E9A6B','#E4F6EA',onScreenBreak)}

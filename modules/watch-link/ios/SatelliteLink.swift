@@ -300,7 +300,7 @@ final class SatelliteLink {
         }
       case "END_SESSION":
         if let current, current.id == sessionId, current.isActive {
-          run(["action": "endNow", "commandId": id, "sessionId": current.id])
+          run(["action": "cancel", "commandId": id, "sessionId": current.id])
         }
       case "LOCK_APPS":
         run(["action": "lock", "commandId": id])
