@@ -61,7 +61,7 @@ export function StressHero({name,mood,onCheckin,onHealthMood,onChat,onBreathing,
  return <View style={{gap:12}}>
   <HealthDetail kind={open} initialDay={now} readings={saved} onClose={()=>setOpen(null)} onAskAI={()=>onChat?.()} onBreathing={onBreathing}/>
   <View style={{flexDirection:'row',alignItems:'flex-start',gap:10}}>
-   <View style={{flex:1,gap:3}}><Text accessibilityRole="header" style={st.greet}>{greeting}</Text><Text style={st.greetLine}>{line}</Text></View>
+   <View style={{flex:1,gap:3}}><MarqueeText text={greeting} style={st.greet}/><Text style={st.greetLine}>{line}</Text></View>
    {corner}
   </View>
   <View style={[st.card,{gap:14}]}>
@@ -354,6 +354,18 @@ const HMETA:Record<HKey,{pill:string;title:string;unit:string;color:string;metri
 const HRANGE:[string,7|14|30,string][]=[['W',7,'LAST WEEK'],['2W',14,'LAST 2 WEEKS'],['M',30,'LAST MONTH']];
 const INK='#25145C',MUTE='#8A7FA3';
 const shortDate=(d:Date)=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+// Slides an over-wide single line left to reveal its end, pauses, then slides back.
+function MarqueeText({text,style}:{text:string;style:any}){
+ const [boxW,setBoxW]=useState(0);const [textW,setTextW]=useState(0);
+ const x=React.useRef(new Animated.Value(0)).current;
+ const over=Math.max(0,Math.ceil(textW-boxW));
+ useEffect(()=>{x.setValue(0);if(!boxW||over<2)return;const d=Math.max(1200,over*28),e=Easing.inOut(Easing.quad);
+  const loop=Animated.loop(Animated.sequence([Animated.delay(1800),Animated.timing(x,{toValue:-over,duration:d,easing:e,useNativeDriver:true}),Animated.delay(1800),Animated.timing(x,{toValue:0,duration:d,easing:e,useNativeDriver:true})]));
+  loop.start();return()=>loop.stop();},[over,boxW,text]);
+ return <View style={{overflow:'hidden'}} onLayout={e=>setBoxW(e.nativeEvent.layout.width)}>
+  <Animated.View style={{flexDirection:'row',width:4000,transform:[{translateX:x}]}}><Text accessibilityRole="header" accessibilityLabel={text} numberOfLines={1} style={style} onLayout={e=>setTextW(e.nativeEvent.layout.width)}>{text}</Text></Animated.View>
+ </View>;
+}
 export function HealthOverview({onTrends,trendsOpen,onPermissions}:{onTrends:()=>void;trendsOpen:boolean;onPermissions:()=>void}){
  const {readings,reload}=useSavedHealth();
  const {today}=useStress();
