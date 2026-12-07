@@ -91,8 +91,8 @@ function PalHome({active,onCall,onChat,onJournal}:{active:boolean;onCall:()=>voi
   const diary=diaryRows.filter(r=>!used.has(r.id)).map(r=>({key:'d'+r.id,text:r.text,at:r.at,ref:r.id}));
   setLists({chat,call,diary});setWeek(diary.filter(r=>Date.parse(r.at)>=since.getTime()).length);
  })();return()=>{live=false}},[active,rev]);
- const remove=(kind:PalKind,it:PalItem)=>{const what=kind==='chat'?'this chat':kind==='call'?'this call summary':'this diary entry';const sn=it.text.replace(/\s+/g,' ').trim();
-  Alert.alert('Delete '+what+'?','\u201C'+sn.slice(0,90)+(sn.length>90?'\u2026':'')+'\u201D\n'+whenLabel(it.at)+(kind==='chat'?' \u00B7 all messages from this day':'')+'\n\nThis can\u2019t be recovered.',[{text:'Cancel',style:'cancel'},{text:'Delete',style:'destructive',onPress:async()=>{try{const {data:{user}}=await supabase.auth.getUser();if(!user||!it.ref)return;
+ const remove=(kind:PalKind,it:PalItem)=>{const what=kind==='chat'?'this chat':kind==='call'?'this call summary':'this diary entry';
+  Alert.alert('Delete '+what+'?','This can\u2019t be recovered.',[{text:'Cancel',style:'cancel'},{text:'Delete',style:'destructive',onPress:async()=>{try{const {data:{user}}=await supabase.auth.getUser();if(!user||!it.ref)return;
    const q=kind==='chat'?(()=>{const a=new Date(it.ref!),b=new Date(a);b.setDate(b.getDate()+1);return supabase.from('wellness_messages').delete().eq('user_id',user.id).gte('created_at',a.toISOString()).lt('created_at',b.toISOString())})():supabase.from('wellness_journal').delete().eq('user_id',user.id).eq('id',it.ref);
    const {error}=await q;if(error)throw error;setDetail(null);setLists(l=>({...l,[kind]:l[kind].filter(x=>x.key!==it.key)}));setRev(r=>r+1)}catch(e:any){Alert.alert('Could not delete',e?.message||'Try again.')}}}])};
  const lastChat=lists.chat[0];

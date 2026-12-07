@@ -80,7 +80,7 @@ export default function StressDiary({entries,onChanged,onAsk}:{entries:DiaryEntr
   catch(e:any){Alert.alert('Could not update',e?.message||'Try again.')}finally{setBusy(false)}
  }
  function remove(e:DiaryEntry){const id=e.id;
-  Alert.alert('Delete this entry?',`“${e.body.replace(/\s+/g,' ').trim().slice(0,90)}${e.body.length>90?'…':''}”\n\nThis can’t be recovered.`,[{text:'Cancel',style:'cancel'},{text:'Delete',style:'destructive',onPress:async()=>{
+  Alert.alert('Delete this entry?','This can’t be recovered.',[{text:'Cancel',style:'cancel'},{text:'Delete',style:'destructive',onPress:async()=>{
    try{const {error}=await supabase.from('wellness_journal').delete().eq('id',id).eq('user_id',await uid());if(error)throw error;await onChanged()}catch(e:any){Alert.alert('Could not delete',e?.message||'Try again.')}
   }}]);
  }
