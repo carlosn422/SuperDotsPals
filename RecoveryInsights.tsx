@@ -1,5 +1,6 @@
 import React from 'react';
 import {View,Text,StyleSheet,TouchableOpacity} from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import SuperdotMascot from './SuperdotMascot';
 import {useSavedHealth} from './HealthDataPanel';
 import {usePlus} from './PlusStore';
@@ -20,6 +21,6 @@ export default function RecoveryInsights({companion,onChat}:{companion:string;on
  const message=!latest?'Connect Apple Health to see your own patterns.':!sufficient?'We need several readings across multiple days before making comparisons.':'HRV changes can have many causes, including sleep, activity, illness and stress. A comparison is not a diagnosis.';
  return <View style={s.box}><View style={{flexDirection:'row',alignItems:'center',gap:12}}><SuperdotMascot id={companion} color={PURPLE} size={63}/><View style={{flex:1,gap:5}}><Text style={s.eyebrow}>YOUR PERSONAL WELLNESS PATTERN</Text><Text style={s.title}>{heading}</Text></View></View>
  {latest?<View style={s.readings}><View><Text style={s.value}>{Math.round(latest.value)} <Text style={s.unit}>ms HRV</Text></Text><Text style={s.unit}>Latest reading</Text></View><View><Text style={s.value}>{baseline?Math.round(baseline)+' ms':'—'}</Text><Text style={s.unit}>Recent median</Text></View></View>:null}
- <Text style={s.description}>{message}</Text><TouchableOpacity onPress={onChat} style={{flexDirection:'row',alignItems:'center',gap:8}}><Text style={s.link}>Reflect with your MoodPals  →</Text>{isPlus?null:<PlusBadge/>}</TouchableOpacity></View>;
+ <Text style={s.description}>{message}</Text><TouchableOpacity onPress={onChat} style={{flexDirection:'row',alignItems:'center',gap:8}}><Text style={s.link}>Reflect with your MoodPals</Text><View style={{width:28,height:28,borderRadius:14,backgroundColor:'#EFE7FB',alignItems:'center',justifyContent:'center'}}><Ionicons name="chatbubble-ellipses" size={15} color="#8A63D2"/></View>{isPlus?null:<PlusBadge/>}</TouchableOpacity></View>;
 }
 const s=StyleSheet.create({box:{backgroundColor:'#EEF8F2',borderRadius:25,padding:17,gap:13},eyebrow:{fontSize:11,letterSpacing:0.7,fontWeight:'900',color:'#438C72'},title:{fontSize:17,lineHeight:22,fontWeight:'900',color:INK},readings:{backgroundColor:'#fff',borderRadius:16,padding:12,flexDirection:'row',justifyContent:'space-between',borderWidth:0,shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5}},value:{fontSize:19,fontWeight:'900',color:INK},unit:{fontSize:11,color:MUTED},description:{fontSize:12,lineHeight:19,color:MUTED},link:{fontSize:12,fontWeight:'900',color:PURPLE}});
