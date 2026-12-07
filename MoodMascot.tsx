@@ -6,8 +6,9 @@ import {Image,AppState,AccessibilityInfo,View} from 'react-native';
 
 export type Emotion='joy'|'sadness'|'anger'|'fear'|'disgust';
 /** Shared 3D card edge: soft border plus a solid 4 pt bottom shadow. */
-export const CARD_EDGE={borderWidth:2,borderColor:'#E9EEF0',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}} as const;
-export const APP_THEME={primary:'#34B37E',primarySoft:'#E4F6EA',background:'#F4FAF6',surface:'#FFFFFF',ink:'#1D2B33',muted:'#6E7D86',mint:'#E4F6EA',border:'#E3EEE8'} as const;
+// Floating white cards: no outline, one soft shadow.
+export const CARD_EDGE={borderWidth:0,borderColor:'transparent',shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5}} as const;
+export const APP_THEME={primary:'#2B1E45',primarySoft:'#EEEDF2',background:'#FAFAFB',surface:'#FFFFFF',ink:'#1D2B33',muted:'#6E7D86',mint:'#E4F6EA',border:'#ECECF1'} as const;
 export function moodToEmotion(value?:string|null):Emotion{
  const m=(value||'').trim().toLowerCase();
  // Direct mascot identifiers must resolve before human mood synonyms.
