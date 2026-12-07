@@ -16,13 +16,33 @@ export const PHONE='phone';
 export type FamilyDevice={id:string;name:string;device_type:'ipad'|'iphone';status:'active'|'unlinking'|'removed';auth_status:'unknown'|'approved'|'denied';auth_kind:'child'|'individual'|null;selection_count:number;restricted:boolean;last_sync_at:string|null;recovery_code:string;created_at:string};
 export type DeviceCommand={id:string;device_id:string;type:string;status:'pending'|'delivered'|'acknowledged'|'rejected'|'expired'|'canceled';error:string|null;error_code:string|null;session_id:string|null;child_id:string|null;minutes:number|null;created_at:string;updated_at?:string};
 export type RemoteSession={id:string;child_id:string;family_device_id:string;started_at:string;deadline_at:string;granted_seconds:number;status:string;version:number};
-type DevicesData={devices:FamilyDevice[];defaultId:string;commands:DeviceCommand[];sessions:RemoteSession[];loaded:boolean};
+type DevicesData={devices:FamilyDevice[];defaultId:string;commands:DeviceCommand[];sessions:RemoteSession[];loaded:boolean;offline:string[]};
+
+// A device should answer within 20s. Past that the command is canceled and the device shows "Device offline" briefly.
+const ANSWER_MS=20000,OFFLINE_MS=5000;
+const firstSeen=new Map<string,number>(),timedOut=new Set<string>(),offlineUntil=new Map<string,number>();
+function dropUnanswered(list:DeviceCommand[],now:number){
+ let next=Infinity;
+ const commands=list.filter(x=>{
+  if(x.status!=='pending'&&x.status!=='delivered')return true;
+  if(timedOut.has(x.id))return false;
+  if(!firstSeen.has(x.id))firstSeen.set(x.id,now-Date.parse(x.created_at)>60000?now-ANSWER_MS:now);
+  const due=firstSeen.get(x.id)!+ANSWER_MS;
+  if(now<due){next=Math.min(next,due);return true}
+  timedOut.add(x.id);offlineUntil.set(x.device_id,now+OFFLINE_MS);
+  void supabase.rpc('family_device_cancel_command',{p_command:x.id});
+  return false;
+ });
+ const offline=[...offlineUntil].filter(([,u])=>u>now).map(([id,u])=>{next=Math.min(next,u);return id});
+ return {commands,offline,next};
+}
 
 const listeners=new Set<()=>void>();
 export function familyDevicesChanged(){listeners.forEach(l=>l())}
 
 export function useFamilyDevices(enabled=true){
- const [data,setData]=useState<DevicesData>({devices:[],defaultId:PHONE,commands:[],sessions:[],loaded:false});
+ const [data,setData]=useState<DevicesData>({devices:[],defaultId:PHONE,commands:[],sessions:[],loaded:false,offline:[]});
+ const wake=useRef<ReturnType<typeof setTimeout>|undefined>(undefined);
  const load=useCallback(async()=>{
   const since=new Date(Date.now()-10*60000).toISOString();
   const [d,p,c,s]=await Promise.all([
@@ -34,7 +54,9 @@ export function useFamilyDevices(enabled=true){
   if(d.error)return;
   const devices=(d.data as FamilyDevice[])||[];
   const def=p.data?.default_device_id&&devices.some(x=>x.id===p.data!.default_device_id)?p.data.default_device_id:PHONE;
-  setData({devices,defaultId:def,commands:(c.data as DeviceCommand[])||[],sessions:(s.data as RemoteSession[])||[],loaded:true});
+  const now=Date.now(),{commands,offline,next}=dropUnanswered((c.data as DeviceCommand[])||[],now);
+  clearTimeout(wake.current);if(next<Infinity)wake.current=setTimeout(()=>void load(),next-now+100);
+  setData({devices,defaultId:def,commands,sessions:(s.data as RemoteSession[])||[],loaded:true,offline});
  },[]);
  useEffect(()=>{
   if(!enabled)return;
@@ -45,7 +67,7 @@ export function useFamilyDevices(enabled=true){
    .on('postgres_changes' as any,{event:'*',schema:'public',table:'screen_break_sessions'},()=>void load())
    .subscribe();
   const t=setInterval(()=>{if(AppState.currentState==='active')void load()},20000);
-  return()=>{listeners.delete(load);clearInterval(t);void supabase.removeChannel(ch)};
+  return()=>{listeners.delete(load);clearInterval(t);clearTimeout(wake.current);void supabase.removeChannel(ch)};
  },[enabled,load]);
  return {...data,reload:load};
 }

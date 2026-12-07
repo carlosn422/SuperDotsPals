@@ -351,8 +351,8 @@ function DevicesSheet({open,onClose,family,state,setState,now}:{open:boolean;onC
  const [sending,setSending]=useState(false),[idx,setIdx]=useState(0);
  const {width:winW}=useWindowDimensions();const CARD_W=184,GAP=12,SIDE=(winW-CARD_W)/2;
  const ref=useRef<ScrollView>(null);
- const devs=[{id:PHONE,name:'This iPhone',tablet:false,locked:!!state?.manualLock,timer:state?.session?.status==='active'&&state.session.deadline*1000>now,ready:!!state?.authorized&&(state?.selectionCount||0)>0,pending:false},
-  ...family.devices.filter(d=>d.status==='active').map(d=>({id:d.id,name:d.name,tablet:d.device_type==='ipad',locked:d.restricted,timer:family.sessions.some(x=>x.family_device_id===d.id&&Date.parse(x.deadline_at)>now),ready:d.auth_status==='approved'&&d.selection_count>0,pending:family.commands.some(c=>c.device_id===d.id&&(c.type==='LOCK_APPS'||c.type==='UNLOCK_APPS')&&(c.status==='pending'||c.status==='delivered'))}))];
+ const devs=[{id:PHONE,name:'This iPhone',tablet:false,locked:!!state?.manualLock,timer:state?.session?.status==='active'&&state.session.deadline*1000>now,ready:!!state?.authorized&&(state?.selectionCount||0)>0,pending:false,offline:false},
+  ...family.devices.filter(d=>d.status==='active').map(d=>({id:d.id,name:d.name,tablet:d.device_type==='ipad',locked:d.restricted,timer:family.sessions.some(x=>x.family_device_id===d.id&&Date.parse(x.deadline_at)>now),ready:d.auth_status==='approved'&&d.selection_count>0,offline:family.offline.includes(d.id),pending:family.commands.some(c=>c.device_id===d.id&&(c.type==='LOCK_APPS'||c.type==='UNLOCK_APPS')&&(c.status==='pending'||c.status==='delivered'))}))];
  const i=Math.min(idx,devs.length-1),sel=devs[i],lock=!sel.locked;
  const why=sel.pending?'Updating…':lock&&sel.timer?'Timer running':lock&&!sel.ready?'Finish setup':'';
  const go=async()=>{setSending(true);try{await toggleLock(sel.id,lock,setState)}catch(e:any){if(e.plus||/trial|Plus/i.test(e.message))showPaywall('screenBreak');else Alert.alert(sel.name,e.message)}finally{setSending(false)}};
@@ -365,13 +365,13 @@ function DevicesSheet({open,onClose,family,state,setState,now}:{open:boolean;onC
     <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" snapToOffsets={devs.map((_,j)=>j*(CARD_W+GAP))}
      onMomentumScrollEnd={e=>{const j=Math.min(devs.length-1,Math.round(e.nativeEvent.contentOffset.x/(CARD_W+GAP)));if(j!==i){void Haptics.selectionAsync();setIdx(j)}}}
      style={{marginHorizontal:-22}} contentContainerStyle={{paddingHorizontal:SIDE,paddingVertical:6}}>
-     {devs.map((d,j)=>{const on=j===i,note=d.pending?'Updating…':d.locked?'Locked':d.timer?'Timer running':!d.ready?'Finish setup':'Open';
+     {devs.map((d,j)=>{const on=j===i,note=d.offline?'Device offline':d.pending?'Updating…':d.locked?'Locked':d.timer?'Timer running':!d.ready?'Finish setup':'Open';
       return <TouchableOpacity key={d.id} activeOpacity={.9} onPress={()=>{ref.current?.scrollTo({x:j*(CARD_W+GAP)});setIdx(j)}} accessibilityRole="button" accessibilityState={{selected:on}} accessibilityLabel={d.name+', '+note}
        style={{width:CARD_W,height:168,marginRight:j<devs.length-1?GAP:0,borderRadius:22,backgroundColor:'#fff',borderWidth:on?3:1.5,borderColor:on?SB:'#ECEAF2',alignItems:'center',justifyContent:'center',gap:4,padding:10,opacity:on?1:.55}}>
        {d.locked?<View style={{position:'absolute',top:8,right:8,flexDirection:'row',alignItems:'center',gap:3,backgroundColor:'#8A63D2',borderRadius:10,paddingHorizontal:7,paddingVertical:3}}><Ionicons name="lock-closed" size={11} color="#fff"/><Text style={{color:'#fff',fontSize:12,fontWeight:'900'}}>Locked</Text></View>:null}
        <DeviceArt tablet={d.tablet} height={58}/>
        <Text style={{fontSize:16,fontWeight:'900',color:T.ink}} numberOfLines={1}>{d.name}</Text>
-       <Text style={{fontSize:12,fontWeight:'700',color:d.locked?'#8A63D2':note==='Open'?T.muted:'#B7791F'}} numberOfLines={1}>{note}</Text>
+       <Text style={{fontSize:12,fontWeight:'700',color:d.offline?'#E5484D':d.locked?'#8A63D2':note==='Open'?T.muted:'#B7791F'}} numberOfLines={1}>{note}</Text>
       </TouchableOpacity>})}
     </ScrollView>
     {devs.length>1?<View style={{flexDirection:'row',justifyContent:'center',gap:6,marginTop:-6}}>{devs.map((d,j)=><View key={d.id} style={{width:j===i?18:7,height:7,borderRadius:4,backgroundColor:j===i?SB:'#DCD8E6'}}/>)}</View>:null}
@@ -635,10 +635,10 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
  const {width:winW}=useWindowDimensions();
  const CARD_W=184,GAP=12,SIDE=(winW-CARD_W)/2;
  const carRef=useRef<ScrollView>(null);
- type DevCard={id:string;name:string;tablet:boolean;busyName?:string;busyMs?:number;stop?:()=>void;setup?:boolean;apps:number;locked:boolean;pending?:boolean};
+ type DevCard={id:string;name:string;tablet:boolean;busyName?:string;busyMs?:number;stop?:()=>void;setup?:boolean;apps:number;locked:boolean;pending?:boolean;offline?:boolean};
  const devCards:DevCard[]=[{id:PHONE,name:'This iPhone',tablet:false,apps:state?.selectionCount||0,locked:!!state?.manualLock,setup:!state?.authorized||!state?.selectionCount,...(other?{busyName:other.childName,busyMs:other.deadline*1000-t,stop:()=>{const r=sendBreakCommand('cancel',{childId:other.childId,session:other});if(r.state)setState(r.state);if(!r.ok)setError(r.error||'Something went wrong. Please try again.');else void syncScreenBreak(isPlus)}}:{})},
   ...family.devices.filter(d=>d.status==='active').map(d=>{const x=family.sessions.find(y=>y.family_device_id===d.id&&Date.parse(y.deadline_at)>t);
-   return {id:d.id,name:d.name,tablet:d.device_type==='ipad',apps:d.selection_count||0,setup:d.auth_status!=='approved'||!d.selection_count,locked:d.restricted,pending:family.commands.some(c=>c.device_id===d.id&&(c.type==='LOCK_APPS'||c.type==='UNLOCK_APPS')&&(c.status==='pending'||c.status==='delivered')),
+   return {id:d.id,name:d.name,tablet:d.device_type==='ipad',apps:d.selection_count||0,setup:d.auth_status!=='approved'||!d.selection_count,locked:d.restricted,offline:family.offline.includes(d.id),pending:family.commands.some(c=>c.device_id===d.id&&(c.type==='LOCK_APPS'||c.type==='UNLOCK_APPS')&&(c.status==='pending'||c.status==='delivered')),
     ...(x&&x.child_id!==child.id?{busyName:nameOf(x.child_id),busyMs:Date.parse(x.deadline_at)-t,stop:()=>{void deviceCommand(d.id,'END_SESSION').catch((e:any)=>setError(e.message))}}:{})}})];
  const selIdx=Math.max(0,devCards.findIndex(c=>c.id===target));const sel=devCards[selIdx];
  async function startRemote(id:string){
@@ -722,7 +722,7 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
           <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Stop the timer on '+c.name} onPress={c.stop} style={{marginTop:4,flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#FDECF1',borderRadius:12,paddingHorizontal:12,paddingVertical:7}}><Ionicons name="stop" size={12} color="#D6456A"/><Text style={{fontSize:13,fontWeight:'900',color:'#D6456A'}}>Stop timer</Text></TouchableOpacity>
          </>:<>
           <Text style={{fontSize:16,fontWeight:'900',color:T.ink}} numberOfLines={1}>{c.name}</Text>
-          <Text style={{fontSize:12,fontWeight:'700',color:c.locked?'#8A63D2':c.setup?'#B7791F':T.muted}} numberOfLines={1}>{c.locked?'Locked':c.setup?(c.id===PHONE?'Choose apps to pause':'Finish setup on the device'):'Ready'}</Text>
+          <Text style={{fontSize:12,fontWeight:'700',color:c.offline?'#E5484D':c.locked?'#8A63D2':c.setup?'#B7791F':T.muted}} numberOfLines={1}>{c.offline?'Device offline':c.locked?'Locked':c.setup?(c.id===PHONE?'Choose apps to pause':'Finish setup on the device'):'Ready'}</Text>
          </>}
         </TouchableOpacity>})}
        {onAddDevice?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Add device" onPress={()=>{setStartOpen(false);setTimeout(onAddDevice,350)}}
@@ -839,7 +839,7 @@ function RemoteTimer({child,children,device,family,minutes,setMinutes,onOpen,onP
  return <View style={[st.card,{alignItems:'stretch'}]}>
   <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
    <Text style={[st.heading,{flex:1}]} numberOfLines={1}>{device.name}</Text>
-   <Text style={[st.sub,{color:status.tone==='warn'?'#B7791F':T.primary,fontWeight:'800'}]}>{status.label}</Text>
+   <Text style={[st.sub,{color:family.offline.includes(device.id)?'#E5484D':status.tone==='warn'?'#B7791F':T.primary,fontWeight:'800'}]}>{family.offline.includes(device.id)?'Device offline':status.label}</Text>
   </View>
   {session&&session.child_id===child.id?<>
    <TimerHero remainingMs={Date.parse(session.deadline_at)-now} grantedSec={session.granted_seconds} endsAt={Date.parse(session.deadline_at)/1000} name={child.name} device={device.name} disabled={busy||!!status.pending} onAdd={()=>{setExtra(15);setAdding(true)}} onEnd={()=>void act('END_SESSION')}/>
