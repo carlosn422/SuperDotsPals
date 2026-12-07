@@ -69,34 +69,49 @@ const MORE_ITEMS:MoreItem[]=[
 function whenLabel(iso:string){const d=new Date(iso),now=new Date(),y=new Date();y.setDate(now.getDate()-1);const time=d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
  if(d.toDateString()===now.toDateString())return 'Today '+time;if(d.toDateString()===y.toDateString())return 'Yesterday';
  return (now.getTime()-d.getTime())<6*864e5?d.toLocaleDateString(undefined,{weekday:'short'}):d.toLocaleDateString(undefined,{month:'short',day:'numeric'});}
-type PalRecent={key:string;kind:'chat'|'journal';text:string;at:string};
+type PalItem={key:string;text:string;at:string;meta?:string};
+type PalKind='chat'|'call'|'diary';
+const AUTO_DIARY='("","Mood check-in","Watch mood check-in")';
 function PalHome({active,onCall,onChat,onJournal}:{active:boolean;onCall:()=>void;onChat:()=>void;onJournal:()=>void}){
- const [recent,setRecent]=useState<PalRecent[]>([]),[week,setWeek]=useState(0);
+ const [lists,setLists]=useState<Record<PalKind,PalItem[]>>({chat:[],call:[],diary:[]}),[week,setWeek]=useState(0),[open,setOpen]=useState<PalKind|null>(null);
  useEffect(()=>{if(!active)return;let live=true;(async()=>{const {data:{user}}=await supabase.auth.getUser();if(!user)return;
   const since=new Date();since.setDate(since.getDate()-6);since.setHours(0,0,0,0);
-  const [m,j,c]=await Promise.all([
-   supabase.from('wellness_messages').select('content,created_at').eq('user_id',user.id).eq('role','user').order('created_at',{ascending:false}).limit(1),
-   supabase.from('wellness_journal').select('id,body,occurred_at').eq('user_id',user.id).not('body','is',null).not('body','in','("","Mood check-in","Watch mood check-in")').order('occurred_at',{ascending:false}).limit(3),
-   supabase.from('wellness_journal').select('id',{count:'exact',head:true}).eq('user_id',user.id).not('body','is',null).not('body','in','("","Mood check-in","Watch mood check-in")').gte('occurred_at',since.toISOString())]);
+  const [m,j,v]=await Promise.all([
+   supabase.from('wellness_messages').select('content,created_at').eq('user_id',user.id).eq('role','user').order('created_at',{ascending:false}).limit(200),
+   supabase.from('wellness_journal').select('id,body,occurred_at').eq('user_id',user.id).not('body','is',null).not('body','in',AUTO_DIARY).order('occurred_at',{ascending:false}).limit(60),
+   supabase.from('voice_calls').select('id,started_at,ended_at,duration_seconds').eq('user_id',user.id).gt('duration_seconds',0).order('started_at',{ascending:false}).limit(40)]);
   if(!live)return;
-  const rows:PalRecent[]=[...(m.data||[]).map((r:any)=>({key:'c',kind:'chat' as const,text:r.content,at:r.created_at})),...(j.data||[]).map((r:any)=>({key:'j'+r.id,kind:'journal' as const,text:String(r.body).replace(/^From Ask MoodPal: /,''),at:r.occurred_at}))];
-  setRecent(rows.sort((a,b)=>Date.parse(b.at)-Date.parse(a.at)).slice(0,3));setWeek(c.count||0);
+  const chat:PalItem[]=[];const byDay:Record<string,number>={};
+  for(const r of (m.data||[]) as any[]){const k=new Date(r.created_at).toDateString();if(byDay[k]==null){byDay[k]=chat.length;chat.push({key:'c'+k,text:r.content,at:r.created_at,meta:'1 message'})}else{const it=chat[byDay[k]];it.meta=(parseInt(it.meta||'1')+1)+' messages'}}
+  const diaryRows=((j.data||[]) as any[]).map(r=>({id:r.id,text:String(r.body).replace(/^From Ask MoodPal: /,''),at:r.occurred_at as string}));const used=new Set<string>();
+  const call:PalItem[]=((v.data||[]) as any[]).map(c=>{const s0=Date.parse(c.started_at),s1=Date.parse(c.ended_at||c.started_at)+5*60e3;const d=diaryRows.find(r=>!used.has(r.id)&&Date.parse(r.at)>=s0&&Date.parse(r.at)<=s1);if(d)used.add(d.id);const min=Math.max(1,Math.round(c.duration_seconds/60));return {key:'v'+c.id,text:d?d.text:'Voice call',at:c.started_at,meta:min+' min'+(d?' \u00B7 Logged to your diary':'')}});
+  const diary=diaryRows.filter(r=>!used.has(r.id)).map(r=>({key:'d'+r.id,text:r.text,at:r.at}));
+  setLists({chat,call,diary});setWeek(diary.filter(r=>Date.parse(r.at)>=since.getTime()).length);
  })();return()=>{live=false}},[active]);
- const lastChat=recent.find(r=>r.kind==='chat');
+ const lastChat=lists.chat[0];
  const tiles:[string,string,string,string,string,()=>void][]=[['call','Call','Talk by voice','#34B37E','#E3F4EA',onCall],['chatbubble-ellipses','Chat',lastChat?lastChat.text:'Type anything','#8A63D2','#F1EBFE',onChat],['book','Diary',week?week+' this week':'Write or talk','#E3A426','#FFF3D6',onJournal]];
- const meta={chat:['chatbubble-ellipses','Chat','#8A63D2','#F1EBFE',onChat],journal:['book','Diary','#E3A426','#FFF3D6',onJournal]} as const;
+ const cats:[PalKind,string,string,string,string,()=>void][]=[['chat','chatbubble-ellipses','Chat','#8A63D2','#F1EBFE',onChat],['call','call','Voice calls','#34B37E','#E3F4EA',onCall],['diary','book','Diary','#E3A426','#FFF3D6',onJournal]];
+ const snip=(it:PalItem)=>'\u201C'+it.text.replace(/\s+/g,' ').trim()+'\u201D';
+ const cur=open?cats.find(c=>c[0]===open)!:null;
  return <View style={{gap:18}}>
   <View style={{alignItems:'center',gap:8}}><View style={s.palRing}><SuperdotMascot id="Joyful" size={104}/></View><Text style={s.palTileSub}>Here whenever you want to talk</Text><VoicePalChip label="Voice"/></View>
   <View style={{flexDirection:'row',gap:10}}>{tiles.map(([icon,label,sub,fg,bg,onPress])=><Pressable key={label} accessibilityRole="button" accessibilityLabel={label+', '+sub} onPress={onPress} style={({pressed})=>[s.palTile,pressed&&{opacity:.8}]}>
    <View style={[s.palTileIcon,{backgroundColor:bg}]}><Ionicons name={icon as React.ComponentProps<typeof Ionicons>['name']} size={18} color={fg}/></View>
    <Text style={s.palTileLabel}>{label}</Text><Text style={s.palTileSub} numberOfLines={1}>{sub}</Text>
   </Pressable>)}</View>
-  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={s.palHead} accessibilityRole="header">Recent</Text>{recent.length?<Pressable accessibilityRole="button" hitSlop={8} onPress={onJournal}><Text style={s.palSee}>See all</Text></Pressable>:null}</View>
-  <View style={s.palCard}>{recent.length?recent.map((r,i)=>{const [icon,label,fg,bg,onPress]=meta[r.kind];return <Pressable key={r.key} accessibilityRole="button" accessibilityLabel={label+', '+r.text.slice(0,80)+', '+whenLabel(r.at)} onPress={onPress} style={({pressed})=>[s.palRecent,i>0&&s.palRecentLine,pressed&&{opacity:.7}]}>
-   <View style={[s.palTileIcon,{backgroundColor:bg}]}><Ionicons name={icon as React.ComponentProps<typeof Ionicons>['name']} size={18} color={fg}/></View>
-   <View style={{flex:1}}><Text style={s.palRecentTitle}>{label}</Text><Text style={s.palTileSub} numberOfLines={1}>{'\u201C'+r.text.replace(/\s+/g,' ').trim()+'\u201D \u00B7 '+whenLabel(r.at)}</Text></View>
-   <Ionicons name="chevron-forward" size={18} color={NAV_OFF}/>
-  </Pressable>}):<Text style={[s.palTileSub,{padding:16,textAlign:'center'}]}>Your chats and diary entries will show up here.</Text>}</View>
+  <Text style={s.palHead} accessibilityRole="header">Recent</Text>
+  <View style={s.palCard}>{cats.map(([kind,icon,label,fg,bg],i)=>{const items=lists[kind],top=items[0];const sub=top?snip(top)+' \u00B7 '+whenLabel(top.at):'Nothing yet';return <Pressable key={kind} disabled={!top} accessibilityRole="button" accessibilityLabel={label+', '+items.length+', '+sub} onPress={()=>setOpen(kind)} style={({pressed})=>[s.palRecent,i>0&&s.palRecentLine,pressed&&{opacity:.7}]}>
+   <View style={[s.palTileIcon,{backgroundColor:bg,marginBottom:0}]}><Ionicons name={icon as React.ComponentProps<typeof Ionicons>['name']} size={18} color={fg}/></View>
+   <View style={{flex:1}}><Text style={s.palRecentTitle}>{label}{items.length?<Text style={s.palTileSub}>{'  '+items.length}</Text>:null}</Text><Text style={s.palTileSub} numberOfLines={1}>{sub}</Text></View>
+   {top?<Ionicons name="chevron-forward" size={18} color={NAV_OFF}/>:null}
+  </Pressable>})}</View>
+  <Modal visible={!!open} transparent animationType="slide" onRequestClose={()=>setOpen(null)}><Pressable accessibilityLabel="Close" style={s.palScrim} onPress={()=>setOpen(null)}><Pressable style={s.palSheet}>
+   {cur?<><View style={s.palGrab}/><View style={{flexDirection:'row',alignItems:'center',gap:10,marginBottom:6}}><View style={[s.palTileIcon,{backgroundColor:cur[4],marginBottom:0}]}><Ionicons name={cur[1] as React.ComponentProps<typeof Ionicons>['name']} size={18} color={cur[3]}/></View><Text style={[s.palHead,{flex:1}]}>{cur[2]}</Text><Pressable accessibilityRole="button" accessibilityLabel="Close" hitSlop={8} onPress={()=>setOpen(null)}><Ionicons name="close" size={22} color={NAV_GREY}/></Pressable></View>
+   <ScrollView style={{maxHeight:460}} showsVerticalScrollIndicator={false}>{lists[cur[0]].map((it,i)=><Pressable key={it.key} accessibilityRole="button" onPress={()=>{setOpen(null);cur[5]()}} style={({pressed})=>[s.palRecent,i>0&&s.palRecentLine,pressed&&{opacity:.7}]}>
+    <View style={{flex:1,gap:2}}><Text style={s.palRecentTitle} numberOfLines={2}>{it.text.replace(/\s+/g,' ').trim()}</Text><Text style={s.palTileSub}>{whenLabel(it.at)+(it.meta?' \u00B7 '+it.meta:'')}</Text></View>
+    <Ionicons name="chevron-forward" size={18} color={NAV_OFF}/>
+   </Pressable>)}</ScrollView></>:null}
+  </Pressable></Pressable></Modal>
  </View>;
 }
 function Card({children,style}: {children:React.ReactNode;style?:any}) { return <View style={[s.card,style]}>{children}</View>; }
@@ -461,7 +476,7 @@ const s=StyleSheet.create({
  chatBar:{flexDirection:'row',alignItems:'center',height:54,borderRadius:27,backgroundColor:'rgba(255,255,255,0.97)',paddingLeft:7,paddingRight:16,...SOFT_SHADOW},chatMain:{flex:1,flexDirection:'row',alignItems:'center',gap:11,height:54},chatWave:{width:40,height:40,borderRadius:20,backgroundColor:'#E6F4EA',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:3},chatText:{flex:1,fontSize:16,fontWeight:'600',color:'#6E6488'},chatMic:{width:36,height:36,alignItems:'center',justifyContent:'center'},
  plusBtn:{width:50,height:50,borderRadius:25,backgroundColor:'#fff',borderWidth:1.5,borderColor:'#ECECF1',alignItems:'center',justifyContent:'center',...SOFT_SHADOW},
  qlSheet:{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,paddingHorizontal:24,paddingTop:10,gap:16},qlGrab:{alignSelf:'center',width:40,height:5,borderRadius:3,backgroundColor:'#E2E0E8'},qlTitle:{fontSize:20,fontWeight:'900',color:'#2B1E45'},qlItem:{alignItems:'center',gap:7,width:72},qlIcon:{width:60,height:60,borderRadius:30,alignItems:'center',justifyContent:'center'},qlLabel:{fontSize:13,fontWeight:'700',color:'#2B1E45'},
- palRing:{width:136,height:136,borderRadius:68,borderWidth:6,borderColor:'#9B7BE0',backgroundColor:'#F1EBFE',alignItems:'center',justifyContent:'center'},palTile:{flex:1,backgroundColor:'#fff',borderRadius:20,padding:12,gap:4,...SOFT_SHADOW},palTileIcon:{width:36,height:36,borderRadius:18,alignItems:'center',justifyContent:'center',marginBottom:6},palTileLabel:{fontSize:16,fontWeight:'900',color:C.ink},palTileSub:{fontSize:12,color:C.muted},palHead:{fontSize:19,fontWeight:'900',color:C.ink},palSee:{fontSize:13,fontWeight:'800',color:'#6B5BA8'},palCard:{backgroundColor:'#fff',borderRadius:22,paddingHorizontal:14,...SOFT_SHADOW},palRecent:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12},palRecentLine:{borderTopWidth:1,borderTopColor:'#F0EEF4'},palRecentTitle:{fontSize:15,fontWeight:'800',color:C.ink},
+ palScrim:{flex:1,backgroundColor:'rgba(20,14,40,0.35)',justifyContent:'flex-end'},palSheet:{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,padding:18,paddingBottom:34},palGrab:{alignSelf:'center',width:40,height:5,borderRadius:3,backgroundColor:'#E2DFEA',marginBottom:12},palRing:{width:136,height:136,borderRadius:68,borderWidth:6,borderColor:'#9B7BE0',backgroundColor:'#F1EBFE',alignItems:'center',justifyContent:'center'},palTile:{flex:1,backgroundColor:'#fff',borderRadius:20,padding:12,gap:4,...SOFT_SHADOW},palTileIcon:{width:36,height:36,borderRadius:18,alignItems:'center',justifyContent:'center',marginBottom:6},palTileLabel:{fontSize:16,fontWeight:'900',color:C.ink},palTileSub:{fontSize:12,color:C.muted},palHead:{fontSize:19,fontWeight:'900',color:C.ink},palSee:{fontSize:13,fontWeight:'800',color:'#6B5BA8'},palCard:{backgroundColor:'#fff',borderRadius:22,paddingHorizontal:14,...SOFT_SHADOW},palRecent:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12},palRecentLine:{borderTopWidth:1,borderTopColor:'#F0EEF4'},palRecentTitle:{fontSize:15,fontWeight:'800',color:C.ink},
  profileBtn:{width:36,height:36,borderRadius:18,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',...CARD_EDGE},
  seg:{flexDirection:'row',marginHorizontal:20,marginTop:8,padding:4,borderRadius:20,backgroundColor:'rgba(255,255,255,0.6)',gap:4},segItem:{flex:1,height:38,borderRadius:16,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6},segOn:{backgroundColor:'#fff',...SOFT_SHADOW,elevation:2},segText:{fontSize:14,fontWeight:'800'},segBadge:{minWidth:17,height:17,borderRadius:9,paddingHorizontal:4,backgroundColor:'#EF4444',alignItems:'center',justifyContent:'center'},
  navIco:{width:52,height:30,borderRadius:15,alignItems:'center',justifyContent:'center'},navIcoOn:{backgroundColor:'#E3F7EE'},
