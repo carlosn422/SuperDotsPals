@@ -27,7 +27,7 @@ export function useScreenTimeToday(){
  const {state,byDay}=useSocialData();
  if(!socialTrackSupported||!state?.enabled)return null;
  const used=ownerMinutesOn(byDay),limit=state.limitMinutes||0;
- return {used:formatMins(used),detail:!limit?'No daily limit':used>=limit?'Limit reached':`${formatMins(Math.max(0,limit-used))} left of ${formatMins(limit)}`};
+ return {usedMin:used,limitMin:limit,used:formatMins(used),detail:!limit?'No daily limit':used>=limit?'Limit reached':`${formatMins(Math.max(0,limit-used))} left of ${formatMins(limit)}`};
 }
 
 function useMoods(){

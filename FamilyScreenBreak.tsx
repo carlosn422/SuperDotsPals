@@ -269,6 +269,28 @@ function MintWave({edge,height=560}:{edge:'top'|'bottom';height?:number}){
  </Svg>;
 }
 
+// Compact live break card for the Habits page; controls this iPhone's running break.
+export function HabitBreakCard(){
+ const [state,setState]=useBreakState();const {isPlus,showPaywall}=usePlus();
+ const s=state?.session&&state.session.status==='active'?state.session:null;
+ const now=useNow(!!s);const [busy,setBusy]=useState(false);
+ if(!s||s.deadline*1000<=now)return null;
+ const ms=s.deadline*1000-now,frac=Math.max(0,Math.min(1,ms/1000/Math.max(1,s.grantedSeconds))),color=heroColor(frac,ms);
+ const add=state?.addTimeOptions?.includes(5)?5:(state?.addTimeOptions?.[0]||5);
+ const run=(a:BreakAction)=>{if(busy)return;setBusy(true);try{const r=sendBreakCommand(a,{childId:s.childId,minutes:a==='addTime'?add:undefined,session:s});if(r.state)setState(r.state);if(!r.ok){if(r.code==='plus')showPaywall('screenBreak');else Alert.alert('Screen break',r.error||'Something went wrong. Please try again.')}else void syncScreenBreak(isPlus)}finally{setBusy(false)}};
+ const R=23,C=2*Math.PI*R,btn={flex:1,height:44,borderRadius:22,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6} as const;
+ return <View style={{backgroundColor:'#fff',borderRadius:22,padding:14,gap:12,...CARD_EDGE}}>
+  <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
+   <View style={{width:56,height:56,alignItems:'center',justifyContent:'center'}}><Svg width={56} height={56} style={{position:'absolute'}}><Circle cx={28} cy={28} r={R} stroke="#ECEAF2" strokeWidth={5} fill="none"/><Circle cx={28} cy={28} r={R} stroke={color} strokeWidth={5} fill="none" strokeLinecap="round" strokeDasharray={`${C*frac} ${C}`} transform="rotate(-90 28 28)"/></Svg><Ionicons name="time" size={21} color={color}/></View>
+   <View style={{flex:1,gap:2}}><Text style={{fontSize:11,fontWeight:'900',letterSpacing:.8,color}}>SCREEN BREAK ON</Text><Text style={{fontSize:17,fontWeight:'900',color:T.ink}} numberOfLines={1}>{s.childName} · This iPhone</Text><Text style={{fontSize:12,color:T.muted}} accessibilityRole="timer">{countdown(ms)} left · ends {clock(s.deadline)}</Text></View>
+  </View>
+  <View style={{flexDirection:'row',gap:10}}>
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Add '+add+' minutes'} disabled={busy} onPress={()=>run('addTime')} style={[btn,{backgroundColor:'#EEEDF2'}]}><Ionicons name="add" size={17} color={T.primary}/><Text style={{fontSize:14,fontWeight:'800',color:T.primary}}>{add} min</Text></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel="End screen break now" disabled={busy} onPress={()=>run('endNow')} style={[btn,{backgroundColor:T.primary}]}><Ionicons name="stop" size={14} color="#fff"/><Text style={{fontSize:14,fontWeight:'800',color:'#fff'}}>End now</Text></TouchableOpacity>
+  </View>
+ </View>;
+}
+
 function TimerHero({remainingMs,grantedSec,endsAt,name,device,disabled,onAdd,onEnd}:{remainingMs:number;grantedSec:number;endsAt:number;name:string;device:string;disabled:boolean;onAdd:()=>void;onEnd:()=>void}){
  const frac=Math.max(0,Math.min(1,remainingMs/1000/Math.max(1,grantedSec))),color=heroColor(frac,remainingMs);
  return <View style={{gap:12}}>

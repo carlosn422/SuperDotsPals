@@ -16,7 +16,8 @@ const CHOICES:Record<Kind,{label:string;n:number}[]>={
  water:[{label:'4 oz',n:4},{label:'8 oz',n:8},{label:'12 oz',n:12},{label:'16 oz',n:16}],
  caffeine:[{label:'Americano',n:95},{label:'Latte',n:80},{label:'Espresso',n:64},{label:'Tea',n:30}],
 };
-const DEFAULT:Record<Kind,number>={water:8,caffeine:95};
+export const DRINK_STEP:Record<Kind,number>={water:8,caffeine:95};
+const DEFAULT=DRINK_STEP;
 const unit=(k:Kind,n:number)=>k==='water'?`${n} oz`:`${n} mg`;
 const CUP=cupPath();
 

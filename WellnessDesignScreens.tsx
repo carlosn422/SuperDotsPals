@@ -1,5 +1,7 @@
 import React from 'react';
-import {View,Text,TouchableOpacity,StyleSheet} from 'react-native';
+import {View,Text,TouchableOpacity,StyleSheet,ActivityIndicator} from 'react-native';
+import {useAppMindfulness,useHealthGoals} from './HealthDetail';
+import {HabitBreakCard} from './FamilyScreenBreak';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import SuperdotMascot from './SuperdotMascot';
 import {Image as RNImage} from 'react-native';
@@ -8,7 +10,7 @@ import {supabase} from './supabase';
 import {usePlus} from './PlusStore';
 import {useScreenTimeToday} from './SocialHrv';
 import {rowAmount,useDrinkGoals} from './Drinks';
-import {DrinkQuickCard} from './DrinkQuickAdd';
+import {DrinkQuickCard,DRINK_STEP} from './DrinkQuickAdd';
 import HealthDataPanel,{HealthMiniStats,useSavedHealth} from './HealthDataPanel';
 import RecoveryInsights from './RecoveryInsights';
 import {InviteFriendsCard,LockedPreviewCard,PlusBadge,PlusOfferCard,UpgradePill} from './TodayUpsell';
@@ -111,70 +113,44 @@ function TodayHealthDays({accent,onBreathing,onChat,day:dayProp,onDay}:{accent:s
   <BodyTodayCard day={day} onMindfulness={onBreathing} onChat={onChat}/>
  </>;
 }
-export function WellnessActions({companion,accent,water,onWater,onCaffeine,onChat,onMood,onJournal,onBreathing,onSocial,caffeine,onAddWater,onAddCaffeine,addingWater,addingCaffeine}:{onAddWater:(delta:number)=>Promise<boolean>;onAddCaffeine:(delta:number)=>Promise<boolean>;addingWater:boolean;addingCaffeine:boolean;onSocial?:()=>void;companion:string;accent:string;water:number;caffeine:number;onWater:()=>void;onCaffeine:()=>void;onChat:()=>void;onMood:()=>void;onJournal:()=>void;onBreathing:()=>void}){
- const day=0;
- const [pastAmounts,setPastAmounts]=React.useState({water:0,caffeine:0});
+export function WellnessActions({checkinMood,checkinAt,companion,accent,water,onWater,onCaffeine,onChat,onMood,onJournal,onBreathing,onSocial,caffeine,onAddWater,onAddCaffeine,addingWater,addingCaffeine}:{checkinMood?:string;checkinAt?:string|null;onAddWater:(delta:number)=>Promise<boolean>;onAddCaffeine:(delta:number)=>Promise<boolean>;addingWater:boolean;addingCaffeine:boolean;onSocial?:()=>void;companion:string;accent:string;water:number;caffeine:number;onWater:()=>void;onCaffeine:()=>void;onChat:()=>void;onMood:()=>void;onJournal:()=>void;onBreathing:()=>void}){
  const {goals:drinkGoals}=useDrinkGoals(usePlus().isPlus);
- const [activitySummary,setActivitySummary]=React.useState<{count:number;minutes:number;journal:number;lastJournal?:string}>({count:0,minutes:0,journal:0});
+ const {goals}=useHealthGoals();
  const screenTime=useScreenTimeToday();
- React.useEffect(()=>{let active=true;(async()=>{
-  const {data:{user}}=await supabase.auth.getUser();if(!user)return;
-  const start=new Date();start.setDate(start.getDate()+day);start.setHours(0,0,0,0);
-  const end=new Date(start);end.setDate(end.getDate()+1);
-  const [{data,error},journal,last]=await Promise.all([
-   supabase.from('wellness_activities').select('duration_minutes').eq('user_id',user.id).gte('occurred_at',start.toISOString()).lt('occurred_at',end.toISOString()),
-   supabase.from('wellness_journal').select('id',{count:'exact',head:true}).eq('user_id',user.id).gte('occurred_at',start.toISOString()).lt('occurred_at',end.toISOString()),
-   supabase.from('wellness_journal').select('occurred_at').eq('user_id',user.id).lt('occurred_at',end.toISOString()).order('occurred_at',{ascending:false}).limit(1).maybeSingle()]);
-  if(error){console.warn('Loading recorded activities failed',error.message);return;}
-  if(active)setActivitySummary({count:data?.length||0,minutes:(data||[]).reduce((sum,r)=>sum+Number(r.duration_minutes||0),0),journal:journal.count||0,lastJournal:last.data?.occurred_at});
- })();return()=>{active=false}},[day]);
- React.useEffect(()=>{let alive=true;if(day===0)return;
- (async()=>{try{const {data:{user}}=await supabase.auth.getUser();if(!user)return;
- const d=new Date();d.setDate(d.getDate()+day);d.setHours(0,0,0,0);
- const end=new Date(d);end.setDate(end.getDate()+1);
- const {data,error}=await supabase.from('habit_entries').select('habit,amount,unit').eq('user_id',user.id).in('habit',['water','caffeine']).gte('recorded_at',d.toISOString()).lt('recorded_at',end.toISOString()).order('recorded_at',{ascending:false}).limit(100);
- if(error)throw error;if(alive){const w=data?.find(r=>r.habit==='water'),c=data?.find(r=>r.habit==='caffeine');setPastAmounts({water:w?rowAmount(w):0,caffeine:c?rowAmount(c):0})};
- }catch(e){console.warn('Daily habit history unavailable',e)}})();return()=>{alive=false};
- },[day]);
- const shownWater=day===0?water:pastAmounts.water,shownCaffeine=day===0?caffeine:pastAmounts.caffeine;
- const end=day<-6?Math.min(0,day+3):0;
- const dates=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+end+i-6);return d});
- const {isPlus:plusMember}=usePlus();
- const onDay=day===0?'today':'that day';
- const lastJournal=(()=>{if(!activitySummary.lastJournal)return 'Your private reflections';const d=new Date(activitySummary.lastJournal);d.setHours(0,0,0,0);const t=new Date();t.setHours(0,0,0,0);const n=Math.round((t.getTime()-d.getTime())/864e5);return 'Last: '+(n<=0?'today':n===1?'yesterday':n+' days ago')})();
- const tile=(o:{title:string;stat:string;detail:string;tint:string;color:string;onPress:()=>void;art?:React.ReactNode;icon?:any;pal?:string;peek?:string;plus?:boolean;play?:boolean})=>(
-  <TouchableOpacity key={o.title} accessibilityRole="button" accessibilityLabel={`${o.title}. ${o.stat}. ${o.detail}`} onPress={o.onPress} activeOpacity={0.85} style={{flexBasis:'46%',flexGrow:1,minHeight:150,backgroundColor:o.tint,borderRadius:24,padding:14,overflow:'hidden'}}>
-   {o.art?<View style={{flexDirection:'row',alignItems:'flex-end',gap:6,height:50,marginBottom:10}}>{o.art}</View>:o.pal?<View style={{marginLeft:-4,marginTop:-4,marginBottom:4}}><SuperdotMascot id={o.pal} size={56} animate={false}/></View>:<View style={{width:50,height:50,borderRadius:25,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',marginBottom:10}}><Ionicons name={o.icon} size={25} color={o.color}/></View>}
-   {o.plus?<View style={{position:'absolute',top:14,right:12}}><PlusBadge/></View>:null}
-   {o.peek?<View pointerEvents="none" style={{position:'absolute',right:-8,top:38}}><SuperdotMascot id={o.peek} size={56} animate={false}/></View>:null}
-   <Text style={{fontSize:16,fontWeight:'900',color:INK}} numberOfLines={1}>{o.title}</Text>
-   <Text style={{fontSize:14,fontWeight:'800',color:o.color,marginTop:2}} numberOfLines={1}>{o.stat}</Text>
-   <Text style={{fontSize:11,color:MUTED,marginTop:3,marginRight:o.play?46:34}} numberOfLines={2}>{o.detail}</Text>
-   <View style={{position:'absolute',right:10,bottom:10,width:o.play?42:30,height:o.play?42:30,borderRadius:21,backgroundColor:o.play?APP_THEME.primary:o.color,alignItems:'center',justifyContent:'center'}}><Ionicons name={o.play?'play':'chevron-forward'} size={o.play?18:16} color="#fff" style={o.play?{marginLeft:2}:undefined}/></View>
-  </TouchableOpacity>);
- return <View style={[s.page,{gap:15}]}>
-  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-   <View><Text style={{color:MUTED,fontSize:12,marginTop:2}}>Small steps for a calmer day</Text></View>
-  </View>
-  <TouchableOpacity onPress={onMood} style={{backgroundColor:'#FFFFFF',shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5},borderRadius:23,padding:18,flexDirection:'row',alignItems:'center',gap:13}}>
-   <View style={{flex:1,gap:7}}><Text style={{fontSize:11,letterSpacing:1,fontWeight:'900',color:'#7A6FA0'}}>YOUR DAILY CHECK-IN</Text>
-    <Text style={{fontSize:20,fontWeight:'900',color:INK}}>How are you feeling?</Text>
-    <Text style={{fontSize:12,color:MUTED,lineHeight:18}}>Name the emotion, then add details only if you want to.</Text>
-    <Text style={{fontSize:13,fontWeight:'800',color:accent,marginTop:3}}>Check in  →</Text></View>
-   <SuperdotMascot id={companion} size={91}/>
-  </TouchableOpacity>
-  <View style={{gap:9}}><SectionHeading title="Tools"/>
-   <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>
-    {onSocial?tile({title:'Screen Time',icon:'phone-portrait',tint:'#EAF1FF',color:'#5B8DEF',onPress:onSocial,stat:screenTime?screenTime.used+' today':'Set up',detail:screenTime?screenTime.detail:'Track app time & stress'}):null}
-    {tile({title:'Breathing',pal:'calm',tint:'#E4F6EA',color:'#2E9A6B',onPress:onBreathing,play:true,stat:'1 min calm',detail:'Box & unwind too'})}
-   </View>
-  </View>
-  <View style={{gap:9}}><SectionHeading title="Drinks"/>
-   <View style={{flexDirection:'row',gap:12,alignItems:'flex-start'}}>
-    <DrinkQuickCard kind="water" label="Water" value={water} goal={drinkGoals.water} onOpen={onWater} onAdd={onAddWater} adding={addingWater}/>
-    <DrinkQuickCard kind="caffeine" label="Caffeine" value={caffeine} goal={drinkGoals.caffeine} onOpen={onCaffeine} onAdd={onAddCaffeine} adding={addingCaffeine}/>
-   </View>
-  </View>
+ const todayKey=new Date().toDateString();
+ const breathe=useAppMindfulness(1,water+caffeine)[todayKey]||0;
+ const [done,setDone]=React.useState<Set<string>>(new Set());
+ React.useEffect(()=>{let alive=true;(async()=>{try{const {data:{user}}=await supabase.auth.getUser();if(!user)return;
+  const start=new Date();start.setHours(0,0,0,0);start.setDate(start.getDate()-6);
+  const [j,h]=await Promise.all([supabase.from('wellness_journal').select('occurred_at').eq('user_id',user.id).not('mood','is',null).gte('occurred_at',start.toISOString()).limit(200),
+   supabase.from('habit_entries').select('recorded_at').eq('user_id',user.id).gte('recorded_at',start.toISOString()).limit(500)]);
+  if(!alive)return;const d=new Set<string>();(j.data||[]).forEach(r=>d.add(new Date(r.occurred_at).toDateString()));(h.data||[]).forEach(r=>d.add(new Date(r.recorded_at).toDateString()));setDone(d);
+ }catch(e){console.warn('Habit week unavailable',e)}})();return()=>{alive=false}},[water,caffeine,checkinAt,breathe]);
+ const checked=!!checkinAt&&new Date(checkinAt).toDateString()===todayKey;
+ const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i-6);return d});
+ const cap=(v:string)=>v.charAt(0).toUpperCase()+v.slice(1);
+ const rows:{k:string;icon:any;color:string;label:string;value:string;done:boolean;open:()=>void;add?:()=>void;busy?:boolean}[]=[
+  {k:'checkin',icon:'partly-sunny',color:'#8A63D2',label:'Check-in',value:checked&&checkinMood?cap(checkinMood):'Not yet',done:checked,open:onMood,add:onMood},
+  {k:'water',icon:'water',color:'#3F8FD8',label:'Water',value:`${water} / ${drinkGoals.water} oz`,done:water>=drinkGoals.water,open:onWater,add:()=>void onAddWater(DRINK_STEP.water),busy:addingWater},
+  {k:'caffeine',icon:'cafe',color:'#A8743F',label:'Caffeine',value:`${caffeine} / ${drinkGoals.caffeine} mg`,done:false,open:onCaffeine,add:()=>void onAddCaffeine(DRINK_STEP.caffeine),busy:addingCaffeine},
+  ...(onSocial?[{k:'screen',icon:'phone-portrait',color:'#5B8DEF',label:'Screen Time',value:screenTime?(screenTime.limitMin?`${screenTime.usedMin} / ${screenTime.limitMin} min`:screenTime.used):'Set up',done:false,open:onSocial}]:[]),
+  {k:'breathe',icon:'leaf',color:'#2E9A6B',label:'Breathe',value:`${Math.round(breathe)} / ${goals.mindfulness} min`,done:breathe>=goals.mindfulness,open:onBreathing,add:onBreathing},
+ ];
+ const dot={width:30,height:30,borderRadius:15,alignItems:'center',justifyContent:'center'} as const;
+ return <View style={[s.page,{gap:14}]}>
+  <View style={{flexDirection:'row'}}>{days.map(d=>{const k=d.toDateString(),now=k===todayKey,ok=done.has(k);return <View key={k} style={{flex:1,alignItems:'center',gap:4}} accessibilityLabel={d.toLocaleDateString(undefined,{weekday:'long'})+(ok?', habits logged':'')}>
+   <Text style={{fontSize:11,fontWeight:'800',color:MUTED}}>{'SMTWTFS'[d.getDay()]}</Text>
+   <Text style={{fontSize:15,fontWeight:'900',color:INK}}>{d.getDate()}</Text>
+   <View style={[dot,{backgroundColor:ok?'#3E9B74':'transparent',borderWidth:ok?0:now?2:1.5,borderColor:now?'#3E9B74':'#D9D6E2',borderStyle:ok||now?'solid':'dashed'}]}>{ok?<Ionicons name="checkmark" size={17} color="#fff"/>:null}</View>
+  </View>})}</View>
+  <HabitBreakCard/>
+  <SectionHeading title="Today"/>
+  <View style={{backgroundColor:'#fff',borderRadius:22,paddingHorizontal:14,...CARD_EDGE}}>{rows.map((r,i)=><TouchableOpacity key={r.k} onPress={r.open} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={r.label+', '+r.value} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12,borderTopWidth:i?StyleSheet.hairlineWidth:0,borderColor:'#E4E2EA'}}>
+   <View style={{width:36,height:36,borderRadius:12,backgroundColor:r.color+'1F',alignItems:'center',justifyContent:'center'}}><Ionicons name={r.icon} size={19} color={r.color}/></View>
+   <Text style={{flex:1,fontSize:15,fontWeight:'800',color:INK}} numberOfLines={1}>{r.label}</Text>
+   <Text style={{fontSize:14,fontWeight:'800',color:r.color}} numberOfLines={1}>{r.value}</Text>
+   {r.done?<View style={[dot,{backgroundColor:'#3E9B74'}]}><Ionicons name="checkmark" size={17} color="#fff"/></View>:<TouchableOpacity accessibilityRole="button" accessibilityLabel={r.add?'Add '+r.label:'Open '+r.label} hitSlop={6} disabled={r.busy} onPress={r.add||r.open} style={[dot,{backgroundColor:'#F1F0F5'}]}>{r.busy?<ActivityIndicator size="small" color={MUTED}/>:<Ionicons name={r.add?'add':'chevron-forward'} size={17} color={MUTED}/>}</TouchableOpacity>}
+  </TouchableOpacity>)}</View>
  </View>;
 }
 export function WellnessTrends({companion,accent,period,onPeriod,mood}:{companion:string;accent:string;period:string;onPeriod:(p:'Day'|'Week'|'Month'|'Year')=>void;mood:string}){
