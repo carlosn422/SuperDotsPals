@@ -63,7 +63,7 @@ function utf8(b:Uint8Array){
  return s;
 }
 const WS='wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=';
-type Phase='connecting'|'listening'|'speaking'|'ended'|'error';
+type Phase='connecting'|'listening'|'speaking'|'saving'|'ended'|'error';
 type Saved={id:string;summary:string};
 
 export async function loadVoiceGender():Promise<VoiceGender>{
@@ -272,13 +272,14 @@ export default function VoiceFriend({visible,onClose,companion='calm',topic,onTe
         return null;
        }
        if(f.name!=='save_journal_entry')return {id:f.id,name:f.name,response:{error:'unknown tool'}};
+       if(alive)setPhase('saving');
        try{
         const {data:{user}}=await supabase.auth.getUser();if(!user)throw Error('signed out');
         const summary=String(f.args?.summary||'').trim().slice(0,2000);if(!summary)throw Error('empty');
         const {data:row,error}=await supabase.from('wellness_journal').insert({user_id:user.id,body:summary,entry_type:'reflection',mood:f.args?.mood||null,stress_factors:[]}).select('id').single();
-        if(error)throw error;if(alive)setSaved({id:row.id,summary});
+        if(error)throw error;if(alive){setSaved({id:row.id,summary});setPhase(p=>p==='saving'?'listening':p);void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)}
         return {id:f.id,name:f.name,response:{result:'saved for today'}};
-       }catch{return {id:f.id,name:f.name,response:{error:'could not save'}}}
+       }catch{if(alive)setPhase(p=>p==='saving'?'listening':p);return {id:f.id,name:f.name,response:{error:'could not save'}}}
       }));
       const replies=responses.filter(Boolean);
       if(replies.length)ws?.send(JSON.stringify({toolResponse:{functionResponses:replies}}));
@@ -314,7 +315,7 @@ export default function VoiceFriend({visible,onClose,companion='calm',topic,onTe
   if(ok)await waitForMinutes(before);
  }
  async function undo(){if(!saved)return;const id=saved.id;setSaved(null);await supabase.from('wellness_journal').delete().eq('id',id)}
- const status=phase==='connecting'?'Calling your pal…':phase==='speaking'?'Speaking':phase==='listening'?(muted?'Muted':'Listening'):phase==='ended'?'Call ended':'';
+ const status=phase==='connecting'?'Calling your pal…':phase==='speaking'?'Speaking':phase==='saving'?'Saving to your diary…':phase==='listening'?(muted?'Muted':'Listening'):phase==='ended'?'Call ended':'';
  const compact=paused||left!=null;
  const packPicker=(verb:string,rich=false)=>{const p=MINUTE_PACKS.find(x=>x.id===pack)!;return <>
   <View style={st.packs}>{MINUTE_PACKS.map(p=>{const on=pack===p.id,best=p.minutes===60;return <TouchableOpacity key={p.id} accessibilityRole="radio" accessibilityState={{checked:on}} disabled={buying||pending!=null} accessibilityLabel={`${p.minutes} minutes, ${minutePrices[p.id]}${best?', best value':''}`} onPress={()=>setPack(p.id)} style={[st.pack,on&&st.packOn,rich&&on&&st.packLift]}>
@@ -350,7 +351,7 @@ export default function VoiceFriend({visible,onClose,companion='calm',topic,onTe
    <Text style={st.status} accessibilityLiveRegion="polite">{sample&&phase!=='connecting'?(sampleDone?'Sample ended':speaker+' is talking'):paused?'Paused':status}</Text>
    <TouchableOpacity activeOpacity={0.85} disabled={sample||phase!=='speaking'} accessibilityRole="button" accessibilityLabel="Interrupt your pal" onPress={()=>interruptRef.current()} style={[st.stage,compact&&st.stageSmall]}>
     <Animated.View style={[st.ring,compact&&st.ringSmall,{transform:[{scale}]}]}/>
-    <ConnectingWave active={!paused&&(phase==='connecting'||phase==='speaking')}/>
+    <ConnectingWave active={!paused&&(phase==='connecting'||phase==='speaking'||phase==='saving')}/>
    </TouchableOpacity>
    {compact?null:<Text style={[st.note,{opacity:phase==='speaking'&&!sample?1:0}]}>Tap to jump in</Text>}
    {paused?<View style={[st.turn,{alignSelf:'stretch'}]}>
