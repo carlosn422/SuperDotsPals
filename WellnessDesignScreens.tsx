@@ -154,7 +154,7 @@ export function WellnessActions({companion,accent,water,onWater,onCaffeine,onCha
   </TouchableOpacity>);
  return <View style={[s.page,{gap:15}]}>
   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-   <View><Text style={{fontSize:29,fontWeight:'900',color:INK}}>Habits</Text><Text style={{color:MUTED,fontSize:12,marginTop:2}}>Small steps for a calmer day</Text></View>
+   <View><Text style={{color:MUTED,fontSize:12,marginTop:2}}>Small steps for a calmer day</Text></View>
   </View>
   <TouchableOpacity onPress={onMood} style={{backgroundColor:'#FFFFFF',shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5},borderRadius:23,padding:18,flexDirection:'row',alignItems:'center',gap:13}}>
    <View style={{flex:1,gap:7}}><Text style={{fontSize:11,letterSpacing:1,fontWeight:'900',color:'#7A6FA0'}}>YOUR DAILY CHECK-IN</Text>
