@@ -268,9 +268,14 @@ export function useLiveCircleState():CircleStore{
    up(s=>({checkins:s.checkins.map(c=>c.id===id?{...c,open:false}:c)}));void refresh();return true;
   },
   setMissed:(patch:Partial<MissedAlert>)=>{
-   const next={...stRef.current.missed,...patch};up(()=>({missed:next}));
-   void run('Couldn’t save the alert',async()=>supabase.from('circle_notification_prefs').upsert({user_id:await userId(),missed_alert:next.on,missed_alert_hour:next.hour,missed_alert_group:next.groupId,missed_paused:next.paused,timezone:deviceTimezone()},{onConflict:'user_id'}));
+   up(s=>({missed:{...s.missed,...patch}}));
+   // Save only what changed, so a stale device can't overwrite an opt-out made elsewhere.
+   const row:Record<string,any>={timezone:deviceTimezone()};
+   if('on' in patch)row.missed_alert=patch.on;if('hour' in patch)row.missed_alert_hour=patch.hour;
+   if('groupId' in patch)row.missed_alert_group=patch.groupId;if('paused' in patch)row.missed_paused=patch.paused;
+   void run('Couldn’t save the alert',async()=>supabase.from('circle_notification_prefs').upsert({user_id:await userId(),...row},{onConflict:'user_id'}));
   },
+
   setWidgetHideMood:(v:boolean)=>{up(()=>({widgetHideMood:v}));AsyncStorage.setItem(WIDGET_HIDE_MOOD_KEY,v?'1':'0').catch(()=>{})},
   refresh,
   ensurePush:()=>registerPushToken(true),
