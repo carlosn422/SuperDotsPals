@@ -205,15 +205,15 @@ function Pop({children,trigger}:{children:React.ReactNode;trigger:string}){
 const bubble={borderRadius:22,paddingHorizontal:12,paddingVertical:10,maxWidth:'100%' as const};
 
 // The thread is drawn as a road: their stops on the left lane, mine on the right, Little Signals in the middle.
-const ROAD=14,TRAIL='#DCEAE2',COL=176;
+const ROAD=8,TRAIL='#DCEAE2',COL=184;
 type Lane='L'|'C'|'R';
-const laneOf=(it:ThreadItem):Lane=>it.kind==='theirMood'?'L':it.kind==='myMood'||it.kind==='myShare'?'R':'C';
+const laneOf=(it:ThreadItem):Lane=>it.kind==='theirMood'||it.kind==='signal'?'L':'R';
 const laneX=(w:number,l:Lane)=>w*(l==='L'?.27:l==='R'?.73:.5);
 function PathLink({width,from,to,day,connect}:{width:number;from:number;to:number;day?:string;connect:boolean}){
- const h=day?56:30;const d=`M${from} 0 C${from} ${h*.6} ${to} ${h*.4} ${to} ${h}`;
+ const h=day?38:23;const d=`M${from} 0 C${from} ${h*.6} ${to} ${h*.4} ${to} ${h}`;
  return <View style={{height:h,alignItems:'center',justifyContent:'center'}}>
   {connect&&width?<Svg width={width} height={h} style={StyleSheet.absoluteFill}><Path d={d} stroke={TRAIL} strokeWidth={ROAD} fill="none"/><Path d={d} stroke="#fff" strokeWidth={3} strokeDasharray="2 11" strokeLinecap="round" fill="none"/></Svg>:null}
-  {day?<View style={{backgroundColor:'#fff',borderRadius:12,paddingHorizontal:12,paddingVertical:4,shadowColor:'#000',shadowOpacity:.05,shadowRadius:6,shadowOffset:{width:0,height:2}}}><Text style={{fontSize:12,fontWeight:'900',color:CT.muted}}>{day}</Text></View>:null}
+  {day?<View style={{backgroundColor:'#fff',borderRadius:12,paddingHorizontal:12,paddingVertical:4,shadowColor:'#000',shadowOpacity:.05,shadowRadius:6,shadowOffset:{width:0,height:2}}}><Text accessibilityRole="header" style={{fontSize:13,fontWeight:'800',color:CT.ink}}>{day}</Text></View>:null}
  </View>;
 }
 function Mini({initials,color,size=20}:{initials:string;color:string;size?:number}){
@@ -240,8 +240,8 @@ function SignalStop({emoji,mine,lit}:{emoji:string;mine?:boolean;lit?:boolean}){
  return <View style={{width:44,height:44,borderRadius:22,borderWidth:3,borderColor:c.br,backgroundColor:c.bg,alignItems:'center',justifyContent:'center',shadowColor:c.dk,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}}}><Text style={{fontSize:22}}>{emoji}</Text></View>;
 }
 function StopLabel({title,mood,time}:{title:string;mood?:CircleMood;time:string}){
- return <View style={{flexShrink:1,gap:2}}>
-  <Text numberOfLines={2} style={{fontSize:15,fontWeight:'800',color:CT.ink}}>{title}{mood?<Text style={{fontWeight:'900',color:MOOD_TINTS[mood].color}}>{moodLabel(mood)}</Text>:null}</Text>
+ return <View style={{flexShrink:1,gap:3,alignItems:'center'}}>
+  <Text style={{fontSize:15,fontWeight:'800',color:CT.ink,textAlign:'center',lineHeight:20}}>{title}{mood?<Text style={{fontWeight:'900',color:MOOD_TINTS[mood].color}}>{moodLabel(mood)}</Text>:null}</Text>
   <Text style={meta}>{time}</Text>
  </View>;
 }
@@ -250,7 +250,7 @@ function ReactionChip({e,style,who,pending,a11y}:{e:string;style?:EmojiStyle;who
   <Emoji e={e} style={style} size={16}/><Mini {...who} size={14}/>{pending?<Ionicons name="time-outline" size={13} color={CT.muted}/>:null}
  </View>;
 }
-const meta={fontSize:11,color:CT.muted,fontWeight:'600' as const};
+const meta={fontSize:13,color:CT.muted,fontWeight:'600' as const,textAlign:'center' as const};
 
 const UNDO_MS=8000;
 type Draft={e:string;style:EmojiStyle;until:number};
@@ -288,70 +288,156 @@ function QuickSignals({id,first,onMore}:{id:string;first:string;onMore:()=>void}
 type ThreadProps={id:string;focus?:string;onBack:()=>void;onInfo:()=>void;onSend:()=>void;fill?:boolean;padding?:number};
 
 // Full conversation: header, thread (newest at the bottom) and the reaction bar. With `fill` it owns its scrolling.
-const QUICK:[SignalId,string,string][]=[['thinking','Thinking of you','#FFE8EE'],['hug','A hug','#FFF6D6'],['calm','Some calm','#E4F6EA'],['gotthis','You’ve got this','#E5F1FF']];
-export function ConversationScreen({id,onBack,onInfo,onSend,fill,padding=20}:ThreadProps){
+export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=20}:ThreadProps){
  const store=useCircle();useTick(60000);
+ const items=threadItems(store,id).filter(it=>it.kind!=='myShare'&&fresh(it.at));
  const {name}=personName(store,id);const first=firstName(name);
- const items=threadItems(store,id).filter(it=>it.kind!=='myShare'&&fresh(it.at)).reverse();
+ const [limit,setLimit]=useState(()=>{const i=focus?items.findIndex(x=>x.key===focus):-1;return Math.max(40,i>=0?items.length-i:0)});
+ const active=items.filter((x):x is Extract<ThreadItem,{kind:'theirMood'}>=>x.kind==='theirMood');
+ const [picked,setPicked]=useState<string|undefined>(()=>focus&&active.some(x=>x.key===focus)?focus:undefined);
+ const target=active.find(x=>x.key===picked)||active[active.length-1];
  const [newKeys]=useState(()=>new Set(items.filter(it=>it.kind==='signal'?!it.signal.seen:it.kind==='theirMood'?isMoodNew(store,it.mood):it.kind==='myMood'?it.unread:false).map(it=>it.key)));
- // Opening a person marks everything from them read; anything that arrives while it's open is read too.
+ const [pending,setPending]=useState<Record<string,boolean>>({});
+ const [highlight,setHighlight]=useState(focus);
+ const [tw,setTw]=useState(0);
+ useEffect(()=>{if(!highlight)return;const t=setTimeout(()=>setHighlight(undefined),2500);return()=>clearTimeout(t)},[highlight]);
+
+ // Opening the thread reads only this person's activity; anything that arrives while it's open is read too.
  const unreadKey=[...store.inbox.filter(n=>n.friendId===id&&!n.read).map(n=>n.id),...store.signals.filter(s=>s.friendId===id&&!s.seen).map(s=>s.id),...store.friendMoods.filter(m=>m.friendId===id&&isActive(m)&&isMoodNew(store,m)).map(m=>m.id)].join(',');
- useEffect(()=>{markPersonRead(store,id)},[id,unreadKey]);
+ useEffect(()=>{
+  store.inbox.filter(n=>n.friendId===id&&!n.read).forEach(n=>store.markReactionRead(n.id));
+  const sigs=store.signals.filter(s=>s.friendId===id&&!s.seen).map(s=>s.id);if(sigs.length)store.markSignalSeen(sigs);
+  const moods=store.friendMoods.filter(m=>m.friendId===id&&isActive(m)&&isMoodNew(store,m)).map(m=>m.id);if(moods.length)store.markMoodSeen(moods);
+ },[id,unreadKey]);
  useEffect(()=>{const t=setInterval(()=>{if(AppState.currentState==='active')void store.refresh()},20000);return()=>clearInterval(t)},[id]);
- const [sent,setSent]=useState<SignalId|null>(null);
- useEffect(()=>{if(!sent)return;const t=setTimeout(()=>setSent(null),2500);return()=>clearTimeout(t)},[sent]);
- const isFriend=canSignal(store,id);const mood=latestMood(store,id);const p=personFor(store,id);
- const send=(sig:SignalId)=>{
-  if(store.sentSignals.filter(s=>Date.parse(s.at)>now()-3600e3&&s.friendIds.includes(id)).length>=3){Alert.alert('Try again a little later','You can send '+first+' 3 signals per hour.');return}
-  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});
-  store.sendSignal([id],sig);recordKindness('signal',{signal:sig});setSent(sig);
+
+ // A reaction waits UNDO_MS before it's sent (trash can to undo); once sent it's final.
+ const {isPlus}=usePlus();
+ const [sheet,setSheet]=useState(false);
+ const [drafts,setDrafts]=useState<Record<string,Draft>>({});
+ const draftsRef=useRef(drafts);
+ const timers=useRef<Record<string,ReturnType<typeof setTimeout>>>({});
+ const putDraft=(id:string,d?:Draft)=>{clearTimeout(timers.current[id]);delete timers.current[id];const n={...draftsRef.current};if(d)n[id]=d;else delete n[id];draftsRef.current=n;setDrafts(n)};
+ const commit=async(id:string)=>{
+  const d=draftsRef.current[id];if(!d)return;
+  putDraft(id);
+  setPending(p=>({...p,[id]:true}));
+  const ok=await store.react(id,d.e,d.style);
+  if(ok)recordKindness('reaction',{sharedAt:store.friendMoods.find(m=>m.id===id)?.sharedAt});
+  setPending(p=>{const n={...p};delete n[id];return n});
+  Haptics.notificationAsync(ok?Haptics.NotificationFeedbackType.Success:Haptics.NotificationFeedbackType.Error).catch(()=>{});
  };
- const kicker=(s:string)=><Text accessibilityRole="header" style={{fontSize:13,fontWeight:'900',color:CT.muted,letterSpacing:.6,marginHorizontal:4}}>{s.toUpperCase()}</Text>;
- const circle=(e:string,bg:string)=><View style={{width:30,height:30,borderRadius:15,backgroundColor:bg,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:15}}>{e}</Text></View>;
- const now_=<View style={[cs.card,{alignItems:'center',paddingVertical:20,gap:4}]}>
-  {mood?<View style={{width:116,height:116,borderRadius:58,borderWidth:5,borderColor:MOOD_TINTS[mood.mood].color,backgroundColor:MOOD_TINTS[mood.mood].tint,alignItems:'center',justifyContent:'center'}}><MoodPalThumb mood={mood.mood} size={100}/></View>
-   :<Avatar initials={p?.initials||first[0]||'?'} color={p?.color||'#C9D2CE'} size={96}/>}
-  <Text style={{fontSize:22,fontWeight:'900',color:CT.ink,marginTop:8,textAlign:'center'}}>{mood?<>{first} feels <Text style={{color:MOOD_TINTS[mood.mood].color}}>{moodLabel(mood.mood)}</Text></>:first}</Text>
-  <Text style={{fontSize:13,fontWeight:'700',color:CT.muted}}>{mood?'Shared '+ago(mood.sharedAt)+(ago(mood.sharedAt)==='now'?'':' ago'):'No mood shared today'}</Text>
-  {isFriend&&!familyFriend(store,id)?<CheckinButton id={id}/>:null}
- </View>;
- const grid=isFriend?<View style={{gap:8}}>
-  {kicker('Send '+first)}
-  <View style={{flexDirection:'row',justifyContent:'space-between'}}>
-   {QUICK.map(([s,label,tint])=>{const sg=signalById(s);const on=sent===s;return <TouchableOpacity key={s} onPress={()=>send(s)} accessibilityRole="button" accessibilityLabel={'Send '+sg.label+' to '+first}
-    style={{width:'24%',alignItems:'center',gap:6}}>
-    <View style={{width:62,height:62,borderRadius:31,backgroundColor:on?'#2E9A6B':tint,alignItems:'center',justifyContent:'center'}}>{on?<Ionicons name="checkmark" size={28} color="#fff"/>:<Text style={{fontSize:29}}>{sg.emoji}</Text>}</View>
-    <Text numberOfLines={2} style={{fontSize:12,fontWeight:'800',color:on?'#2E9A6B':CT.ink,textAlign:'center'}}>{on?'Sent':label}</Text>
-   </TouchableOpacity>})}
-  </View>
-  <TouchableOpacity onPress={onSend} accessibilityRole="button" style={{alignSelf:'center',paddingVertical:4,paddingHorizontal:10}}><Text style={{fontSize:13,fontWeight:'800',color:'#7A4FD0'}}>More signals</Text></TouchableOpacity>
- </View>:null;
- const today=<View style={{gap:8}}>
-  {kicker('Today')}
-  <View style={[cs.card,{paddingVertical:4,paddingHorizontal:14}]}>
-   {!items.length?<Text style={{paddingVertical:12,fontSize:14,fontWeight:'600',color:CT.muted}}>Nothing in the last 24 hours.</Text>:items.map((it,i)=>{
-    let icon:React.ReactNode,text='',extra:React.ReactNode=null;
-    if(it.kind==='theirMood'){const m=it.mood;icon=<View style={{width:30,height:30,borderRadius:15,backgroundColor:MOOD_TINTS[m.mood].tint,alignItems:'center',justifyContent:'center'}}><MoodPalThumb mood={m.mood} size={26}/></View>;text=first+' felt '+moodLabel(m.mood);
-     if(m.myReaction)extra=<Text style={{fontSize:12,fontWeight:'800',color:'#2E9A6B'}}>You sent {m.myReaction}</Text>}
-    else if(it.kind==='signal'){const sg=signalById(it.signal.signal);icon=circle(sg.emoji,'#FFE8EE');text=first+': '+sg.label}
-    else if(it.kind==='sentSignal'){const sg=signalById(it.signal);icon=circle(sg.emoji,'#EAF7F0');text='You: '+sg.label}
-    else if(it.kind==='myMood'){icon=circle(it.emoji,'#FFE8EE');text=first+' sent '+it.emoji+' to your '+moodLabel(it.mood)+' mood'}
-    return <View key={it.key} accessible style={{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:10,borderTopWidth:i?1:0,borderTopColor:'#F1EFF6'}}>
-     {icon}<Text numberOfLines={2} style={{flex:1,fontSize:14,fontWeight:'700',color:CT.ink}}>{text}</Text>
-     {newKeys.has(it.key)?<View style={{backgroundColor:'#FF5A7A',borderRadius:8,paddingHorizontal:6,paddingVertical:2}}><Text style={{color:'#fff',fontSize:10,fontWeight:'900'}}>NEW</Text></View>:null}
-     {extra}<Text style={{fontSize:12,fontWeight:'700',color:CT.muted}}>{ago(it.at)}</Text>
-    </View>})}
-  </View>
- </View>;
- const toast=sent?<View pointerEvents="none" style={{position:'absolute',left:24,right:24,bottom:24,backgroundColor:'#25145C',borderRadius:18,paddingVertical:13,paddingHorizontal:16,flexDirection:'row',alignItems:'center',gap:10}}>
-  <Text style={{fontSize:20}}>{signalById(sent).emoji}</Text><Text style={{color:'#fff',fontSize:14,fontWeight:'800'}}>Sent to {first}</Text></View>:null;
+ const commitRef=useRef(commit);commitRef.current=commit;
+ const undo=(id:string)=>{putDraft(id);Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(()=>{})};
+ const react=(m:FriendSharedMood,e:string,style:EmojiStyle='standard')=>{
+  if(m.myReaction||pending[m.id])return;
+  Haptics.selectionAsync().catch(()=>{});
+  putDraft(m.id,{e,style,until:Date.now()+UNDO_MS});
+  timers.current[m.id]=setTimeout(()=>void commitRef.current(m.id),UNDO_MS);
+ };
+ // Leaving the app or the conversation sends anything still waiting so it can't get lost.
+ useEffect(()=>{
+  const flush=()=>Object.keys(draftsRef.current).forEach(id=>void commitRef.current(id));
+  const sub=AppState.addEventListener('change',st=>{if(st!=='active')flush()});
+  return()=>{sub.remove();flush()};
+ },[]);
+ const swipe=useRef(PanResponder.create({
+  onMoveShouldSetPanResponder:(_,g)=>g.dy<-12&&Math.abs(g.dy)>Math.abs(g.dx),
+  onPanResponderRelease:(_,g)=>{if(g.dy<-30)setSheet(true)},
+ })).current;
+
+ const scroll=useRef<ScrollView>(null);const atBottom=useRef(true);const didInitial=useRef(false);
+ const shown=items.slice(-limit);
+ let lastDay='';
+ const thread=!items.length?<View style={{alignItems:'center',gap:8,paddingVertical:22,paddingHorizontal:20}}>
+   <PersonAvatar store={store} id={id} size={72}/>
+   <Text style={[cs.heading,{textAlign:'center'}]}>Nothing here yet</Text>
+   <Text style={[cs.muted,{textAlign:'center',lineHeight:18}]}>Moods, reactions and Little Signals from the last 24 hours appear here.</Text>
+  </View>:
+  <View onLayout={e=>setTw(e.nativeEvent.layout.width)}>
+   <View style={{flexDirection:'row',justifyContent:'space-between',marginBottom:6}}>
+    {[{n:first,w:personFor(store,id)},{n:'You',w:undefined}].map((l,i)=><View key={i} style={{flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#fff',borderRadius:14,paddingLeft:3,paddingRight:10,paddingVertical:3}}>
+     <Mini initials={i?'Y':l.w?.initials||first[0]||'?'} color={i?CT.primary:l.w?.color||'#B79CEB'} size={16}/><Text style={{fontSize:13,fontWeight:'900',color:CT.ink}}>{l.n}</Text></View>)}
+   </View>
+   {items.length>shown.length?<TouchableOpacity onPress={()=>{atBottom.current=false;setLimit(l=>l+40)}} accessibilityRole="button" style={{alignSelf:'center',paddingVertical:8,paddingHorizontal:14}}><Text style={{color:CT.primary,fontWeight:'800',fontSize:13}}>Show earlier</Text></TouchableOpacity>:null}
+   {(()=>{const rows=shown.filter(it=>it.kind!=='myShare');
+    const newest=[...rows].reverse().find(it=>it.kind==='theirMood'||it.kind==='myMood')?.key;
+    const p=personFor(store,id);const them:Who={initials:p?.initials||first[0]||'?',color:p?.color||'#B79CEB'};const me:Who={initials:'Y',color:CT.primary};
+    return rows.map((it,i)=>{
+    const day=dayLabel(it.at);const sep=day!==lastDay;lastDay=day;const lit=highlight===it.key;
+    const lane=laneOf(it),x=laneX(tw,lane),px=i>0?laneX(tw,laneOf(rows[i-1])):x,last=i===rows.length-1,big=it.key===newest;
+    let stop:React.ReactNode,label:React.ReactNode,chips:React.ReactNode=null;let size=44;
+    if(it.kind==='theirMood'){const m=it.mood;const selected=target?.key===it.key;size=big?60:48;
+     stop=<PathStop mood={m.mood} big={big} isNew={newKeys.has(it.key)} selected={(selected&&active.length>1)||lit} who={them} onPress={()=>{Haptics.selectionAsync().catch(()=>{});setPicked(it.key)}}
+      a11y={first+' is feeling '+moodLabel(m.mood)+', '+clock(m.sharedAt)+(m.myReaction?', you reacted '+m.myReaction:'')} hint="Choose this mood in the reaction bar"/>;
+     label=<StopLabel title={first+(big?' feels ':' felt ')} mood={m.mood} time={clock(m.sharedAt)}/>;
+     chips=drafts[m.id]?<UndoPill draft={drafts[m.id]} onUndo={()=>undo(m.id)}/>:m.myReaction?<Pop trigger={m.myReaction}><ReactionChip e={m.myReaction} style={m.myReactionStyle} who={me} pending={pending[m.id]}
+      a11y={'You reacted '+(REACTION_LABELS[m.myReaction]||m.myReaction)+' to '+first+'’s '+moodLabel(m.mood)+' mood'+(pending[m.id]?', sending':'')}/></Pop>:null;
+    }else if(it.kind==='myMood'){const mine=store.myMoods.find(m=>m.id===it.moodId&&m.active);size=big?60:48;
+     const stopSharing=()=>{if(!mine)return;Haptics.selectionAsync().catch(()=>{});Alert.alert('Stop sharing this '+moodLabel(it.mood)+' mood?','Friends will no longer see it or be able to react.',[{text:'Cancel',style:'cancel'},{text:'Stop sharing',style:'destructive',onPress:()=>store.stopSharing(mine.id)}])};
+     stop=<PathStop mood={it.mood} big={big} isNew={newKeys.has(it.key)} selected={lit} who={me} onLongPress={mine?stopSharing:undefined} hint={mine?'Long press to stop sharing this mood':undefined}
+      a11y={'You felt '+moodLabel(it.mood)+(it.sharedAt?', '+clock(it.sharedAt):'')+'. '+first+' reacted '+(REACTION_LABELS[it.emoji]||it.emoji)+', '+clock(it.at)}/>;
+     label=<StopLabel title="You felt " mood={it.mood} time={clock(it.sharedAt||it.at)}/>;
+     chips=<ReactionChip e={it.emoji} style={it.style} who={them} a11y={first+' reacted '+(REACTION_LABELS[it.emoji]||it.emoji)}/>;
+    }else if(it.kind==='signal'){const sg=signalById(it.signal.signal);
+     stop=<View accessible accessibilityLabel={first+' sent '+sg.label+', '+clock(it.at)}><SignalStop emoji={sg.emoji} lit={lit}/></View>;
+     label=<StopLabel title={first+': '+sg.label} time={'Little Signal · '+clock(it.at)}/>;
+    }else if(it.kind==='sentSignal'){const sg=signalById(it.signal);
+     stop=<View accessible accessibilityLabel={'You sent '+sg.label+', '+clock(it.at)}><SignalStop emoji={sg.emoji} mine/></View>;
+     label=<StopLabel title={'You sent '+sg.label.toLowerCase()} time={'Little Signal · '+clock(it.at)}/>;
+    }
+    return <View key={it.key}>
+     {i>0||sep?<PathLink width={tw} from={px} to={x} day={sep?day:undefined} connect={i>0}/>:null}
+     <View>
+      {tw&&i>0?<View style={{position:'absolute',left:x-ROAD/2,width:ROAD,top:0,height:size/2,backgroundColor:TRAIL}}/>:null}
+      {tw&&!last?<View style={{position:'absolute',left:x-ROAD/2,width:ROAD,top:size/2,bottom:0,backgroundColor:TRAIL}}/>:null}
+      <View style={{width:Math.min(COL,tw*.52||COL),marginLeft:Math.max(0,Math.min(tw-Math.min(COL,tw*.52||COL),x-Math.min(COL,tw*.52||COL)/2)),alignItems:'center',gap:6}}>{stop}{label}{chips}</View>
+     </View>
+    </View>;
+   })})()}
+  </View>;
+
+ const isFriend=canSignal(store,id);
+ const checkin=isFriend&&!familyFriend(store,id)?<View style={{flexDirection:'row',justifyContent:'flex-end',paddingBottom:6}}><CheckinButton id={id} compact/></View>:null;
  const host=<KindnessCelebrationHost friendCount={store.friends.length}/>;
- const header=<ConversationHeader id={id} onBack={onBack} onInfo={onInfo}/>;
- const body=<>{now_}{grid}{today}</>;
- if(!fill)return <View style={{gap:14}}>{header}<OfflineBanner/>{body}{toast}{host}</View>;
+ const bar=<View {...(target&&!(target.mood.myReaction&&!drafts[target.mood.id])?swipe.panHandlers:{})} style={{backgroundColor:'#fff',borderRadius:24,padding:12,gap:10,borderWidth:1,borderColor:CT.line}}>
+  {target?(()=>{const m=target.mood;const d=drafts[m.id];const done=!!m.myReaction&&!d;const tint=MOOD_TINTS[m.mood].color;
+   const btn={width:56,height:52,borderRadius:18,shadowColor:'#DCE8E1',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4},alignItems:'center' as const,justifyContent:'center' as const};
+   return <>
+   {done?null:<View style={{alignSelf:'center',width:34,height:4,borderRadius:2,backgroundColor:'#E3EAE6',marginTop:-4}}/>}
+   <View style={{flexDirection:'row',alignItems:'center',gap:6}}>
+    {done?<><Text numberOfLines={1} style={{flexShrink:1,fontSize:13,fontWeight:'800',color:CT.ink}}>You reacted to {first}’s <Text style={{color:tint}}>{moodLabel(m.mood)}</Text> mood</Text><Emoji e={m.myReaction!} style={m.myReactionStyle} size={16}/></>
+     :<Text numberOfLines={1} style={{flex:1,fontSize:13,fontWeight:'800',color:CT.ink}}>React to {first}’s <Text style={{color:tint}}>{moodLabel(m.mood)}</Text> mood{active.length>1?' · '+clock(m.sharedAt):''}</Text>}
+   </View>
+   {done?<Text style={[cs.rowSub,{fontSize:12}]}>Sent reactions can’t be changed.{active.length>1?' Tap another mood above to react to it.':''}</Text>
+   :<View style={{flexDirection:'row',justifyContent:'space-between'}}>
+    {MOOD_REACTIONS[m.mood].map(e=>{const on=d?.e===e&&d.style==='standard';return <TouchableOpacity key={e} disabled={!!pending[m.id]} onPress={()=>react(m,e)} accessibilityRole="button"
+     accessibilityLabel={'React '+(REACTION_LABELS[e]||e)+' to '+first+'’s '+moodLabel(m.mood)+' mood'} accessibilityState={{selected:on}}
+     style={[btn,{backgroundColor:on?CT.primarySoft:'#F5F8F6',borderWidth:on?2:0,borderColor:CT.primary}]}><Text style={{fontSize:27}}>{e}</Text></TouchableOpacity>})}
+    <TouchableOpacity disabled={!!pending[m.id]} onPress={()=>setSheet(true)} accessibilityRole="button" accessibilityLabel={isPlus?'More emoji':'More emoji, Plus'} style={[btn,{backgroundColor:'#F5F8F6'}]}>
+     <Ionicons name="add" size={28} color={CT.primary}/>
+     {!isPlus?<View style={{position:'absolute',top:4,right:6,backgroundColor:CT.primary,borderRadius:8,width:16,height:16,alignItems:'center',justifyContent:'center'}}><Ionicons name="lock-closed" size={9} color="#fff"/></View>:null}
+    </TouchableOpacity>
+   </View>}
+   {isFriend?<SignalCTA onPress={onSend} sub="A hug, sunshine, a high five…"/>:null}
+   <EmojiPickerSheet visible={sheet} mood={m.mood} title={'React to '+first+'’s '+moodLabel(m.mood)+' mood'} onClose={()=>setSheet(false)} onPick={(e,st)=>{setSheet(false);react(m,e,st)}}/>
+  </>})()
+:<View style={{gap:10}}>
+   {!isFriend?<Text style={[cs.rowSub,{textAlign:'center',fontSize:13}]}>You can react when {first} shares a mood.</Text>:null}
+   {isFriend?<SignalCTA onPress={onSend} sub={'Brighten '+first+'’s day'}/>:null}
+  </View>}
+ </View>;
+ const header=<><ConversationHeader id={id} onBack={onBack} onInfo={onInfo}/>{checkin}</>;
+ if(!fill)return <View style={{gap:12}}>{header}<OfflineBanner/>{thread}{bar}{host}</View>;
  return <View style={{flex:1}}>
-  <View style={{paddingHorizontal:padding-6,paddingTop:4}}>{header}</View>
-  <ScrollView style={{flex:1}} contentContainerStyle={{paddingHorizontal:padding,paddingTop:8,paddingBottom:60,gap:14}} showsVerticalScrollIndicator={false}><OfflineBanner/>{body}</ScrollView>
-  {toast}{host}
+  <View style={{paddingHorizontal:padding-6,paddingTop:4,borderBottomWidth:1,borderBottomColor:CT.line}}>{header}</View>
+  <ScrollView ref={scroll} style={{flex:1}} contentContainerStyle={{paddingHorizontal:padding,paddingVertical:12,gap:10}} showsVerticalScrollIndicator={false}
+   scrollEventThrottle={64} onScroll={e=>{const {contentOffset,contentSize,layoutMeasurement}=e.nativeEvent;atBottom.current=contentOffset.y+layoutMeasurement.height>=contentSize.height-80}}
+   onContentSizeChange={()=>{if(!didInitial.current&&tw>0){didInitial.current=true;scroll.current?.scrollToEnd({animated:false});}else if(atBottom.current)scroll.current?.scrollToEnd({animated:true});}}>
+   <OfflineBanner/>
+   {thread}
+  </ScrollView>
+  <View style={{paddingHorizontal:padding-8,paddingTop:6,paddingBottom:8}}>{bar}</View>
+  {host}
  </View>;
 }
