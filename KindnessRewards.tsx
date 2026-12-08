@@ -148,7 +148,7 @@ export function KindnessCelebrationHost({friendCount}:{friendCount:number}){
 
 export {Grad};
 
-// The Little Signal call to action: warm gradient, a light sweep and a hopping envelope.
+// The Little Signal call to action: warm gradient, a light sweep and a hopping chat bubble.
 export function SignalCTA({onPress,label='Send a Little Signal',sub,points,disabled}:{onPress:()=>void;label?:string;sub?:string;points?:number;disabled?:boolean}){
  const reduce=useReduceMotion();const sh=useRef(new Animated.Value(0)).current;const hop=useRef(new Animated.Value(0)).current;const [w,setW]=useState(0);
  useEffect(()=>{if(reduce||disabled)return;
@@ -159,7 +159,7 @@ export function SignalCTA({onPress,label='Send a Little Signal',sub,points,disab
   <View style={{flex:1,borderRadius:22,overflow:'hidden',flexDirection:'row',alignItems:'center',gap:12,paddingHorizontal:14,justifyContent:sub?'flex-start':'center'}}>
    {disabled?<View style={[StyleSheet.absoluteFill,{backgroundColor:'#DCE3E0'}]}/>:<Grad id="cta" from="#FF7A9A" to="#FFC24B"/>}
    {!disabled&&w?<Animated.View style={{position:'absolute',top:-12,bottom:-12,width:44,backgroundColor:'rgba(255,255,255,.4)',transform:[{translateX:sh.interpolate({inputRange:[0,1],outputRange:[-70,w+20]})},{rotate:'20deg'}]}}/>:null}
-   {sub?<Animated.View style={{width:40,height:40,borderRadius:14,backgroundColor:'rgba(255,255,255,.3)',alignItems:'center',justifyContent:'center',transform:[{translateY:hop.interpolate({inputRange:[0,.2,.4,1],outputRange:[0,-5,0,0]})}]}}><Text style={{fontSize:22}}>💌</Text></Animated.View>:null}
+   {sub?<Animated.View style={{width:40,height:40,borderRadius:14,backgroundColor:'rgba(255,255,255,.3)',alignItems:'center',justifyContent:'center',transform:[{translateY:hop.interpolate({inputRange:[0,.2,.4,1],outputRange:[0,-5,0,0]})}]}}><Ionicons name="chatbubble-outline" size={22} color="#fff"/></Animated.View>:null}
    <View style={{flexShrink:1}}><Text numberOfLines={1} style={{color:'#fff',fontSize:17,fontWeight:'900'}}>{label}</Text>{sub?<Text numberOfLines={1} style={{color:'#fff',opacity:.92,fontSize:12,fontWeight:'700'}}>{sub}</Text>:null}</View>
    {points&&!disabled?<View style={{backgroundColor:'rgba(255,255,255,.3)',borderRadius:10,paddingHorizontal:8,paddingVertical:3}}><Text style={{color:'#fff',fontSize:12,fontWeight:'900'}}>+{points} care</Text></View>:null}
    {sub?<View style={{marginLeft:'auto',width:34,height:34,borderRadius:17,backgroundColor:'#fff',alignItems:'center',justifyContent:'center'}}><Ionicons name="chevron-forward" size={18} color="#FF7A9A"/></View>:null}

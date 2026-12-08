@@ -67,7 +67,6 @@ export function SignalPicker({initial=[],locked,onSent,onInvite}:{initial?:strin
     style={{flexDirection:'row',alignItems:'center',gap:14,backgroundColor:tint.tint,borderRadius:24,padding:14,borderWidth:2,borderColor:tint.color+'33'}}>
     <View style={{width:72,height:72,borderRadius:36,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',borderWidth:3,borderColor:tint.color}}>
      {m?<SuperdotMascot id={m.mood} size={64} preview/>:<PersonAvatar store={store} id={to[0]} size={60}/>}
-     <View style={{position:'absolute',right:-6,top:-6,width:28,height:28,borderRadius:14,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',shadowColor:'#000',shadowOpacity:.1,shadowRadius:4,shadowOffset:{width:0,height:2}}}><Text style={{fontSize:15}}>💌</Text></View>
     </View>
     <View style={{flex:1,gap:3}}>
      <Text style={{fontSize:20,fontWeight:'900',color:CT.ink}}>Brighten {n}’s day</Text>
