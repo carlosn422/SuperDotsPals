@@ -71,7 +71,7 @@ export default function CircleRing({onAdd,onOpen,onSignal,onGroup,onGroups}:Prop
  const more=(x:number,y:number,size:number,at:number,key:string,n:number,a11y:string,onPress:()=>void)=>slot(x,y,size,at,key,
   <View style={{width:size,height:size,borderRadius:size/2,backgroundColor:'#fff',borderWidth:2,borderColor:'#CFE3DA',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:size>44?16:14,fontWeight:'900',color:GREEN}}>+{n}</Text></View>,'',a11y,onPress);
  const person=(id:string,x:number,y:number,at:number)=>{
-  const isNew=fresh.has(id)&&!selecting;const lm=latestMood(store,id);const full=personName(store,id).name;const name=dupFirst.has(firstName(full))&&full.trim().split(/\s+/)[1]?firstName(full)+' '+full.trim().split(/\s+/)[1][0]+'.':firstName(full);
+  const isNew=fresh.has(id)&&!selecting;const lm=latestMood(store,id);const full=personName(store,id).name;const parts=full.trim().split(/\s+/);const name=dupFirst.has(firstName(full))&&parts.length>1?firstName(full)+' '+parts[parts.length-1][0]+'.':firstName(full);
   return slot(x,y,P,at,'p:'+id,<PersonAvatar store={store} id={id} size={P}/>,name,name+(lm?', feeling '+moodLabel(lm.mood):'')+(isNew?', new':''),
    ()=>selecting?toggle('p:'+id):onOpen(id),undefined,isNew?(lm?MOOD_TINTS[lm.mood].color:'#FF5A7A'):undefined);
  };
