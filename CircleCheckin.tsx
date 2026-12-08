@@ -65,12 +65,14 @@ const HOURS=[{h:12,l:'12 PM'},{h:18,l:'6 PM'},{h:20,l:'8 PM'},{h:22,l:'10 PM'}];
 /** If I haven't checked in by a set time, one gentle push goes to one group. In-app only, off by default. */
 export function MissedAlertSettings(){
  const store=useCircle();const m=store.missed;
- const groupId=m.groupId||store.groups.find(g=>g.isDefault)?.id||store.groups[0]?.id||null;
+ // Once on, only the saved group counts (it may have been deleted); before that, suggest the default group.
+ const groupId=m.on?m.groupId:store.groups.find(g=>g.isDefault)?.id||store.groups[0]?.id||null;
  const group=store.groups.find(g=>g.id===groupId);
  return <>
   <CCard style={{alignItems:'center',gap:6,paddingVertical:18}}>
    <MoodPalThumb mood="Calm" size={64}/>
    <Text style={{fontSize:15,fontWeight:'700',color:CT.muted,textAlign:'center'}}>If you haven’t checked in by your time, {group?group.name:'your Circle'} gets one gentle reminder to check on you.</Text>
+   {m.on&&!group?<Text style={{fontSize:14,fontWeight:'800',color:CT.danger}}>Pick a group below</Text>:null}
   </CCard>
   <CCard style={{paddingVertical:4}}>
    <ToggleRow title="Let my Circle know" value={m.on} onChange={v=>{if(v)void store.ensurePush();store.setMissed({on:v,groupId})}}/>
