@@ -1,9 +1,9 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {ActivityIndicator,Alert,Animated,Easing,AppState,PanResponder,ScrollView,StyleSheet,Text,TouchableOpacity,View} from 'react-native';
+import {ActivityIndicator,Alert,Animated,Easing,AppState,PanResponder,Modal,ScrollView,StyleSheet,Text,TouchableOpacity,View} from 'react-native';
 import Svg,{Path} from 'react-native-svg';
 import {Ionicons} from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import {CircleMood,FREE_SIGNAL_IDS,Friend,FriendSharedMood,MOOD_REACTIONS,MOOD_TINTS,REACTION_LABELS,ReceivedSignal,SignalId,signalById,moodLabel} from './LittleSignalsData';
+import {CIRCLE_PROTOTYPE,CIRCLE_MOODS,CircleMood,FREE_SIGNAL_IDS,Friend,FriendSharedMood,MOOD_REACTIONS,MOOD_TINTS,REACTION_LABELS,ReceivedSignal,SignalId,signalById,moodLabel} from './LittleSignalsData';
 import {CircleStore,canSignal,familyFriend,isMoodNew,useCircle} from './CircleStore';
 import {Avatar,CT,EmptyState,MoodPalThumb,OfflineBanner,cs,useReduceMotion} from './CircleComponents';
 import {Emoji,EmojiStyle} from './EmojiCatalog';
@@ -12,6 +12,8 @@ import {usePlus} from './PlusStore';
 import {shortProfileName} from './FamilyWatches';
 import {SignalCTA,KindnessCelebrationHost,recordKindness} from './KindnessRewards';
 import {CheckinButton} from './CircleCheckin';
+import {supabase} from './supabase';
+import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 // Circle conversations: one thread per person, built only from existing Circle data
 // (moods they shared with me, my reactions, their reactions to my moods, Little Signals). No text messages.
@@ -288,9 +290,94 @@ function QuickSignals({id,first,onMore}:{id:string;first:string;onMore:()=>void}
 type ThreadProps={id:string;focus?:string;onBack:()=>void;onInfo:()=>void;onSend:()=>void;fill?:boolean;padding?:number};
 
 // Full conversation: header, thread (newest at the bottom) and the reaction bar. With `fill` it owns its scrolling.
+
+type HistoryRange={start:number;end:number};
+const localDay=(d:Date=new Date())=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
+const nextDay=(d:number)=>{const x=new Date(d);x.setDate(x.getDate()+1);return x.getTime()};
+const shortDate=(d:number)=>new Date(d).toLocaleDateString(undefined,{month:'short',day:'numeric',...(new Date(d).getFullYear()!==new Date().getFullYear()?{year:'numeric' as const}:{})});
+const rangeLabel=(r:HistoryRange|null)=>!r?'Today':r.start===r.end?(r.start===localDay()?'Today':shortDate(r.start)):shortDate(r.start)+' – '+shortDate(r.end);
+function HistoryCalendar({visible,value,onClose,onApply}:{visible:boolean;value:HistoryRange|null;onClose:()=>void;onApply:(r:HistoryRange|null)=>void}){
+ const today=localDay();const insets=useSafeAreaInsets();
+ const [mode,setMode]=useState<'day'|'range'>('day');
+ const [start,setStart]=useState(today);const [end,setEnd]=useState(today);
+ const [waiting,setWaiting]=useState(false);
+ const [month,setMonth]=useState(()=>new Date(new Date().getFullYear(),new Date().getMonth(),1));
+ useEffect(()=>{if(!visible)return;const a=value?.start??today,b=value?.end??today;setStart(a);setEnd(b);setMode(a===b?'day':'range');setWaiting(false);const d=new Date(a);setMonth(new Date(d.getFullYear(),d.getMonth(),1))},[visible]);
+ const first=month.getDay(),days=new Date(month.getFullYear(),month.getMonth()+1,0).getDate();
+ const nextMonth=new Date(month.getFullYear(),month.getMonth()+1,1);
+ const pick=(day:number)=>{if(mode==='day'){setStart(day);setEnd(day);setWaiting(false)}else if(!waiting){setStart(day);setEnd(day);setWaiting(true)}else{setStart(Math.min(start,day));setEnd(Math.max(start,day));setWaiting(false)}};
+ return <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+  <View style={{flex:1,backgroundColor:'#F4FAF6',paddingHorizontal:20,paddingTop:18,paddingBottom:Math.max(16,insets.bottom)}}>
+   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:14}}><Text accessibilityRole="header" style={{fontSize:23,fontWeight:'900',color:CT.ink}}>History</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Close calendar" onPress={onClose} hitSlop={10}><Ionicons name="close" color={CT.ink} size={26}/></TouchableOpacity></View>
+   <ScrollView style={{flex:1}} contentContainerStyle={{gap:16,paddingBottom:12}}>
+    <View accessibilityRole="tablist" style={{flexDirection:'row',backgroundColor:'#fff',borderRadius:20,padding:4,gap:4}}>
+     {(['day','range'] as const).map(m=><TouchableOpacity key={m} accessibilityRole="tab" accessibilityState={{selected:mode===m}} onPress={()=>{setMode(m);setEnd(start);setWaiting(false)}} style={{flex:1,alignItems:'center',padding:12,borderRadius:16,backgroundColor:mode===m?CT.primary:'transparent'}}><Text style={{fontWeight:'800',color:mode===m?'#fff':CT.ink}}>{m==='day'?'Date':'Date range'}</Text></TouchableOpacity>)}
+    </View>
+    <Text style={{color:CT.muted,fontSize:14,textAlign:'center'}}>{mode==='range'?(waiting?'Select the end date':'Select a start and end date'):'Select a date'}</Text>
+    <View style={[cs.card,{gap:12,padding:12}]}>
+     <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Previous month" onPress={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))} style={{padding:10}}><Ionicons name="chevron-back" size={22} color={CT.ink}/></TouchableOpacity>
+      <Text style={{fontSize:16,fontWeight:'800',color:CT.ink}}>{month.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</Text>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Next month" accessibilityState={{disabled:nextMonth.getTime()>today}} disabled={nextMonth.getTime()>today} onPress={()=>setMonth(nextMonth)} style={{padding:10,opacity:nextMonth.getTime()>today ? .35 : 1}}><Ionicons name="chevron-forward" size={22} color={CT.ink}/></TouchableOpacity>
+     </View>
+     <View style={{flexDirection:'row',flexWrap:'wrap'}}>
+      {['S','M','T','W','T','F','S'].map((d,i)=><Text key={'w'+i} style={{width:'14.2857%',textAlign:'center',color:CT.muted,fontSize:12,fontWeight:'800',paddingBottom:8}}>{d}</Text>)}
+      {Array.from({length:first+days},(_,i)=>{if(i<first)return <View key={'b'+i} style={{width:'14.2857%'}}/>;const n=i-first+1,day=new Date(month.getFullYear(),month.getMonth(),n).getTime(),off=day>today,edge=day===start||day===end,inside=day>=start&&day<=end;return <View key={day} style={{width:'14.2857%',paddingVertical:3}}><TouchableOpacity accessibilityRole="button" accessibilityLabel={new Date(day).toLocaleDateString(undefined,{dateStyle:'full'})} accessibilityState={{selected:inside,disabled:off}} disabled={off} onPress={()=>pick(day)} style={{minHeight:42,alignItems:'center',justifyContent:'center',borderRadius:14,backgroundColor:edge?CT.primary:inside?CT.primarySoft:'transparent',opacity:off ? .35 : 1}}><Text style={{fontSize:15,fontWeight:edge?'900':'700',color:edge?'#fff':CT.ink}}>{n}</Text></TouchableOpacity></View>})}
+     </View>
+    </View>
+    <Text style={{fontSize:14,fontWeight:'700',color:CT.ink,textAlign:'center'}}>{rangeLabel({start,end})}</Text>
+    <Text style={{fontSize:13,color:CT.muted,textAlign:'center'}}>Past signals and reactions are shown when available. Shared moods expire after 24 hours.</Text>
+   </ScrollView>
+   <TouchableOpacity accessibilityRole="button" disabled={waiting} accessibilityState={{disabled:waiting}} onPress={()=>onApply(start===today&&end===today?null:{start,end})} style={{backgroundColor:waiting?'#DCE3E0':CT.primary,borderRadius:20,padding:15,alignItems:'center'}}><Text style={{color:'#fff',fontWeight:'900',fontSize:16}}>Show history</Text></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" onPress={()=>onApply(null)} style={{padding:14,alignItems:'center'}}><Text style={{color:CT.primary,fontWeight:'800'}}>Back to today</Text></TouchableOpacity>
+  </View>
+ </Modal>;
+}
+
+// Read only the selected pair's historical signals and reactions to my own moods.
+// Never fetch expired moods shared by another person or change the live store's rate-limit counters.
+async function earlierHistory(id:string,start:number,end:number):Promise<ThreadItem[]>{
+ const {data,error}=await supabase.auth.getUser();if(error||!data.user)throw Error('Sign in to load history');
+ const uid=data.user.id,from=new Date(start).toISOString(),to=new Date(end).toISOString();
+ const out:ThreadItem[]=[];
+ for(const incoming of [true,false]){
+  for(let offset=0;;offset+=200){
+   const {data:rows,error}=await supabase.from('circle_signals').select('id,sender_id,recipient_id,signal,sent_at,seen_at')
+    .eq('sender_id',incoming?id:uid).eq('recipient_id',incoming?uid:id).gte('sent_at',from).lt('sent_at',to)
+    .order('sent_at',{ascending:true}).order('id',{ascending:true}).range(offset,offset+199);
+   if(error)throw error;
+   for(const row of rows||[]){if(incoming)out.push({kind:'signal',key:'s'+row.id,at:row.sent_at,signal:{id:row.id,friendId:id,signal:row.signal as SignalId,at:row.sent_at,seen:!!row.seen_at}});else out.push({kind:'sentSignal',key:'historical-'+row.id,at:row.sent_at,signal:row.signal as SignalId})}
+   if(!rows||rows.length<200)break;
+  }
+ }
+ for(let offset=0;;offset+=200){
+  const {data:rows,error}=await supabase.from('circle_reactions').select('id,shared_mood_id,emoji,style,updated_at,read_at,circle_shared_moods!inner(owner_id,mood,shared_at)')
+   .eq('reactor_id',id).eq('circle_shared_moods.owner_id',uid).gte('updated_at',from).lt('updated_at',to)
+   .order('updated_at',{ascending:true}).order('id',{ascending:true}).range(offset,offset+199);
+  if(error)throw error;
+  for(const row of rows||[]){const m=Array.isArray(row.circle_shared_moods)?row.circle_shared_moods[0]:row.circle_shared_moods;if(!m||!CIRCLE_MOODS.includes(m.mood as CircleMood))continue;out.push({kind:'myMood',key:'r'+row.shared_mood_id,at:row.updated_at,moodId:row.shared_mood_id,mood:m.mood as CircleMood,sharedAt:m.shared_at,emoji:row.emoji,style:row.style as EmojiStyle,unread:!row.read_at})}
+  if(!rows||rows.length<200)break;
+ }
+ return out;
+}
+
 export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=20}:ThreadProps){
  const store=useCircle();useTick(60000);
- const items=threadItems(store,id).filter(it=>it.kind!=='myShare'&&fresh(it.at));
+ const today=localDay();
+ const [range,setRange]=useState<HistoryRange|null>(null);
+ const [calendar,setCalendar]=useState(false);
+ const [history,setHistory]=useState<{key:string;items:ThreadItem[];error?:boolean}|null>(null);
+ const [retry,setRetry]=useState(0);
+ const start=range?.start??today,end=nextDay(range?.end??today),pastEnd=Math.min(end,today);
+ const eligible=canSignal(store,id);const needsHistory=start<pastEnd&&eligible&&!CIRCLE_PROTOTYPE;
+ const historyKey=id+'|'+start+'|'+pastEnd+'|'+retry;
+ useEffect(()=>{if(!needsHistory)return;let alive=true;earlierHistory(id,start,pastEnd).then(items=>{if(alive)setHistory({key:historyKey,items})}).catch(()=>{if(alive)setHistory({key:historyKey,items:[],error:true})});return()=>{alive=false}},[historyKey,needsHistory]);
+ const loaded=needsHistory&&history?.key===historyKey&&!history.error;
+ const loadingHistory=needsHistory&&history?.key!==historyKey;
+ const failedHistory=needsHistory&&history?.key===historyKey&&history.error;
+ const base=threadItems(store,id).filter(it=>{const at=Date.parse(it.at);return it.kind!=='myShare'&&at>=start&&at<end&&(!loaded||at>=today||it.kind==='theirMood')&&(eligible||fresh(it.at))});
+ const unique=new Map<string,ThreadItem>();[...base,...(loaded?history!.items:[])].forEach(it=>unique.set(it.key,it));
+ const items=[...unique.values()].sort((a,b)=>a.at.localeCompare(b.at)||a.key.localeCompare(b.key));
  const {name}=personName(store,id);const first=firstName(name);
  const [limit,setLimit]=useState(()=>{const i=focus?items.findIndex(x=>x.key===focus):-1;return Math.max(40,i>=0?items.length-i:0)});
  const active=items.filter((x):x is Extract<ThreadItem,{kind:'theirMood'}>=>x.kind==='theirMood');
@@ -347,12 +434,13 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
  })).current;
 
  const scroll=useRef<ScrollView>(null);const atBottom=useRef(true);const didInitial=useRef(false);
+ const applyRange=(r:HistoryRange|null)=>{setRange(r);setCalendar(false);setPicked(undefined);setLimit(40);setSheet(false);atBottom.current=true;didInitial.current=false;};
  const shown=items.slice(-limit);
  let lastDay='';
  const thread=!items.length?<View style={{alignItems:'center',gap:8,paddingVertical:22,paddingHorizontal:20}}>
    <PersonAvatar store={store} id={id} size={72}/>
    <Text style={[cs.heading,{textAlign:'center'}]}>Nothing here yet</Text>
-   <Text style={[cs.muted,{textAlign:'center',lineHeight:18}]}>Moods, reactions and Little Signals from the last 24 hours appear here.</Text>
+   <Text style={[cs.muted,{textAlign:'center',lineHeight:18}]}>{loadingHistory?'Loading history…':failedHistory?'Could not load earlier history.':'No available activity for '+rangeLabel(range).toLowerCase()+'.'}</Text>
   </View>:
   <View onLayout={e=>setTw(e.nativeEvent.layout.width)}>
    <View style={{flexDirection:'row',justifyContent:'space-between',marginBottom:6}}>
@@ -387,7 +475,7 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
      label=<StopLabel title={'You sent '+sg.label.toLowerCase()} time={'Little Signal · '+clock(it.at)}/>;
     }
     return <View key={it.key}>
-     {i>0||sep?<PathLink width={tw} from={px} to={x} day={sep?day:undefined} connect={i>0}/>:null}
+     {i>0||sep?<PathLink width={tw} from={px} to={x} day={sep&&start!==localDay(new Date(end-1))?day:undefined} connect={i>0}/>:null}
      <View>
       {tw&&i>0?<View style={{position:'absolute',left:x-ROAD/2,width:ROAD,top:0,height:size/2,backgroundColor:TRAIL}}/>:null}
       {tw&&!last?<View style={{position:'absolute',left:x-ROAD/2,width:ROAD,top:size/2,bottom:0,backgroundColor:TRAIL}}/>:null}
@@ -427,17 +515,20 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
    {isFriend?<SignalCTA onPress={onSend} sub={'Brighten '+first+'’s day'}/>:null}
   </View>}
  </View>;
- const header=<><ConversationHeader id={id} onBack={onBack} onInfo={onInfo}/>{checkin}</>;
- if(!fill)return <View style={{gap:12}}>{header}<OfflineBanner/>{thread}{bar}{host}</View>;
+ const dateControl=<TouchableOpacity accessibilityRole="button" accessibilityLabel={'Change history date, '+rangeLabel(range)} onPress={()=>setCalendar(true)} style={{alignSelf:'center',flexDirection:'row',alignItems:'center',gap:7,backgroundColor:'#fff',borderRadius:18,paddingHorizontal:14,minHeight:36,marginBottom:6}}><Ionicons name="calendar-outline" size={16} color={CT.primary}/><Text style={{fontSize:14,fontWeight:'900',color:CT.ink}}>{rangeLabel(range)}</Text><Ionicons name="chevron-down" size={14} color={CT.muted}/></TouchableOpacity>;
+ const historyStatus=loadingHistory?<ActivityIndicator color={CT.primary}/>:failedHistory?<TouchableOpacity accessibilityRole="button" onPress={()=>setRetry(n=>n+1)} style={{padding:8,alignItems:'center'}}><Text style={{color:CT.primary,fontWeight:'800'}}>Could not load earlier history. Retry</Text></TouchableOpacity>:null;
+ const picker=<HistoryCalendar visible={calendar} value={range} onClose={()=>setCalendar(false)} onApply={applyRange}/>;
+ const header=<><ConversationHeader id={id} onBack={onBack} onInfo={onInfo}/>{checkin}{dateControl}</>;
+ if(!fill)return <View style={{gap:12}}>{header}<OfflineBanner/>{historyStatus}{thread}{bar}{host}{picker}</View>;
  return <View style={{flex:1}}>
   <View style={{paddingHorizontal:padding-6,paddingTop:4,borderBottomWidth:1,borderBottomColor:CT.line}}>{header}</View>
   <ScrollView ref={scroll} style={{flex:1}} contentContainerStyle={{paddingHorizontal:padding,paddingVertical:12,gap:10}} showsVerticalScrollIndicator={false}
    scrollEventThrottle={64} onScroll={e=>{const {contentOffset,contentSize,layoutMeasurement}=e.nativeEvent;atBottom.current=contentOffset.y+layoutMeasurement.height>=contentSize.height-80}}
    onContentSizeChange={()=>{if(!didInitial.current&&tw>0){didInitial.current=true;scroll.current?.scrollToEnd({animated:false});}else if(atBottom.current)scroll.current?.scrollToEnd({animated:true});}}>
    <OfflineBanner/>
-   {thread}
+   {historyStatus}{thread}
   </ScrollView>
   <View style={{paddingHorizontal:padding-8,paddingTop:6,paddingBottom:8}}>{bar}</View>
-  {host}
+  {host}{picker}
  </View>;
 }
