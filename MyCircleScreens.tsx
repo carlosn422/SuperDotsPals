@@ -13,7 +13,7 @@ import CircleSignalSheet,{SentBubble,SignalPicker} from './CircleSignalSheet';
 import CircleActivity from './CircleActivity';
 import CircleList from './CircleList';
 import {CheckinAnswer,IncomingCheckins,MissedAlertSettings} from './CircleCheckin';
-import {KindnessCelebrationHost,KindnessChip,KindnessSheet} from './KindnessRewards';
+import {KindnessCelebrationHost,KindnessChip,KindnessSheet,holdCelebrations} from './KindnessRewards';
 
 export type CircleRoute=
  |{name:'home'}|{name:'invite';groupId?:string}|{name:'enterCode'}|{name:'requests';groupId?:string;groupName?:string}|{name:'assignGroups';requestId:string;groupId?:string;groupName?:string}
@@ -48,6 +48,14 @@ export default function CircleNavigator({initial=[{name:'home'}],exitLabel='Sett
   const props={id:route.id,focus:route.focus,onBack:back,onInfo:()=>push({name:'friend',id:route.id}),onSend:()=>push({name:'send',friendId:route.id})};
   return contentStyle?<ConversationScreen key={route.id} {...props} fill/>:<ConversationScreen key={route.id} {...props}/>;
  }
+ if(route.name==='send'&&contentStyle){return <View style={{flex:1}}>
+  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',paddingHorizontal:14,paddingVertical:8}}>
+   <TouchableOpacity onPress={back} accessibilityRole="button" accessibilityLabel="Back" style={{position:'absolute',left:14,padding:8}}><Ionicons name="chevron-back" size={22} color={CT.ink}/></TouchableOpacity>
+   <Text accessibilityRole="header" style={cs.title}>{TITLES.send}</Text>
+  </View>
+  <OfflineBanner/>
+  <SendSignal key={route.friendId||'all'} friendId={route.friendId} locked={route.locked} nav={nav} fill/>
+ </View>;}
  const isHome=(route.name==='home'||route.name==='today')&&stack.length===1;
  const circleCount=circleNewCount(store);
  const body=<View style={{gap:14}}>
@@ -608,10 +616,11 @@ function FriendPick({selected,onToggle}:{selected:string[];onToggle:(id:string)=
 }
 
 // After sending, the signal floats up in place (same as the Little Signal sheet), then goes back.
-function SendSignal({friendId,locked,nav}:{friendId?:string;locked?:boolean;nav:Nav}){
+function SendSignal({friendId,locked,nav,fill=false}:{friendId?:string;locked?:boolean;nav:Nav;fill?:boolean}){
  const [sent,setSent]=useState<{signal:SignalId;skipped:string[]}|null>(null);
- return <View>
-  <SignalPicker initial={friendId?[friendId]:[]} locked={locked&&!!friendId} onInvite={()=>nav.push({name:'invite'})} onSent={(signal,_ids,skipped)=>setSent({signal,skipped})}/>
+ useEffect(()=>{holdCelebrations(true);return()=>holdCelebrations(false)},[]);
+ return <View style={fill?{flex:1}:undefined}>
+  <SignalPicker fill={fill} initial={friendId?[friendId]:[]} locked={locked&&!!friendId} onInvite={()=>nav.push({name:'invite'})} onSent={(signal,_ids,skipped)=>setSent({signal,skipped})}/>
   {sent?<SentBubble signal={sent.signal} skipped={sent.skipped} onDone={nav.back}/>:null}
  </View>;
 }

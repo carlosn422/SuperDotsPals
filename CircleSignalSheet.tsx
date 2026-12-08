@@ -16,13 +16,14 @@ const TILES=['#FFE9EE','#E4F6EA','#F1EAFF','#FFF6D6','#E5F1FF','#FFEEDD'];
 
 // Little Signal picker: choose friends (circles) or whole groups, then a signal. Used as a sheet and as the 'send' page.
 // `locked` hides the Friends/Groups picker when the recipient is already chosen (a family watch).
-export function SignalPicker({initial=[],locked,onSent,onInvite}:{initial?:string[];locked?:boolean;onSent:(signal:SignalId,friendIds:string[],skipped:string[])=>void;onInvite?:()=>void}){
+export function SignalPicker({initial=[],locked,onSent,onInvite,fill=false}:{initial?:string[];locked?:boolean;fill?:boolean;onSent:(signal:SignalId,friendIds:string[],skipped:string[])=>void;onInvite?:()=>void}){
  const store=useCircle();
  const {isPlus,showPaywall}=usePlus();
  const [tab,setTab]=useState<'friends'|'groups'>('friends');
  const [people,setPeople]=useState<string[]>(initial);
  const [groups,setGroups]=useState<string[]>([]);
  const [sig,setSig]=useState<SignalId|null>(null);
+ const submitted=useRef(false);
  // Friends, plus family watches I own.
  const recipients=[...store.friends,...Object.keys(store.familyNames||{}).filter(id=>store.familyNames[id].mine&&!store.friends.some(f=>f.id===id)).map(id=>familyFriend(store,id)!)];
  const friendIds=new Set(recipients.map(f=>f.id));
@@ -38,11 +39,11 @@ export function SignalPicker({initial=[],locked,onSent,onInvite}:{initial?:strin
  const first=(id:string)=>firstName(personName(store,id).name)||'a friend';
  const limitNote=ready.length?'You’ve selected some friends we can’t send to right now (3 signals per hour). We’ll send it to everyone else.'
   :'We can’t send to the friends you selected right now (3 signals per hour). Try again a little later.';
- const send=()=>{if(!sig||!ready.length)return;Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});store.sendSignal(ready,sig);recordKindness('signal',{signal:sig});onSent(sig,ready,limited)};
+ const send=()=>{if(submitted.current||!sig||!ready.length||sentToday>=20)return;submitted.current=true;Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});store.sendSignal(ready,sig);recordKindness('signal',{signal:sig});onSent(sig,ready,limited)};
  const seg=(k:'friends'|'groups',label:string,icon:any)=>{const on=tab===k;return <TouchableOpacity key={k} onPress={()=>setTab(k)} accessibilityRole="tab" accessibilityState={{selected:on}}
   style={{flex:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,paddingVertical:9,borderRadius:20,backgroundColor:on?CT.primary:'transparent'}}>
   <Ionicons name={icon} size={17} color={on?'#fff':CT.ink}/><Text style={{fontSize:14,fontWeight:'800',color:on?'#fff':CT.ink}}>{label}</Text></TouchableOpacity>};
- return <View style={{gap:14}}>
+ const choices=<View style={{gap:14}}>
   {locked?null:<><View accessibilityRole="tablist" style={{flexDirection:'row',backgroundColor:'#fff',borderRadius:24,padding:4,gap:4,borderWidth:1,borderColor:CT.line}}>
    {seg('friends','Friends','person-outline')}{seg('groups','Groups','people-outline')}
   </View>
@@ -84,8 +85,15 @@ export function SignalPicker({initial=[],locked,onSent,onInvite}:{initial?:strin
    <Text numberOfLines={2} style={{fontWeight:'800',fontSize:12,textAlign:'center',color:locked?CT.muted:CT.ink}}>{s.label}</Text></TouchableOpacity>})}</View>
   {sentToday>=20?<Text style={[cs.muted,{textAlign:'center'}]}>You’ve sent a lot of signals today. Try again tomorrow.</Text>:null}
   {limited.length?<View accessibilityLiveRegion="polite" style={{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#FFF6E5',borderRadius:14,padding:12,borderWidth:1,borderColor:'#F3D9A4'}}><Ionicons name="time-outline" size={20} color="#9A6A00"/><Text style={{flex:1,fontSize:13,fontWeight:'700',color:'#6B4A00'}}>{limitNote}</Text></View>:null}
-  <SignalCTA label={!to.length?'Choose who to send to':!ready.length?'Try again later':!sig?'Pick a signal':ready.length>1?'Send to '+ready.length+' friends':'Send to '+first(ready[0])} points={sig&&ready.length?POINTS.signal:undefined} disabled={!ready.length||!sig||sentToday>=20} onPress={send}/>
  </View>;
+ const footer=<SignalCTA label={!to.length?'Choose who to send to':!ready.length?'Try again later':!sig?'Pick a signal':ready.length>1?'Send to '+ready.length+' friends':'Send to '+first(ready[0])} points={sig&&ready.length?POINTS.signal:undefined} disabled={!ready.length||!sig||sentToday>=20} onPress={send}/>;
+ return fill?<View style={{flex:1}}>
+  <ScrollView automaticallyAdjustKeyboardInsets style={{flex:1}} contentContainerStyle={{paddingHorizontal:18,paddingTop:6,paddingBottom:18}} keyboardShouldPersistTaps="handled">{choices}</ScrollView>
+  <View style={{backgroundColor:'#F4FAF6',paddingHorizontal:18,paddingTop:10,paddingBottom:18,borderTopWidth:1,borderTopColor:CT.line,gap:8}}>
+   {sig?<Text style={{fontSize:14,fontWeight:'700',color:CT.ink,textAlign:'center'}}>{signalById(sig).emoji} {signalById(sig).label}</Text>:null}
+   {footer}
+  </View>
+ </View>:<View style={{gap:14}}>{choices}{footer}</View>;
 }
 
 // Bottom sheet. After sending, the signal floats up in a bubble (like it lands on their watch), then the sheet closes.
@@ -123,9 +131,7 @@ export default function CircleSignalSheet({visible,initial,onClose,onInvite}:{vi
     <Text accessibilityRole="header" style={{flex:1,fontSize:22,fontWeight:'900',color:CT.ink}}>Send a Little Signal</Text>
     <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}><Ionicons name="close" size={26} color={CT.ink}/></TouchableOpacity>
    </View>
-   <ScrollView automaticallyAdjustKeyboardInsets style={{flex:1}} contentContainerStyle={{padding:18,paddingTop:6,paddingBottom:40}} keyboardShouldPersistTaps="handled" scrollEnabled={!sent}>
-    <SignalPicker key={round+'|'+(initial||[]).join(',')} initial={initial} onSent={(signal,_ids,skipped)=>setSent({signal,skipped})} onInvite={onInvite?()=>{onClose();onInvite()}:undefined}/>
-   </ScrollView>
+   <SignalPicker fill key={round+'|'+(initial||[]).join(',')} initial={initial} onSent={(signal,_ids,skipped)=>setSent({signal,skipped})} onInvite={onInvite?()=>{onClose();onInvite()}:undefined}/>
    {sent?<SentBubble signal={sent.signal} skipped={sent.skipped} onDone={onClose}/>:null}
   </View>
  {visible?<PlusPaywallSheet nested/>:null}
