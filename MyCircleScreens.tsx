@@ -331,7 +331,7 @@ function Invite({groupId,nav}:{groupId?:string;nav:Nav}){
  const picked=groupId?groups.find(g=>g.id===groupId):undefined;
  const def=groups.find(g=>g.isDefault)?.name;
  const incoming=requests.filter(r=>r.status==='pending'&&r.direction==='incoming');
- const [copied,setCopied]=useState(false),[options,setOptions]=useState(false);
+ const [copied,setCopied]=useState(false),[options,setOptions]=useState(true);
  useEffect(()=>{if(!copied)return;const t=setTimeout(()=>setCopied(false),2000);return()=>clearTimeout(t)},[copied]);
  const copy=async()=>{await Clipboard.setStringAsync(invite.code);setCopied(true)};
  const left=expiryLabel(invite.expiresAt);
