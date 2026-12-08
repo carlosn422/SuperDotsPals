@@ -50,7 +50,7 @@ function useMockCircleState(){
   previewCode:async(code:string,own:string):Promise<CodePreview>=>{if(code===own)return {state:'own'};const f=MOCK_CODE_LOOKUP[code];return f?{state:f.state,name:f.name,initials:f.initials,color:f.color}:{state:'invalid'};},
   redeemCode:async(code:string):Promise<string>=>{const f=MOCK_CODE_LOOKUP[code];if(!f||f.state!=='valid')return 'invalid';up(s=>({requests:[{id:'rq'+Date.now(),direction:'outgoing',name:f.name,initials:f.initials,color:f.color,sentAt:new Date().toISOString(),status:'pending'},...s.requests]}));return 'sent';},
   setWidgetHideMood:(v:boolean)=>up(()=>({widgetHideMood:v})),
-  askCheckin:(friendId:string)=>up(s=>s.checkins.some(c=>c.toId===friendId&&c.open)?{}:{checkins:[{id:'c'+Date.now(),fromId:'me',toId:friendId,at:new Date().toISOString(),open:true},...s.checkins]}),
+  askCheckin:(friendId:string)=>up(s=>s.checkins.some(c=>c.toId===friendId&&c.open&&Date.parse(c.at)>Date.now()-12*3600e3)?{}:{checkins:[{id:'c'+Date.now(),fromId:'me',toId:friendId,at:new Date().toISOString(),open:true},...s.checkins]}),
   answerCheckin:async(id:string,_mood:CircleMood|null):Promise<boolean>=>{up(s=>({checkins:s.checkins.map(c=>c.id===id?{...c,open:false}:c)}));return true},
   setMissed:(patch:Partial<MissedAlert>)=>up(s=>({missed:{...s.missed,...patch}})),
   refresh:async()=>{},

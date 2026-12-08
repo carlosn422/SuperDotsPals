@@ -257,7 +257,7 @@ export function useLiveCircleState():CircleStore{
   setPref:(k:keyof NotificationPrefs,v:boolean)=>{up(s=>({prefs:{...s.prefs,[k]:v}}));
    void run('Couldn’t save notification settings',async()=>supabase.from('circle_notification_prefs').upsert({user_id:await userId(),[PREF_COLUMNS[k]]:v,timezone:deviceTimezone()},{onConflict:'user_id'}))},
   askCheckin:(friendId:string)=>{
-   const me_=me.current||'';if(stRef.current.checkins.some(c=>c.open&&c.toId===friendId))return;
+   const me_=me.current||'';if(stRef.current.checkins.some(c=>c.open&&c.toId===friendId&&Date.parse(c.at)>Date.now()-12*3600e3))return;
    up(s=>({checkins:[{id:'pending-'+Date.now(),fromId:me_,toId:friendId,at:new Date().toISOString(),open:true},...s.checkins]}));
    void run('Couldn’t check in',()=>supabase.rpc('circle_ask_checkin',{p_friend:friendId}));
   },
