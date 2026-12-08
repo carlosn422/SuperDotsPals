@@ -76,10 +76,13 @@ export function SignalPicker({initial=[],locked,onSent,onInvite}:{initial?:strin
     </View>
    </View>})():<Text style={{fontSize:16,fontWeight:'900',color:CT.ink,marginTop:2}}>Pick a signal</Text>}
   <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:10}}>{SELECTABLE_LITTLE_SIGNALS.map((s,i)=>{const on=sig===s.id,locked=!isPlus&&isPlusSignal(s.id);return <TouchableOpacity key={s.id} onPress={()=>{Haptics.selectionAsync().catch(()=>{});locked?showPaywall('circles'):setSig(s.id)}} accessibilityRole="radio" accessibilityState={{selected:on}} accessibilityLabel={s.label+(locked?', Plus':'')}
-   style={{width:'31.5%',alignItems:'center',gap:4,paddingVertical:12,paddingHorizontal:4,borderRadius:18,borderWidth:3,borderColor:on?'#FF7A9A':'transparent',backgroundColor:TILES[i%TILES.length],
-    shadowColor:on?'#F4A7BA':'#000',shadowOpacity:on?1:.07,shadowRadius:0,shadowOffset:{width:0,height:4},transform:[{scale:on?1.04:1}]}}>
-   <Text style={{fontSize:30,opacity:locked?.45:1}}>{s.emoji}</Text><Text numberOfLines={2} style={{fontWeight:'800',fontSize:11,textAlign:'center',color:locked?CT.muted:CT.ink}}>{s.label}</Text>
-   {locked?<View style={{position:'absolute',top:6,right:6}}><Ionicons name="lock-closed" size={13} color={CT.primary}/></View>:null}</TouchableOpacity>})}</View>
+   style={{width:'31.5%',alignItems:'center',gap:6,paddingVertical:4}}>
+   <View style={{width:68,height:68,borderRadius:34,backgroundColor:TILES[i%TILES.length],alignItems:'center',justifyContent:'center',borderWidth:3,borderColor:on?'#FF7A9A':'transparent',transform:[{scale:on?1.06:1}]}}>
+    <Text style={{fontSize:32,opacity:locked?.45:1}}>{s.emoji}</Text>
+    {locked?<View style={{position:'absolute',right:-2,bottom:-2,width:22,height:22,borderRadius:11,backgroundColor:'#fff',alignItems:'center',justifyContent:'center'}}><Ionicons name="lock-closed" size={12} color={CT.primary}/></View>:null}
+    {on?<View style={{position:'absolute',right:-3,bottom:-3,width:24,height:24,borderRadius:12,backgroundColor:'#FF7A9A',borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'}}><Ionicons name="checkmark" size={14} color="#fff"/></View>:null}
+   </View>
+   <Text numberOfLines={2} style={{fontWeight:'800',fontSize:12,textAlign:'center',color:locked?CT.muted:CT.ink}}>{s.label}</Text></TouchableOpacity>})}</View>
   {sentToday>=20?<Text style={[cs.muted,{textAlign:'center'}]}>You’ve sent a lot of signals today. Try again tomorrow.</Text>:null}
   {limited.length?<View accessibilityLiveRegion="polite" style={{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#FFF6E5',borderRadius:14,padding:12,borderWidth:1,borderColor:'#F3D9A4'}}><Ionicons name="time-outline" size={20} color="#9A6A00"/><Text style={{flex:1,fontSize:13,fontWeight:'700',color:'#6B4A00'}}>{limitNote}</Text></View>:null}
   <SignalCTA label={!to.length?'Choose who to send to':!ready.length?'Try again later':!sig?'Pick a signal':ready.length>1?'Send to '+ready.length+' friends':'Send to '+first(ready[0])} points={sig&&ready.length?POINTS.signal:undefined} disabled={!ready.length||!sig||sentToday>=20} onPress={send}/>

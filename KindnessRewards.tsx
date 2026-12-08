@@ -63,9 +63,9 @@ const loop=(v:Animated.Value,ms:number,ease=Easing.inOut(Easing.sin))=>Animated.
 
 export function KindnessChip({onPress}:{onPress:()=>void}){
  const {l}=useKindness();const p=care(l);const lv=levelOf(p);
- return <TouchableOpacity onPress={onPress} accessibilityRole="button" accessibilityLabel={'Kindness: level '+lv.n+', '+lv.name+', '+p+' care points'}
+ return <TouchableOpacity onPress={onPress} accessibilityRole="button" accessibilityLabel={'Kindness: level '+lv.n+', '+lv.name+', '+p+' care points, '+BADGES.filter(b=>l.badges[b.id]).length+' badges. Opens your badges'}
   style={{flexDirection:'row',alignItems:'center',gap:6,alignSelf:'flex-start',backgroundColor:'#FFF6D6',borderRadius:14,paddingHorizontal:10,paddingVertical:5,shadowColor:'#EBD58A',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}}}>
-  <Text style={{fontSize:13}}>💗</Text><Text style={{fontSize:12,fontWeight:'900',color:'#9A750C'}}>{lv.name} · {p} care</Text>
+  <Text style={{fontSize:13}}>💗</Text><Text style={{fontSize:12,fontWeight:'900',color:'#9A750C'}}>{lv.name} · {p} care · 🏅 {BADGES.filter(b=>l.badges[b.id]).length}</Text><Ionicons name="chevron-forward" size={13} color="#9A750C"/>
  </TouchableOpacity>;
 }
 
@@ -94,6 +94,9 @@ function Confetti(){
 // Level progress plus the badge shelf. With `badge` it opens as a "New badge" celebration.
 export function KindnessSheet({visible,badge,onClose}:{visible:boolean;badge?:Badge;onClose:()=>void}){
  const {l}=useKindness();const p=care(l);const lv=levelOf(p);const got=BADGES.filter(b=>l.badges[b.id]).length;
+ const left=(b:Badge)=>Math.max(0,b.goal-Math.min(b.goal,b.count(l,friends)));
+ // The unearned badge closest to done, as a share of its goal.
+ const next=BADGES.filter(b=>!l.badges[b.id]).sort((a,b)=>left(a)/a.goal-left(b)/b.goal)[0];
  return <Modal visible={visible} animationType={badge?'fade':'slide'} presentationStyle={badge?'overFullScreen':'pageSheet'} transparent={!!badge} onRequestClose={onClose}>
   <View style={{flex:1,backgroundColor:badge?'rgba(255,246,214,.97)':'#F4FAF6'}}>
    {badge?<Confetti/>:<View style={{flexDirection:'row',justifyContent:'flex-end',padding:16}}><TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}><Ionicons name="close" size={26} color={CT.ink}/></TouchableOpacity></View>}
@@ -109,11 +112,20 @@ export function KindnessSheet({visible,badge,onClose}:{visible:boolean;badge?:Ba
      <View style={{height:12,borderRadius:6,backgroundColor:'#EEF3F0',marginTop:8,overflow:'hidden'}}><View style={{height:12,width:`${Math.round(lv.progress*100)}%` as any,borderRadius:6,backgroundColor:CT.primary}}/></View>
      {lv.next?<Text style={{fontSize:12,fontWeight:'800',color:CT.muted,marginTop:6}}>{lv.toGo} care to {lv.next}</Text>:null}
     </View>
+    {!badge&&next?<View style={[card,{flexDirection:'row',alignItems:'center',gap:12}]} accessible accessibilityLabel={'Next badge: '+next.name+', '+left(next)+' to go. '+next.detail}>
+     <View style={{width:52,height:52,borderRadius:26,backgroundColor:next.tint,alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:26}}>{next.emoji}</Text></View>
+     <View style={{flex:1,gap:5}}>
+      <View style={{flexDirection:'row',justifyContent:'space-between'}}><Text style={{fontSize:13,fontWeight:'900',color:CT.ink}}>Next: {next.name}</Text><Text style={{fontSize:12,fontWeight:'900',color:'#C98C00'}}>{left(next)} to go</Text></View>
+      <View style={{height:8,borderRadius:4,backgroundColor:'#EEF3F0',overflow:'hidden'}}><View style={{height:8,width:`${Math.round((1-left(next)/next.goal)*100)}%` as any,borderRadius:4,backgroundColor:'#F2B705'}}/></View>
+      <Text numberOfLines={2} style={{fontSize:12,fontWeight:'700',color:CT.muted}}>{next.detail}</Text>
+     </View>
+    </View>:null}
     <View style={card}>
      <Text style={{fontSize:13,fontWeight:'900',color:CT.ink,marginBottom:10}}>Kindness badges · {got} of {BADGES.length}</Text>
      <View style={{flexDirection:'row',flexWrap:'wrap',rowGap:12}}>{BADGES.map(b=>{const on=!!l.badges[b.id];return <View key={b.id} accessible accessibilityLabel={b.name+(on?', earned':', not earned yet. '+b.detail)} style={{width:'25%',alignItems:'center',gap:4}}>
-      <View style={{width:52,height:52,borderRadius:17,backgroundColor:on?b.tint:'#EEF1EF',alignItems:'center',justifyContent:'center',opacity:on?1:.5}}><Text style={{fontSize:25,opacity:on?1:.35}}>{b.emoji}</Text></View>
-      <Text numberOfLines={2} style={{fontSize:11,fontWeight:'800',color:on?CT.ink:'#A6B0B5',textAlign:'center'}}>{b.name}</Text></View>})}</View>
+      <View style={{width:52,height:52,borderRadius:26,backgroundColor:on?b.tint:'#EEF1EF',alignItems:'center',justifyContent:'center',opacity:on?1:.5}}><Text style={{fontSize:25,opacity:on?1:.35}}>{b.emoji}</Text></View>
+      <Text numberOfLines={2} style={{fontSize:11,fontWeight:'800',color:on?CT.ink:'#A6B0B5',textAlign:'center'}}>{b.name}</Text>
+      {on?null:<Text style={{fontSize:10,fontWeight:'800',color:'#A6B0B5'}}>{Math.min(b.goal,b.count(l,friends))}/{b.goal}</Text>}</View>})}</View>
     </View>
     {badge?<TouchableOpacity onPress={onClose} accessibilityRole="button" style={{alignSelf:'stretch',height:54,borderRadius:18,backgroundColor:CT.primary,alignItems:'center',justifyContent:'center',shadowColor:'#1F7E5A',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:5}}}><Text style={{color:'#fff',fontSize:17,fontWeight:'900'}}>Yay! 🎉</Text></TouchableOpacity>:null}
    </ScrollView>

@@ -288,7 +288,7 @@ function QuickSignals({id,first,onMore}:{id:string;first:string;onMore:()=>void}
 type ThreadProps={id:string;focus?:string;onBack:()=>void;onInfo:()=>void;onSend:()=>void;fill?:boolean;padding?:number};
 
 // Full conversation: header, thread (newest at the bottom) and the reaction bar. With `fill` it owns its scrolling.
-const QUICK:[SignalId,string][]=[['thinking','Thinking of you'],['hug','A hug'],['calm','Some calm'],['gotthis','You’ve got this']];
+const QUICK:[SignalId,string,string][]=[['thinking','Thinking of you','#FFE8EE'],['hug','A hug','#FFF6D6'],['calm','Some calm','#E4F6EA'],['gotthis','You’ve got this','#E5F1FF']];
 export function ConversationScreen({id,onBack,onInfo,onSend,fill,padding=20}:ThreadProps){
  const store=useCircle();useTick(60000);
  const {name}=personName(store,id);const first=firstName(name);
@@ -317,11 +317,11 @@ export function ConversationScreen({id,onBack,onInfo,onSend,fill,padding=20}:Thr
  </View>;
  const grid=isFriend?<View style={{gap:8}}>
   {kicker('Send '+first)}
-  <View style={{flexDirection:'row',flexWrap:'wrap',gap:10}}>
-   {QUICK.map(([s,label])=>{const sg=signalById(s);const on=sent===s;return <TouchableOpacity key={s} onPress={()=>send(s)} accessibilityRole="button" accessibilityLabel={'Send '+sg.label+' to '+first}
-    style={{width:'48%',flexGrow:1,flexDirection:'row',alignItems:'center',gap:10,backgroundColor:on?'#EAF7F0':'#fff',borderRadius:20,padding:12,borderWidth:2,borderColor:on?'#2E9A6B':'transparent',shadowColor:'#3C1E64',shadowOpacity:.07,shadowRadius:8,shadowOffset:{width:0,height:3}}}>
-    <View style={{width:40,height:40,borderRadius:20,backgroundColor:on?'#2E9A6B':'#FFE8EE',alignItems:'center',justifyContent:'center'}}>{on?<Ionicons name="checkmark" size={22} color="#fff"/>:<Text style={{fontSize:21}}>{sg.emoji}</Text>}</View>
-    <Text numberOfLines={2} style={{flex:1,fontSize:14,fontWeight:'900',color:CT.ink}}>{on?'Sent':label}</Text>
+  <View style={{flexDirection:'row',justifyContent:'space-between'}}>
+   {QUICK.map(([s,label,tint])=>{const sg=signalById(s);const on=sent===s;return <TouchableOpacity key={s} onPress={()=>send(s)} accessibilityRole="button" accessibilityLabel={'Send '+sg.label+' to '+first}
+    style={{width:'24%',alignItems:'center',gap:6}}>
+    <View style={{width:62,height:62,borderRadius:31,backgroundColor:on?'#2E9A6B':tint,alignItems:'center',justifyContent:'center'}}>{on?<Ionicons name="checkmark" size={28} color="#fff"/>:<Text style={{fontSize:29}}>{sg.emoji}</Text>}</View>
+    <Text numberOfLines={2} style={{fontSize:12,fontWeight:'800',color:on?'#2E9A6B':CT.ink,textAlign:'center'}}>{on?'Sent':label}</Text>
    </TouchableOpacity>})}
   </View>
   <TouchableOpacity onPress={onSend} accessibilityRole="button" style={{alignSelf:'center',paddingVertical:4,paddingHorizontal:10}}><Text style={{fontSize:13,fontWeight:'800',color:'#7A4FD0'}}>More signals</Text></TouchableOpacity>
