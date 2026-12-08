@@ -64,8 +64,8 @@ const loop=(v:Animated.Value,ms:number,ease=Easing.inOut(Easing.sin))=>Animated.
 export function KindnessChip({onPress}:{onPress:()=>void}){
  const {l}=useKindness();const p=care(l);const lv=levelOf(p);
  return <TouchableOpacity onPress={onPress} accessibilityRole="button" accessibilityLabel={'Kindness: level '+lv.n+', '+lv.name+', '+p+' care points, '+BADGES.filter(b=>l.badges[b.id]).length+' badges. Opens your badges'}
-  style={{flexDirection:'row',alignItems:'center',gap:6,alignSelf:'flex-start',backgroundColor:'#FFF6D6',borderRadius:14,paddingHorizontal:10,paddingVertical:5,shadowColor:'#EBD58A',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}}}>
-  <Text style={{fontSize:13}}>💗</Text><Text style={{fontSize:12,fontWeight:'900',color:'#9A750C'}}>{lv.name} · {p} care · 🏅 {BADGES.filter(b=>l.badges[b.id]).length}</Text><Ionicons name="chevron-forward" size={13} color="#9A750C"/>
+  style={{flexDirection:'row',alignItems:'center',gap:4,alignSelf:'flex-start',maxWidth:'100%',backgroundColor:'#FFF6D6',borderRadius:14,paddingHorizontal:10,paddingVertical:5,shadowColor:'#EBD58A',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}}}>
+  <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{flexShrink:1,fontSize:12,fontWeight:'900',color:'#9A750C'}}>{lv.name} · 💗 {p} · 🏅 {BADGES.filter(b=>l.badges[b.id]).length}</Text><Ionicons name="chevron-forward" size={13} color="#9A750C"/>
  </TouchableOpacity>;
 }
 
