@@ -65,8 +65,8 @@ const HOURS=[{h:12,l:'12 PM'},{h:18,l:'6 PM'},{h:20,l:'8 PM'},{h:22,l:'10 PM'}];
 /** If I haven't checked in by a set time, one gentle push goes to one group. In-app only, off by default. */
 export function MissedAlertSettings(){
  const store=useCircle();const m=store.missed;
- // Once on, only the saved group counts (it may have been deleted); before that, suggest the default group.
- const groupId=m.on?m.groupId:store.groups.find(g=>g.isDefault)?.id||store.groups[0]?.id||null;
+ // Once on, only the saved group counts (it may have been deleted); when off, keep the saved group if it still exists.
+ const groupId=m.on?m.groupId:store.groups.find(g=>g.id===m.groupId)?.id||store.groups.find(g=>g.isDefault)?.id||store.groups[0]?.id||null;
  const group=store.groups.find(g=>g.id===groupId);
  return <>
   <CCard style={{alignItems:'center',gap:6,paddingVertical:18}}>
