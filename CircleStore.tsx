@@ -5,8 +5,12 @@ import type {EmojiStyle} from './EmojiCatalog';
 
 // Local, in-memory sample data for reviewing My Circle without a backend (CIRCLE_PROTOTYPE=true).
 // The real feature uses useLiveCircleState (Supabase).
-export type State={moodsSeenAt:string;seenMoodIds:string[];seenSignalIds:string[];friends:Friend[];groups:CircleGroup[];requests:FriendRequest[];myMoods:MySharedMood[];friendMoods:FriendSharedMood[];signals:ReceivedSignal[];invite:{code:string;expiresAt:string};prefs:NotificationPrefs;revokedFriendIds:string[];blockedNames:string[];sentSignals:{friendIds:string[];signal:SignalId;at:string}[];offline:boolean;widgetHideMood:boolean;inbox:ReactionNotice[];familyNames:Record<string,{name:string;owner:string;mine?:boolean}>};
-const initial=():State=>({moodsSeenAt:'',seenMoodIds:[],seenSignalIds:[],familyNames:{},friends:MOCK_FRIENDS.map(f=>({...f})),groups:MOCK_GROUPS.map(g=>({...g,memberIds:[...g.memberIds],moods:[...g.moods]})),requests:MOCK_REQUESTS.map(r=>({...r})),myMoods:MOCK_MY_MOODS.map(m=>({...m,reactions:[...m.reactions]})),friendMoods:MOCK_FRIEND_MOODS.map(m=>({...m})),signals:MOCK_SIGNALS.map(s=>({...s})),invite:{...MOCK_INVITE},prefs:{...DEFAULT_PREFS},revokedFriendIds:[],blockedNames:[],sentSignals:[],offline:false,widgetHideMood:true,
+export type State={moodsSeenAt:string;seenMoodIds:string[];seenSignalIds:string[];friends:Friend[];groups:CircleGroup[];requests:FriendRequest[];myMoods:MySharedMood[];friendMoods:FriendSharedMood[];signals:ReceivedSignal[];invite:{code:string;expiresAt:string};prefs:NotificationPrefs;revokedFriendIds:string[];blockedNames:string[];sentSignals:{friendIds:string[];signal:SignalId;at:string}[];offline:boolean;widgetHideMood:boolean;inbox:ReactionNotice[];familyNames:Record<string,{name:string;owner:string;mine?:boolean}>;checkins:Checkin[];missed:MissedAlert};
+// A friend asking how you are (or you asking them). Open = not answered and not "Not now".
+export type Checkin={id:string;fromId:string;toId:string;at:string;open:boolean};
+export type MissedAlert={on:boolean;hour:number;groupId:string|null;paused:boolean};
+export const MISSED_OFF:MissedAlert={on:false,hour:20,groupId:null,paused:false};
+const initial=():State=>({checkins:[],missed:{...MISSED_OFF},moodsSeenAt:'',seenMoodIds:[],seenSignalIds:[],familyNames:{},friends:MOCK_FRIENDS.map(f=>({...f})),groups:MOCK_GROUPS.map(g=>({...g,memberIds:[...g.memberIds],moods:[...g.moods]})),requests:MOCK_REQUESTS.map(r=>({...r})),myMoods:MOCK_MY_MOODS.map(m=>({...m,reactions:[...m.reactions]})),friendMoods:MOCK_FRIEND_MOODS.map(m=>({...m})),signals:MOCK_SIGNALS.map(s=>({...s})),invite:{...MOCK_INVITE},prefs:{...DEFAULT_PREFS},revokedFriendIds:[],blockedNames:[],sentSignals:[],offline:false,widgetHideMood:true,
  inbox:MOCK_MY_MOODS.flatMap(m=>m.reactions.map((r,i)=>({id:m.id+'-'+r.friendId,moodId:m.id,mood:m.mood,friendId:r.friendId,name:MOCK_FRIENDS.find(f=>f.id===r.friendId)?.name||'A friend',emoji:r.emoji,at:r.at,read:i>0}))).sort((a,b)=>b.at.localeCompare(a.at))});
 const empty=():State=>({...initial(),friends:[],groups:[],requests:[],myMoods:[],friendMoods:[],signals:[],inbox:[]});
 
@@ -46,10 +50,13 @@ function useMockCircleState(){
   previewCode:async(code:string,own:string):Promise<CodePreview>=>{if(code===own)return {state:'own'};const f=MOCK_CODE_LOOKUP[code];return f?{state:f.state,name:f.name,initials:f.initials,color:f.color}:{state:'invalid'};},
   redeemCode:async(code:string):Promise<string>=>{const f=MOCK_CODE_LOOKUP[code];if(!f||f.state!=='valid')return 'invalid';up(s=>({requests:[{id:'rq'+Date.now(),direction:'outgoing',name:f.name,initials:f.initials,color:f.color,sentAt:new Date().toISOString(),status:'pending'},...s.requests]}));return 'sent';},
   setWidgetHideMood:(v:boolean)=>up(()=>({widgetHideMood:v})),
+  askCheckin:(friendId:string)=>up(s=>s.checkins.some(c=>c.toId===friendId&&c.open)?{}:{checkins:[{id:'c'+Date.now(),fromId:'me',toId:friendId,at:new Date().toISOString(),open:true},...s.checkins]}),
+  answerCheckin:async(id:string,_mood:CircleMood|null):Promise<boolean>=>{up(s=>({checkins:s.checkins.map(c=>c.id===id?{...c,open:false}:c)}));return true},
+  setMissed:(patch:Partial<MissedAlert>)=>up(s=>({missed:{...s.missed,...patch}})),
   refresh:async()=>{},
   ensurePush:async()=>{},
  }),[]);
- return {...st,...actions,live:false,loading:false};
+ return {...st,...actions,me:'me',live:false,loading:false};
 }
 export type CircleStore=ReturnType<typeof useMockCircleState>;
 const useCircleState:()=>CircleStore=CIRCLE_PROTOTYPE?useMockCircleState:useLiveCircleState;
@@ -73,3 +80,6 @@ export function uniqueAudience(store:CircleStore,groupIds:string[],mood?:CircleM
  store.groups.filter(g=>groupIds.includes(g.id)&&(!mood||g.moods.includes(mood))).forEach(g=>g.memberIds.forEach(m=>{const f=store.friends.find(x=>x.id===m);if(f&&!f.hideMyMoods)ids.add(m)}));
  return Array.from(ids);
 }
+// Open check-ins a friend sent me, newest first.
+export function incomingCheckins(store:CircleStore){return store.checkins.filter(c=>c.open&&c.fromId!==store.me&&c.toId===store.me&&Date.parse(c.at)>Date.now()-12*3600e3).sort((a,b)=>b.at.localeCompare(a.at));}
+export function askedCheckin(store:CircleStore,friendId:string){return store.checkins.some(c=>c.open&&c.toId===friendId&&c.fromId!==friendId&&Date.parse(c.at)>Date.now()-12*3600e3);}

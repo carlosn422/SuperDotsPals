@@ -6,7 +6,7 @@ import {publishCircleSnapshot} from './WidgetBridge';
 import * as Notifications from 'expo-notifications';
 import {supabase} from './supabase';
 import {registerPushToken} from './PushRegistration';
-import type {CircleStore,CodePreview,State} from './CircleStore';
+import type {CircleStore,CodePreview,MissedAlert,State} from './CircleStore';
 import type {EmojiStyle} from './EmojiCatalog';
 import {CIRCLE_MOODS,CircleGroup,CircleMood,Friend,NotificationPrefs,SignalId,isToday,signalById} from './LittleSignalsData';
 
@@ -19,7 +19,7 @@ const isNetworkError=(e:any)=>/network|fetch|timed? ?out|offline/i.test(String(e
 const deviceTimezone=()=>{try{return Intl.DateTimeFormat().resolvedOptions().timeZone||'UTC'}catch{return 'UTC'}};
 const startOfToday=()=>{const d=new Date();d.setHours(0,0,0,0);return d.toISOString();};
 
-const emptyState=():State=>({moodsSeenAt:'',seenMoodIds:[],seenSignalIds:[],familyNames:{},friends:[],groups:[],requests:[],myMoods:[],friendMoods:[],signals:[],invite:{code:'',expiresAt:new Date().toISOString()},prefs:{...EMPTY_PREFS},revokedFriendIds:[],blockedNames:[],sentSignals:[],offline:false,widgetHideMood:true,inbox:[]});
+const emptyState=():State=>({checkins:[],missed:{on:false,hour:20,groupId:null,paused:false},moodsSeenAt:'',seenMoodIds:[],seenSignalIds:[],familyNames:{},friends:[],groups:[],requests:[],myMoods:[],friendMoods:[],signals:[],invite:{code:'',expiresAt:new Date().toISOString()},prefs:{...EMPTY_PREFS},revokedFriendIds:[],blockedNames:[],sentSignals:[],offline:false,widgetHideMood:true,inbox:[]});
 const WIDGET_HIDE_MOOD_KEY='circle.widgetHideMood';
 const MOODS_SEEN_KEY='circle.moodsSeenAt';
 const MOOD_IDS_SEEN_KEY='circle.seenMoodIds';
@@ -52,7 +52,7 @@ export function useLiveCircleState():CircleStore{
    const ensure=await supabase.rpc('circle_ensure_profile');if(ensure.error)throw ensure.error;
    const pendingReads=await loadPendingReads();
    if(pendingReads.length){const r=await supabase.rpc('circle_mark_reactions_read',{p_ids:pendingReads});if(!r.error)await savePendingReads([]);}
-   const [invite,friends,requests,groups,mine,shared,myReactions,signals,sent,prefs,inbox,family]=await Promise.all([
+   const [invite,friends,requests,groups,mine,shared,myReactions,signals,sent,prefs,inbox,family,checkins]=await Promise.all([
     supabase.rpc('circle_my_invite'),
     supabase.rpc('circle_friends'),
     supabase.rpc('circle_requests'),
@@ -65,8 +65,9 @@ export function useLiveCircleState():CircleStore{
     supabase.from('circle_notification_prefs').select('*').eq('user_id',uid).maybeSingle(),
     supabase.rpc('circle_reaction_inbox',{p_unread_only:false,p_limit:50}),
     supabase.rpc('circle_family_names'),
+    supabase.from('circle_checkins').select('id,requester_id,recipient_id,created_at,answered_at,declined_at').gte('created_at',new Date(Date.now()-864e5).toISOString()).order('created_at',{ascending:false}).limit(50),
    ]);
-   const failed=[invite,friends,requests,groups,mine,shared,myReactions,signals,sent,prefs,inbox,family].find(r=>r.error);
+   const failed=[invite,friends,requests,groups,mine,shared,myReactions,signals,sent,prefs,inbox,family,checkins].find(r=>r.error);
    if(failed?.error)throw failed.error;
    const now=Date.now();
    const reactionByMood=new Map<string,{emoji:string;at:string;style:EmojiStyle}>(((myReactions.data||[]) as any[]).map(r=>[r.shared_mood_id,{emoji:r.emoji,at:r.updated_at,style:r.style}]));
@@ -76,6 +77,8 @@ export function useLiveCircleState():CircleStore{
     since:new Date(f.since).toLocaleDateString(undefined,{month:'short',year:'numeric'}),muted:f.muted,hideMyMoods:f.hide_my_moods,realName:f.real_name??f.display_name,nickname:f.nickname||undefined,pinnedAt:f.pinned_at||undefined}));
    const nickById=new Map(friendList.filter(f=>f.nickname).map(f=>[f.id,f.nickname as string]));
    setSt(s=>({...s,offline:false,
+    checkins:((checkins.data||[]) as any[]).map(c=>({id:c.id,fromId:c.requester_id,toId:c.recipient_id,at:c.created_at,open:!c.answered_at&&!c.declined_at})),
+    missed:p?{on:!!p.missed_alert,hour:Number(p.missed_alert_hour??20),groupId:p.missed_alert_group||null,paused:!!p.missed_paused}:s.missed,
     invite:inv?{code:inv.code,expiresAt:inv.expires_at}:s.invite,
     friends:friendList,
     requests:((requests.data||[]) as any[]).map(r=>({id:r.link_id,direction:r.direction,name:r.display_name,initials:initialsOf(r.display_name),color:r.avatar_color,sentAt:r.created_at,status:r.status==='declined'?'declined':'pending',groupId:r.group_id||undefined,groupName:r.group_name||undefined})),
@@ -253,10 +256,25 @@ export function useLiveCircleState():CircleStore{
   },
   setPref:(k:keyof NotificationPrefs,v:boolean)=>{up(s=>({prefs:{...s.prefs,[k]:v}}));
    void run('Couldn’t save notification settings',async()=>supabase.from('circle_notification_prefs').upsert({user_id:await userId(),[PREF_COLUMNS[k]]:v,timezone:deviceTimezone()},{onConflict:'user_id'}))},
+  askCheckin:(friendId:string)=>{
+   const me_=me.current||'';if(stRef.current.checkins.some(c=>c.open&&c.toId===friendId))return;
+   up(s=>({checkins:[{id:'pending-'+Date.now(),fromId:me_,toId:friendId,at:new Date().toISOString(),open:true},...s.checkins]}));
+   void run('Couldn’t check in',()=>supabase.rpc('circle_ask_checkin',{p_friend:friendId}));
+  },
+  // mood null = "Not now".
+  answerCheckin:async(id:string,mood:CircleMood|null):Promise<boolean>=>{
+   const {error}=await supabase.rpc('circle_answer_checkin',{p_id:id,p_mood:mood});
+   if(error){Alert.alert('Couldn’t answer',isNetworkError(error)?'You’re offline. Try again when you’re connected.':(error.message||'Please try again.'));return false}
+   up(s=>({checkins:s.checkins.map(c=>c.id===id?{...c,open:false}:c)}));void refresh();return true;
+  },
+  setMissed:(patch:Partial<MissedAlert>)=>{
+   const next={...stRef.current.missed,...patch};up(()=>({missed:next}));
+   void run('Couldn’t save the alert',async()=>supabase.from('circle_notification_prefs').upsert({user_id:await userId(),missed_alert:next.on,missed_alert_hour:next.hour,missed_alert_group:next.groupId,missed_paused:next.paused,timezone:deviceTimezone()},{onConflict:'user_id'}));
+  },
   setWidgetHideMood:(v:boolean)=>{up(()=>({widgetHideMood:v}));AsyncStorage.setItem(WIDGET_HIDE_MOOD_KEY,v?'1':'0').catch(()=>{})},
   refresh,
   ensurePush:()=>registerPushToken(true),
  }),[refresh]);
 
- return {...st,...actions,live:true,loading};
+ return {...st,...actions,me:me.current||'',live:true,loading};
 }

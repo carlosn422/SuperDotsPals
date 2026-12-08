@@ -11,6 +11,7 @@ import EmojiPickerSheet from './EmojiPickerSheet';
 import {usePlus} from './PlusStore';
 import {shortProfileName} from './FamilyWatches';
 import {SignalCTA,KindnessCelebrationHost,recordKindness} from './KindnessRewards';
+import {CheckinButton} from './CircleCheckin';
 
 // Circle conversations: one thread per person, built only from existing Circle data
 // (moods they shared with me, my reactions, their reactions to my moods, Little Signals). No text messages.
@@ -312,6 +313,7 @@ export function ConversationScreen({id,onBack,onInfo,onSend,fill,padding=20}:Thr
    :<Avatar initials={p?.initials||first[0]||'?'} color={p?.color||'#C9D2CE'} size={96}/>}
   <Text style={{fontSize:22,fontWeight:'900',color:CT.ink,marginTop:8,textAlign:'center'}}>{mood?<>{first} feels <Text style={{color:MOOD_TINTS[mood.mood].color}}>{moodLabel(mood.mood)}</Text></>:first}</Text>
   <Text style={{fontSize:13,fontWeight:'700',color:CT.muted}}>{mood?'Shared '+ago(mood.sharedAt)+(ago(mood.sharedAt)==='now'?'':' ago'):'No mood shared today'}</Text>
+  {isFriend&&!familyFriend(store,id)?<CheckinButton id={id}/>:null}
  </View>;
  const grid=isFriend?<View style={{gap:8}}>
   {kicker('Send '+first)}

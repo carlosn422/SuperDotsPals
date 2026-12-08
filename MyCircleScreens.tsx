@@ -12,6 +12,7 @@ import {ConversationScreen,MessagesInbox,PersonAvatar,conversationRef,conversati
 import CircleSignalSheet,{SentBubble,SignalPicker} from './CircleSignalSheet';
 import CircleActivity from './CircleActivity';
 import CircleRing from './CircleRing';
+import {CheckinAnswer,IncomingCheckins,MissedAlertSettings} from './CircleCheckin';
 import {KindnessCelebrationHost,KindnessChip,KindnessSheet} from './KindnessRewards';
 
 export type CircleRoute=
@@ -19,9 +20,9 @@ export type CircleRoute=
  |{name:'friends'}|{name:'friend';id:string}|{name:'groups'}|{name:'group';id?:string;draft?:GroupDraft}|{name:'permissions'}
  |{name:'share';mood:CircleMood}|{name:'send';friendId?:string;locked?:boolean}|{name:'signalSent';signal:SignalId;friendIds:string[]}
  |{name:'signalReceived';signalId:string}|{name:'friendMood';id:string}|{name:'room';id:string}|{name:'today'}
- |{name:'notifications'}|{name:'activity'}|{name:'widgets'}|{name:'circleSettings'}|{name:'revoked'}|{name:'fromNotification';ref:string}|{name:'chat';id:string;focus?:string};
+ |{name:'notifications'}|{name:'activity'}|{name:'widgets'}|{name:'circleSettings'}|{name:'revoked'}|{name:'fromNotification';ref:string}|{name:'chat';id:string;focus?:string}|{name:'checkin';id:string}|{name:'missedAlert'};
 
-const TITLES:Record<CircleRoute['name'],string>={chat:'Messages',circleSettings:'Circle Settings',fromNotification:'Circle',home:'Circle',invite:'Invite Friends',enterCode:'Enter Invite Code',requests:'Friend Requests',assignGroups:'Add to Groups',friends:'Friends',friend:'Friend',groups:'Manage Groups',group:'Group',permissions:'Mood Sharing',share:'Choose Audience',send:'Send a Little Signal',signalSent:'Signal Sent',signalReceived:'Little Signal',friendMood:'Shared Mood',room:'Your Mood',today:'Messages',notifications:'Circle Notifications',activity:'Activity',widgets:'Widgets',revoked:'Not Available'};
+const TITLES:Record<CircleRoute['name'],string>={checkin:'Check-in',missedAlert:'Missed Check-in',chat:'Messages',circleSettings:'Circle Settings',fromNotification:'Circle',home:'Circle',invite:'Invite Friends',enterCode:'Enter Invite Code',requests:'Friend Requests',assignGroups:'Add to Groups',friends:'Friends',friend:'Friend',groups:'Manage Groups',group:'Group',permissions:'Mood Sharing',share:'Choose Audience',send:'Send a Little Signal',signalSent:'Signal Sent',signalReceived:'Little Signal',friendMood:'Shared Mood',room:'Your Mood',today:'Messages',notifications:'Circle Notifications',activity:'Activity',widgets:'Widgets',revoked:'Not Available'};
 type GroupDraft={group:CircleGroup;knownFriendIds:string[]};
 const GROUP_ICONS=['heart','home','leaf','star','people','sunny','musical-notes','paw'] as const;
 const GROUP_COLORS=['#E76B8A','#488CD9','#3BA986','#E3A426','#7139E9','#D9704B'];
@@ -95,6 +96,8 @@ function Screen({route,nav,mood,homeTab='messages',setHomeTab=()=>{}}:{route:Cir
   case 'activity':return <CircleActivity nav={nav}/>;
   case 'widgets':return <WidgetPreviews/>;
   case 'circleSettings':return <CircleSettings nav={nav}/>;
+  case 'checkin':return <CheckinAnswer id={route.id} onDone={()=>nav.replace({name:'today'})}/>;
+  case 'missedAlert':return <MissedAlertSettings/>;
   case 'fromNotification':return <OpenFromNotification id={route.ref} nav={nav}/>;
   case 'revoked':return <EmptyState mood="Sad" title="This mood is no longer available" detail="It may have expired after 24 hours, or the person stopped sharing with you. Shared moods are only visible to people they were shared with."/>;
  }
@@ -231,6 +234,7 @@ function Home({nav,tab='messages',onTab=()=>{}}:{nav:Nav;tab?:HomeTab;onTab?:(t:
   <CircleSignalSheet visible={!!signal} initial={signal||undefined} onClose={()=>setSignal(false)} onInvite={()=>shareInvite()}/>
   {tab==='messages'?<>
   {pending?<RequestsCard pending={pending} onPress={()=>nav.push({name:'requests'})}/>:null}
+  <IncomingCheckins onOpen={id=>nav.push({name:'checkin',id})}/>
   <CircleRing onAdd={()=>shareInvite()} onOpen={id=>nav.push({name:'chat',id})} onSignal={ids=>setSignal(ids)} onGroup={id=>nav.push({name:'group',id})} onGroups={()=>nav.push({name:'groups'})}/>
   <MessagesInbox onOpen={id=>nav.push({name:'chat',id})} onInvite={()=>shareInvite()} onSend={()=>setSignal([])}/>
   <CCard style={{paddingVertical:4}}>
@@ -270,6 +274,7 @@ function CircleSettings({nav}:{nav:Nav}){
   <CRow icon="people-outline" title="Friends" subtitle={store.friends.length+' approved friends'} onPress={()=>nav.push({name:'friends'})}/>
   <CRow icon="albums-outline" title="Manage Groups" subtitle={store.groups.map(g=>g.name).join(', ')||'Create your first group'} onPress={()=>nav.push({name:'groups'})}/>
   <CRow icon="happy-outline" title="Mood Sharing Settings" subtitle="Choose which moods each group can see" onPress={()=>nav.push({name:'permissions'})}/>
+  <CRow icon="hand-left-outline" title="Missed Check-in" subtitle={store.missed.on?(store.missed.paused?'Paused':'On'):'Off'} onPress={()=>nav.push({name:'missedAlert'})}/>
   <CRow icon="notifications-outline" title="Notification Settings" subtitle="Signals, reactions and lock-screen privacy" onPress={()=>nav.push({name:'notifications'})}/>
   <CRow icon="apps-outline" title="Home Screen Widgets" subtitle="Little Signals small and medium widgets" onPress={()=>nav.push({name:'widgets'})} last/>
  </CCard>;

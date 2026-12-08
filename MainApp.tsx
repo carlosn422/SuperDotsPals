@@ -249,7 +249,7 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
   if(d.action==='breathing'){setCircleSheet(null);go('Actions');openAction('breathing');return;}
   if(d.action==='circle'){
    if(d.route==='watches'){setCircleSheet(null);go('Watches');return;}
-   setCircleSheet([d.route==='requests'?{name:'requests'}:d.route==='friends'?{name:'friends'}:ref?{name:'fromNotification',ref}:{name:'today'}]);
+   setCircleSheet([d.route==='requests'?{name:'requests'}:d.route==='friends'?{name:'friends'}:d.route==='checkin'&&ref?{name:'checkin',id:ref}:d.route==='person'&&ref?{name:'chat',id:ref}:ref?{name:'fromNotification',ref}:{name:'today'}]);
    return;
   }
   if(d.screen==='Actions'){setCircleSheet(null);go('Actions');openAction('checkin');}
