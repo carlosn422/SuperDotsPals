@@ -122,7 +122,7 @@ export function KindnessSheet({visible,badge,onClose}:{visible:boolean;badge?:Ba
     </View>:null}
     <View style={card}>
      <Text style={{fontSize:13,fontWeight:'900',color:CT.ink,marginBottom:10}}>Kindness badges · {got} of {BADGES.length}</Text>
-     <View style={{flexDirection:'row',flexWrap:'wrap',rowGap:12}}>{BADGES.map(b=>{const on=!!l.badges[b.id];return <View key={b.id} accessible accessibilityLabel={b.name+(on?', earned':', not earned yet. '+b.detail)} style={{width:'25%',alignItems:'center',gap:4}}>
+     <View style={{flexDirection:'row',flexWrap:'wrap',rowGap:12}}>{BADGES.map(b=>{const on=!!l.badges[b.id];return <View key={b.id} accessible accessibilityLabel={b.name+(on?', earned':', '+Math.min(b.goal,b.count(l,friends))+' of '+b.goal+'. '+b.detail)} style={{width:'25%',alignItems:'center',gap:4}}>
       <View style={{width:52,height:52,borderRadius:26,backgroundColor:on?b.tint:'#EEF1EF',alignItems:'center',justifyContent:'center',opacity:on?1:.5}}><Text style={{fontSize:25,opacity:on?1:.35}}>{b.emoji}</Text></View>
       <Text numberOfLines={2} style={{fontSize:11,fontWeight:'800',color:on?CT.ink:'#A6B0B5',textAlign:'center'}}>{b.name}</Text>
       {on?null:<Text style={{fontSize:10,fontWeight:'800',color:'#A6B0B5'}}>{Math.min(b.goal,b.count(l,friends))}/{b.goal}</Text>}</View>})}</View>
