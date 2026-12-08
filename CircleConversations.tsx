@@ -29,7 +29,7 @@ const now=()=>Date.now();
 const isActive=(m:{expiresAt:string})=>new Date(m.expiresAt).getTime()>now();
 // Everything in Circle expires after 24 hours, like shared moods.
 const fresh=(at:string)=>!!at&&Date.parse(at)>now()-864e5;
-const ago=(iso:string)=>{const m=Math.max(0,Math.round((now()-Date.parse(iso))/6e4));return m<1?'now':m<60?m+'m':Math.floor(m/60)+'h'};
+export const ago=(iso:string)=>{const m=Math.max(0,Math.round((now()-Date.parse(iso))/6e4));return m<1?'now':m<60?m+'m':Math.floor(m/60)+'h'};
 export function markPersonRead(store:CircleStore,id:string){
  store.inbox.filter(n=>n.friendId===id&&!n.read).forEach(n=>store.markReactionRead(n.id));
  const sigs=store.signals.filter(s=>s.friendId===id&&!s.seen).map(s=>s.id);if(sigs.length)store.markSignalSeen(sigs);

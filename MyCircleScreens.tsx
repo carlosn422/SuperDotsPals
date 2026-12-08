@@ -8,10 +8,10 @@ import {CIRCLE_MOODS,CircleGroup,CircleMood,Friend,FriendRequest,FriendSharedMoo
 import {CodePreview,activeFriendMoods,circleNewCount,familyFriend,friendName,isMoodNew,uniqueAudience,useCircle} from './CircleStore';
 import {usePlus} from './PlusStore';
 import {Avatar,CCard,CHeading,CRow,CT,Chip,EmptyState,MoodPalThumb,OfflineBanner,PrimaryButton,SampleDataNote,SheetGrabber,SignalBurst,SoftButton,ToggleRow,cs} from './CircleComponents';
-import {ConversationScreen,MessagesInbox,PersonAvatar,conversationRef,conversationsFor} from './CircleConversations';
+import {ConversationScreen,PersonAvatar,conversationRef,conversationsFor} from './CircleConversations';
 import CircleSignalSheet,{SentBubble,SignalPicker} from './CircleSignalSheet';
 import CircleActivity from './CircleActivity';
-import CircleRing from './CircleRing';
+import CircleList from './CircleList';
 import {CheckinAnswer,IncomingCheckins,MissedAlertSettings} from './CircleCheckin';
 import {KindnessCelebrationHost,KindnessChip,KindnessSheet} from './KindnessRewards';
 
@@ -235,8 +235,7 @@ function Home({nav,tab='messages',onTab=()=>{}}:{nav:Nav;tab?:HomeTab;onTab?:(t:
   {tab==='messages'?<>
   {pending?<RequestsCard pending={pending} onPress={()=>nav.push({name:'requests'})}/>:null}
   <IncomingCheckins onOpen={id=>nav.push({name:'checkin',id})}/>
-  <CircleRing onAdd={()=>shareInvite()} onOpen={id=>nav.push({name:'chat',id})} onSignal={ids=>setSignal(ids)} onGroup={id=>nav.push({name:'group',id})} onGroups={()=>nav.push({name:'groups'})}/>
-  <MessagesInbox onOpen={id=>nav.push({name:'chat',id})} onInvite={()=>shareInvite()} onSend={()=>setSignal([])}/>
+  <CircleList onAdd={()=>shareInvite()} onOpen={id=>nav.push({name:'chat',id})} onSignal={ids=>setSignal(ids)} onGroup={id=>nav.push({name:'group',id})}/>
   <CCard style={{paddingVertical:4}}>
    <CRow icon="people" color="#8A63D2" title="People & groups" subtitle={store.friends.length+(store.friends.length===1?' friend':' friends')+' · '+store.groups.length+(store.groups.length===1?' group':' groups')} onPress={()=>onTab('people')}/>
    {store.friends.length?<CRow icon="person-add" color="#2E9A6B" title="Invite friends" subtitle="Share your personal code" onPress={()=>shareInvite()}/>:null}

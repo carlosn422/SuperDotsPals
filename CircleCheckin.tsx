@@ -10,13 +10,13 @@ import {personName} from './CircleConversations';
 const first=(n:string)=>n.split(/[\s·]/)[0]||n;
 
 /** "Check in" on a friend: one tap asks how they are. Shows "Asked" until they answer, so they never get a second push. */
-export function CheckinButton({id}:{id:string}){
+export function CheckinButton({id,compact}:{id:string;compact?:boolean}){
  const store=useCircle();const asked=askedCheckin(store,id);const name=first(personName(store,id).name);
  return <TouchableOpacity disabled={asked} accessibilityRole="button" accessibilityLabel={asked?'Asked '+name+' how they are':'Check in on '+name}
   onPress={()=>{Haptics.selectionAsync().catch(()=>{});store.askCheckin(id)}}
-  style={{flexDirection:'row',alignItems:'center',gap:6,marginTop:10,paddingVertical:10,paddingHorizontal:18,borderRadius:22,backgroundColor:asked?'#EAF7F0':CT.primary}}>
-  <Ionicons name={asked?'checkmark':'hand-left-outline'} size={16} color={asked?'#2E9A6B':'#fff'}/>
-  <Text style={{fontSize:15,fontWeight:'900',color:asked?'#2E9A6B':'#fff'}}>{asked?'Asked':'Check in'}</Text>
+  hitSlop={compact?8:undefined} style={{flexDirection:'row',alignItems:'center',gap:compact?4:6,marginTop:compact?0:10,paddingVertical:compact?7:10,paddingHorizontal:compact?12:18,borderRadius:22,backgroundColor:asked?'#EAF7F0':CT.primary}}>
+  <Ionicons name={asked?'checkmark':'hand-left-outline'} size={compact?14:16} color={asked?'#2E9A6B':'#fff'}/>
+  <Text style={{fontSize:compact?13:15,fontWeight:'900',color:asked?'#2E9A6B':'#fff'}}>{asked?'Asked':'Check in'}</Text>
  </TouchableOpacity>;
 }
 
