@@ -7,7 +7,7 @@ import * as Crypto from 'expo-crypto';
 import {CIRCLE_MOODS,CircleGroup,CircleMood,Friend,FriendRequest,FriendSharedMood,LITTLE_SIGNALS,MOOD_REACTIONS,MOOD_TINTS,REACTION_LABELS,SignalId,isToday,signalById,timeAgo,timeLeft,moodLabel} from './LittleSignalsData';
 import {CodePreview,activeFriendMoods,circleNewCount,familyFriend,friendName,isMoodNew,uniqueAudience,useCircle} from './CircleStore';
 import {usePlus} from './PlusStore';
-import {Avatar,CCard,CHeading,CRow,CT,Chip,EmptyState,MoodPalThumb,OfflineBanner,PrimaryButton,SampleDataNote,SignalBurst,SoftButton,ToggleRow,cs} from './CircleComponents';
+import {Avatar,CCard,CHeading,CRow,CT,Chip,EmptyState,MoodPalThumb,OfflineBanner,PrimaryButton,SampleDataNote,SheetGrabber,SignalBurst,SoftButton,ToggleRow,cs} from './CircleComponents';
 import {ConversationScreen,MessagesInbox,PersonAvatar,conversationRef,conversationsFor} from './CircleConversations';
 import CircleSignalSheet,{SentBubble,SignalPicker} from './CircleSignalSheet';
 import CircleActivity from './CircleActivity';
@@ -183,8 +183,9 @@ function AllFriendsSheet({visible,people,onClose,onOpen,onAdd}:{visible:boolean;
  const shown=sortPeople(people,'all').filter(p=>!term||p.f.name.toLowerCase().includes(term));
  const sections:{letter:string;items:Person[]}[]=[];
  shown.forEach(p=>{const ch=p.f.name.trim().charAt(0).toUpperCase();const letter=/[A-Z]/.test(ch)?ch:'#';const last=sections[sections.length-1];if(last&&last.letter===letter)last.items.push(p);else sections.push({letter,items:[p]})});
- return <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+  return <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
   <View style={{flex:1,backgroundColor:CT.background}}>
+   <SheetGrabber/>
    <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:20,paddingTop:18,paddingBottom:10}}>
     <Text accessibilityRole="header" style={{flex:1,fontSize:24,fontWeight:'900',color:CT.ink}}>All Friends</Text>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Done" onPress={onClose} hitSlop={10}><Text style={{color:CT.primary,fontWeight:'800',fontSize:16}}>Done</Text></TouchableOpacity>

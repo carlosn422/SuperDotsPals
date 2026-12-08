@@ -6,7 +6,7 @@ import {SELECTABLE_LITTLE_SIGNALS,SignalId,isPlusSignal,isToday,signalById} from
 import {usePlus} from './PlusStore';
 import {PlusPaywallSheet} from './PlusPaywall';
 import {familyFriend,useCircle} from './CircleStore';
-import {CT,EmptyState,PrimaryButton,cs,useReduceMotion} from './CircleComponents';
+import {CT,EmptyState,PrimaryButton,cs,useReduceMotion,SheetGrabber} from './CircleComponents';
 import {PersonAvatar,firstName,latestMood,personName} from './CircleConversations';
 import {MOOD_TINTS,moodLabel} from './LittleSignalsData';
 import SuperdotMascot from './SuperdotMascot';
@@ -119,6 +119,7 @@ export default function CircleSignalSheet({visible,initial,onClose,onInvite}:{vi
  useEffect(()=>{if(!visible)return;holdCelebrations(true);return()=>holdCelebrations(false)},[visible]);
  return <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
   <View style={{flex:1,backgroundColor:'#F4FAF6'}}>
+   <SheetGrabber/>
    <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:18,paddingTop:16,paddingBottom:8}}>
     <Text accessibilityRole="header" style={{flex:1,fontSize:22,fontWeight:'900',color:CT.ink}}>Send a Little Signal</Text>
     <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}><Ionicons name="close" size={26} color={CT.ink}/></TouchableOpacity>

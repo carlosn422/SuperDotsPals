@@ -1,4 +1,5 @@
 import {TodayTimers} from './TodayTimers';
+import {SheetGrabber} from './CircleComponents';
 import ConnectedDevices from './ConnectedDevices';
 import {FamilyFaces} from './FamilyWatches';
 import FamilyScreenBreak,{useScreenBreakSync} from './FamilyScreenBreak';
@@ -412,9 +413,9 @@ const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.conte
   <VoiceFriend visible={moreCall} onClose={()=>setMoreCall(false)} companion={shownMood}/>
   <AppleLinkPrompt/>
   <Modal visible={!!circleSheet} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setCircleSheet(null)}>
-   <View style={{flex:1,backgroundColor:C.bg,paddingTop:circleSheet&&!isGuest?8:0}}>{circleSheet&&!isGuest?<CircleNavigator initial={circleSheet} exitLabel="Close" onExit={()=>setCircleSheet(null)} mood={mood} contentStyle={[s.scroll,{paddingTop:18,paddingBottom:48}]}/>:<ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[s.scroll,{paddingTop:18,paddingBottom:48}]} keyboardShouldPersistTaps="handled">
+   <View style={{flex:1,backgroundColor:C.bg}}><SheetGrabber/><View style={{flex:1,paddingTop:circleSheet&&!isGuest?4:0}}>{circleSheet&&!isGuest?<CircleNavigator initial={circleSheet} exitLabel="Close" onExit={()=>setCircleSheet(null)} mood={mood} contentStyle={[s.scroll,{paddingTop:18,paddingBottom:48}]}/>:<ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[s.scroll,{paddingTop:18,paddingBottom:48}]} keyboardShouldPersistTaps="handled">
     {circleSheet&&isGuest?<AccountRequired accent={colors.accent} backLabel="Close" onBack={()=>setCircleSheet(null)} onCreate={()=>{setCircleSheet(null);go('Settings');setSettingsPage('account')}}/>:null}
-   </ScrollView>}</View>
+   </ScrollView>}</View></View>
    {circleSheet?<PlusPaywallSheet nested/>:null}
   </Modal>
  </View>;

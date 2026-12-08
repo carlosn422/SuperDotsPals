@@ -5,7 +5,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Svg,{Defs,LinearGradient,Path,Rect,Stop} from 'react-native-svg';
 import {Ionicons} from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import {CT,useReduceMotion} from './CircleComponents';
+import {CT,useReduceMotion,SheetGrabber} from './CircleComponents';
 
 // Kindness rewards: care points for Little Signals and reactions, levels and badges.
 // Kept on this device only (no server data), so it never affects sending or the published app.
@@ -99,7 +99,7 @@ export function KindnessSheet({visible,badge,onClose}:{visible:boolean;badge?:Ba
  const next=BADGES.filter(b=>!l.badges[b.id]).sort((a,b)=>left(a)/a.goal-left(b)/b.goal)[0];
  return <Modal visible={visible} animationType={badge?'fade':'slide'} presentationStyle={badge?'overFullScreen':'pageSheet'} transparent={!!badge} onRequestClose={onClose}>
   <View style={{flex:1,backgroundColor:badge?'rgba(255,246,214,.97)':'#F4FAF6'}}>
-   {badge?<Confetti/>:<View style={{flexDirection:'row',justifyContent:'flex-end',padding:16}}><TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}><Ionicons name="close" size={26} color={CT.ink}/></TouchableOpacity></View>}
+   {badge?null:<SheetGrabber/>}{badge?<Confetti/>:<View style={{flexDirection:'row',justifyContent:'flex-end',padding:16}}><TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={10}><Ionicons name="close" size={26} color={CT.ink}/></TouchableOpacity></View>}
    <ScrollView contentContainerStyle={{alignItems:'center',paddingHorizontal:22,paddingTop:badge?70:0,paddingBottom:40,gap:14}}>
     <Medal emoji={badge?.emoji||'💗'}/>
     <View style={{alignItems:'center',gap:4}} accessible accessibilityLiveRegion="polite">
