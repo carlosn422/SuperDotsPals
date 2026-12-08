@@ -53,8 +53,7 @@ export default function CircleNavigator({initial=[{name:'home'}],exitLabel='Sett
  const body=<View style={{gap:14}}>
   {isHome?<View style={{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#FFFFFF',shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5},borderRadius:23,padding:18}}>
    <SuperdotMascot id="joy" size={72}/>
-   <View style={{flex:1,gap:4}}><Text style={{fontSize:11,letterSpacing:1,fontWeight:'900',color:'#7A6FA0'}}>MY CIRCLE</Text><Text style={{fontSize:26,fontWeight:'900',color:CT.ink}} accessibilityRole="header">Circle</Text><KindnessChip onPress={()=>setKind(true)}/></View>
-   <HeaderButton icon="notifications" label={circleCount?'Activity, '+circleCount+' new':'Activity'} count={circleCount} onPress={()=>push({name:'activity'})}/>
+   <View style={{flex:1,gap:4}}><Text style={{fontSize:11,letterSpacing:1,fontWeight:'900',color:'#7A6FA0'}}>MY CIRCLE</Text><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{fontSize:26,fontWeight:'900',color:CT.ink}} accessibilityRole="header">Circle</Text><HeaderButton icon="notifications" label={circleCount?'Activity, '+circleCount+' new':'Activity'} count={circleCount} onPress={()=>push({name:'activity'})}/></View><KindnessChip onPress={()=>setKind(true)}/></View>
   </View>:
   <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'center', position: 'relative'}}>
     {stack.length > 1 && (
