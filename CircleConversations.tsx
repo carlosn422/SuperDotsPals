@@ -24,6 +24,7 @@ type ThreadItem=
  |{kind:'myMood';key:string;at:string;moodId:string;mood:CircleMood;sharedAt?:string;emoji:string;style?:EmojiStyle;message?:string;unread:boolean}
  |{kind:'signal';key:string;at:string;signal:ReceivedSignal}
  |{kind:'sentSignal';key:string;at:string;signal:SignalId;message?:string}
+ |{kind:'myReactionMessage';key:string;at:string;mood:CircleMood;emoji:string;style?:EmojiStyle;message:string}
  |{kind:'myShare';key:string;at:string;mood:CircleMood};
 
 export type Conversation={id:string;name:string;detail?:string;friend?:Friend;mood?:CircleMood;lastAt:string;preview:string;previewColor?:string;unread:number;pinnedAt?:string;did?:string;moodAt?:string};
@@ -83,6 +84,7 @@ function previewOf(it:ThreadItem,first:string):{text:string;color?:string;at:str
   case 'myMood':return {text:'Reacted '+it.emoji+' to your '+moodLabel(it.mood)+' mood',at:it.at};
   case 'signal':{const s=signalById(it.signal.signal);return {text:s.emoji+' '+s.label,at:it.at};}
   case 'sentSignal':{const s=signalById(it.signal);return {text:'You sent '+s.emoji+' '+s.label,at:it.at};}
+  case 'myReactionMessage':return {text:'You reacted '+it.emoji,at:it.at};
   case 'myShare':return {text:'You felt '+moodLabel(it.mood),color:MOOD_TINTS[it.mood].color,at:it.at};
  }
 }
@@ -377,7 +379,8 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
  const loadingHistory=needsHistory&&history?.key!==historyKey;
  const failedHistory=needsHistory&&history?.key===historyKey&&history.error;
  const base=threadItems(store,id).filter(it=>{const at=Date.parse(it.at);return it.kind!=='myShare'&&at>=start&&at<end&&(!loaded||at>=today||it.kind==='theirMood')&&(eligible||fresh(it.at))});
- const unique=new Map<string,ThreadItem>();[...base,...(loaded?history!.items:[])].forEach(it=>unique.set(it.key,it));
+ const reactionMessages:ThreadItem[]=store.friendMoods.filter(m=>m.friendId===id&&isActive(m)&&m.myReaction&&m.myReactionMessage&&m.myReactionAt&&Date.parse(m.myReactionAt)>=start&&Date.parse(m.myReactionAt)<end).map(m=>({kind:'myReactionMessage',key:'rm'+m.id,at:m.myReactionAt!,mood:m.mood,emoji:m.myReaction!,style:m.myReactionStyle,message:m.myReactionMessage!}));
+ const unique=new Map<string,ThreadItem>();[...base,...(loaded?history!.items:[]),...reactionMessages].forEach(it=>unique.set(it.key,it));
  const items=[...unique.values()].sort((a,b)=>a.at.localeCompare(b.at)||a.key.localeCompare(b.key));
  const {name}=personName(store,id);const first=firstName(name);
  const [limit,setLimit]=useState(()=>{const i=focus?items.findIndex(x=>x.key===focus):-1;return Math.max(40,i>=0?items.length-i:0)});
@@ -452,7 +455,7 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
      stop=<PathStop mood={m.mood} big={big} isNew={newKeys.has(it.key)} selected={(selected&&active.length>1)||lit} who={them} onPress={()=>{Haptics.selectionAsync().catch(()=>{});setPicked(it.key)}}
       a11y={first+' is feeling '+moodLabel(m.mood)+', '+clock(m.sharedAt)+(m.myReaction?', you reacted '+m.myReaction:'')} hint="Choose this mood in the reaction bar"/>;
      label=<StopLabel title={first+(big?' feels ':' felt ')} mood={m.mood} time={clock(m.sharedAt)}/>;
-     message=m.myReactionMessage;chips=m.myReaction?<Pop trigger={m.myReaction}><ReactionChip e={m.myReaction} style={m.myReactionStyle} who={me} pending={pending[m.id]}
+     chips=m.myReaction&&!m.myReactionMessage?<Pop trigger={m.myReaction}><ReactionChip e={m.myReaction} style={m.myReactionStyle} who={me} pending={pending[m.id]}
       a11y={'You reacted '+(REACTION_LABELS[m.myReaction]||m.myReaction)+' to '+first+'’s '+moodLabel(m.mood)+' mood'+(pending[m.id]?', sending':'')}/></Pop>:null;
     }else if(it.kind==='myMood'){const mine=store.myMoods.find(m=>m.id===it.moodId&&m.active);size=big?60:48;
      const stopSharing=()=>{if(!mine)return;Haptics.selectionAsync().catch(()=>{});Alert.alert('Stop sharing this '+moodLabel(it.mood)+' mood?','Friends will no longer see it or be able to react.',[{text:'Cancel',style:'cancel'},{text:'Stop sharing',style:'destructive',onPress:()=>store.stopSharing(mine.id)}])};
@@ -463,9 +466,12 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
     }else if(it.kind==='signal'){const sg=signalById(it.signal.signal);
      stop=<View accessible accessibilityLabel={first+' sent '+sg.label+', '+clock(it.at)}><SignalStop emoji={sg.emoji} lit={lit}/></View>;
      message=it.signal.message;label=<StopLabel title={first+': '+sg.label} time={'Little Signal · '+clock(it.at)}/>;
+    }else if(it.kind==='myReactionMessage'){
+     stop=<View style={{width:44,height:44,borderRadius:22,backgroundColor:'#F0E9F8',borderWidth:2,borderColor:CT.primary,alignItems:'center',justifyContent:'center'}}><Emoji e={it.emoji} style={it.style} size={24}/></View>;
+     label=<StopLabel title={'You · '+reactionShortLabel(it.emoji)} time={'Reaction · '+clock(it.at)}/>;message=it.message;
     }else if(it.kind==='sentSignal'){const sg=signalById(it.signal);
      stop=<View accessible accessibilityLabel={'You sent '+sg.label+', '+clock(it.at)}><SignalStop emoji={sg.emoji} mine/></View>;
-     message=it.message;label=<StopLabel title={'You · '+sg.label} time={'Little Signal · '+clock(it.at)}/>;
+     message=it.message;label=<StopLabel title={it.signal==='hug'?'You sent a hug':it.signal==='sunshine'?'You sent sunshine':'You · '+sg.label} time={'Little Signal · '+clock(it.at)}/>;
     }
     return <View key={it.key}>
      {i>0||sep?<PathLink width={tw} from={px} to={x} day={sep&&start!==localDay(new Date(end-1))?day:undefined} connect={i>0}/>:null}
@@ -473,7 +479,7 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
       {tw&&i>0?<View style={{position:'absolute',left:x-ROAD/2,width:ROAD,top:0,height:size/2,backgroundColor:TRAIL}}/>:null}
       {tw&&!last?<View style={{position:'absolute',left:x-ROAD/2,width:ROAD,top:size/2,bottom:0,backgroundColor:TRAIL}}/>:null}
       <View style={{width:Math.min(COL,tw*.52||COL),marginLeft:Math.max(0,Math.min(tw-Math.min(COL,tw*.52||COL),x-Math.min(COL,tw*.52||COL)/2)),alignItems:'center',gap:6}}>{stop}{label}{chips}</View>
-      {message?<View style={{alignSelf:lane==='L'&&it.kind!=='theirMood'?'flex-start':it.kind==='theirMood'?'flex-end':it.kind==='myMood'?'flex-start':'flex-end',maxWidth:'82%',marginTop:8,marginHorizontal:4,backgroundColor:it.kind==='signal'||it.kind==='myMood'?'#fff':'#F0E9F8',borderRadius:17,borderWidth:1,borderColor:CT.line,paddingHorizontal:12,paddingVertical:9}}><Text style={{fontSize:15,lineHeight:21,color:CT.ink}}>{message}</Text>{it.kind==='theirMood'?<Text style={{fontSize:12,color:CT.muted,marginTop:4}}>Your reaction{it.mood.myReactionAt?' · '+clock(it.mood.myReactionAt):''}</Text>:null}</View>:null}
+      {message?<View style={{alignSelf:it.kind==='signal'||it.kind==='myMood'?'flex-start':'flex-end',maxWidth:'82%',marginTop:8,marginHorizontal:4,backgroundColor:it.kind==='signal'||it.kind==='myMood'?'#fff':'#F0E9F8',borderRadius:17,borderWidth:1,borderColor:CT.line,paddingHorizontal:12,paddingVertical:9}}><Text style={{fontSize:15,lineHeight:21,color:CT.ink}}>{message}</Text>{it.kind==='myMood'?<Text style={{fontSize:12,color:CT.muted,marginTop:4}}>{first} · {clock(it.at)}</Text>:null}</View>:null}
      </View>
     </View>;
    })})()}

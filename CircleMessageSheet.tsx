@@ -24,7 +24,7 @@ export type ComposeChoice={emoji:string;label:string;style?:EmojiStyle;mood?:Cir
 export default function CircleMessageSheet({choice,allowText=true,onClose,onSend}:{choice:ComposeChoice|null;allowText?:boolean;onClose:()=>void;onSend:(message?:string)=>Promise<boolean>}){
  const [message,setMessage]=useState('');const [busy,setBusy]=useState(false);const [failed,setFailed]=useState(false);const lock=useRef(false);
  const insets=useSafeAreaInsets();
- useEffect(()=>{setMessage('');setFailed(false)},[choice]);
+ useEffect(()=>{setMessage('');setFailed(false)},[choice?.emoji,choice?.label,!!choice]);
  useEffect(()=>{if(!choice)return;holdCelebrations(true);return()=>holdCelebrations(false)},[!!choice]);
  const close=()=>{if(!lock.current){Keyboard.dismiss();onClose()}};
  const send=async(withText:boolean)=>{if(lock.current||!choice||withText&&(!allowText||!message.trim()))return;lock.current=true;setBusy(true);setFailed(false);Keyboard.dismiss();try{const ok=await onSend(withText?message.trim():undefined);if(ok)onClose();else setFailed(true)}catch{setFailed(true)}finally{lock.current=false;setBusy(false)}};
