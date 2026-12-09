@@ -11,14 +11,14 @@ import {CT} from './CircleComponents';
 // Keep 3D artwork as a Plus benefit while showing older reactions unchanged in chat.
 import {CircleMood,PLUS_MOOD_REACTIONS,REACTION_LABELS} from './LittleSignalsData';
 
-export default function EmojiPickerSheet({visible,title,mood,onClose,onPick}:{visible:boolean;title:string;mood:CircleMood;onClose:()=>void;onPick:(e:string,style:EmojiStyle)=>void}){
+export default function EmojiPickerSheet({visible,title,mood,onClose,onPick,onDismiss}:{visible:boolean;title:string;mood:CircleMood;onClose:()=>void;onDismiss?:()=>void;onPick:(e:string,style:EmojiStyle)=>void}){
  const {isPlus,showPaywall}=usePlus();
  const [style,setStyle]=useState<EmojiStyle>('3d');
  const select=(e:string)=>{
   if(!isPlus){showPaywall('circles');return;}
   onPick(e,style);
  };
- return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+ return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose} onDismiss={onDismiss}>
   <Pressable style={{flex:1,backgroundColor:'rgba(0,0,0,.25)'}} onPress={onClose} accessibilityLabel="Close reaction picker"/>
   <SwipeSheet onClose={onClose}><View style={{backgroundColor:'#fff',borderTopLeftRadius:26,borderTopRightRadius:26,padding:18,gap:16}}>
    <View style={{alignSelf:'center',width:38,height:5,borderRadius:3,backgroundColor:'#DDE5E0'}}/>

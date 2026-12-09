@@ -11,6 +11,7 @@ import {PersonAvatar,firstName,latestMood,personName} from './CircleConversation
 import {MOOD_TINTS,moodLabel} from './LittleSignalsData';
 import SuperdotMascot from './SuperdotMascot';
 import {SignalCTA,holdCelebrations,recordKindness,POINTS} from './KindnessRewards';
+import CircleMessageSheet from './CircleMessageSheet';
 
 const TILES=['#FFE9EE','#E4F6EA','#F1EAFF','#FFF6D6','#E5F1FF','#FFEEDD'];
 
@@ -23,6 +24,7 @@ export function SignalPicker({initial=[],locked,onSent,onInvite,fill=false}:{ini
  const [people,setPeople]=useState<string[]>(initial);
  const [groups,setGroups]=useState<string[]>([]);
  const [sig,setSig]=useState<SignalId|null>(null);
+ const [compose,setCompose]=useState(false);
  const submitted=useRef(false);
  // Friends, plus family watches I own.
  const recipients=[...store.friends,...Object.keys(store.familyNames||{}).filter(id=>store.familyNames[id].mine&&!store.friends.some(f=>f.id===id)).map(id=>familyFriend(store,id)!)];
@@ -39,7 +41,7 @@ export function SignalPicker({initial=[],locked,onSent,onInvite,fill=false}:{ini
  const first=(id:string)=>firstName(personName(store,id).name)||'a friend';
  const limitNote=ready.length?'You’ve selected some friends we can’t send to right now (3 signals per hour). We’ll send it to everyone else.'
   :'We can’t send to the friends you selected right now (3 signals per hour). Try again a little later.';
- const send=()=>{if(submitted.current||!sig||!ready.length||sentToday>=20)return;submitted.current=true;Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});store.sendSignal(ready,sig);recordKindness('signal',{signal:sig});onSent(sig,ready,limited)};
+ const send=async(message?:string):Promise<boolean>=>{if(submitted.current||!sig||!ready.length||sentToday>=20)return false;submitted.current=true;try{const n=await store.sendSignal(ready,sig,message);if(!n)return false;Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});recordKindness('signal',{signal:sig});setCompose(false);onSent(sig,ready,limited);return true}finally{submitted.current=false}};
  const seg=(k:'friends'|'groups',label:string,icon:any)=>{const on=tab===k;return <TouchableOpacity key={k} onPress={()=>setTab(k)} accessibilityRole="tab" accessibilityState={{selected:on}}
   style={{flex:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,paddingVertical:9,borderRadius:20,backgroundColor:on?CT.primary:'transparent'}}>
   <Ionicons name={icon} size={17} color={on?'#fff':CT.ink}/><Text style={{fontSize:14,fontWeight:'800',color:on?'#fff':CT.ink}}>{label}</Text></TouchableOpacity>};
@@ -75,7 +77,7 @@ export function SignalPicker({initial=[],locked,onSent,onInvite,fill=false}:{ini
      <Text style={{fontSize:12,fontWeight:'700',color:CT.muted}}>Pick something to send. {n} gets a gentle nudge.</Text>
     </View>
    </View>})():<Text style={{fontSize:16,fontWeight:'900',color:CT.ink,marginTop:2}}>Pick a signal</Text>}
-  <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:10}}>{SELECTABLE_LITTLE_SIGNALS.map((s,i)=>{const on=sig===s.id,locked=!isPlus&&isPlusSignal(s.id);return <TouchableOpacity key={s.id} onPress={()=>{Haptics.selectionAsync().catch(()=>{});locked?showPaywall('circles'):setSig(s.id)}} accessibilityRole="radio" accessibilityState={{selected:on}} accessibilityLabel={s.label+(locked?', Plus':'')}
+  <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:10}}>{SELECTABLE_LITTLE_SIGNALS.map((s,i)=>{const on=sig===s.id,locked=!isPlus&&isPlusSignal(s.id);return <TouchableOpacity key={s.id} onPress={()=>{Haptics.selectionAsync().catch(()=>{});locked?showPaywall('circles'):(setSig(s.id),ready.length>0&&sentToday<20&&setCompose(true))}} accessibilityRole="radio" accessibilityState={{selected:on}} accessibilityLabel={s.label+(locked?', Plus':'')}
    style={{width:'31.5%',alignItems:'center',gap:6,paddingVertical:4}}>
    <View style={{width:68,height:68,borderRadius:34,backgroundColor:TILES[i%TILES.length],alignItems:'center',justifyContent:'center',borderWidth:3,borderColor:on?'#FF7A9A':'transparent',transform:[{scale:on?1.06:1}]}}>
     <Text style={{fontSize:32,opacity:locked?.45:1}}>{s.emoji}</Text>
@@ -86,14 +88,17 @@ export function SignalPicker({initial=[],locked,onSent,onInvite,fill=false}:{ini
   {sentToday>=20?<Text style={[cs.muted,{textAlign:'center'}]}>You’ve sent a lot of signals today. Try again tomorrow.</Text>:null}
   {limited.length?<View accessibilityLiveRegion="polite" style={{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#FFF6E5',borderRadius:14,padding:12,borderWidth:1,borderColor:'#F3D9A4'}}><Ionicons name="time-outline" size={20} color="#9A6A00"/><Text style={{flex:1,fontSize:13,fontWeight:'700',color:'#6B4A00'}}>{limitNote}</Text></View>:null}
  </View>;
- const footer=<SignalCTA label={!to.length?'Choose who to send to':!ready.length?'Try again later':!sig?'Pick a signal':ready.length>1?'Send to '+ready.length+' friends':'Send to '+first(ready[0])} points={sig&&ready.length?POINTS.signal:undefined} disabled={!ready.length||!sig||sentToday>=20} onPress={send}/>;
+ const footer=<SignalCTA label={!to.length?'Choose who to send to':!ready.length?'Try again later':!sig?'Pick a signal':ready.length>1?'Send to '+ready.length+' friends':'Send to '+first(ready[0])} points={sig&&ready.length?POINTS.signal:undefined} disabled={!ready.length||!sig||sentToday>=20} onPress={()=>setCompose(true)}/>;
+ const choice=compose&&sig?{emoji:signalById(sig).emoji,label:signalById(sig).label,mood:ready.length===1?latestMood(store,ready[0])?.mood:undefined}:null;
+ const composer=<CircleMessageSheet choice={choice} allowText={ready.length===1&&store.friends.some(f=>f.id===ready[0])&&!familyFriend(store,ready[0])} onClose={()=>setCompose(false)} onSend={send}/>;
  return fill?<View style={{flex:1}}>
   <ScrollView automaticallyAdjustKeyboardInsets style={{flex:1}} contentContainerStyle={{paddingHorizontal:18,paddingTop:6,paddingBottom:18}} keyboardShouldPersistTaps="handled">{choices}</ScrollView>
   <View style={{backgroundColor:'#F4FAF6',paddingHorizontal:18,paddingTop:10,paddingBottom:18,borderTopWidth:1,borderTopColor:CT.line,gap:8}}>
    {sig?<Text style={{fontSize:14,fontWeight:'700',color:CT.ink,textAlign:'center'}}>{signalById(sig).emoji} {signalById(sig).label}</Text>:null}
    {footer}
   </View>
- </View>:<View style={{gap:14}}>{choices}{footer}</View>;
+  {composer}
+ </View>:<View style={{gap:14}}>{choices}{footer}{composer}</View>;
 }
 
 // Bottom sheet. After sending, the signal floats up in a bubble (like it lands on their watch), then the sheet closes.
