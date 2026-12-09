@@ -230,7 +230,7 @@ export function useLiveCircleState():CircleStore{
   sendSignal:async(friendIds:string[],signal:SignalId,message?:string):Promise<number>=>{
    try{
     const ids=Array.from(new Set(friendIds));const msg=message?.trim();
-    if(msg&&(ids.length!==1||msg.length>200))throw Error('Messages can only be sent to one friend and must be 200 characters or fewer.');
+    if(msg&&(ids.length!==1||msg.length>50))throw Error('Messages can only be sent to one friend and must be 50 characters or fewer.');
     const r=msg?await supabase.rpc('circle_send_signal_with_message',{p_recipient:ids[0],p_signal:signal,p_message:msg}):await supabase.rpc('circle_send_signal',{p_recipients:ids,p_signal:signal});
     if(r.error)throw r.error;
     const n=typeof r.data==='number'?r.data:0;

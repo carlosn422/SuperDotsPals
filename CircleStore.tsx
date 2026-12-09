@@ -39,7 +39,7 @@ function useMockCircleState(){
   shareMood:(mood:CircleMood,groupIds:string[],_eventId?:string)=>{const id='m'+Date.now();up(s=>({myMoods:[{id,mood,sharedAt:new Date().toISOString(),expiresAt:new Date(Date.now()+864e5).toISOString(),groupIds,reactions:[],active:true},...s.myMoods]}));return id;},
   stopSharing:(id:string)=>up(s=>({myMoods:s.myMoods.map(m=>m.id===id?{...m,active:false,expiresAt:new Date().toISOString()}:m)})),
   react:async(friendMoodId:string,emoji?:string,style:EmojiStyle='standard'):Promise<boolean>=>{up(s=>({friendMoods:s.friendMoods.map(m=>m.id===friendMoodId?{...m,myReaction:emoji,myReactionAt:emoji?new Date().toISOString():undefined,myReactionStyle:emoji?style:undefined,myReactionMessage:undefined}:m)}));return true;},
-  sendSignal:async(friendIds:string[],signal:SignalId,message?:string):Promise<number>=>{up(s=>({sentSignals:[{friendIds,signal,message,at:new Date().toISOString()},...s.sentSignals]}));return friendIds.length},
+  sendSignal:async(friendIds:string[],signal:SignalId,message?:string):Promise<number>=>{if(message?.trim()&&(friendIds.length!==1||message.trim().length>50))return 0;up(s=>({sentSignals:[{friendIds,signal,message,at:new Date().toISOString()},...s.sentSignals]}));return friendIds.length},
   markSignalsSeen:()=>up(s=>({signals:s.signals.map(x=>({...x,seen:true}))})),
   markSignalSeen:(id:string|string[])=>{const ids=Array.isArray(id)?id:[id];up(s=>({signals:s.signals.map(x=>ids.includes(x.id)?{...x,seen:true}:x)}))},
   markMoodsSeen:()=>up(()=>({moodsSeenAt:new Date().toISOString()})),

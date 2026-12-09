@@ -3,7 +3,7 @@ import {ActivityIndicator,Alert,Animated,Easing,AppState,Modal,ScrollView,StyleS
 import Svg,{Path} from 'react-native-svg';
 import {Ionicons} from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
-import {CIRCLE_PROTOTYPE,CIRCLE_MOODS,CircleMood,FREE_SIGNAL_IDS,Friend,FriendSharedMood,MOOD_REACTIONS,MOOD_TINTS,REACTION_LABELS,ReceivedSignal,SignalId,signalById,moodLabel} from './LittleSignalsData';
+import {CIRCLE_PROTOTYPE,CIRCLE_MOODS,CircleMood,FREE_SIGNAL_IDS,SELECTABLE_LITTLE_SIGNALS,isPlusSignal,Friend,FriendSharedMood,MOOD_REACTIONS,MOOD_TINTS,REACTION_LABELS,ReceivedSignal,SignalId,signalById,moodLabel} from './LittleSignalsData';
 import {CircleStore,canSignal,familyFriend,isMoodNew,useCircle} from './CircleStore';
 import {Avatar,CT,EmptyState,MoodPalThumb,OfflineBanner,cs,useReduceMotion} from './CircleComponents';
 import {Emoji,EmojiStyle} from './EmojiCatalog';
@@ -312,24 +312,16 @@ function UndoPill({draft,onUndo}:{draft:Draft;onUndo:()=>void}){
  </View>;
 }
 
-function QuickSignals({id,first,onMore}:{id:string;first:string;onMore:()=>void}){
- const store=useCircle();
- const send=(sig:SignalId)=>{
-  const hourAgo=Date.now()-3600e3;
-  if(store.sentSignals.filter(s=>Date.parse(s.at)>hourAgo&&s.friendIds.includes(id)).length>=3){Alert.alert('Try again a little later','You can send '+first+' 3 signals per hour.');return}
-  Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});
-  void store.sendSignal([id],sig).then(n=>{if(n)recordKindness('signal',{signal:sig})});
- };
- return <View style={{gap:6}}>
-  <Text style={{fontSize:12,fontWeight:'800',color:CT.muted}}>Send {first} a signal</Text>
-  <View style={{flexDirection:'row',justifyContent:'space-between'}}>
-   {(FREE_SIGNAL_IDS as SignalId[]).slice(0,5).map(s=>{const sg=signalById(s);return <TouchableOpacity key={s} onPress={()=>send(s)} accessibilityRole="button" accessibilityLabel={'Send '+sg.label+' to '+first}
-    style={{width:48,height:48,borderRadius:24,backgroundColor:'#FFF1F4',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:24}}>{sg.emoji}</Text></TouchableOpacity>})}
-   <TouchableOpacity onPress={onMore} accessibilityRole="button" accessibilityLabel="More signals" style={{width:48,height:48,borderRadius:24,backgroundColor:'#F5F8F6',alignItems:'center',justifyContent:'center'}}><Ionicons name="ellipsis-horizontal" size={22} color={CT.primary}/></TouchableOpacity>
-  </View>
- </View>;
+// Prefer the user's frequently sent signals, with a stable fallback for new accounts.
+export function favoriteSignals(history:SignalId[],today:CircleStore['sentSignals'],isPlus:boolean):SignalId[]{
+ const counts=new Map<SignalId,number>();
+ history.forEach(id=>counts.set(id,(counts.get(id)||0)+1));
+ today.forEach(s=>counts.set(s.signal,(counts.get(s.signal)||0)+s.friendIds.length));
+ const defaults:SignalId[]=['thinking','hug','here','gotthis','calm','sunshine'];
+ const available=SELECTABLE_LITTLE_SIGNALS.filter(s=>isPlus||!isPlusSignal(s.id)).map(s=>s.id);
+ const order=[...defaults,...available.filter(id=>!defaults.includes(id))];
+ return available.sort((a,b)=>(counts.get(b)||0)-(counts.get(a)||0)||order.indexOf(a)-order.indexOf(b)).slice(0,4);
 }
-
 type ThreadProps={id:string;focus?:string;onBack:()=>void;onInfo:()=>void;onSend:()=>void;fill?:boolean;padding?:number};
 
 // Full conversation: header, thread (newest at the bottom) and the reaction bar. With `fill` it owns its scrolling.
@@ -426,7 +418,7 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
  const [limit,setLimit]=useState(()=>{const i=focus?items.findIndex(x=>x.key===focus):-1;return Math.max(40,i>=0?items.length-i:0)});
  const active=items.filter((x):x is Extract<ThreadItem,{kind:'theirMood'}>=>x.kind==='theirMood');
  const [picked,setPicked]=useState<string|undefined>(()=>focus&&active.some(x=>x.key===focus)?focus:undefined);
- const target=active.find(x=>x.key===picked)||active[active.length-1];
+ const target=active.find(x=>x.key===picked)||[...active].reverse().find(x=>!x.mood.myReaction)||active[active.length-1];
  const [newKeys]=useState(()=>new Set(items.filter(it=>it.kind==='signal'?!it.signal.seen:it.kind==='theirMood'?isMoodNew(store,it.mood):it.kind==='myMood'?it.unread:false).map(it=>it.key)));
  const [pending,setPending]=useState<Record<string,boolean>>({});
  const [highlight,setHighlight]=useState(focus);
@@ -448,6 +440,21 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
 
  // Quick reactions are emoji-only. Restore the existing short undo window.
  const {isPlus}=usePlus();
+ const [favoriteHistory,setFavoriteHistory]=useState<{key:string;ids:SignalId[]}|null>(null);
+ const [quickSending,setQuickSending]=useState<SignalId|null>(null);
+ const quickLock=useRef(false);
+ const favoriteKey=store.me+'|'+today;
+ useEffect(()=>{if(!eligible||CIRCLE_PROTOTYPE||!store.me)return;let alive=true;const from=new Date(today);from.setDate(from.getDate()-30);
+  void (async()=>{try{const {data,error}=await supabase.from('circle_signals').select('signal').eq('sender_id',store.me).gte('sent_at',from.toISOString()).lt('sent_at',new Date(today).toISOString()).order('sent_at',{ascending:false}).limit(1000);if(!error&&alive)setFavoriteHistory({key:favoriteKey,ids:(data||[]).map(r=>r.signal as SignalId)})}catch{/* Fall back to current-day usage. */}})();return()=>{alive=false};
+ },[favoriteKey,eligible]);
+ const favorites=favoriteSignals(favoriteHistory?.key===favoriteKey?favoriteHistory.ids:[],store.sentSignals.filter(s=>Date.parse(s.at)>=today),isPlus);
+ const quickSend=async(sig:SignalId)=>{if(quickLock.current||!canSignal(store,id)||(!isPlus&&isPlusSignal(sig)))return;
+  if(store.sentSignals.filter(s=>Date.parse(s.at)>=today).reduce((n,s)=>n+s.friendIds.length,0)>=20){Alert.alert('Try again tomorrow','You’ve reached today’s signal limit.');return}
+  if(store.sentSignals.filter(s=>Date.parse(s.at)>Date.now()-3600e3&&s.friendIds.includes(id)).length>=3){Alert.alert('Try again a little later','You can send '+first+' 3 signals per hour.');return}
+  quickLock.current=true;setQuickSending(sig);Haptics.selectionAsync().catch(()=>{});
+  try{const n=await store.sendSignal([id],sig);if(n>0){recordKindness('signal',{signal:sig});Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});}else Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(()=>{});}
+  finally{quickLock.current=false;setQuickSending(null)}
+ };
  const [sheet,setSheet]=useState(false);
  const [drafts,setDrafts]=useState<Record<string,Draft>>({});
  const draftsRef=useRef<Record<string,Draft>>({});
@@ -547,15 +554,16 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
  const tile={width:44,height:44,borderRadius:15,alignItems:'center' as const,justifyContent:'center' as const,backgroundColor:'#F4F5F4'};
  const signalPill=isFriend?<SignalCTA onPress={onSend} compact inline label="Send Signal"/>:null;
  const bar=<View style={{backgroundColor:'#fff',borderRadius:20,padding:7,gap:5,borderWidth:1,borderColor:CT.line}}>
-  <Text style={{fontSize:12,fontWeight:'700',color:CT.muted,paddingHorizontal:3}}>{target?(canReact?'React to '+first+'’s '+moodLabel(target.mood.mood)+' mood':'You reacted to '+first+'’s mood'):'Quick signals'}</Text>
+  <Text style={{fontSize:12,fontWeight:'700',color:CT.muted,paddingHorizontal:3}}>{canReact&&target?'React to '+first+'’s '+moodLabel(target.mood.mood)+' mood':isFriend?'Quick signals':'You reacted to '+first+'’s mood'}</Text>
   <View style={{flexDirection:fontScale>1.5?'column':'row',alignItems:fontScale>1.5?'stretch':'center',gap:6}}>
    {canReact&&target?<ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={fontScale>1.5?undefined:{flex:1}} contentContainerStyle={{gap:3,alignItems:'center',paddingVertical:1}}>
     {MOOD_REACTIONS[target.mood.mood].map(e=><TouchableOpacity key={e} disabled={!!pending[target.mood.id]} onPress={()=>choose(target.mood,e)} accessibilityRole="button" accessibilityLabel={'React '+reactionShortLabel(e)} accessibilityState={{selected:drafts[target.mood.id]?.e===e,disabled:!!pending[target.mood.id]}} style={[tile,{backgroundColor:drafts[target.mood.id]?.e===e?CT.primarySoft:'#F4F5F4'}]}><Text style={{fontSize:25}}>{e}</Text></TouchableOpacity>)}
     <TouchableOpacity disabled={!!pending[target.mood.id]} onPress={()=>setSheet(true)} accessibilityRole="button" accessibilityLabel={isPlus?'More reactions':'More reactions, Plus'} style={tile}><Ionicons name="add" size={23} color={CT.primary}/>{!isPlus?<Ionicons name="lock-closed" size={9} color={CT.muted} style={{position:'absolute',right:4,top:4}}/>:null}</TouchableOpacity>
+   </ScrollView>:isFriend?<ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={fontScale>1.5?undefined:{flex:1}} contentContainerStyle={{gap:3,alignItems:'center',paddingVertical:1}}>
+    {favorites.map(sig=>{const sg=signalById(sig);return <TouchableOpacity key={sig} disabled={!!quickSending} onPress={()=>void quickSend(sig)} accessibilityRole="button" accessibilityLabel={'Send '+sg.label+' to '+first} accessibilityState={{disabled:!!quickSending}} style={[tile,{opacity:quickSending&&quickSending!==sig ? .55 : 1}]}>{quickSending===sig?<ActivityIndicator color={CT.primary}/>:<Text style={{fontSize:25}}>{sg.emoji}</Text>}</TouchableOpacity>})}
    </ScrollView>:null}
    {signalPill}
   </View>
-  {target&&!canReact&&active.length>1?<Text style={{fontSize:12,color:CT.muted}}>Tap another mood to react.</Text>:null}
   {target?<EmojiPickerSheet visible={sheet} mood={target.mood.mood} title={'React to '+first+'’s '+moodLabel(target.mood.mood)+' mood'} onClose={()=>setSheet(false)} onPick={(e,st)=>{setSheet(false);choose(target.mood,e,st)}}/>:null}
  </View>;
  const dateControl=<TouchableOpacity accessibilityRole="button" accessibilityLabel={'Change history date, '+rangeLabel(range)} onPress={()=>setCalendar(true)} style={{alignSelf:'center',flexDirection:'row',alignItems:'center',gap:7,backgroundColor:'#fff',borderRadius:18,paddingHorizontal:14,minHeight:36,marginBottom:6}}><Ionicons name="calendar-outline" size={16} color={CT.primary}/><Text style={{fontSize:14,fontWeight:'900',color:CT.ink}}>{rangeLabel(range)}</Text><Ionicons name="chevron-down" size={14} color={CT.muted}/></TouchableOpacity>;
