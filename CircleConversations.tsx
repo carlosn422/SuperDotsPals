@@ -320,7 +320,7 @@ export function favoriteSignals(history:SignalId[],today:CircleStore['sentSignal
  const defaults:SignalId[]=['thinking','hug','here','gotthis','calm','sunshine'];
  const available=SELECTABLE_LITTLE_SIGNALS.filter(s=>isPlus||!isPlusSignal(s.id)).map(s=>s.id);
  const order=[...defaults,...available.filter(id=>!defaults.includes(id))];
- return available.sort((a,b)=>(counts.get(b)||0)-(counts.get(a)||0)||order.indexOf(a)-order.indexOf(b)).slice(0,4);
+ return available.sort((a,b)=>(counts.get(b)||0)-(counts.get(a)||0)||order.indexOf(a)-order.indexOf(b));
 }
 type ThreadProps={id:string;focus?:string;onBack:()=>void;onInfo:()=>void;onSend:()=>void;fill?:boolean;padding?:number};
 
@@ -442,12 +442,17 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
  const {isPlus}=usePlus();
  const [favoriteHistory,setFavoriteHistory]=useState<{key:string;ids:SignalId[]}|null>(null);
  const [quickSending,setQuickSending]=useState<SignalId|null>(null);
+ const [quickWidth,setQuickWidth]=useState(0);
  const quickLock=useRef(false);
  const favoriteKey=store.me+'|'+today;
  useEffect(()=>{if(!eligible||CIRCLE_PROTOTYPE||!store.me)return;let alive=true;const from=new Date(today);from.setDate(from.getDate()-30);
   void (async()=>{try{const {data,error}=await supabase.from('circle_signals').select('signal').eq('sender_id',store.me).gte('sent_at',from.toISOString()).lt('sent_at',new Date(today).toISOString()).order('sent_at',{ascending:false}).limit(1000);if(!error&&alive)setFavoriteHistory({key:favoriteKey,ids:(data||[]).map(r=>r.signal as SignalId)})}catch{/* Fall back to current-day usage. */}})();return()=>{alive=false};
  },[favoriteKey,eligible]);
  const favorites=favoriteSignals(favoriteHistory?.key===favoriteKey?favoriteHistory.ids:[],store.sentSignals.filter(s=>Date.parse(s.at)>=today),isPlus);
+ // Fit as many 44pt tap targets as the measured dock allows, then share the
+ // remaining width evenly so there is no dead space beside Send Signal.
+ const favoriteCount=quickWidth>0?Math.max(1,Math.floor((quickWidth+3)/47)):4;
+ const visibleFavorites=favorites.slice(0,favoriteCount);
  const quickSend=async(sig:SignalId)=>{if(quickLock.current||!canSignal(store,id)||(!isPlus&&isPlusSignal(sig)))return;
   if(store.sentSignals.filter(s=>Date.parse(s.at)>=today).reduce((n,s)=>n+s.friendIds.length,0)>=20){Alert.alert('Try again tomorrow','You’ve reached today’s signal limit.');return}
   if(store.sentSignals.filter(s=>Date.parse(s.at)>Date.now()-3600e3&&s.friendIds.includes(id)).length>=3){Alert.alert('Try again a little later','You can send '+first+' 3 signals per hour.');return}
@@ -559,9 +564,9 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
    {canReact&&target?<ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={fontScale>1.5?undefined:{flex:1}} contentContainerStyle={{gap:3,alignItems:'center',paddingVertical:1}}>
     {MOOD_REACTIONS[target.mood.mood].map(e=><TouchableOpacity key={e} disabled={!!pending[target.mood.id]} onPress={()=>choose(target.mood,e)} accessibilityRole="button" accessibilityLabel={'React '+reactionShortLabel(e)} accessibilityState={{selected:drafts[target.mood.id]?.e===e,disabled:!!pending[target.mood.id]}} style={[tile,{backgroundColor:drafts[target.mood.id]?.e===e?CT.primarySoft:'#F4F5F4'}]}><Text style={{fontSize:25}}>{e}</Text></TouchableOpacity>)}
     <TouchableOpacity disabled={!!pending[target.mood.id]} onPress={()=>setSheet(true)} accessibilityRole="button" accessibilityLabel={isPlus?'More reactions':'More reactions, Plus'} style={tile}><Ionicons name="add" size={23} color={CT.primary}/>{!isPlus?<Ionicons name="lock-closed" size={9} color={CT.muted} style={{position:'absolute',right:4,top:4}}/>:null}</TouchableOpacity>
-   </ScrollView>:isFriend?<ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={fontScale>1.5?undefined:{flex:1}} contentContainerStyle={{gap:3,alignItems:'center',paddingVertical:1}}>
-    {favorites.map(sig=>{const sg=signalById(sig);return <TouchableOpacity key={sig} disabled={!!quickSending} onPress={()=>void quickSend(sig)} accessibilityRole="button" accessibilityLabel={'Send '+sg.label+' to '+first} accessibilityState={{disabled:!!quickSending}} style={[tile,{opacity:quickSending&&quickSending!==sig ? .55 : 1}]}>{quickSending===sig?<ActivityIndicator color={CT.primary}/>:<Text style={{fontSize:25}}>{sg.emoji}</Text>}</TouchableOpacity>})}
-   </ScrollView>:null}
+   </ScrollView>:isFriend?<View onLayout={e=>setQuickWidth(e.nativeEvent.layout.width)} style={{flex:fontScale>1.5?undefined:1,minWidth:0,flexDirection:'row',gap:3,alignItems:'center',paddingVertical:1}}>
+    {visibleFavorites.map(sig=>{const sg=signalById(sig);return <TouchableOpacity key={sig} disabled={!!quickSending} onPress={()=>void quickSend(sig)} accessibilityRole="button" accessibilityLabel={'Send '+sg.label+' to '+first} accessibilityState={{disabled:!!quickSending}} style={[tile,{width:undefined,flex:1,minWidth:0,opacity:quickSending&&quickSending!==sig ? .55 : 1}]}>{quickSending===sig?<ActivityIndicator color={CT.primary}/>:<Text style={{fontSize:25}}>{sg.emoji}</Text>}</TouchableOpacity>})}
+   </View>:null}
    {signalPill}
   </View>
   {target?<EmojiPickerSheet visible={sheet} mood={target.mood.mood} title={'React to '+first+'’s '+moodLabel(target.mood.mood)+' mood'} onClose={()=>setSheet(false)} onPick={(e,st)=>{setSheet(false);choose(target.mood,e,st)}}/>:null}
