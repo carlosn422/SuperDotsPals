@@ -208,28 +208,55 @@ function Pop({children,trigger}:{children:React.ReactNode;trigger:string}){
  return <Animated.View style={{transform:[{scale:v}]}}>{children}</Animated.View>;
 }
 
-// A single measured trail behind the journey. Cubics have vertical tangents at
-// both ends so adjacent segments never meet with sharp turns or right angles.
-const TRAIL='#CBBFD9',NODE=36,ROW_PAD=8;
+// Route through the empty gutters and the gap between rows, never through
+// the text bubbles. The rounded corners preserve the winding journey.
+const TRAIL='#B9AACB',NODE=36,ROW_PAD=16;
 type Lane='L'|'C'|'R';
 const laneOf=(it:ThreadItem):Lane=>it.kind==='theirMood'||it.kind==='myMood'?'C':it.kind==='signal'?'L':'R';
 const laneX=(w:number,l:Lane)=>l==='C'?w/2:l==='L'?NODE/2+2:w-NODE/2-2;
 type TrailAnchor={y:number;height:number;offset:number};
-export function journeyCurve(points:{x:number;y:number}[]):string{
- if(points.length<2)return '';
- let d='M '+points[0].x+' '+points[0].y;
- for(let i=1;i<points.length;i++){
-  const a=points[i-1],b=points[i],dy=b.y-a.y;
-  if(dy<=0)return '';
-  const bend=dy*.58;
-  d+=' C '+a.x+' '+(a.y+bend)+' '+b.x+' '+(b.y-bend)+' '+b.x+' '+b.y;
+type TrailPoint={x:number;y:number};
+
+// Turn an orthogonal route into a smooth path with rounded joins. Radius is
+// limited by adjacent segment lengths, including on small iPhones.
+export function journeyCurve(points:TrailPoint[]):string{
+ const p=points.filter((v,i)=>i===0||Math.hypot(v.x-points[i-1].x,v.y-points[i-1].y)>.1);
+ if(p.length<2)return '';
+ let d='M '+p[0].x+' '+p[0].y;
+ for(let i=1;i<p.length-1;i++){
+  const a=p[i-1],b=p[i],c=p[i+1];
+  const l1=Math.hypot(b.x-a.x,b.y-a.y),l2=Math.hypot(c.x-b.x,c.y-b.y);
+  const r=Math.min(16,l1/2,l2/2);
+  const enter={x:b.x+(a.x-b.x)*r/l1,y:b.y+(a.y-b.y)*r/l1};
+  const exit={x:b.x+(c.x-b.x)*r/l2,y:b.y+(c.y-b.y)*r/l2};
+  d+=' L '+enter.x+' '+enter.y+' Q '+b.x+' '+b.y+' '+exit.x+' '+exit.y;
  }
- return d;
+ const last=p[p.length-1];return d+' L '+last.x+' '+last.y;
+}
+export function journeyConnection(width:number,from:Lane,to:Lane,a:TrailAnchor,b:TrailAnchor):string{
+ const ax=laneX(width,from),bx=laneX(width,to),ay=a.y+a.offset,by=b.y+b.offset;
+ if(by<=ay||b.y<a.y+a.height-.5)return '';
+ // A centered mood's title sits directly below the badge. Leave the badge
+ // from its right edge and follow the clear right gutter, not its title.
+ const gutter=from==='C'?laneX(width,'R'):ax;
+ const bottom=a.y+a.height-ROW_PAD,top=b.y+ROW_PAD;
+ const hasDivider=b.y>a.y+a.height+1;
+ // Cross below a day divider rather than behind its centered date label.
+ const crossing=hasDivider?b.y+ROW_PAD/2:(bottom+top)/2;
+ const points:TrailPoint[]=[{x:ax,y:ay}];
+ if(from==='C')points.push({x:gutter,y:ay});
+ if(gutter!==bx){
+  points.push({x:gutter,y:crossing},{x:bx,y:crossing});
+ }
+ points.push({x:bx,y:by});
+ return journeyCurve(points);
 }
 function JourneyTrail({width,height,rows,anchors}:{width:number;height:number;rows:ThreadItem[];anchors:Record<string,TrailAnchor>}){
- if(!width||!height||rows.length<2||rows.some(r=>!anchors[r.key]))return null;
- const d=journeyCurve(rows.map(r=>({x:laneX(width,laneOf(r)),y:anchors[r.key].y+anchors[r.key].offset})));
- return d?<View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}><Svg width={width} height={height}><Path d={d} stroke={TRAIL} strokeWidth={2} strokeDasharray="2 6" strokeLinecap="round" strokeLinejoin="round" fill="none"/></Svg></View>:null;
+ if(!width||!height||rows.length<2)return null;
+ // Draw each available pair independently; a newly inserted row need not
+ // make every other connection disappear while it is being measured.
+ const paths=rows.slice(1).map((row,i)=>{const prev=rows[i],a=anchors[prev.key],b=anchors[row.key];return a&&b?journeyConnection(width,laneOf(prev),laneOf(row),a,b):''});
+ return <View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}><Svg width={width} height={height}>{paths.map((d,i)=>d?<Path key={rows[i].key+'-'+rows[i+1].key} d={d} stroke={TRAIL} strokeWidth={2.3} strokeDasharray="2 5" strokeLinecap="round" strokeLinejoin="round" fill="none"/>:null)}</Svg></View>;
 }
 function JourneyDay({day}:{day:string}){
  return <View style={{alignItems:'center',paddingVertical:6}}><View style={{backgroundColor:'#fff',borderRadius:14,paddingHorizontal:12,paddingVertical:5}}><Text accessibilityRole="header" style={{fontSize:13,fontWeight:'800',color:CT.ink}}>{day}</Text></View></View>;
@@ -491,15 +518,15 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
     const showDay=sep&&start!==localDay(new Date(end-1));
     return <React.Fragment key={it.key}>
      {showDay?<JourneyDay day={day}/>:null}
-     <View onLayout={e=>{const {y,height}=e.nativeEvent.layout;track(it.key,y,height,centered?ROW_PAD+size/2:height/2)}} style={{paddingVertical:ROW_PAD,minHeight:66}}>
-      {centered?<View style={{alignItems:'center',gap:5,paddingHorizontal:12}}>
+     <View onLayout={e=>{const {y,height}=e.nativeEvent.layout;track(it.key,y,height,centered?ROW_PAD+size/2:height/2)}} style={{paddingVertical:ROW_PAD,minHeight:NODE+ROW_PAD*2}}>
+      {centered?<View style={{alignItems:'center',gap:5,paddingHorizontal:30}}>
        {stop}
-       <View style={{backgroundColor:'#FBF9FB',borderRadius:12,paddingHorizontal:8,paddingVertical:3}}>{label}</View>
+       <View style={{backgroundColor:'#FBF9FB',borderRadius:12,paddingHorizontal:8,paddingVertical:3,maxWidth:'100%'}}>{label}</View>
        {chips}
        {message?<View style={{alignSelf:'flex-start',maxWidth:'90%',borderRadius:18,backgroundColor:'#fff',paddingHorizontal:12,paddingVertical:9}}><Text style={{fontSize:15,lineHeight:21,color:CT.ink}}>{message}</Text><Text style={{fontSize:12,color:CT.muted,marginTop:4}}>{first} · {clock(it.at)}</Text></View>:null}
       </View>:<View style={{flexDirection:incoming?'row':'row-reverse',alignItems:'center',gap:8,paddingHorizontal:2}}>
        {stop}
-       <View style={{maxWidth:'82%',flexShrink:1,alignItems:incoming?'flex-start':'flex-end',gap:3}}>
+       <View style={{maxWidth:'82%',minWidth:0,flexShrink:1,alignItems:incoming?'flex-start':'flex-end',gap:3}}>
         <View style={{backgroundColor:incoming?'#FFFFFF':'#F1EAF8',borderRadius:18,paddingHorizontal:12,paddingVertical:message?9:8,borderWidth:1,borderColor:incoming?'#F0EDF1':'#E9DFF1'}}>
          <Text style={{fontSize:13,fontWeight:'800',color:CT.ink}}>{inlineTitle}</Text>
          {message?<Text style={{fontSize:15,lineHeight:21,color:CT.ink,marginTop:4}}>{message}</Text>:null}
