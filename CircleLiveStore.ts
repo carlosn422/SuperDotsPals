@@ -210,13 +210,13 @@ export function useLiveCircleState():CircleStore{
   },
   stopSharing:(id:string)=>{up(s=>({myMoods:s.myMoods.map(m=>m.id===id?{...m,active:false,expiresAt:new Date().toISOString()}:m)}));void run('Couldn’t stop sharing',()=>supabase.rpc('circle_stop_share',{p_mood:id}))},
   // Optimistic; returns false (and restores the previous reaction) when the server rejects it or we're offline.
-  react:async(friendMoodId:string,emoji?:string,style:EmojiStyle='standard',message?:string):Promise<boolean>=>{
+  react:async(friendMoodId:string,emoji?:string,style:EmojiStyle='standard'):Promise<boolean>=>{
    const prev=stRef.current.friendMoods.find(m=>m.id===friendMoodId);
    const set=(e?:string,at?:string,st?:EmojiStyle,msg?:string)=>up(s=>({friendMoods:s.friendMoods.map(m=>m.id===friendMoodId?{...m,myReaction:e,myReactionAt:at,myReactionStyle:st,myReactionMessage:msg}:m)}));
-   set(emoji,emoji?new Date().toISOString():undefined,emoji?style:undefined,emoji?message:undefined);
+   set(emoji,emoji?new Date().toISOString():undefined,emoji?style:undefined,undefined);
    try{
     const uid=await userId();
-    const {error}=emoji?await supabase.from('circle_reactions').upsert({shared_mood_id:friendMoodId,reactor_id:uid,emoji,style,updated_at:new Date().toISOString(),...(message?.trim()?{message:message.trim()}:{})},{onConflict:'shared_mood_id,reactor_id'})
+    const {error}=emoji?await supabase.from('circle_reactions').upsert({shared_mood_id:friendMoodId,reactor_id:uid,emoji,style,updated_at:new Date().toISOString()},{onConflict:'shared_mood_id,reactor_id'})
      :await supabase.from('circle_reactions').delete().eq('shared_mood_id',friendMoodId).eq('reactor_id',uid);
     if(error)throw error;
     return true;

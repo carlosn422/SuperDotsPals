@@ -38,7 +38,7 @@ function useMockCircleState(){
   toggleGroupMood:(id:string,mood:CircleMood)=>up(s=>({groups:s.groups.map(g=>g.id!==id?g:{...g,moods:g.moods.includes(mood)?g.moods.filter(m=>m!==mood):CIRCLE_MOODS.filter(m=>m===mood||g.moods.includes(m))})})),
   shareMood:(mood:CircleMood,groupIds:string[],_eventId?:string)=>{const id='m'+Date.now();up(s=>({myMoods:[{id,mood,sharedAt:new Date().toISOString(),expiresAt:new Date(Date.now()+864e5).toISOString(),groupIds,reactions:[],active:true},...s.myMoods]}));return id;},
   stopSharing:(id:string)=>up(s=>({myMoods:s.myMoods.map(m=>m.id===id?{...m,active:false,expiresAt:new Date().toISOString()}:m)})),
-  react:async(friendMoodId:string,emoji?:string,style:EmojiStyle='standard',message?:string):Promise<boolean>=>{up(s=>({friendMoods:s.friendMoods.map(m=>m.id===friendMoodId?{...m,myReaction:emoji,myReactionAt:emoji?new Date().toISOString():undefined,myReactionStyle:emoji?style:undefined,myReactionMessage:emoji?message:undefined}:m)}));return true;},
+  react:async(friendMoodId:string,emoji?:string,style:EmojiStyle='standard'):Promise<boolean>=>{up(s=>({friendMoods:s.friendMoods.map(m=>m.id===friendMoodId?{...m,myReaction:emoji,myReactionAt:emoji?new Date().toISOString():undefined,myReactionStyle:emoji?style:undefined,myReactionMessage:undefined}:m)}));return true;},
   sendSignal:async(friendIds:string[],signal:SignalId,message?:string):Promise<number>=>{up(s=>({sentSignals:[{friendIds,signal,message,at:new Date().toISOString()},...s.sentSignals]}));return friendIds.length},
   markSignalsSeen:()=>up(s=>({signals:s.signals.map(x=>({...x,seen:true}))})),
   markSignalSeen:(id:string|string[])=>{const ids=Array.isArray(id)?id:[id];up(s=>({signals:s.signals.map(x=>ids.includes(x.id)?{...x,seen:true}:x)}))},

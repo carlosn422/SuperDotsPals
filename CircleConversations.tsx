@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {ActivityIndicator,Alert,Animated,Easing,AppState,PanResponder,Modal,Platform,ScrollView,StyleSheet,Text,TouchableOpacity,View} from 'react-native';
+import {ActivityIndicator,Alert,Animated,Easing,AppState,PanResponder,Modal,ScrollView,StyleSheet,Text,TouchableOpacity,View} from 'react-native';
 import Svg,{Path} from 'react-native-svg';
 import {Ionicons} from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -8,7 +8,7 @@ import {CircleStore,canSignal,familyFriend,isMoodNew,useCircle} from './CircleSt
 import {Avatar,CT,EmptyState,MoodPalThumb,OfflineBanner,cs,useReduceMotion} from './CircleComponents';
 import {Emoji,EmojiStyle} from './EmojiCatalog';
 import EmojiPickerSheet from './EmojiPickerSheet';
-import CircleMessageSheet,{ComposeChoice,reactionShortLabel} from './CircleMessageSheet';
+import {reactionShortLabel} from './CircleMessageSheet';
 import {usePlus} from './PlusStore';
 import {shortProfileName} from './FamilyWatches';
 import {SignalCTA,KindnessCelebrationHost,recordKindness} from './KindnessRewards';
@@ -402,35 +402,33 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
  },[id,unreadKey]);
  useEffect(()=>{const t=setInterval(()=>{if(AppState.currentState==='active')void store.refresh()},20000);return()=>clearInterval(t)},[id]);
 
- // A reaction is only sent after the user confirms either emoji-only or emoji with text.
+ // Quick reactions are emoji-only. Restore the existing short undo window.
  const {isPlus}=usePlus();
  const [sheet,setSheet]=useState(false);
- const [choice,setChoice]=useState<(ComposeChoice&{moodId:string})|null>(null);
- const queued=useRef<(ComposeChoice&{moodId:string})|null>(null);
+ const [drafts,setDrafts]=useState<Record<string,Draft>>({});
+ const draftsRef=useRef<Record<string,Draft>>({});
+ const timers=useRef<Record<string,ReturnType<typeof setTimeout>>>({});
+ const sending=useRef(new Set<string>());
+ const putDraft=(id:string,d?:Draft)=>{clearTimeout(timers.current[id]);delete timers.current[id];const n={...draftsRef.current};if(d)n[id]=d;else delete n[id];draftsRef.current=n;setDrafts(n)};
+ const commit=async(id:string)=>{
+  const d=draftsRef.current[id];if(!d||sending.current.has(id))return;
+  putDraft(id);
+  const m=store.friendMoods.find(x=>x.id===id);
+  if(!m||!isActive(m)||m.myReaction)return;
+  sending.current.add(id);setPending(p=>({...p,[id]:true}));
+  try{const ok=await store.react(id,d.e,d.style);if(ok)recordKindness('reaction',{sharedAt:m.sharedAt});Haptics.notificationAsync(ok?Haptics.NotificationFeedbackType.Success:Haptics.NotificationFeedbackType.Error).catch(()=>{});}
+  finally{sending.current.delete(id);setPending(p=>{const n={...p};delete n[id];return n})}
+ };
+ const commitRef=useRef(commit);commitRef.current=commit;
  const choose=(m:FriendSharedMood,e:string,style:EmojiStyle='standard')=>{
-  if(m.myReaction||pending[m.id])return;
-  Haptics.selectionAsync().catch(()=>{});
-  setChoice({emoji:e,label:reactionShortLabel(e),style,mood:m.mood,moodId:m.id});
+  if(m.myReaction||sending.current.has(m.id)||!isActive(m))return;
+  Haptics.selectionAsync().catch(()=>{});putDraft(m.id,{e,style,until:Date.now()+UNDO_MS});
+  timers.current[m.id]=setTimeout(()=>void commitRef.current(m.id),UNDO_MS);
  };
- const chooseMore=(m:FriendSharedMood,e:string,style:EmojiStyle)=>{
-  const next={emoji:e,label:reactionShortLabel(e),style,mood:m.mood,moodId:m.id};
-  if(Platform.OS==='ios'){queued.current=next;setSheet(false)}else{setSheet(false);setChoice(next)}
- };
- const finishMore=()=>{if(queued.current){setChoice(queued.current);queued.current=null}};
- const sendReaction=async(message?:string)=>{
-  if(!choice)return false;
-  const m=store.friendMoods.find(x=>x.id===choice.moodId);
-  if(!m||!isActive(m)||m.myReaction||pending[m.id]){Alert.alert('This mood is no longer available','Choose another mood to react to.');return false}
-  setPending(p=>({...p,[m.id]:true}));
-  try{
-   const ok=await store.react(m.id,choice.emoji,choice.style,message);
-   if(ok)recordKindness('reaction',{sharedAt:m.sharedAt});
-   Haptics.notificationAsync(ok?Haptics.NotificationFeedbackType.Success:Haptics.NotificationFeedbackType.Error).catch(()=>{});
-   return ok;
-  }finally{setPending(p=>{const n={...p};delete n[m.id];return n})}
- };
+ const undo=(id:string)=>{putDraft(id);Haptics.selectionAsync().catch(()=>{})};
+ useEffect(()=>{const flush=()=>Object.keys(draftsRef.current).forEach(id=>void commitRef.current(id));const sub=AppState.addEventListener('change',st=>{if(st!=='active')flush()});return()=>{sub.remove();flush()}},[]);
  const scroll=useRef<ScrollView>(null);const atBottom=useRef(true);const didInitial=useRef(false);
- const applyRange=(r:HistoryRange|null)=>{setRange(r);setCalendar(false);setPicked(undefined);setLimit(40);setSheet(false);setChoice(null);atBottom.current=true;didInitial.current=false;};
+ const applyRange=(r:HistoryRange|null)=>{setRange(r);setCalendar(false);setPicked(undefined);setLimit(40);setSheet(false);atBottom.current=true;didInitial.current=false;};
  const shown=items.slice(-limit);
  let lastDay='';
  const thread=!items.length?<View style={{alignItems:'center',gap:8,paddingVertical:22,paddingHorizontal:20}}>
@@ -455,7 +453,7 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
      stop=<PathStop mood={m.mood} big={big} isNew={newKeys.has(it.key)} selected={(selected&&active.length>1)||lit} who={them} onPress={()=>{Haptics.selectionAsync().catch(()=>{});setPicked(it.key)}}
       a11y={first+' is feeling '+moodLabel(m.mood)+', '+clock(m.sharedAt)+(m.myReaction?', you reacted '+m.myReaction:'')} hint="Choose this mood in the reaction bar"/>;
      label=<StopLabel title={first+(big?' feels ':' felt ')} mood={m.mood} time={clock(m.sharedAt)}/>;
-     chips=m.myReaction&&!m.myReactionMessage?<Pop trigger={m.myReaction}><ReactionChip e={m.myReaction} style={m.myReactionStyle} who={me} pending={pending[m.id]}
+     chips=drafts[m.id]?<UndoPill draft={drafts[m.id]} onUndo={()=>undo(m.id)}/>:m.myReaction&&!m.myReactionMessage?<Pop trigger={m.myReaction}><ReactionChip e={m.myReaction} style={m.myReactionStyle} who={me} pending={pending[m.id]}
       a11y={'You reacted '+(REACTION_LABELS[m.myReaction]||m.myReaction)+' to '+first+'’s '+moodLabel(m.mood)+' mood'+(pending[m.id]?', sending':'')}/></Pop>:null;
     }else if(it.kind==='myMood'){const mine=store.myMoods.find(m=>m.id===it.moodId&&m.active);size=big?60:48;
      const stopSharing=()=>{if(!mine)return;Haptics.selectionAsync().catch(()=>{});Alert.alert('Stop sharing this '+moodLabel(it.mood)+' mood?','Friends will no longer see it or be able to react.',[{text:'Cancel',style:'cancel'},{text:'Stop sharing',style:'destructive',onPress:()=>store.stopSharing(mine.id)}])};
@@ -492,13 +490,12 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
  const bar=<View style={{backgroundColor:'#fff',borderRadius:20,padding:9,gap:7,borderWidth:1,borderColor:CT.line}}>
   {target?<Text style={{fontSize:13,fontWeight:'800',color:CT.ink}}>{canReact?'React to ':'You reacted to '}{first}’s <Text style={{color:MOOD_TINTS[target.mood.mood].color}}>{moodLabel(target.mood.mood)}</Text> mood{active.length>1?' · '+clock(target.at):''}</Text>:null}
   {canReact&&target?<View style={{flexDirection:'row',gap:5}}>
-   {MOOD_REACTIONS[target.mood.mood].map(e=><TouchableOpacity key={e} disabled={!!pending[target.mood.id]} onPress={()=>choose(target.mood,e)} accessibilityRole="button" accessibilityLabel={'React '+reactionShortLabel(e)} style={{flex:1,minWidth:0,minHeight:54,borderRadius:13,backgroundColor:'#F5F7F4',alignItems:'center',justifyContent:'center',gap:3,padding:3}}><Text style={{fontSize:25}}>{e}</Text><Text style={{fontSize:10,fontWeight:'700',textAlign:'center',color:CT.ink}}>{reactionShortLabel(e)}</Text></TouchableOpacity>)}
-   <TouchableOpacity disabled={!!pending[target.mood.id]} onPress={()=>setSheet(true)} accessibilityRole="button" accessibilityLabel={isPlus?'More reactions':'More reactions, Plus'} style={{flex:1,minHeight:54,borderRadius:13,backgroundColor:'#F5F7F4',alignItems:'center',justifyContent:'center',gap:3,padding:3}}><Ionicons name="add" size={24} color={CT.primary}/><Text style={{fontSize:10,fontWeight:'700',color:CT.ink}}>More</Text>{!isPlus?<Ionicons name="lock-closed" size={10} color={CT.muted} style={{position:'absolute',right:4,top:4}}/>:null}</TouchableOpacity>
+   {MOOD_REACTIONS[target.mood.mood].map(e=><TouchableOpacity key={e} disabled={!!pending[target.mood.id]} onPress={()=>choose(target.mood,e)} accessibilityRole="button" accessibilityLabel={'React '+reactionShortLabel(e)} style={{flex:1,minWidth:0,minHeight:46,borderRadius:13,backgroundColor:drafts[target.mood.id]?.e===e?CT.primarySoft:'#F5F7F4',alignItems:'center',justifyContent:'center',padding:3}}><Text style={{fontSize:27}}>{e}</Text></TouchableOpacity>)}
+   <TouchableOpacity disabled={!!pending[target.mood.id]} onPress={()=>setSheet(true)} accessibilityRole="button" accessibilityLabel={isPlus?'More reactions':'More reactions, Plus'} style={{flex:1,minHeight:46,borderRadius:13,backgroundColor:'#F5F7F4',alignItems:'center',justifyContent:'center',padding:3}}><Ionicons name="add" size={24} color={CT.primary}/>{!isPlus?<Ionicons name="lock-closed" size={10} color={CT.muted} style={{position:'absolute',right:4,top:4}}/>:null}</TouchableOpacity>
   </View>:null}
   {target&&!canReact&&active.length>1?<Text style={{fontSize:12,color:CT.muted}}>Tap another mood to react.</Text>:null}
   {isFriend?<SignalCTA onPress={onSend} compact/>:null}
-  {target?<EmojiPickerSheet visible={sheet} mood={target.mood.mood} title={'React to '+first+'’s '+moodLabel(target.mood.mood)+' mood'} onClose={()=>setSheet(false)} onDismiss={finishMore} onPick={(e,st)=>chooseMore(target.mood,e,st)}/>:null}
-  <CircleMessageSheet choice={choice} allowText={store.friends.some(f=>f.id===id)&&!familyFriend(store,id)} onClose={()=>setChoice(null)} onSend={sendReaction}/>
+  {target?<EmojiPickerSheet visible={sheet} mood={target.mood.mood} title={'React to '+first+'’s '+moodLabel(target.mood.mood)+' mood'} onClose={()=>setSheet(false)} onPick={(e,st)=>{setSheet(false);choose(target.mood,e,st)}}/>:null}
  </View>;
  const dateControl=<TouchableOpacity accessibilityRole="button" accessibilityLabel={'Change history date, '+rangeLabel(range)} onPress={()=>setCalendar(true)} style={{alignSelf:'center',flexDirection:'row',alignItems:'center',gap:7,backgroundColor:'#fff',borderRadius:18,paddingHorizontal:14,minHeight:36,marginBottom:6}}><Ionicons name="calendar-outline" size={16} color={CT.primary}/><Text style={{fontSize:14,fontWeight:'900',color:CT.ink}}>{rangeLabel(range)}</Text><Ionicons name="chevron-down" size={14} color={CT.muted}/></TouchableOpacity>;
  const historyStatus=loadingHistory?<ActivityIndicator color={CT.primary}/>:failedHistory?<TouchableOpacity accessibilityRole="button" onPress={()=>setRetry(n=>n+1)} style={{padding:8,alignItems:'center'}}><Text style={{color:CT.primary,fontWeight:'800'}}>Could not load earlier history. Retry</Text></TouchableOpacity>:null;
