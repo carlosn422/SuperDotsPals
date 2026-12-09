@@ -1,5 +1,5 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
-import {ActivityIndicator,Alert,Animated,Easing,AppState,PanResponder,Modal,ScrollView,StyleSheet,Text,TouchableOpacity,View} from 'react-native';
+import {ActivityIndicator,Alert,Animated,Easing,AppState,Modal,ScrollView,StyleSheet,Text,TouchableOpacity,View,useWindowDimensions} from 'react-native';
 import Svg,{Path} from 'react-native-svg';
 import {Ionicons} from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
@@ -17,7 +17,7 @@ import {supabase} from './supabase';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 
 // Circle conversations: one thread per person, built only from existing Circle data
-// (moods they shared with me, my reactions, their reactions to my moods, Little Signals). No text messages.
+// (moods they shared with me, my reactions, their reactions to my moods, Little Signals). Optional text is attached to Little Signals.
 
 type ThreadItem=
  |{kind:'theirMood';key:string;at:string;mood:FriendSharedMood}
@@ -187,17 +187,18 @@ export function MessagesInbox({onOpen,onInvite,onSend}:{onOpen:(id:string)=>void
  </View>;
 }
 
-function ConversationHeader({id,onBack,onInfo}:{id:string;onBack:()=>void;onInfo:()=>void}){
+function ConversationHeader({id,onBack,onInfo,checkin}:{id:string;onBack:()=>void;onInfo:()=>void;checkin?:React.ReactNode}){
  const store=useCircle();const m=latestMood(store,id);const {name,detail}=personName(store,id);
  const known=!!personFor(store,id);
- return <View style={{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:6}}>
-  <TouchableOpacity onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to Messages" hitSlop={10} style={{width:32,height:44,justifyContent:'center'}}><Ionicons name="chevron-back" size={27} color={CT.ink}/></TouchableOpacity>
-  <PersonAvatar store={store} id={id} size={42}/>
+ return <View style={{flexDirection:'row',alignItems:'center',gap:6,paddingVertical:4}}>
+  <TouchableOpacity onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to Messages" hitSlop={10} style={{width:24,height:44,justifyContent:'center'}}><Ionicons name="chevron-back" size={23} color={CT.ink}/></TouchableOpacity>
+  <PersonAvatar store={store} id={id} size={34}/>
   <View style={{flex:1}}>
-   <Text accessibilityRole="header" numberOfLines={1} style={{fontSize:18,fontWeight:'900',color:CT.ink}}>{name}</Text>
+   <Text accessibilityRole="header" numberOfLines={1} style={{fontSize:16,fontWeight:'900',color:CT.ink}}>{name}</Text>
    <Text numberOfLines={1} style={{fontSize:12,color:CT.muted,fontWeight:'600'}}>{detail||(known?(m?'Feeling '+moodLabel(m.mood):'In your circle'):'No longer in your circle')}</Text>
   </View>
-  {store.friends.some(f=>f.id===id)?<TouchableOpacity onPress={onInfo} accessibilityRole="button" accessibilityLabel={'About '+name} hitSlop={10} style={{width:44,height:44,alignItems:'center',justifyContent:'center'}}><Ionicons name="information-circle-outline" size={27} color={CT.ink}/></TouchableOpacity>:null}
+  {store.friends.some(f=>f.id===id)?<TouchableOpacity onPress={onInfo} accessibilityRole="button" accessibilityLabel={'About '+name} hitSlop={10} style={{width:30,height:44,alignItems:'center',justifyContent:'center'}}><Ionicons name="information-circle-outline" size={21} color={CT.ink}/></TouchableOpacity>:null}
+  {checkin}
  </View>;
 }
 
@@ -207,19 +208,31 @@ function Pop({children,trigger}:{children:React.ReactNode;trigger:string}){
  return <Animated.View style={{transform:[{scale:v}]}}>{children}</Animated.View>;
 }
 
-const bubble={borderRadius:22,paddingHorizontal:12,paddingVertical:10,maxWidth:'100%' as const};
-
-// The thread is drawn as a road: their stops on the left lane, mine on the right, Little Signals in the middle.
-const ROAD=3,TRAIL='#DCEAE2',COL=184;
+// A single measured trail behind the journey. Cubics have vertical tangents at
+// both ends so adjacent segments never meet with sharp turns or right angles.
+const TRAIL='#CBBFD9',NODE=36,ROW_PAD=8;
 type Lane='L'|'C'|'R';
-const laneOf=(it:ThreadItem):Lane=>it.kind==='theirMood'||it.kind==='signal'?'L':'R';
-const laneX=(w:number,l:Lane)=>w*(l==='L'?.27:l==='R'?.73:.5);
-function PathLink({width,from,to,day,connect}:{width:number;from:number;to:number;day?:string;connect:boolean}){
- const h=day?32:16;const d=`M${from} 0 C${from} ${h*.6} ${to} ${h*.4} ${to} ${h}`;
- return <View style={{height:h,alignItems:'center',justifyContent:'center'}}>
-  {connect&&width?<Svg width={width} height={h} style={StyleSheet.absoluteFill}><Path d={d} stroke={TRAIL} strokeWidth={ROAD} fill="none"/><Path d={d} stroke="#fff" strokeWidth={3} strokeDasharray="2 5" strokeLinecap="round" fill="none"/></Svg>:null}
-  {day?<View style={{backgroundColor:'#fff',borderRadius:12,paddingHorizontal:12,paddingVertical:4,shadowColor:'#000',shadowOpacity:.05,shadowRadius:6,shadowOffset:{width:0,height:2}}}><Text accessibilityRole="header" style={{fontSize:13,fontWeight:'800',color:CT.ink}}>{day}</Text></View>:null}
- </View>;
+const laneOf=(it:ThreadItem):Lane=>it.kind==='theirMood'||it.kind==='myMood'?'C':it.kind==='signal'?'L':'R';
+const laneX=(w:number,l:Lane)=>l==='C'?w/2:l==='L'?NODE/2+2:w-NODE/2-2;
+type TrailAnchor={y:number;height:number;offset:number};
+export function journeyCurve(points:{x:number;y:number}[]):string{
+ if(points.length<2)return '';
+ let d='M '+points[0].x+' '+points[0].y;
+ for(let i=1;i<points.length;i++){
+  const a=points[i-1],b=points[i],dy=b.y-a.y;
+  if(dy<=0)return '';
+  const bend=dy*.58;
+  d+=' C '+a.x+' '+(a.y+bend)+' '+b.x+' '+(b.y-bend)+' '+b.x+' '+b.y;
+ }
+ return d;
+}
+function JourneyTrail({width,height,rows,anchors}:{width:number;height:number;rows:ThreadItem[];anchors:Record<string,TrailAnchor>}){
+ if(!width||!height||rows.length<2||rows.some(r=>!anchors[r.key]))return null;
+ const d=journeyCurve(rows.map(r=>({x:laneX(width,laneOf(r)),y:anchors[r.key].y+anchors[r.key].offset})));
+ return d?<View pointerEvents="none" accessibilityElementsHidden importantForAccessibility="no-hide-descendants" style={StyleSheet.absoluteFill}><Svg width={width} height={height}><Path d={d} stroke={TRAIL} strokeWidth={2} strokeDasharray="2 6" strokeLinecap="round" strokeLinejoin="round" fill="none"/></Svg></View>:null;
+}
+function JourneyDay({day}:{day:string}){
+ return <View style={{alignItems:'center',paddingVertical:6}}><View style={{backgroundColor:'#fff',borderRadius:14,paddingHorizontal:12,paddingVertical:5}}><Text accessibilityRole="header" style={{fontSize:13,fontWeight:'800',color:CT.ink}}>{day}</Text></View></View>;
 }
 function Mini({initials,color,size=20}:{initials:string;color:string;size?:number}){
  return <View style={{width:size+4,height:size+4,borderRadius:(size+4)/2,backgroundColor:color,borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'}}><Text style={{color:'#fff',fontSize:size*.5,fontWeight:'900'}}>{initials}</Text></View>;
@@ -232,8 +245,8 @@ function PathStop({mood,big,isNew,selected,who,onPress,onLongPress,a11y,hint}:{m
  return <TouchableOpacity activeOpacity={.85} disabled={!onPress&&!onLongPress} onPress={onPress} onLongPress={onLongPress} delayLongPress={350}
    accessibilityRole={onPress||onLongPress?'button':undefined} accessibilityLabel={a11y} accessibilityHint={hint} accessibilityState={{selected:!!selected}}
    accessibilityActions={onLongPress?[{name:'longpress',label:'Stop sharing'}]:undefined} onAccessibilityAction={onLongPress}>
-  <Animated.View style={{width:s,height:s,borderRadius:s/2,borderWidth:selected?6:4,borderColor:t.color,backgroundColor:t.tint,alignItems:'center',justifyContent:'center',
-    shadowColor:t.color,shadowOpacity:.6,shadowRadius:0,shadowOffset:{width:0,height:5},transform:[{scale:v.interpolate({inputRange:[0,.5,1],outputRange:[1,1.06,1]})}]}}>
+  <Animated.View style={{width:s,height:s,borderRadius:s/2,borderWidth:selected?3:2,borderColor:t.color,backgroundColor:t.tint,alignItems:'center',justifyContent:'center',
+    shadowColor:t.color,shadowOpacity:.22,shadowRadius:7,shadowOffset:{width:0,height:2},transform:[{scale:v.interpolate({inputRange:[0,.5,1],outputRange:[1,1.06,1]})}]}}>
    <MoodPalThumb mood={mood} size={s*.9} animate={big&&!reduce}/>
    <View style={{position:'absolute',left:-8,bottom:-6}}><Mini {...who}/></View>
    {isNew?<View style={{position:'absolute',top:-10,right:-16,backgroundColor:'#FF5A7A',borderRadius:9,paddingHorizontal:7,paddingVertical:3,shadowColor:'#D23C5C',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}}}><Text style={{color:'#fff',fontSize:11,fontWeight:'900'}}>NEW</Text></View>:null}
@@ -242,7 +255,7 @@ function PathStop({mood,big,isNew,selected,who,onPress,onLongPress,a11y,hint}:{m
 }
 function SignalStop({emoji,mine,lit}:{emoji:string;mine?:boolean;lit?:boolean}){
  const c=mine?{bg:CT.primarySoft,br:CT.primary,dk:'#1F7E5A'}:{bg:'#FFF1F4',br:lit?'#E76B8A':'#F4A7BA',dk:'#D77D96'};
- return <View style={{width:44,height:44,borderRadius:22,borderWidth:3,borderColor:c.br,backgroundColor:c.bg,alignItems:'center',justifyContent:'center',shadowColor:c.dk,shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}}}><Text style={{fontSize:22}}>{emoji}</Text></View>;
+ return <View style={{width:NODE,height:NODE,borderRadius:NODE/2,borderWidth:2,borderColor:c.br,backgroundColor:c.bg,alignItems:'center',justifyContent:'center',shadowColor:c.dk,shadowOpacity:.16,shadowRadius:5,shadowOffset:{width:0,height:2}}}><Text style={{fontSize:21}}>{emoji}</Text></View>;
 }
 function StopLabel({title,mood,time}:{title:string;mood?:CircleMood;time:string}){
  return <View style={{flexShrink:1,gap:3,alignItems:'center'}}>
@@ -391,6 +404,10 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
  const [pending,setPending]=useState<Record<string,boolean>>({});
  const [highlight,setHighlight]=useState(focus);
  const [tw,setTw]=useState(0);
+ const [trailHeight,setTrailHeight]=useState(0);
+ const [anchors,setAnchors]=useState<Record<string,TrailAnchor>>({});
+ const {fontScale}=useWindowDimensions();
+ const track=(key:string,y:number,height:number,offset:number)=>setAnchors(prev=>{const a=prev[key];return a&&Math.abs(a.y-y)<.5&&Math.abs(a.height-height)<.5&&Math.abs(a.offset-offset)<.5?prev:{...prev,[key]:{y,height,offset}}});
  useEffect(()=>{if(!highlight)return;const t=setTimeout(()=>setHighlight(undefined),2500);return()=>clearTimeout(t)},[highlight]);
 
  // Opening the thread reads only this person's activity; anything that arrives while it's open is read too.
@@ -430,25 +447,24 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
  const scroll=useRef<ScrollView>(null);const atBottom=useRef(true);const didInitial=useRef(false);
  const applyRange=(r:HistoryRange|null)=>{setRange(r);setCalendar(false);setPicked(undefined);setLimit(40);setSheet(false);atBottom.current=true;didInitial.current=false;};
  const shown=items.slice(-limit);
+ const rows=shown.filter(it=>it.kind!=='myShare');
  let lastDay='';
  const thread=!items.length?<View style={{alignItems:'center',gap:8,paddingVertical:22,paddingHorizontal:20}}>
    <PersonAvatar store={store} id={id} size={72}/>
    <Text style={[cs.heading,{textAlign:'center'}]}>Nothing here yet</Text>
    <Text style={[cs.muted,{textAlign:'center',lineHeight:18}]}>{loadingHistory?'Loading history…':failedHistory?'Could not load earlier history.':'No available activity for '+rangeLabel(range).toLowerCase()+'.'}</Text>
   </View>:
-  <View onLayout={e=>setTw(e.nativeEvent.layout.width)}>
-   <View style={{flexDirection:'row',justifyContent:'space-between',marginBottom:6}}>
-    {[{n:first,w:personFor(store,id)},{n:'You',w:undefined}].map((l,i)=><View key={i} style={{flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#fff',borderRadius:14,paddingLeft:3,paddingRight:10,paddingVertical:3}}>
-     <Mini initials={i?'Y':l.w?.initials||first[0]||'?'} color={i?CT.primary:l.w?.color||'#B79CEB'} size={16}/><Text style={{fontSize:13,fontWeight:'900',color:CT.ink}}>{l.n}</Text></View>)}
-   </View>
+  <View>
    {items.length>shown.length?<TouchableOpacity onPress={()=>{atBottom.current=false;setLimit(l=>l+40)}} accessibilityRole="button" style={{alignSelf:'center',paddingVertical:8,paddingHorizontal:14}}><Text style={{color:CT.primary,fontWeight:'800',fontSize:13}}>Show earlier</Text></TouchableOpacity>:null}
-   {(()=>{const rows=shown.filter(it=>it.kind!=='myShare');
+   <View onLayout={e=>{setTw(e.nativeEvent.layout.width);setTrailHeight(e.nativeEvent.layout.height)}}>
+   <JourneyTrail width={tw} height={trailHeight} rows={rows} anchors={anchors}/>
+   {(()=>{
     const newest=[...rows].reverse().find(it=>it.kind==='theirMood'||it.kind==='myMood')?.key;
     const p=personFor(store,id);const them:Who={initials:p?.initials||first[0]||'?',color:p?.color||'#B79CEB'};const me:Who={initials:'Y',color:CT.primary};
     return rows.map((it,i)=>{
     const day=dayLabel(it.at);const sep=day!==lastDay;lastDay=day;const lit=highlight===it.key;
-    const lane=laneOf(it),x=laneX(tw,lane),px=i>0?laneX(tw,laneOf(rows[i-1])):x,last=i===rows.length-1,big=it.key===newest;
-    let stop:React.ReactNode,label:React.ReactNode,chips:React.ReactNode=null,message:string|undefined;let size=44;
+    const lane=laneOf(it),big=it.key===newest;
+    let stop:React.ReactNode,label:React.ReactNode,chips:React.ReactNode=null,message:string|undefined;let size=NODE;let inlineTitle='';
     if(it.kind==='theirMood'){const m=it.mood;const selected=target?.key===it.key;size=big?60:48;
      stop=<PathStop mood={m.mood} big={big} isNew={newKeys.has(it.key)} selected={(selected&&active.length>1)||lit} who={them} onPress={()=>{Haptics.selectionAsync().catch(()=>{});setPicked(it.key)}}
       a11y={first+' is feeling '+moodLabel(m.mood)+', '+clock(m.sharedAt)+(m.myReaction?', you reacted '+m.myReaction:'')} hint="Choose this mood in the reaction bar"/>;
@@ -463,44 +479,62 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
      message=it.message;chips=<ReactionChip e={it.emoji} style={it.style} who={them} a11y={first+' reacted '+(REACTION_LABELS[it.emoji]||it.emoji)}/>;
     }else if(it.kind==='signal'){const sg=signalById(it.signal.signal);
      stop=<View accessible accessibilityLabel={first+' sent '+sg.label+', '+clock(it.at)}><SignalStop emoji={sg.emoji} lit={lit}/></View>;
-     message=it.signal.message;label=<StopLabel title={first+': '+sg.label} time={'Little Signal · '+clock(it.at)}/>;
+     message=it.signal.message;inlineTitle=first+' · '+sg.label;
     }else if(it.kind==='myReactionMessage'){
-     stop=<View style={{width:44,height:44,borderRadius:22,backgroundColor:'#F0E9F8',borderWidth:2,borderColor:CT.primary,alignItems:'center',justifyContent:'center'}}><Emoji e={it.emoji} style={it.style} size={24}/></View>;
-     label=<StopLabel title={'You · '+reactionShortLabel(it.emoji)} time={'Reaction · '+clock(it.at)}/>;message=it.message;
+     stop=<View style={{width:NODE,height:NODE,borderRadius:NODE/2,backgroundColor:'#F0E9F8',borderWidth:2,borderColor:CT.primary,alignItems:'center',justifyContent:'center'}}><Emoji e={it.emoji} style={it.style} size={24}/></View>;
+     inlineTitle='You · '+reactionShortLabel(it.emoji);message=it.message;
     }else if(it.kind==='sentSignal'){const sg=signalById(it.signal);
      stop=<View accessible accessibilityLabel={'You sent '+sg.label+', '+clock(it.at)}><SignalStop emoji={sg.emoji} mine/></View>;
-     message=it.message;label=<StopLabel title={it.signal==='hug'?'You sent a hug':it.signal==='sunshine'?'You sent sunshine':'You · '+sg.label} time={'Little Signal · '+clock(it.at)}/>;
+     message=it.message;inlineTitle=it.signal==='hug'?'You sent a hug':it.signal==='sunshine'?'You sent sunshine':'You · '+sg.label;
     }
-    return <View key={it.key}>
-     {i>0||sep?<PathLink width={tw} from={px} to={x} day={sep&&start!==localDay(new Date(end-1))?day:undefined} connect={i>0}/>:null}
-     <View>
-      {tw&&i>0?<View style={{position:'absolute',left:x-ROAD/2,width:ROAD,top:0,height:size/2,backgroundColor:TRAIL}}/>:null}
-      {tw&&!last?<View style={{position:'absolute',left:x-ROAD/2,width:ROAD,top:size/2,bottom:0,backgroundColor:TRAIL}}/>:null}
-      <View style={{width:Math.min(COL,tw*.52||COL),marginLeft:Math.max(0,Math.min(tw-Math.min(COL,tw*.52||COL),x-Math.min(COL,tw*.52||COL)/2)),alignItems:'center',gap:6}}>{stop}{label}{chips}</View>
-      {message?<View style={{alignSelf:it.kind==='signal'||it.kind==='myMood'?'flex-start':'flex-end',maxWidth:'82%',marginTop:8,marginHorizontal:4,backgroundColor:it.kind==='signal'||it.kind==='myMood'?'#fff':'#F0E9F8',borderRadius:17,borderWidth:1,borderColor:CT.line,paddingHorizontal:12,paddingVertical:9}}><Text style={{fontSize:15,lineHeight:21,color:CT.ink}}>{message}</Text>{it.kind==='myMood'?<Text style={{fontSize:12,color:CT.muted,marginTop:4}}>{first} · {clock(it.at)}</Text>:null}</View>:null}
+    const centered=lane==='C',incoming=lane==='L';
+    const showDay=sep&&start!==localDay(new Date(end-1));
+    return <React.Fragment key={it.key}>
+     {showDay?<JourneyDay day={day}/>:null}
+     <View onLayout={e=>{const {y,height}=e.nativeEvent.layout;track(it.key,y,height,centered?ROW_PAD+size/2:height/2)}} style={{paddingVertical:ROW_PAD,minHeight:66}}>
+      {centered?<View style={{alignItems:'center',gap:5,paddingHorizontal:12}}>
+       {stop}
+       <View style={{backgroundColor:'#FBF9FB',borderRadius:12,paddingHorizontal:8,paddingVertical:3}}>{label}</View>
+       {chips}
+       {message?<View style={{alignSelf:'flex-start',maxWidth:'90%',borderRadius:18,backgroundColor:'#fff',paddingHorizontal:12,paddingVertical:9}}><Text style={{fontSize:15,lineHeight:21,color:CT.ink}}>{message}</Text><Text style={{fontSize:12,color:CT.muted,marginTop:4}}>{first} · {clock(it.at)}</Text></View>:null}
+      </View>:<View style={{flexDirection:incoming?'row':'row-reverse',alignItems:'center',gap:8,paddingHorizontal:2}}>
+       {stop}
+       <View style={{maxWidth:'82%',flexShrink:1,alignItems:incoming?'flex-start':'flex-end',gap:3}}>
+        <View style={{backgroundColor:incoming?'#FFFFFF':'#F1EAF8',borderRadius:18,paddingHorizontal:12,paddingVertical:message?9:8,borderWidth:1,borderColor:incoming?'#F0EDF1':'#E9DFF1'}}>
+         <Text style={{fontSize:13,fontWeight:'800',color:CT.ink}}>{inlineTitle}</Text>
+         {message?<Text style={{fontSize:15,lineHeight:21,color:CT.ink,marginTop:4}}>{message}</Text>:null}
+        </View>
+        <Text style={{fontSize:12,color:CT.muted,paddingHorizontal:3,backgroundColor:'#FBF9FB',borderRadius:6}}>{clock(it.at)}</Text>
+       </View>
+      </View>}
      </View>
-    </View>;
+    </React.Fragment>;
    })})()}
+   </View>
   </View>;
 
  const isFriend=canSignal(store,id);
- const checkin=isFriend&&!familyFriend(store,id)?<View style={{flexDirection:'row',justifyContent:'flex-end',paddingBottom:6}}><CheckinButton id={id} compact/></View>:null;
+ const checkin=isFriend&&!familyFriend(store,id)?<CheckinButton id={id} compact/>:null;
  const host=<KindnessCelebrationHost friendCount={store.friends.length}/>;
  const canReact=!!target&&!target.mood.myReaction;
- const bar=<View style={{backgroundColor:'#fff',borderRadius:20,padding:9,gap:7,borderWidth:1,borderColor:CT.line}}>
-  {target?<Text style={{fontSize:13,fontWeight:'800',color:CT.ink}}>{canReact?'React to ':'You reacted to '}{first}’s <Text style={{color:MOOD_TINTS[target.mood.mood].color}}>{moodLabel(target.mood.mood)}</Text> mood{active.length>1?' · '+clock(target.at):''}</Text>:null}
-  {canReact&&target?<View style={{flexDirection:'row',gap:5}}>
-   {MOOD_REACTIONS[target.mood.mood].map(e=><TouchableOpacity key={e} disabled={!!pending[target.mood.id]} onPress={()=>choose(target.mood,e)} accessibilityRole="button" accessibilityLabel={'React '+reactionShortLabel(e)} style={{flex:1,minWidth:0,minHeight:46,borderRadius:13,backgroundColor:drafts[target.mood.id]?.e===e?CT.primarySoft:'#F5F7F4',alignItems:'center',justifyContent:'center',padding:3}}><Text style={{fontSize:27}}>{e}</Text></TouchableOpacity>)}
-   <TouchableOpacity disabled={!!pending[target.mood.id]} onPress={()=>setSheet(true)} accessibilityRole="button" accessibilityLabel={isPlus?'More reactions':'More reactions, Plus'} style={{flex:1,minHeight:46,borderRadius:13,backgroundColor:'#F5F7F4',alignItems:'center',justifyContent:'center',padding:3}}><Ionicons name="add" size={24} color={CT.primary}/>{!isPlus?<Ionicons name="lock-closed" size={10} color={CT.muted} style={{position:'absolute',right:4,top:4}}/>:null}</TouchableOpacity>
-  </View>:null}
+ const tile={width:44,height:44,borderRadius:15,alignItems:'center' as const,justifyContent:'center' as const,backgroundColor:'#F4F5F4'};
+ const signalPill=isFriend?<SignalCTA onPress={onSend} compact inline label="Send Signal"/>:null;
+ const bar=<View style={{backgroundColor:'#fff',borderRadius:20,padding:7,gap:5,borderWidth:1,borderColor:CT.line}}>
+  <Text style={{fontSize:12,fontWeight:'700',color:CT.muted,paddingHorizontal:3}}>{target?(canReact?'React to '+first+'’s '+moodLabel(target.mood.mood)+' mood':'You reacted to '+first+'’s mood'):'Quick signals'}</Text>
+  <View style={{flexDirection:fontScale>1.5?'column':'row',alignItems:fontScale>1.5?'stretch':'center',gap:6}}>
+   {canReact&&target?<ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={fontScale>1.5?undefined:{flex:1}} contentContainerStyle={{gap:3,alignItems:'center',paddingVertical:1}}>
+    {MOOD_REACTIONS[target.mood.mood].map(e=><TouchableOpacity key={e} disabled={!!pending[target.mood.id]} onPress={()=>choose(target.mood,e)} accessibilityRole="button" accessibilityLabel={'React '+reactionShortLabel(e)} accessibilityState={{selected:drafts[target.mood.id]?.e===e,disabled:!!pending[target.mood.id]}} style={[tile,{backgroundColor:drafts[target.mood.id]?.e===e?CT.primarySoft:'#F4F5F4'}]}><Text style={{fontSize:25}}>{e}</Text></TouchableOpacity>)}
+    <TouchableOpacity disabled={!!pending[target.mood.id]} onPress={()=>setSheet(true)} accessibilityRole="button" accessibilityLabel={isPlus?'More reactions':'More reactions, Plus'} style={tile}><Ionicons name="add" size={23} color={CT.primary}/>{!isPlus?<Ionicons name="lock-closed" size={9} color={CT.muted} style={{position:'absolute',right:4,top:4}}/>:null}</TouchableOpacity>
+   </ScrollView>:null}
+   {signalPill}
+  </View>
   {target&&!canReact&&active.length>1?<Text style={{fontSize:12,color:CT.muted}}>Tap another mood to react.</Text>:null}
-  {isFriend?<SignalCTA onPress={onSend} compact/>:null}
   {target?<EmojiPickerSheet visible={sheet} mood={target.mood.mood} title={'React to '+first+'’s '+moodLabel(target.mood.mood)+' mood'} onClose={()=>setSheet(false)} onPick={(e,st)=>{setSheet(false);choose(target.mood,e,st)}}/>:null}
  </View>;
  const dateControl=<TouchableOpacity accessibilityRole="button" accessibilityLabel={'Change history date, '+rangeLabel(range)} onPress={()=>setCalendar(true)} style={{alignSelf:'center',flexDirection:'row',alignItems:'center',gap:7,backgroundColor:'#fff',borderRadius:18,paddingHorizontal:14,minHeight:36,marginBottom:6}}><Ionicons name="calendar-outline" size={16} color={CT.primary}/><Text style={{fontSize:14,fontWeight:'900',color:CT.ink}}>{rangeLabel(range)}</Text><Ionicons name="chevron-down" size={14} color={CT.muted}/></TouchableOpacity>;
  const historyStatus=loadingHistory?<ActivityIndicator color={CT.primary}/>:failedHistory?<TouchableOpacity accessibilityRole="button" onPress={()=>setRetry(n=>n+1)} style={{padding:8,alignItems:'center'}}><Text style={{color:CT.primary,fontWeight:'800'}}>Could not load earlier history. Retry</Text></TouchableOpacity>:null;
  const picker=<HistoryCalendar visible={calendar} value={range} onClose={()=>setCalendar(false)} onApply={applyRange}/>;
- const header=<><ConversationHeader id={id} onBack={onBack} onInfo={onInfo}/>{checkin}{dateControl}</>;
+ const header=<><ConversationHeader id={id} onBack={onBack} onInfo={onInfo} checkin={checkin}/>{dateControl}</>;
  if(!fill)return <View style={{gap:12}}>{header}<OfflineBanner/>{historyStatus}{thread}{bar}{host}{picker}</View>;
  return <View style={{flex:1}}>
   <View style={{paddingHorizontal:padding-6,paddingTop:4,borderBottomWidth:1,borderBottomColor:CT.line}}>{header}</View>
@@ -510,7 +544,7 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
    <OfflineBanner/>
    {historyStatus}{thread}
   </ScrollView>
-  <View style={{paddingHorizontal:padding-8,paddingTop:6,paddingBottom:8}}>{bar}</View>
+  <View style={{paddingHorizontal:Math.max(4,padding-12),paddingTop:4,paddingBottom:6}}>{bar}</View>
   {host}{picker}
  </View>;
 }
