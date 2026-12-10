@@ -225,7 +225,7 @@ document.querySelectorAll('.t-show').forEach(show => {
 // Kids page: animated Screen Break setup (who, how long, which device, Start, apps lock).
 document.querySelectorAll('.sb-demo').forEach(phone => {
   const screen = phone.querySelector('.screen');
-  screen.innerHTML = `<img class="sb-base" src="/img/screens/family-tab.webp?v=2" alt=""><div class="sb-ring"><b>15</b><small>min</small></div><div class="sb-pill">15 min</div><div class="sb-fx"></div>
+  screen.innerHTML = `<img class="sb-base" src="/img/screens/family-tab.webp?v=3" alt=""><div class="sb-ring"><b>15</b><small>min</small></div><div class="sb-pill">15 min</div><div class="sb-fx"></div>
     <div class="sb-pop sb-who"><p>Who</p><span class="on"><i style="background:#7A55E8">T</i>Tristan<em>&#10003;</em></span><span><i style="background:#FF8FA8">M</i>Mia</span></div>
     <div class="sb-pop sb-dev"><p>Which device</p><span class="on"><i class="dv"></i>This iPhone<em>&#10003;</em></span><span><i class="dv pad"></i>Family iPad</span></div>
     <img class="sb-lock" src="/img/screens/break-screen.webp?v=2" alt=""><div class="sb-tap"></div>`;
