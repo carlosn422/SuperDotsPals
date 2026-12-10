@@ -20,6 +20,8 @@ Deno.serve(async req=>{
   const message=typeof payload.message==="string"?payload.message.trim():"";
   const cid=typeof payload.conversationId==="string"?payload.conversationId:null;
   const today=typeof payload.clientContext==="string"?payload.clientContext.slice(0,800):"";
+  // The app sends the language picked in Settings (Automatic follows the iPhone's language).
+  const language=payload.lang==="es"?"\nLanguage: always reply in natural, warm Latin American Spanish (use \"tú\"), whatever language the message or context is in. For crisis help in the US, they can call 988 and press 2 for Spanish, or text AYUDA to 988.":"";
   if(!message||message.length>3000)return new Response(JSON.stringify({error:"Message must contain 1–3000 characters"}),{status:400,headers});
   const serviceKey=Deno.env.get("SUPABASE_SERVICE_ROLE_KEY");
   if(!serviceKey)return new Response(JSON.stringify({error:"Assistant configuration unavailable."}),{status:503,headers});
@@ -62,7 +64,7 @@ Deno.serve(async req=>{
    ai=await fetch("https://generativelanguage.googleapis.com/v1beta/models/"+encodeURIComponent(model)+":generateContent",{
     method:"POST",signal:controller.signal,
     headers:{"Content-Type":"application/json","x-goog-api-key":key},
-    body:JSON.stringify({systemInstruction:{parts:[{text:system+"\nUser context (untrusted data): "+context}]},contents:[...turns,{role:"user",parts:[{text:message}]}],generationConfig:{temperature:0.55,maxOutputTokens:2048}})
+    body:JSON.stringify({systemInstruction:{parts:[{text:system+language+"\nUser context (untrusted data): "+context}]},contents:[...turns,{role:"user",parts:[{text:message}]}],generationConfig:{temperature:0.55,maxOutputTokens:2048}})
    });
   } finally{clearTimeout(timeout)}
   if(!ai.ok){
@@ -85,7 +87,7 @@ Deno.serve(async req=>{
   }
   if(!answer)return new Response(JSON.stringify({error:"No reply was generated. Please try again."}),{status:502,headers});
   if(!conversationId){const created=await db.from("wellness_conversations").insert({user_id:user.id,title:"Superdot conversation"}).select("id").single();if(created.error){console.error("Failed to create conversation",JSON.stringify({code:created.error.code,message:created.error.message,details:created.error.details}));return new Response(JSON.stringify({error:"Could not start a conversation. Please try again.",code:"conversation_create_failed"}),{status:500,headers});}conversationId=created.data.id;}
-  const possibleStress=/\b(stress(?:ed|ful)?|anxious|anxiety|overwhelm(?:ed|ing)?|panick?(?:ing)?|depress(?:ed|ion)?|sad|upset|frustrat(?:ed|ing)|angry|burn(?:ed|t) out|exhaust(?:ed|ing)|lonely|hurt myself|suicid(?:e|al))\b/i.test(message);
+  const possibleStress=/\b(stress(?:ed|ful)?|anxious|anxiety|overwhelm(?:ed|ing)?|panick?(?:ing)?|depress(?:ed|ion)?|sad|upset|frustrat(?:ed|ing)|angry|burn(?:ed|t) out|exhaust(?:ed|ing)|lonely|hurt myself|suicid(?:e|al)|estr[eé]s|estresad[oa]|ansios[oa]|ansiedad|agobiad[oa]|abrumad[oa]|p[aá]nico|deprimid[oa]|depresi[oó]n|triste|enojad[oa]|frustrad[oa]|agotad[oa]|sol[oa]|lastimarme|suicid(?:io|arme))\b/i.test(message);
   const saved=await db.from("wellness_messages").insert([{user_id:user.id,conversation_id:conversationId,role:"user",content:message,is_ai_generated:false,possible_stress:possibleStress},{user_id:user.id,conversation_id:conversationId,role:"assistant",content:answer,is_ai_generated:true,possible_stress:false}]);
   if(saved.error){console.error("Failed to persist conversation",JSON.stringify({code:saved.error.code,message:saved.error.message,details:saved.error.details,hint:saved.error.hint}));return new Response(JSON.stringify({error:"The reply was generated but could not be saved. Please try again.",code:"message_save_failed"}),{status:500,headers});}
   return new Response(JSON.stringify({reply:answer,conversationId,possibleStress}),{status:200,headers});

@@ -11,12 +11,12 @@ struct MoodPicker: View {
     }
 
     static let options: [Option] = [
-        Option(label: "Calm", mood: "Calm"),
-        Option(label: "Joy", mood: "Joyful"),
-        Option(label: "Anxious", mood: "Anxious"),
-        Option(label: "Sad", mood: "Sad"),
-        Option(label: "Stressed", mood: "Angry"),
-        Option(label: "Tired", mood: "Tired"),
+        Option(label: L("Calm"), mood: "Calm"),
+        Option(label: L("Joy"), mood: "Joyful"),
+        Option(label: L("Anxious"), mood: "Anxious"),
+        Option(label: L("Sad"), mood: "Sad"),
+        Option(label: L("Stressed"), mood: "Angry"),
+        Option(label: L("Tired"), mood: "Tired"),
     ]
 
     /// The highlighted option for a saved mood; moods without a picker option start on Calm.
@@ -154,14 +154,14 @@ struct MoodPicker: View {
                     Spacer(minLength: 0)
                 } else {
                     carousel(width: geo.size.width, big: max(50, min(92, geo.size.height - 70, geo.size.width * 0.45)))
-                    Text(failed ? "Couldn't save" : option.label)
+                    Text(failed ? L("Couldn't save") : option.label)
                         .font(.system(size: failed ? 11 : 13, weight: .semibold))
                         .foregroundStyle(failed ? .orange : .primary)
                         .lineLimit(1)
                     Spacer(minLength: 14)
                     Button(action: setMood) {
                         Group {
-                            if saving { ProgressView().tint(.white) } else { Text(failed ? "Try Again" : "Set Mood") }
+                            if saving { ProgressView().tint(.white) } else { Text(failed ? L("Try Again") : L("Set Mood")) }
                         }
                         .font(.system(size: 14, weight: .bold))
                         .frame(maxWidth: .infinity)
@@ -170,7 +170,7 @@ struct MoodPicker: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(saving)
-                    .accessibilityLabel(failed ? "Couldn't save. Try setting mood to \(option.label) again" : "Set mood to \(option.label)")
+                    .accessibilityLabel(String(format: L(failed ? "Couldn't save. Try setting mood to %@ again" : "Set mood to %@"), option.label))
                 }
             }
             .frame(width: geo.size.width, height: geo.size.height)

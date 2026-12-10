@@ -633,7 +633,7 @@ struct WatchSyncView: View {
     } else if sync.connected && !sync.pairingActive {
      Image(systemName:sync.needsReconnect ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
        .font(.largeTitle).foregroundStyle(sync.needsReconnect ? .orange : .green)
-     Text(sync.needsReconnect ? "Session expired" : (sync.sessionVerified ? "Account verified" : "Account saved · checking")).font(.headline)
+     Text(L(sync.needsReconnect ? "Session expired" : (sync.sessionVerified ? "Account verified" : "Account saved · checking"))).font(.headline)
      Text(sync.message).font(.caption2).multilineTextAlignment(.center)
      if sync.needsReconnect {
        Button("Reconnect iPhone") {Task {await sync.startPairing()}}

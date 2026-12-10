@@ -121,8 +121,8 @@ private struct DrinkCup: View {
         .buttonStyle(.plain)
         .disabled(drinks.busy)
         .accessibilityLabel(habit == "water"
-            ? "Water, \(Int(total.rounded())) of \(Int(goal)) ounces today. Tap to log \(Int(tap)) ounces."
-            : "Caffeine, \(Int(total.rounded())) of \(Int(goal)) milligrams today. Tap to log \(Int(tap)) milligrams.")
+            ? String(format: L("Water, %d of %d ounces today. Tap to log %d ounces."), Int(total.rounded()), Int(goal), Int(tap))
+            : String(format: L("Caffeine, %d of %d milligrams today. Tap to log %d milligrams."), Int(total.rounded()), Int(goal), Int(tap)))
         .onAppear { withAnimation(.easeOut(duration: 0.9)) { level = target } }
         .onChange(of: target) { _, next in withAnimation(.easeInOut(duration: 0.9)) { level = next } }
     }

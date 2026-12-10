@@ -7,6 +7,7 @@ import StressDiary from './StressDiary';
 import {ChatAction,ACTION_META,actionsFor,useStressContext,StressContextBar,promptsFor,TypingBubble} from './ChatExtras';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {usePlus} from './PlusStore';
+import {getLang} from './i18n';
 import VoiceFriend,{RoundButton} from './VoiceFriend';
 
 const feelings=['Good','Calm','Joyful','Angry','Frustrated','Stressed','Anxious','Sad','Tired','Overwhelmed'];
@@ -62,7 +63,7 @@ export default function WellnessCompanion({companion,color,initialView='checkin'
   if(input.length>3000){Alert.alert('Message too long','Please shorten your message to 3,000 characters.');return;}
   setBusy(true);setPending(input);setFailed(null);if(text===undefined)setChatText('');
   try {
-   const call=supabase.functions.invoke('superdot-chat',{body:{message:input,conversationId,clientContext:ctx.text}});
+   const call=supabase.functions.invoke('superdot-chat',{body:{message:input,conversationId,clientContext:ctx.text,lang:getLang()}});
    const timeout=new Promise<never>((_,reject)=>setTimeout(()=>reject(Error('MoodPal took too long to answer. Check your connection and retry.')),45000));
    const {data,error}=await Promise.race([call,timeout]);
    if(error){let msg='Could not reach MoodPal. Please try again.';try{const detail=await (error as any).context?.json?.();if(detail?.error)msg=detail.error;if(detail?.code==='reflection_limit'&&!detail.plus)showPaywall('reflections');}catch{}throw Error(msg);}

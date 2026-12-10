@@ -499,7 +499,7 @@ struct CircleButton: View {
                 }
         }
         .buttonStyle(.plain)
-        .accessibilityLabel(unread > 0 ? "Circle, \(unread) unread" : "Circle")
+        .accessibilityLabel(unread > 0 ? String(format: L("Circle, %d unread"), unread) : L("Circle"))
     }
 }
 
@@ -513,7 +513,8 @@ struct WatchCirclePerson: Identifiable, Hashable {
 
 /// Free Little Signals (same ids as LittleSignalsData.ts).
 enum WatchSignals {
-    static let free: [(id: String, emoji: String, label: String)] = [
+    static let free: [(id: String, emoji: String, label: String)] = english.map { (id: $0.id, emoji: $0.emoji, label: L($0.label)) }
+    private static let english: [(id: String, emoji: String, label: String)] = [
         ("thinking", "❤️", "Thinking of you"), ("hug", "🤗", "Sending a hug"), ("here", "🫶", "Here for you"),
         ("gotthis", "💪", "You've got this"), ("calm", "🌿", "Sending calm"), ("sunshine", "☀️", "Sending sunshine"),
     ]
@@ -543,8 +544,8 @@ struct WatchCircleList: View {
     private func onDay(_ date: Date) -> Bool { Calendar.current.isDate(date, inSameDayAs: day) }
     private var isToday: Bool { Calendar.current.isDateInToday(day) }
     private var dayLabel: String {
-        if isToday { return "Today" }
-        if Calendar.current.isDateInYesterday(day) { return "Yesterday" }
+        if isToday { return L("Today") }
+        if Calendar.current.isDateInYesterday(day) { return L("Yesterday") }
         return day.formatted(.dateTime.weekday(.abbreviated).day())
     }
 
@@ -615,7 +616,7 @@ struct WatchCircleList: View {
                             }
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(person.name + (new ? ", new" : ""))
+                    .accessibilityLabel(person.name + (new ? L(", new") : ""))
                 }
             }
             .padding(.horizontal, 6).padding(.vertical, 2)
@@ -648,7 +649,7 @@ struct WatchCircleList: View {
         VStack(spacing: 4) {
             AnimatedMoodMascot(mood: "Happy", size: 44, isActive: false).frame(width: 44, height: 44)
             Text("All caught up 💚").font(.headline)
-            Text(people.isEmpty ? "No new signals or moods." : "Tap a friend to say hi")
+            Text(people.isEmpty ? L("No new signals or moods.") : L("Tap a friend to say hi"))
                 .font(.caption2).foregroundStyle(.secondary)
         }
         .multilineTextAlignment(.center)
@@ -741,7 +742,7 @@ struct WatchFriendCard: View {
                 WatchPersonAvatar(person: person, mood: mood?.mood, size: 60, accent: accent)
                 if let mood {
                     Text("\(person.name) feels \(MoodLabel.display(mood.mood))").font(.headline).multilineTextAlignment(.center)
-                    Text(WatchCircleList.ago(mood.sharedAt) == "now" ? "Just now" : "\(WatchCircleList.ago(mood.sharedAt)) ago")
+                    Text(WatchCircleList.ago(mood.sharedAt) == "now" ? L("Just now") : String(format: L("%@ ago"), WatchCircleList.ago(mood.sharedAt)))
                         .font(.caption2).foregroundStyle(.secondary)
                 } else {
                     Text(person.name).font(.headline)
@@ -935,7 +936,8 @@ enum WatchMoodReactions {
         "Anxious": ["🦋", "🌬️", "🫧", "🤝", "🧘", "☁️", "🐢", "🍵"],
         "Tired": ["😴", "💤", "🛌", "🦥", "☕", "🍵", "🌌", "⭐"],
     ]
-    static let labels: [String: String] = [
+    static let labels: [String: String] = english.mapValues { L($0) }
+    private static let english: [String: String] = [
         "❤️": "Thinking of you", "🫶": "Here for you", "💪": "You've got this", "🫂": "Sending a hug", "🌿": "Take a breath",
         "🌙": "Rest well", "🤩": "You're amazing", "🥳": "Celebrating with you", "🎉": "So happy for you", "🔥": "You're on fire",
         "🌟": "Proud of you", "🙌": "Love this", "💃": "Dance it out", "🌈": "Better days ahead", "🪷": "Inner peace",
@@ -1102,7 +1104,7 @@ struct WatchMoodReplyView: View {
         }
         .buttonStyle(.plain)
         .disabled(replies.sending != nil)
-        .accessibilityLabel((WatchMoodReactions.labels[emoji] ?? emoji) + (locked ? ", Plus" : ""))
+        .accessibilityLabel((WatchMoodReactions.labels[emoji] ?? emoji) + (locked ? L(", Plus") : ""))
     }
 
     private func send(_ emoji: String, locked: Bool) {

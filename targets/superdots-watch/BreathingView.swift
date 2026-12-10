@@ -15,10 +15,10 @@ enum BreathRhythm: String, CaseIterable, Identifiable {
     case calm, sigh, focus
     var id: String { rawValue }
     var name: String {
-        switch self { case .calm: return "Calm"; case .sigh: return "Sigh"; case .focus: return "Focus" }
+        switch self { case .calm: return L("Calm"); case .sigh: return L("Sigh"); case .focus: return L("Focus") }
     }
     var detail: String {
-        switch self { case .calm: return "In 5 · Out 5"; case .sigh: return "In 2 · +1 · Out 6"; case .focus: return "4 · 4 · 4 · 4" }
+        switch self { case .calm: return L("In 5 · Out 5"); case .sigh: return L("In 2 · +1 · Out 6"); case .focus: return "4 · 4 · 4 · 4" }
     }
     var color: Color {
         switch self {
@@ -31,12 +31,12 @@ enum BreathRhythm: String, CaseIterable, Identifiable {
         switch self { case .calm: return "water.waves"; case .sigh: return "chevron.up"; case .focus: return "square" }
     }
     var steps: [BreathStep] {
-        let inhale = { (s: Double) in BreathStep(kind: .inhale, label: "In", word: "Breathe in", seconds: s) }
-        let exhale = { (s: Double) in BreathStep(kind: .exhale, label: "Out", word: "Breathe out", seconds: s) }
-        let hold = BreathStep(kind: .hold, label: "Hold", word: "Hold", seconds: 4)
+        let inhale = { (s: Double) in BreathStep(kind: .inhale, label: L("In"), word: L("Breathe in"), seconds: s) }
+        let exhale = { (s: Double) in BreathStep(kind: .exhale, label: L("Out"), word: L("Breathe out"), seconds: s) }
+        let hold = BreathStep(kind: .hold, label: L("Hold"), word: L("Hold"), seconds: 4)
         switch self {
         case .calm: return [inhale(5), exhale(5)]
-        case .sigh: return [inhale(2), BreathStep(kind: .top, label: "+", word: "One more sip", seconds: 1), exhale(6)]
+        case .sigh: return [inhale(2), BreathStep(kind: .top, label: "+", word: L("One more sip"), seconds: 1), exhale(6)]
         case .focus: return [inhale(4), hold, exhale(4), hold]
         }
     }
@@ -266,8 +266,8 @@ struct BreathingView: View {
                 Spacer(minLength: 0)
                 Button { pause() } label: { shape(at: t, step: step, size: size).contentShape(Rectangle()) }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(intro > 0 ? "Get ready" : "\(step.word). Tap to pause.")
-                Text(intro > 0 ? "Get ready" : step.word)
+                    .accessibilityLabel(intro > 0 ? L("Get ready") : step.word + ". " + L("Tap to pause."))
+                Text(intro > 0 ? L("Get ready") : step.word)
                     .font(.system(size: small ? 15 : 17, weight: .heavy, design: .rounded)).lineLimit(1).minimumScaleFactor(0.8)
                 stepBar(current: intro > 0 ? -1 : index)
             }

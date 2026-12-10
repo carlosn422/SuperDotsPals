@@ -32,6 +32,10 @@ public class WatchLinkModule: Module {
       return WatchLinkSession.shared.sendMood(payload)
     }
 
+    Function("setLanguage") { (lang: String) in
+      WatchLinkSession.shared.setLanguage(lang)
+    }
+
     /// Asks the MoodPals watch app to start linking; it answers with its pairing request.
     Function("requestPairing") { () -> Bool in
       WatchLinkSession.shared.requestPairing()
@@ -49,6 +53,7 @@ final class WatchLinkSession: NSObject, WCSessionDelegate {
   private var pendingMood: [String: Any]?
   /// Latest Screen Break state waiting for the session to activate.
   private var pendingScreenBreak: [String: Any]?
+  private var pendingLanguage: String?
   /// Last mood and Screen Break state sent, replayed live when the watch app opens.
   private var lastMood: [String: Any]?
   private var lastScreenBreak: [String: Any]?
@@ -123,6 +128,24 @@ final class WatchLinkSession: NSObject, WCSessionDelegate {
     return true
   }
 
+  /// The MoodPals language ("en"/"es") for the Watch app; it applies it the next time it opens.
+  func setLanguage(_ lang: String) {
+    guard WCSession.isSupported() else { return }
+    let session = WCSession.default
+    guard session.activationState == .activated else {
+      pendingLanguage = lang
+      activate()
+      return
+    }
+    pendingLanguage = nil
+    guard session.isPaired, session.isWatchAppInstalled else { return }
+    var context = session.applicationContext
+    guard context["lang"] as? String != lang else { return }
+    context["lang"] = lang
+    try? session.updateApplicationContext(context)
+    if session.isReachable { session.sendMessage(["lang": lang], replyHandler: nil, errorHandler: nil) }
+  }
+
   /// Screen Break state for the parent's Watch: application context (latest wins, read on next launch),
   /// a live message while the Watch app is open, otherwise a background transfer that lets the Watch
   /// schedule its own five-minute reminder.
@@ -164,6 +187,7 @@ final class WatchLinkSession: NSObject, WCSessionDelegate {
       DispatchQueue.main.async {
         if let mood = self.pendingMood { _ = self.sendMood(mood) }
         if let state = self.pendingScreenBreak { self.pushScreenBreak(state) }
+        if let lang = self.pendingLanguage { self.setLanguage(lang) }
       }
     }
     statusChanged()

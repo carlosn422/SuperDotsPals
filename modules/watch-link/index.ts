@@ -8,6 +8,7 @@ type WatchLinkModule={
  getWatchStatus():WatchStatus;
  requestPairing():boolean;
  sendMood(mood:string,at:number,user:string,healthAt?:number):boolean;
+ setLanguage(lang:string):void;
  addListener(event:'onPairingRequest',listener:(pairing:WatchPairing)=>void):{remove():void};
  addListener(event:'onWatchStatus',listener:(status:WatchStatus)=>void):{remove():void};
 };
@@ -23,6 +24,7 @@ export const getWatchStatus=():WatchStatus=>native?{...UNSUPPORTED,supported:tru
 export function onWatchStatusChange(listener:(status:WatchStatus)=>void){
  return native?native.addListener('onWatchStatus',s=>listener({...UNSUPPORTED,supported:true,...(s as Partial<WatchStatus>)})):{remove(){}};
 }
+export const sendLanguageToWatch=(lang:string)=>{native?.setLanguage(lang)};
 export const requestWatchPairing=():boolean=>native?.requestPairing()??false;
 // Latest saved mood (wellness_journal row) for the watch complication; the watch ignores older ones.
 // healthAt: when the Apple Health refresh on Today ended the hold on that mood, so the watch follows Health too.

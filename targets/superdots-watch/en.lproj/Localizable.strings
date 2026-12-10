@@ -1,0 +1,2 @@
+/* English is the base language: the English text is the key, so this file stays empty.
+   Spanish is in es.lproj/Localizable.strings. To add a language, copy that file into <code>.lproj. */

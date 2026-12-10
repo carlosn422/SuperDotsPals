@@ -3,6 +3,7 @@ import React from 'react';
 import {View,Text,TouchableOpacity,ScrollView,StyleSheet,Alert} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import SuperdotMascot from './SuperdotMascot';
+import {t,useLang,getLangSetting,setLangSetting,deviceLang,LANGUAGES,type LangSetting} from './i18n';
 
 export const COMPANIONS=[
  {id:'bloop',name:'Bloop',theme:'grape',color:'#7139E9',tint:'#EEE5FF',personality:'Curious and cuddly'},
@@ -36,13 +37,27 @@ export function WatchThemesCard({onOpen}:{onOpen:()=>void}){
   <TouchableOpacity onPress={onOpen} style={s.watchTop}><View style={s.iconBadge}><Ionicons name="watch-outline" size={25} color="#6C6680"/></View><View style={{flex:1,gap:4}}><Text style={s.title}>Apple Watch Faces & Widgets</Text><Text style={s.subtitle}>Companions, complications and widgets</Text></View><View style={s.watchMock}><Ionicons name="watch" size={32} color="#5A448C"/><Text style={{fontSize:10,color:'#6D5992'}}>♥</Text></View><Ionicons name="chevron-forward" size={17} color="#9E98A8"/></TouchableOpacity>
  </View>;
 }
-type SettingIcon='heart-outline'|'notifications-outline'|'shield-checkmark-outline'|'help-circle-outline'|'git-network-outline'|'person-circle-outline'|'people-outline'|'watch-outline'|'sparkles-outline'|'logo-apple'|'timer-outline';
+type SettingIcon='language-outline'|'heart-outline'|'notifications-outline'|'shield-checkmark-outline'|'help-circle-outline'|'git-network-outline'|'person-circle-outline'|'people-outline'|'watch-outline'|'sparkles-outline'|'logo-apple'|'timer-outline';
 // Same pastel tiles as the Actions cards, so each setting is easy to spot by color.
 const TILE_TINTS:[string,string][]=[['#E4F6EA','#23966A'],['#EAF1FF','#4A8CFF'],['#F4EBFF','#9B7BC8'],['#FFF7E8','#C98A0B'],['#FDECE8','#DA4B31'],['#E6F7F8','#2A9DA8']];
-const ICON_TILE:Partial<Record<string,number>>={'sparkles-outline':2,'timer-outline':0,'watch-outline':1,'heart-outline':4,'notifications-outline':3,'people-outline':5,'person-circle-outline':2,'shield-checkmark-outline':1,'help-circle-outline':3};
+const ICON_TILE:Partial<Record<string,number>>={'sparkles-outline':2,'timer-outline':0,'watch-outline':1,'heart-outline':4,'notifications-outline':3,'people-outline':5,'person-circle-outline':2,'shield-checkmark-outline':1,'help-circle-outline':3,'language-outline':5};
 export function SettingsItem({title,subtitle,icon,onPress}:{title:string;subtitle:string;status?:string;icon:SettingIcon;onPress:()=>void;accent?:string}){
  const tile=ICON_TILE[icon]??[...title].reduce((n,c)=>n+c.charCodeAt(0),0)%TILE_TINTS.length;
  return <TouchableOpacity onPress={onPress} accessibilityRole="button" style={s.settingRow}><IconTile icon={icon} color={TILE_TINTS[tile][1]} size={46}/><View style={{flex:1,gap:3}}><Text style={s.title}>{title}</Text><Text style={s.subtitle}>{subtitle}</Text></View><Ionicons name="chevron-forward" size={17} color="#AAA4AF"/></TouchableOpacity>;
+}
+// Settings › Language: Automatic follows the iPhone; picking a language overrides it for the app, the pal and the Watch.
+export function LanguagePicker(){
+ useLang();
+ const setting=getLangSetting(),device=LANGUAGES.find(l=>l.code===deviceLang())!.name;
+ const rows:[LangSetting,string,string|null][]=[['auto',t('language.auto'),t('language.autoDetail',{name:device})],...LANGUAGES.map(l=>[l.code,l.name,null] as [LangSetting,string,null])];
+ return <View style={{gap:10}}>
+  <Text style={s.subtitle}>{t('language.detail')}</Text>
+  {rows.map(([code,title,sub])=>{const on=setting===code;return <TouchableOpacity key={code} accessibilityRole="radio" accessibilityState={{checked:on}} onPress={()=>{if(!on)void setLangSetting(code)}} style={s.settingRow}>
+   <IconTile icon={code==='auto'?'phone-portrait-outline':'language-outline'} color={TILE_TINTS[code==='auto'?1:5][1]} size={46}/>
+   <View style={{flex:1,gap:3}}><Text style={s.title}>{title}</Text>{sub?<Text style={s.subtitle}>{sub}</Text>:null}</View>
+   {on?<Ionicons name="checkmark-circle" size={24} color="#34B37E"/>:<Ionicons name="ellipse-outline" size={24} color="#C9C5D0"/>}
+  </TouchableOpacity>})}
+ </View>;
 }
 const s=StyleSheet.create({
  promo:{backgroundColor:'#C9F5EA',borderRadius:24,padding:20,minHeight:165,flexDirection:'row',alignItems:'center',overflow:'hidden',position:'relative',gap:5,shadowColor:'#42796D',shadowOpacity:0.08,shadowRadius:14,elevation:2},
