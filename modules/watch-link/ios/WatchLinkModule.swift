@@ -193,7 +193,7 @@ final class WatchLinkSession: NSObject, WCSessionDelegate {
     statusChanged()
   }
   func sessionWatchStateDidChange(_ session: WCSession) {
-    if let lang = pendingLanguage { DispatchQueue.main.async { self.setLanguage(lang) } }
+    DispatchQueue.main.async { if let lang = self.pendingLanguage { self.setLanguage(lang) } }
     statusChanged()
   }
   func sessionReachabilityDidChange(_ session: WCSession) {
