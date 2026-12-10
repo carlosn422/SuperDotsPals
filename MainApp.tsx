@@ -400,7 +400,7 @@ const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.conte
    {!moreScreen&&tab!=='Pal'&&tab!=='People'?<ChatBar onChat={()=>{setPalView(null);palScroll.current?.scrollTo({y:0,animated:false});go('Pal')}} onCall={()=>setMoreCall(true)}/>:null}
    <View style={s.tabBar}>
     {NAV.map(name=>{
-    if(name==='+')return <View key="+" style={s.tab}><Pressable accessibilityRole="button" accessibilityLabel="Quick log" onPress={()=>setQuickOpen(true)} style={({pressed})=>[s.plusBtn,pressed&&{opacity:.7}]}><Ionicons name="add" size={28} color={NAV_ON}/></Pressable></View>;
+    if(name==='+')return <View key="+" style={s.tab}><Pressable accessibilityRole="button" accessibilityLabel="Quick log" onPress={()=>{setQuickOpen(true);void loadDrinks()}} style={({pressed})=>[s.plusBtn,pressed&&{opacity:.7}]}><Ionicons name="add" size={28} color={NAV_ON}/></Pressable></View>;
     const active=!moreScreen&&tab===name;const m=TAB_META[name];const badge=name==='People'?circleUnread:0;const tint=active?NAV_ON:NAV_OFF;
     return <Pressable key={name} accessibilityRole="tab" accessibilityLabel={badge>0?`${m.label}, ${badge} unread`:m.label} accessibilityState={{selected:active}} style={({pressed})=>[s.tab,pressed&&{opacity:.7}]} onPress={()=>!moreScreen&&tab===name?resetTab(name):go(name)}>
       <View><Ionicons name={m.icon as React.ComponentProps<typeof Ionicons>['name']} size={24} color={tint}/>
@@ -409,7 +409,7 @@ const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.conte
     </Pressable>
    })}</View>
   </View>
-  <QuickLog visible={quickOpen} bottom={insets.bottom} onClose={()=>setQuickOpen(false)} onPick={k=>{setQuickOpen(false);if(k==='screen'){go('Actions');openAction('social')}else if(k==='breathe'){go('Actions');openAction('breathing')}else{go('Actions');setActionView(null);setActionDetail(k)}}}/>
+  <QuickLog visible={quickOpen} bottom={insets.bottom} water={water} caffeine={coffee} goals={drinkGoals} onClose={()=>setQuickOpen(false)} onPick={k=>{setQuickOpen(false);if(k==='screen'){go('Actions');openAction('social')}else if(k==='breathe'){go('Actions');openAction('breathing')}else{go('Actions');setActionView(null);setActionDetail(k)}}}/>
   <VoiceFriend visible={moreCall} onClose={()=>setMoreCall(false)} companion={shownMood}/>
   <AppleLinkPrompt/>
   <Modal visible={!!circleSheet} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setCircleSheet(null)}>
@@ -471,14 +471,27 @@ function ChatBar({onChat,onCall}:{onChat:()=>void;onCall:()=>void}){
  </View>;
 }
 const QUICK:[k:'screen'|'water'|'caffeine'|'breathe',icon:React.ComponentProps<typeof Ionicons>['name'],label:string,color:string][]=[['water','water','Water','#5DA8CF'],['caffeine','cafe','Caffeine','#B48A66'],['breathe','leaf','Breathe','#4FA39A'],['screen','phone-portrait','Screen Time','#5B8DEF']];
-function QuickLog({visible,bottom,onClose,onPick}:{visible:boolean;bottom:number;onClose:()=>void;onPick:(k:'screen'|'water'|'caffeine'|'breathe')=>void}){
+function QuickLog({visible,bottom,water,caffeine,goals,onClose,onPick}:{visible:boolean;bottom:number;water:number;caffeine:number;goals:{water:number;caffeine:number};onClose:()=>void;onPick:(k:'screen'|'water'|'caffeine'|'breathe')=>void}){
  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
   <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(20,14,40,0.35)'}}>
   <Pressable accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose}/>
   <SwipeSheet onClose={onClose}><View style={[s.qlSheet,{paddingBottom:bottom+20}]}>
    <View style={s.qlGrab}/>
-   <Text style={s.qlTitle} accessibilityRole="header">Log</Text>
-   <View style={{flexDirection:'row',justifyContent:'space-between'}}>{QUICK.map(([k,icon,label,color])=><Pressable key={k} accessibilityRole="button" accessibilityLabel={label} onPress={()=>onPick(k)} style={({pressed})=>[s.qlItem,pressed&&{opacity:.7}]}><View style={[s.qlIcon,{backgroundColor:color+'24'}]}>{k==='water'||k==='caffeine'?<MiniCup kind={k} progress={0} size={28}/>:<Ionicons name={icon} size={28} color={color}/>}</View><Text style={s.qlLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{label}</Text></Pressable>)}</View>
+   <View style={{flexDirection:'row',alignItems:'flex-start',gap:5}}>{QUICK.map(([k,icon,label,color])=>{
+    const drink=k==='water'||k==='caffeine';
+    const value=k==='water'?water:caffeine;
+    const goal=k==='water'?goals.water:goals.caffeine;
+    const unit=k==='water'?'oz':'mg';
+    const progress=drink&&goal>0?Math.max(0,Math.min(1,value/goal)):0;
+    const amount=Number.isFinite(value)?Math.round(value*10)/10:0;
+    const valueText=amount+' '+unit;
+    return <Pressable key={k} accessibilityRole="button" accessibilityLabel={drink?label+', '+valueText+' today, '+goal+' '+unit+(k==='water'?' goal':' daily limit'):label} onPress={()=>onPick(k)} style={({pressed})=>[s.qlItem,pressed&&{opacity:.7}]}>
+     <View style={[s.qlIcon,{backgroundColor:color+'24'}]}>{drink?<MiniCup kind={k} progress={progress} size={32}/>:<Ionicons name={icon} size={26} color={color}/>}</View>
+     <Text style={s.qlLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{label}</Text>
+     {drink?<Text accessibilityLiveRegion="polite" style={[s.qlValue,{color:k==='water'?'#2F78C4':amount>goal?'#B55342':'#9A5C32'}]} numberOfLines={1} adjustsFontSizeToFit>{valueText}</Text>:null}
+     {drink?<Text style={s.qlGoal} numberOfLines={1} adjustsFontSizeToFit>of {goal} {unit}</Text>:null}
+    </Pressable>
+   })}</View>
   </View></SwipeSheet>
   </View>
  </Modal>;
@@ -494,7 +507,7 @@ const s=StyleSheet.create({
  safe:{flex:1,backgroundColor:C.bg},
  chatBar:{flexDirection:'row',alignItems:'center',height:54,borderRadius:27,backgroundColor:'rgba(255,255,255,0.97)',paddingLeft:7,paddingRight:16,...SOFT_SHADOW},chatMain:{flex:1,flexDirection:'row',alignItems:'center',gap:11,height:54},chatWave:{width:40,height:40,borderRadius:20,backgroundColor:'#E6F4EA',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:3},chatText:{flex:1,fontSize:16,fontWeight:'600',color:'#6E6488'},chatMic:{width:36,height:36,alignItems:'center',justifyContent:'center'},
  plusBtn:{width:50,height:50,borderRadius:25,backgroundColor:'#fff',borderWidth:1.5,borderColor:'#ECECF1',alignItems:'center',justifyContent:'center',...SOFT_SHADOW},
- qlSheet:{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,paddingHorizontal:18,paddingTop:10,gap:16,overflow:'hidden'},qlGrab:{alignSelf:'center',width:40,height:5,borderRadius:3,backgroundColor:'#E2E0E8'},qlTitle:{fontSize:20,fontWeight:'900',color:'#2B1E45'},qlItem:{alignItems:'center',gap:7,width:82},qlIcon:{width:60,height:60,borderRadius:30,alignItems:'center',justifyContent:'center'},qlLabel:{fontSize:13,fontWeight:'700',color:'#2B1E45'},
+ qlSheet:{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,paddingHorizontal:16,paddingTop:10,gap:18,overflow:'hidden'},qlGrab:{alignSelf:'center',width:40,height:5,borderRadius:3,backgroundColor:'#E2E0E8'},qlItem:{flex:1,minWidth:0,alignItems:'center',gap:4,minHeight:78,paddingHorizontal:1},qlIcon:{width:56,height:56,borderRadius:28,alignItems:'center',justifyContent:'center',marginBottom:3},qlLabel:{fontSize:13,fontWeight:'700',color:'#2B1E45'},qlValue:{fontSize:15,fontWeight:'900'},qlGoal:{fontSize:11,fontWeight:'600',color:'#6E7D86'},
  palTrash:{width:34,height:34,borderRadius:12,backgroundColor:'#FDE8EC',alignItems:'center',justifyContent:'center'},palBubble:{backgroundColor:'#F3F0FA',borderRadius:18,padding:16},palBubbleText:{fontSize:17,lineHeight:25,color:'#25145C'},palScrim:{flex:1,backgroundColor:'rgba(20,14,40,0.35)',justifyContent:'flex-end'},palSheet:{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,padding:18,paddingBottom:34},palGrab:{alignSelf:'center',width:40,height:5,borderRadius:3,backgroundColor:'#E2DFEA',marginBottom:12},palRing:{width:136,height:136,borderRadius:68,borderWidth:6,borderColor:'#9B7BE0',backgroundColor:'#F1EBFE',alignItems:'center',justifyContent:'center'},palTile:{flex:1,backgroundColor:'#fff',borderRadius:20,padding:12,gap:4,...SOFT_SHADOW},palTileIcon:{width:36,height:36,borderRadius:18,alignItems:'center',justifyContent:'center',marginBottom:6},palTileLabel:{fontSize:16,fontWeight:'900',color:C.ink},palTileSub:{fontSize:12,color:C.muted},palHead:{fontSize:19,fontWeight:'900',color:C.ink},palSee:{fontSize:13,fontWeight:'800',color:'#6B5BA8'},palCard:{backgroundColor:'#fff',borderRadius:22,paddingHorizontal:14,...SOFT_SHADOW},palRecent:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12},palRecentLine:{borderTopWidth:1,borderTopColor:'#F0EEF4'},palRecentTitle:{fontSize:15,fontWeight:'800',color:C.ink},
  profileBtn:{width:36,height:36,borderRadius:18,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',...CARD_EDGE},
  seg:{flexDirection:'row',marginHorizontal:20,marginTop:8,padding:4,borderRadius:20,backgroundColor:'rgba(255,255,255,0.6)',gap:4},segItem:{flex:1,height:38,borderRadius:16,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6},segOn:{backgroundColor:'#fff',...SOFT_SHADOW,elevation:2},segText:{fontSize:14,fontWeight:'800'},segBadge:{minWidth:17,height:17,borderRadius:9,paddingHorizontal:4,backgroundColor:'#EF4444',alignItems:'center',justifyContent:'center'},

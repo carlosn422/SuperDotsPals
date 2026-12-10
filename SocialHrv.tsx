@@ -72,8 +72,8 @@ export function SocialHrvScreen(){
  async function pick(){setBusy('pick');try{const n=await pickTrackedApps();if(n&&!state!.enabled&&await canTrack())configureSocialTrack(true,state!.limitMinutes)}catch{}setBusy('');refresh()}
  async function resume(){setBusy('resume');try{if(await canTrack())configureSocialTrack(true,state!.limitMinutes)}catch{}setBusy('');refresh()}
  const set=(enabled:boolean,limit:number)=>{try{configureSocialTrack(enabled,limit)}catch{}refresh()};
- return <View style={{gap:14}}>
-  <View><Text style={st.title}>Screen Time & Stress</Text><Text style={st.sub}>See how your apps, screen time, and stress are connected.</Text></View>
+ return <View style={{gap:12}}>
+  <View style={{gap:4}}><Text accessibilityRole="header" style={st.title}>Screen Time & Stress</Text><Text style={st.sub}>Understand your screen habits and stress patterns.</Text></View>
   {!plus&&ent?<TrialNote ent={ent} onUpgrade={()=>showPaywall('screenTime')}/>:null}
   {error?<Text style={[st.sub,{color:'#C2573F'}]}>{error}</Text>:null}
   {!state.authorized?<View style={st.card}>
@@ -85,11 +85,13 @@ export function SocialHrvScreen(){
    <Text style={st.sub}>For example social media, news and video apps like Instagram, TikTok, X and YouTube. Pick apps one by one to see each separately.</Text>
    <TouchableOpacity accessibilityRole="button" disabled={!!busy} onPress={()=>void pick()} style={st.cta}>{busy==='pick'?<ActivityIndicator color="#fff"/>:<Text style={st.ctaText}>Choose Apps</Text>}</TouchableOpacity>
   </View>:<>
-   <LimitHero limit={state.limitMinutes} used={ownerMinutesOn(byDay)} chosen={chosen} enabled={state.enabled}/>
-   <View style={st.tileCard}>
-    <Tile icon="apps" color="#5B8DEF" label="Edit Apps" busy={busy==='pick'} onPress={()=>void pick()}/>
-    <Tile icon="time" color="#7B6CF6" label="Set Limit" disabled={!state.enabled} onPress={()=>setLimitSheet(true)}/>
-    <Tile icon={state.enabled?'pause':'play'} color={state.enabled?'#E46A7D':'#3E9B74'} label={state.enabled?'Pause':'Resume'} busy={busy==='resume'} onPress={()=>state.enabled?set(false,state.limitMinutes):void resume()}/>
+   <View style={st.card}>
+    <LimitHero limit={state.limitMinutes} used={ownerMinutesOn(byDay)} chosen={chosen} enabled={state.enabled}/>
+    <View style={st.tileCard}>
+     <Tile icon="apps-outline" color="#5B8DEF" label="Edit Apps" busy={busy==='pick'} disabled={!!busy} onPress={()=>void pick()}/>
+     <Tile icon="time-outline" color="#7B6CF6" label="Set Limit" disabled={!state.enabled||!!busy} onPress={()=>setLimitSheet(true)}/>
+     <Tile icon={state.enabled?'pause-outline':'play-outline'} color={state.enabled?'#C95F79':'#3E9B74'} label={state.enabled?'Pause':'Resume'} busy={busy==='resume'} disabled={!!busy} onPress={()=>state.enabled?set(false,state.limitMinutes):void resume()}/>
+    </View>
    </View>
    <CustomDurationSheet visible={limitSheet} title="Daily limit" initialMinutes={state.limitMinutes||60} onClose={()=>setLimitSheet(false)} onChoose={n=>{setLimitSheet(false);set(true,n)}} onOff={state.limitMinutes?()=>{setLimitSheet(false);set(true,0)}:undefined}/>
    <UsageChart byDay={byDay} marks={marks} points={points}/>
@@ -110,28 +112,41 @@ function TrialNote({ent,onUpgrade}:{ent:Entitlement;onUpgrade:()=>void}){
 }
 
 function LimitHero({limit,used,chosen,enabled}:{limit:number;used:number;chosen:number;enabled:boolean}){
- const size=112,r=48,c=2*Math.PI*r,p=limit?Math.min(1,used/limit):0;
- return <View accessible accessibilityLabel={`Daily limit ${limit?formatMins(limit)+' total, shared by '+chosen+' selected apps':'off'}. ${formatMins(used)} used${limit?' of '+formatMins(limit):''}`} style={st.hero}>
-  <View style={{flex:1,gap:2}}>
-   <Text style={st.heroLabel}>Daily limit</Text>
-   <Text style={st.heroValue} numberOfLines={1} adjustsFontSizeToFit>{limit?formatMins(limit):'Off'}</Text>
-   <Text style={st.heroLabel}>{!enabled?'Tracking paused':`Shared by ${chosen} ${chosen===1?'app':'apps'}`}</Text>
+ const size=88,r=37,c=2*Math.PI*r,p=limit?Math.min(1,Math.max(0,used/limit)):0;
+ const reached=enabled&&limit>0&&used>=limit;
+ return <View style={{gap:12}} accessible accessibilityLabel={`Today, ${formatMins(used)} used. ${enabled?'Tracking on':'Tracking paused'}. Daily limit ${limit?formatMins(limit):'off'}. ${chosen} tracked apps.`}>
+  <View style={[st.row,{justifyContent:'space-between',flexWrap:'wrap'}]}>
+   <Text style={st.heading}>Today</Text>
+   <View style={{flexDirection:'row',alignItems:'center',gap:5,borderRadius:14,paddingHorizontal:10,paddingVertical:5,backgroundColor:enabled?'#E7F4EC':'#F2F0F5'}}>
+    <View style={{width:7,height:7,borderRadius:4,backgroundColor:enabled?'#3E9B74':T.muted}}/>
+    <Text style={{fontSize:12,fontWeight:'800',color:enabled?'#287A55':T.muted}}>{enabled?'Tracking on':'Paused'}</Text>
+   </View>
   </View>
-  <View style={st.divider}/>
-  <View style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}>
-   <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
-    <Circle cx={size/2} cy={size/2} r={r} stroke="#DDF2E5" strokeWidth={10} fill="#fff"/>
-    {p>0?<Circle cx={size/2} cy={size/2} r={r} stroke="#2E9A6B" strokeWidth={10} fill="none" strokeLinecap="round" strokeDasharray={`${c*p} ${c}`} transform={`rotate(-90 ${size/2} ${size/2})`}/>:null}
-   </Svg>
-   <Text style={st.ringValue}>{formatMins(used)}</Text>
-   <Text style={st.ringLabel}>{limit?'of '+formatMins(limit):'used'}</Text>
+  <View style={st.hero}>
+   <View style={{flex:1,minWidth:0,gap:4}}>
+    <Text style={st.heroValue}>{formatMins(used)}</Text>
+    <Text style={st.heroLabel}>Screen time used</Text>
+    <Text style={[st.sub,{marginTop:4}]}>{chosen} tracked {chosen===1?'app':'apps'}</Text>
+   </View>
+   <View style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}>
+    <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
+     <Circle cx={size/2} cy={size/2} r={r} stroke="#E9E5F0" strokeWidth={7} fill="none"/>
+     {p>0?<Circle cx={size/2} cy={size/2} r={r} stroke={reached?'#C95F79':'#8A63D2'} strokeWidth={7} fill="none" strokeLinecap="round" strokeDasharray={`${c*p} ${c}`} transform={`rotate(-90 ${size/2} ${size/2})`}/>:null}
+    </Svg>
+    <Ionicons name="phone-portrait-outline" size={23} color="#8A63D2"/>
+    <Text style={st.ringLabel}>{limit?Math.round(p*100)+'%':'No limit'}</Text>
+   </View>
+  </View>
+  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',gap:8,paddingHorizontal:2}}>
+   <View style={{flex:1,gap:3}}><Text style={st.heroLabel}>Daily limit</Text><Text style={st.rowTitle}>{limit?formatMins(limit):'Not set'}</Text></View>
+   {enabled&&limit>0?<Text style={[st.sub,{flex:1,textAlign:'right',color:reached?'#B55365':T.muted}]}>{reached?'Limit reached':formatMins(Math.max(0,limit-used))+' remaining'}</Text>:null}
   </View>
  </View>;
 }
 
 function Tile({icon,label,color,onPress,disabled,busy}:{icon:keyof typeof Ionicons.glyphMap;label:string;color:string;onPress:()=>void;disabled?:boolean;busy?:boolean}){
- return <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} disabled={disabled||busy} onPress={onPress} style={[st.tile,disabled&&{opacity:0.5}]}>
-  <View style={{width:56,height:56,borderRadius:28,borderWidth:5,borderColor:color,backgroundColor:color+'1F',alignItems:'center',justifyContent:'center'}}>{busy?<ActivityIndicator color={color}/>:<Ionicons name={icon} size={22} color={color}/>}</View>
+ return <TouchableOpacity accessibilityRole="button" accessibilityLabel={label} accessibilityState={{disabled:!!disabled||!!busy,busy:!!busy}} disabled={disabled||busy} onPress={onPress} style={[st.tile,disabled&&!busy&&{opacity:.5}]}>
+  <View style={{width:38,height:38,borderRadius:13,backgroundColor:color+'18',alignItems:'center',justifyContent:'center'}}>{busy?<ActivityIndicator color={color}/>:<Ionicons name={icon} size={21} color={color}/>}</View>
   <Text style={st.tileText}>{label}</Text>
  </TouchableOpacity>;
 }
@@ -143,7 +158,7 @@ function TopApps({insights,marks}:{insights:ReturnType<typeof appInsights>;marks
  const rows=[...insights].sort((a,b)=>b.periodMinutes-a.periodMinutes).map(i=>({i,avg:Math.round(i.periodMinutes/span)}));
  const top=Math.max(1,...rows.map(r=>r.avg));
  return <View style={st.card}>
-  <Text style={st.heading}>Top Apps · Last {LOOKBACK_DAYS} Days</Text>
+  <View style={{gap:3}}><Text accessibilityRole="header" style={st.heading}>Top apps</Text><Text style={st.sub}>Last {LOOKBACK_DAYS} days</Text></View>
   {!rows.length?<Text style={st.sub}>Nothing yet. Apps appear after 15 minutes in a tracked app.</Text>:rows.map(({i,avg},n)=>{const on=open===i.app;return <TouchableOpacity key={i.app} accessibilityRole="button" accessibilityState={{expanded:on}} onPress={()=>setOpen(on?null:i.app)} style={[st.appRow,n===0&&{borderTopWidth:0}]}>
    <View style={st.row}><AppName app={i.app}/><Text style={st.rowTitle}>{formatMins(i.todayMinutes)}</Text><Ionicons name={on?'chevron-down':'chevron-forward'} size={18} color={T.muted}/></View>
    <Text style={st.sub}>{formatMins(avg)} daily avg · today {formatMins(i.todayMinutes)}</Text>
@@ -194,10 +209,10 @@ function UsageChart({byDay,marks,points}:{byDay:Map<number,Map<string,number>>;m
  const total=minutesOf(b);
  return <View style={st.card}>
   <View style={st.row}>
-   <Text style={[st.heading,{flex:1,fontSize:20}]}>Screen Time</Text>
-   <View style={st.segment}>{(['time','stress'] as const).map(m=><TouchableOpacity key={m} accessibilityRole="button" accessibilityState={{selected:mode===m}} onPress={()=>setMode(m)} style={[st.segItem,mode===m&&st.segOn]}><Text style={[st.segText,mode===m&&{color:'#fff'}]}>{m==='time'?'Time':'Stress'}</Text></TouchableOpacity>)}</View>
+   <Text accessibilityRole="header" style={[st.heading,{flex:1,fontSize:18}]}>Trends</Text>
+   <View style={st.segment}>{(['time','stress'] as const).map(m=><TouchableOpacity key={m} accessibilityRole="button" accessibilityState={{selected:mode===m}} onPress={()=>setMode(m)} style={[st.segItem,mode===m&&st.segOn]}><Text style={[st.segText,mode===m&&{color:T.primary}]}>{m==='time'?'Time':'Stress'}</Text></TouchableOpacity>)}</View>
   </View>
-  <View style={[st.segment,{alignSelf:'stretch'}]}>{PERIODS.map(p=><TouchableOpacity key={p.key} accessibilityRole="tab" accessibilityState={{selected:period===p.key}} onPress={()=>choose(p.key)} style={[st.segItem,{flex:1,alignItems:'center',paddingHorizontal:4},period===p.key&&st.segOn]}><Text style={[st.segText,period===p.key&&{color:'#fff'}]}>{p.label}</Text></TouchableOpacity>)}</View>
+  <View style={[st.segment,{alignSelf:'stretch'}]}>{PERIODS.map(p=><TouchableOpacity key={p.key} accessibilityRole="tab" accessibilityState={{selected:period===p.key}} onPress={()=>choose(p.key)} style={[st.segItem,{flex:1,alignItems:'center',paddingHorizontal:4},period===p.key&&st.segOn]}><Text style={[st.segText,period===p.key&&{color:T.primary}]}>{p.label}</Text></TouchableOpacity>)}</View>
   {mode==='time'&&people.length>1?<View style={[st.row,{flexWrap:'wrap'}]}>
    {[{key:undefined as string|undefined,name:'All',color:T.ink},...people].map(p=>{const on=who===p.key;return <TouchableOpacity key={p.key??'all'} accessibilityRole="button" accessibilityState={{selected:on}} onPress={()=>setWho(p.key)} style={[st.chip,on&&{backgroundColor:p.key?p.color:T.ink,borderColor:p.key?p.color:T.ink}]}>
     {p.key?<View style={[st.dot,{backgroundColor:on?'#fff':p.color}]}/>:null}<Text style={[st.chipText,on&&{color:'#fff'}]}>{p.name}</Text>
@@ -220,7 +235,7 @@ function UsageChart({byDay,marks,points}:{byDay:Map<number,Map<string,number>>;m
      {buckets.map((x,i)=>{const v=val(x),h=v?Math.max(4,v/top*H):0,on=i===sel;return <View key={x.start} pointerEvents="none" style={{flex:1,alignItems:'center'}}>
       <View style={{height:H,width:'100%',alignItems:'center',justifyContent:'flex-end'}}>
        {on?<View style={[st.tip,{bottom:h+8}]}><Text style={st.tipText}>{label(v)}</Text><View style={st.tipArrow}/></View>:null}
-       <View style={{width:'72%',maxWidth:40,height:h,borderTopLeftRadius:n>12?2:6,borderTopRightRadius:n>12?2:6,overflow:'hidden',opacity:on?1:0.5,backgroundColor:mode==='stress'?'#2E9E5E':undefined,flexDirection:'column-reverse'}}>
+       <View style={{width:'72%',maxWidth:40,height:h,borderTopLeftRadius:n>12?2:6,borderTopRightRadius:n>12?2:6,overflow:'hidden',opacity:on?1:0.5,backgroundColor:mode==='stress'?'#8A63D2':undefined,flexDirection:'column-reverse'}}>
         {mode==='time'?shown.map(p=>{const m=x.byWho[p.key]??0;return m?<View key={p.key} style={{height:m/top*H,backgroundColor:p.color}}/>:null}):null}
        </View>
       </View>
@@ -269,7 +284,7 @@ export function SocialHrvTodayCard({onOpen}:{onOpen:()=>void}){
 
 const st=StyleSheet.create({
  todayCard:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#FFFFFF',borderRadius:24,padding:17,...CARD_EDGE},
- title:{fontSize:30,fontWeight:'900',color:T.ink},
+ title:{fontSize:24,fontWeight:'900',color:T.ink},
  heading:{fontSize:16,fontWeight:'900',color:T.ink},
  rowTitle:{fontSize:15,fontWeight:'800',color:T.ink},
  body:{fontSize:14,fontWeight:'600',color:T.ink,lineHeight:20},
@@ -278,32 +293,30 @@ const st=StyleSheet.create({
  link:{fontSize:14,fontWeight:'800',color:T.primary},
  trial:{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#F1ECFF',borderRadius:16,paddingVertical:8,paddingLeft:14,paddingRight:8,borderWidth:1,borderColor:'#D9CCFA'},
  plusTag:{color:T.primary,fontWeight:'900',fontSize:12},
- card:{backgroundColor:T.surface,borderRadius:20,padding:16,gap:10,...CARD_EDGE},
+ card:{backgroundColor:T.surface,borderRadius:24,padding:15,gap:12,...CARD_EDGE},
  row:{flexDirection:'row',alignItems:'center',gap:8},
  appRow:{gap:4,paddingVertical:8,borderTopWidth:1,borderTopColor:T.border},
  minutes:{fontSize:13,fontWeight:'800',color:T.muted},
  axis:{fontSize:11,fontWeight:'700',color:T.muted},
- hero:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#EAF7EF',borderRadius:24,padding:20,borderWidth:1,borderColor:'#D3EEDC'},
- heroLabel:{fontSize:16,fontWeight:'700',color:T.muted},
- divider:{width:1,alignSelf:'stretch',backgroundColor:'#CFE5D7',marginVertical:6},
- heroValue:{fontSize:40,fontWeight:'900',color:T.ink},
- ringValue:{fontSize:18,fontWeight:'900',color:T.ink},
- ringLabel:{fontSize:13,fontWeight:'700',color:T.muted},
- tileCard:{flexDirection:'row',backgroundColor:'#fff',borderRadius:22,paddingVertical:14,...CARD_EDGE},
- tile:{flex:1,alignItems:'center',justifyContent:'center',gap:8,paddingHorizontal:4},
- tileText:{fontSize:14,fontWeight:'800',color:T.ink,textAlign:'center'},
- segment:{flexDirection:'row',backgroundColor:'#EEF2F0',borderRadius:18,padding:3},
- segItem:{paddingHorizontal:16,paddingVertical:7,borderRadius:15},
- segOn:{backgroundColor:'#2E9E5E'},
- segText:{fontSize:14,fontWeight:'800',color:T.muted},
+ hero:{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#F5F1FA',borderRadius:19,padding:14},
+ heroLabel:{fontSize:13,fontWeight:'700',color:T.muted},
+ heroValue:{fontSize:32,fontWeight:'900',color:T.primary,letterSpacing:-.6},
+ ringLabel:{fontSize:11,fontWeight:'800',color:T.primary,marginTop:3},
+ tileCard:{flexDirection:'row',gap:7,paddingTop:10,borderTopWidth:StyleSheet.hairlineWidth,borderTopColor:T.border},
+ tile:{flex:1,minWidth:0,minHeight:66,alignItems:'center',justifyContent:'center',gap:5,paddingHorizontal:3,paddingVertical:3},
+ tileText:{fontSize:12,fontWeight:'800',color:T.ink,textAlign:'center'},
+ segment:{flexDirection:'row',backgroundColor:'#F1EFF5',borderRadius:16,padding:3},
+ segItem:{paddingHorizontal:12,paddingVertical:8,borderRadius:13,minHeight:34,justifyContent:'center'},
+ segOn:{backgroundColor:'#fff',shadowColor:T.primary,shadowOpacity:.06,shadowRadius:4,shadowOffset:{width:0,height:1}},
+ segText:{fontSize:13,fontWeight:'800',color:T.muted},
  axisDay:{fontSize:13,fontWeight:'700',color:T.muted,marginTop:8},
- tip:{position:'absolute',backgroundColor:'#2E9E5E',borderRadius:10,paddingHorizontal:8,paddingVertical:5,alignItems:'center',minWidth:56,zIndex:2},
+ tip:{position:'absolute',backgroundColor:T.primary,borderRadius:10,paddingHorizontal:8,paddingVertical:5,alignItems:'center',minWidth:56,zIndex:2},
  tipText:{color:'#fff',fontSize:12,fontWeight:'900'},
- tipArrow:{position:'absolute',bottom:-5,width:10,height:10,backgroundColor:'#2E9E5E',transform:[{rotate:'45deg'}]},
- track:{height:8,borderRadius:4,backgroundColor:'#EEF2F0',overflow:'hidden'},
+ tipArrow:{position:'absolute',bottom:-5,width:10,height:10,backgroundColor:T.primary,transform:[{rotate:'45deg'}]},
+ track:{height:8,borderRadius:4,backgroundColor:'#F0EDF5',overflow:'hidden'},
  fill:{height:8,borderRadius:4,backgroundColor:T.primary},
  dayDetail:{gap:6,paddingTop:10,borderTopWidth:1,borderTopColor:T.border},
- chip:{flexDirection:'row',alignItems:'center',gap:6,borderRadius:16,borderWidth:1,borderColor:T.border,paddingHorizontal:12,paddingVertical:6,backgroundColor:'#fff',shadowColor:'#DCE6E0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},
+ chip:{flexDirection:'row',alignItems:'center',gap:6,borderRadius:16,borderWidth:1,borderColor:T.border,paddingHorizontal:12,paddingVertical:6,backgroundColor:'#fff',shadowColor:T.primary,shadowOpacity:.05,shadowRadius:3,shadowOffset:{width:0,height:1}},
  chipText:{fontSize:13,fontWeight:'800',color:T.ink},
  dot:{width:10,height:10,borderRadius:5},
  kickerSmall:{fontSize:12,fontWeight:'900',color:T.muted,textTransform:'uppercase',letterSpacing:0.5},
