@@ -90,7 +90,7 @@ export function SignalPicker({initial=[],locked,onSent,onInvite,fill=false}:{ini
  </View>;
  const footer=<SignalCTA label={!to.length?'Choose who to send to':!ready.length?'Try again later':!sig?'Pick a signal':ready.length>1?'Send to '+ready.length+' friends':'Send to '+first(ready[0])} points={sig&&ready.length?POINTS.signal:undefined} disabled={!ready.length||!sig||sentToday>=20} onPress={()=>setCompose(true)}/>;
  const choice=compose&&sig?{emoji:signalById(sig).emoji,label:signalById(sig).label,mood:ready.length===1?latestMood(store,ready[0])?.mood:undefined}:null;
- const composer=<CircleMessageSheet choice={choice} allowText={ready.length===1&&store.friends.some(f=>f.id===ready[0])&&!familyFriend(store,ready[0])} onClose={()=>setCompose(false)} onSend={send}/>;
+ const composer=<CircleMessageSheet choice={choice} allowText={to.length===1&&ready.length===1&&store.friends.some(f=>f.id===ready[0])&&!familyFriend(store,ready[0])} onClose={()=>setCompose(false)} onSend={send}/>;
  return fill?<View style={{flex:1}}>
   <ScrollView automaticallyAdjustKeyboardInsets style={{flex:1}} contentContainerStyle={{paddingHorizontal:18,paddingTop:6,paddingBottom:18}} keyboardShouldPersistTaps="handled">{choices}</ScrollView>
   <View style={{backgroundColor:'#F4FAF6',paddingHorizontal:18,paddingTop:10,paddingBottom:18,borderTopWidth:1,borderTopColor:CT.line,gap:8}}>
