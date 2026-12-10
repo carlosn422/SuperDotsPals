@@ -137,8 +137,8 @@ final class WatchLinkSession: NSObject, WCSessionDelegate {
       activate()
       return
     }
+    guard session.isPaired, session.isWatchAppInstalled else { pendingLanguage = lang; return }
     pendingLanguage = nil
-    guard session.isPaired, session.isWatchAppInstalled else { return }
     var context = session.applicationContext
     guard context["lang"] as? String != lang else { return }
     context["lang"] = lang
@@ -192,7 +192,10 @@ final class WatchLinkSession: NSObject, WCSessionDelegate {
     }
     statusChanged()
   }
-  func sessionWatchStateDidChange(_ session: WCSession) { statusChanged() }
+  func sessionWatchStateDidChange(_ session: WCSession) {
+    if let lang = pendingLanguage { DispatchQueue.main.async { self.setLanguage(lang) } }
+    statusChanged()
+  }
   func sessionReachabilityDidChange(_ session: WCSession) {
     statusChanged()
     guard session.isReachable else { return }
