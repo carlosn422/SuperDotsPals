@@ -193,4 +193,8 @@ export const es:Strings={
  'pal.deleteDiary':"¿Eliminar esta entrada del diario?",
  'common.couldNotDelete':"No se pudo eliminar",
  'common.tryAgain':"Inténtalo de nuevo.",
+ 'chat.breathing':'Pausa para respirar',
+ 'chat.water':'Registrar agua',
+ 'chat.trends':'Ver mis tendencias',
+ 'chat.reminders':'Poner un recordatorio',
 };

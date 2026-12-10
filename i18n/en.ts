@@ -192,5 +192,9 @@ export const en={
  'pal.deleteDiary':"Delete this diary entry?",
  'common.couldNotDelete':"Could not delete",
  'common.tryAgain':"Try again.",
+ 'chat.breathing':'Breathing break',
+ 'chat.water':'Log water',
+ 'chat.trends':'See my trends',
+ 'chat.reminders':'Set a reminder',
 };
 export type Strings=Record<keyof typeof en,string>;

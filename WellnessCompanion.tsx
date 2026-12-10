@@ -7,7 +7,7 @@ import StressDiary from './StressDiary';
 import {ChatAction,ACTION_META,actionsFor,useStressContext,StressContextBar,promptsFor,TypingBubble} from './ChatExtras';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {usePlus} from './PlusStore';
-import {getLang} from './i18n';
+import {getLang,t} from './i18n';
 import VoiceFriend,{RoundButton} from './VoiceFriend';
 
 const feelings=['Good','Calm','Joyful','Angry','Frustrated','Stressed','Anxious','Sad','Tired','Overwhelmed'];
@@ -84,7 +84,7 @@ export default function WellnessCompanion({companion,color,initialView='checkin'
    {messages.map(m=><View key={m.id} style={{gap:6,alignSelf:m.role==='user'?'flex-end':'flex-start',maxWidth:'92%'}}>
     <View style={[s.message,{maxWidth:'100%',backgroundColor:m.role==='user'?'#EEEAF8':'#F2F4F4'}]}><Text style={s.messageText}>{m.content}</Text></View>
     {m.role==='assistant'?<View style={s.choices}>
-     {actionsFor(m.content).map(a=><TouchableOpacity key={a} onPress={()=>onAction?.(a)} style={s.action}><Ionicons name={ACTION_META[a].icon} size={13} color="#5B4B8A"/><Text style={s.actionText}>{ACTION_META[a].label}</Text></TouchableOpacity>)}
+     {actionsFor(m.content).map(a=><TouchableOpacity key={a} onPress={()=>onAction?.(a)} style={s.action}><Ionicons name={ACTION_META[a].icon} size={13} color="#5B4B8A"/><Text style={s.actionText}>{t(ACTION_META[a].label)}</Text></TouchableOpacity>)}
      <TouchableOpacity onPress={()=>void saveToDiary(m.content)} style={s.action}><Ionicons name="bookmark-outline" size={13} color="#5B4B8A"/><Text style={s.actionText}>Save to diary</Text></TouchableOpacity>
     </View>:null}
    </View>)}

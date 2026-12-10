@@ -4,18 +4,19 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import {useStress} from './StressDashboard';
 import {SW} from './StressTheme';
 import {STRESS_LEVELS,formatMinutes} from './StressEngine';
+import type {StringKey} from './i18n';
 
 export type ChatAction='breathing'|'water'|'trends'|'reminders';
-export const ACTION_META:Record<ChatAction,{label:string;icon:any}>={
- breathing:{label:'Breathing break',icon:'leaf-outline'},water:{label:'Log water',icon:'water-outline'},
- trends:{label:'See my trends',icon:'stats-chart-outline'},reminders:{label:'Set a reminder',icon:'notifications-outline'}
+export const ACTION_META:Record<ChatAction,{label:StringKey;icon:any}>={
+ breathing:{label:'chat.breathing',icon:'leaf-outline'},water:{label:'chat.water',icon:'water-outline'},
+ trends:{label:'chat.trends',icon:'stats-chart-outline'},reminders:{label:'chat.reminders',icon:'notifications-outline'}
 };
 export function actionsFor(text:string):ChatAction[]{
  const t=text.toLowerCase(),out:ChatAction[]=[];
- if(/breath|calm down|relax|mindful|meditat/.test(t))out.push('breathing');
- if(/water|hydrat/.test(t))out.push('water');
- if(/\bhrv\b|trend|pattern|over the (past|last) week/.test(t))out.push('trends');
- if(/remind|routine|schedule|bedtime/.test(t))out.push('reminders');
+ if(/breath|calm down|relax|mindful|meditat|respir|calma|relaj|medita/.test(t))out.push('breathing');
+ if(/water|hydrat|agua|hidrat/.test(t))out.push('water');
+ if(/\bhrv\b|trend|pattern|over the (past|last) week|tendencia|patr[oó]n|[uú]ltima semana/.test(t))out.push('trends');
+ if(/remind|routine|schedule|bedtime|recordatorio|recu[eé]rda|rutina|horario|hora de dormir/.test(t))out.push('reminders');
  return out.slice(0,3);
 }
 
