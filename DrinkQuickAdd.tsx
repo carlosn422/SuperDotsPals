@@ -12,7 +12,7 @@ export const DRINK_COLORS:Record<Kind,{color:string;tint:string;dark:string}>={
  water:{color:'#4A9BEA',tint:'#E1F0FD',dark:'#2F78C4'},
  caffeine:{color:'#C47F4E',tint:'#FAECE1',dark:'#9A5C32'},
 };
-const CHOICES:Record<Kind,{label:string;n:number}[]>={
+export const CHOICES:Record<Kind,{label:string;n:number}[]>={
  water:[{label:'4 oz',n:4},{label:'8 oz',n:8},{label:'12 oz',n:12},{label:'16 oz',n:16}],
  caffeine:[{label:'Americano',n:95},{label:'Latte',n:80},{label:'Espresso',n:64},{label:'Tea',n:30}],
 };

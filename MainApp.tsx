@@ -1,8 +1,8 @@
 import {TodayTimers} from './TodayTimers';
-import {SheetGrabber} from './CircleComponents';
+import {SheetGrabber,useReduceMotion} from './CircleComponents';
 import ConnectedDevices from './ConnectedDevices';
 import {FamilyFaces} from './FamilyWatches';
-import FamilyScreenBreak,{useScreenBreakSync} from './FamilyScreenBreak';
+import FamilyScreenBreak,{useScreenBreakSync,QuickFamilyBreak} from './FamilyScreenBreak';
 import MiniMoodCalendar from './MiniMoodCalendar';
 
 import SpiritualReading from './SpiritualReading';
@@ -26,7 +26,10 @@ import {cheer,refreshNudges} from './Nudges';
 import WellnessReminders from './WellnessReminders';
 import {signOutAndUnregister} from './PushRegistration';
 import WellnessReportExport from './WellnessReportExport';
-import {MiniCup} from './DrinkQuickAdd';
+import {MiniCup,CHOICES as DRINK_CHOICES} from './DrinkQuickAdd';
+import {SignalPicker,SentBubble} from './CircleSignalSheet';
+import {KindnessCelebrationHost,holdCelebrations} from './KindnessRewards';
+import type {SignalId} from './LittleSignalsData';
 import {WellnessToday,WellnessActions,WellnessTrends,WellnessHealth,WellnessSettingsIntro} from './WellnessDesignScreens';
 import {WatchThemesCard,SettingsItem} from './SettingsComponents';
 import {APP_THEME,MascotPlayback,CARD_EDGE} from './MoodMascot';
@@ -152,6 +155,13 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
  const [todayDay,setTodayDay]=useState(0);const pillAnim=useRef(new Animated.Value(0)).current;const todayY=useRef(new Animated.Value(0)).current,pageY=useRef(new Animated.Value(0)).current,pageOff=useRef<Record<string,number>>({});const [topPill,setTopPill]=useState(false);const [dayPick,setDayPick]=useState(false);
  useEffect(()=>{pageY.setValue(pageOff.current[tab]||0)},[tab]);
  const [quickOpen,setQuickOpen]=useState(false),[moreOpen,setMoreOpen]=useState(false),[buddyTyping,setBuddyTyping]=useState(false),[moreCall,setMoreCall]=useState(false),[chatOpen,setChatOpen]=useState(false);
+ const [quickAction,setQuickAction]=useState<QuickAction|null>(null);
+ const [quickShare,setQuickShare]=useState<CircleRoute[]|null>(null);
+ const [quickVerse,setQuickVerse]=useState<{mood:string;answers:Record<string,string>}|undefined>(undefined);
+ const quickRotation=useRef(new Animated.Value(0)).current;
+ const reduceQuickMotion=useReduceMotion();
+ useEffect(()=>{if(reduceQuickMotion){quickRotation.setValue(quickOpen?1:0);return}const anim=Animated.timing(quickRotation,{toValue:quickOpen?1:0,duration:180,useNativeDriver:true});anim.start();return()=>anim.stop()},[quickOpen,reduceQuickMotion]);
+ const closeQuick=()=>{setQuickOpen(false);setQuickAction(null);setQuickShare(null);setQuickVerse(undefined)};
  const actionScroll=useRef<ScrollView>(null);
  const settingsScroll=useRef<ScrollView>(null);
  const todayScroll=useRef<ScrollView>(null);
@@ -170,7 +180,8 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
  // Each Settings sub-page opens at its top, not at the list's scroll position.
  useEffect(()=>{settingsScroll.current?.scrollTo({y:0,animated:false})},[settingsPage]);
  const isGuest=useIsGuest();
- const circleUnread=circleNewCount(useCircle());
+ const circleStore=useCircle();
+ const circleUnread=circleNewCount(circleStore);
  const appleLink=useAppleLink();
  useScreenBreakSync(!isGuest);
  useWatchAutoLink(isGuest,()=>{go('Settings');setSettingsPage('account')});
@@ -356,7 +367,7 @@ const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.conte
   actionView?<WellnessCompanion key={actionVersion} onShareWithCircle={m=>{const cm=CIRCLE_MOODS.find(x=>x.toLowerCase()===m.toLowerCase());if(cm)setCircleSheet([{name:'share',mood:cm}]);}} initialView={actionView as 'checkin'|'chat'|'history'} initialTyping={buddyTyping} companion={shownMood} onMoodSaved={saveMood} onWizardNavigate={()=>actionScroll.current?.scrollTo({y:0,animated:false})} onCheckinDone={()=>{setActionView(null);go('Today');}} onOpenInsights={()=>{setActionView(null);go('Trends');}} onFindVerse={(selectedMood,answers)=>{setSpiritualCheckin({mood:selectedMood,answers});setActionView('spiritual');setActionVersion(v=>v+1);actionScroll.current?.scrollTo({y:0,animated:false});}} onAction={a=>{if(a==='breathing')openAction('breathing');else if(a==='water')void quickAddHabit('water',8);else if(a==='trends'){setActionView(null);go('Trends')}else{setActionView(null);go('Settings');setSettingsPage('notifications')}}} color={colors.accent}/>:
   <WellnessActions onOpenKid={isGuest?undefined:(id,start)=>{go('Watches');setFamilyTarget({childId:id,start,at:Date.now()})}} onAddKid={()=>{go('Watches');setFamilyTarget({add:true,at:Date.now()})}} checkinMood={mood} checkinAt={moodAt} companion={shownMood} accent={colors.accent} water={water} caffeine={coffee} onCaffeine={()=>{setActionView(null);setActionDetail('caffeine');actionScroll.current?.scrollTo({y:0,animated:true})}} onWater={()=>{setActionView(null);setActionDetail('water');actionScroll.current?.scrollTo({y:0,animated:true})}} onChat={()=>openAction('chat')} onMood={()=>openAction('checkin')} onJournal={()=>openAction('history')} onBreathing={()=>openAction('breathing')} onSocial={()=>openAction('social')} onAddWater={d=>quickAddHabit('water',d)} onAddCaffeine={d=>quickAddHabit('caffeine',d)} addingWater={quickAdding.water} addingCaffeine={quickAdding.caffeine}/>}
 </ScrollView><DrinkDetail kind={actionDetail} onClose={()=>{setActionDetail(null);void loadDrinks()}} onSaved={(habit,n)=>{if(habit==='water')setWater(n);else setCoffee(n)}} onAskAI={()=>openAction('chat')}/></LazyPage></View>
-  <View key="People" style={{width:pageWidth,flex:1,paddingTop:topH}}><View style={s.seg} accessibilityRole="tablist">{([['circle','Circle','people'],['family','Children','home']] as const).map(([k,label,icon])=>{const on=peopleView===k;return <Pressable key={k} accessibilityRole="tab" accessibilityState={{selected:on}} accessibilityLabel={k==='circle'&&circleUnread>0?`Circle, ${circleUnread} unread`:label} onPress={()=>on?resetTab('People'):go(k==='circle'?'Circle':'Watches')} style={[s.segItem,on&&s.segOn]}><Ionicons name={on?icon:`${icon}-outline`} size={17} color={on?NAV_TEAL_DARK:NAV_GREY}/><Text style={[s.segText,{color:on?NAV_TEAL_DARK:NAV_GREY}]}>{label}</Text>{k==='circle'&&circleUnread>0?<View style={s.segBadge}><Text style={s.navBadgeText}>{circleUnread>99?'99+':circleUnread}</Text></View>:null}</Pressable>})}</View>
+  <View key="People" style={{width:pageWidth,flex:1,paddingTop:topH}}><View style={s.seg} accessibilityRole="tablist">{([['circle','Circle','people'],['family','Family','home']] as const).map(([k,label,icon])=>{const on=peopleView===k;return <Pressable key={k} accessibilityRole="tab" accessibilityState={{selected:on}} accessibilityLabel={k==='circle'&&circleUnread>0?`Circle, ${circleUnread} unread`:label} onPress={()=>on?resetTab('People'):go(k==='circle'?'Circle':'Watches')} style={[s.segItem,on&&s.segOn]}><Ionicons name={on?icon:`${icon}-outline`} size={17} color={on?NAV_TEAL_DARK:NAV_GREY}/><Text style={[s.segText,{color:on?NAV_TEAL_DARK:NAV_GREY}]}>{label}</Text>{k==='circle'&&circleUnread>0?<View style={s.segBadge}><Text style={s.navBadgeText}>{circleUnread>99?'99+':circleUnread}</Text></View>:null}</Pressable>})}</View>
   <View style={{flex:1,display:peopleView==='circle'?'flex':'none',paddingBottom:68+Math.max(insets.bottom-8,8)+16}}><LazyPage mount={seen.has('People')} active={!moreScreen&&(tab==='People'&&peopleView==='circle')}>{isGuest?<ScrollView automaticallyAdjustKeyboardInsets scrollEventThrottle={16} onScroll={pageScroll('People')} style={{flex:1}} contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled"><AccountRequired accent={colors.accent} onCreate={()=>{go('Settings');setSettingsPage('account')}}/></ScrollView>:<CircleNavigator onExit={()=>go('Today')} mood={mood} contentStyle={[s.scroll,{paddingBottom:16}]} resetKey={circleReset} onInvite={()=>setCircleSheet([{name:'invite'}])}/>}</LazyPage></View>
   <View style={{flex:1,display:peopleView==='family'?'flex':'none'}}><LazyPage mount={seen.has('People')} active={!moreScreen&&(tab==='People'&&peopleView==='family')}><ChartScrubContext.Provider value={setChartScrubbing}><ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets ref={watchesScroll} onScroll={e=>{watchesY.current=e.nativeEvent.contentOffset.y;pageScroll('People')(e)}} scrollEventThrottle={16} scrollEnabled={!chartScrubbing} style={{flex:1}} contentContainerStyle={[s.scroll,watchesPage==='main'&&familyDock?{paddingBottom:120}:null]} showsVerticalScrollIndicator={false}>{watchesPage==='themes'?<WatchThemesScreen backLabel="Family" onBack={()=>setWatchesPage('main')}/>:<FamilyScreenBreak key={watchesReset} embedded focused={!moreScreen&&(tab==='People'&&peopleView==='family')&&watchesPage==='main'} onChat={id=>setCircleSheet([{name:'chat',id}])} onSignal={id=>setCircleSheet([{name:'send',friendId:id,locked:true}])} onScrollTo={wy=>watchesScroll.current?.scrollTo({y:Math.max(0,watchesY.current+wy-120),animated:true})} onCreateAccount={()=>{go('Settings');setSettingsPage('account')}} onDock={setFamilyDock} onTimerStart={()=>watchesScroll.current?.scrollTo({y:0,animated:true})} target={familyTarget} onAddWatch={()=>setWatchesReset(n=>n+1)} footer={<ConnectedDevices focused={(tab==='People'&&peopleView==='family')&&!moreScreen} onOpenThemes={()=>setWatchesPage('themes')} onCreateAccount={()=>{go('Settings');setSettingsPage('account')}}/>}/>}</ScrollView>{watchesPage==='main'&&familyDock?<View pointerEvents="box-none" style={{position:'absolute',left:0,right:0,bottom:NAV_SPACE-20}}>{familyDock}</View>:null}</ChartScrubContext.Provider></LazyPage></View>
   </View>
@@ -400,7 +411,7 @@ const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.conte
    {!moreScreen&&tab!=='Pal'&&tab!=='People'?<ChatBar onChat={()=>{setPalView(null);palScroll.current?.scrollTo({y:0,animated:false});go('Pal')}} onCall={()=>setMoreCall(true)}/>:null}
    <View style={s.tabBar}>
     {NAV.map(name=>{
-    if(name==='+')return <View key="+" style={s.tab}><Pressable accessibilityRole="button" accessibilityLabel="Quick log" onPress={()=>{setQuickOpen(true);void loadDrinks()}} style={({pressed})=>[s.plusBtn,pressed&&{opacity:.7}]}><Ionicons name="add" size={28} color={NAV_ON}/></Pressable></View>;
+    if(name==='+')return <View key="+" style={s.tab}><Pressable accessibilityRole="button" accessibilityLabel="Quick actions" accessibilityState={{expanded:quickOpen}} onPress={()=>{if(quickOpen){closeQuick();return}setQuickAction(null);setQuickOpen(true);void loadDrinks()}} style={({pressed})=>[s.plusBtn,pressed&&{opacity:.8}]}><Animated.View style={{transform:[{rotate:quickRotation.interpolate({inputRange:[0,1],outputRange:['0deg','45deg']})}]}}><Ionicons name="add" size={30} color="#fff"/></Animated.View></Pressable></View>;
     const active=!moreScreen&&tab===name;const m=TAB_META[name];const badge=name==='People'?circleUnread:0;const tint=active?NAV_ON:NAV_OFF;
     return <Pressable key={name} accessibilityRole="tab" accessibilityLabel={badge>0?`${m.label}, ${badge} unread`:m.label} accessibilityState={{selected:active}} style={({pressed})=>[s.tab,pressed&&{opacity:.7}]} onPress={()=>!moreScreen&&tab===name?resetTab(name):go(name)}>
       <View><Ionicons name={m.icon as React.ComponentProps<typeof Ionicons>['name']} size={24} color={tint}/>
@@ -409,7 +420,15 @@ const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.conte
     </Pressable>
    })}</View>
   </View>
-  <QuickLog visible={quickOpen} bottom={insets.bottom} water={water} caffeine={coffee} goals={drinkGoals} onClose={()=>setQuickOpen(false)} onPick={k=>{setQuickOpen(false);if(k==='screen'){go('Actions');openAction('social')}else if(k==='breathe'){go('Actions');openAction('breathing')}else{go('Actions');setActionView(null);setActionDetail(k)}}}/>
+  <QuickLog visible={quickOpen} action={quickAction} bottom={insets.bottom} water={water} caffeine={coffee} goals={drinkGoals} onClose={closeQuick} onBack={()=>{setQuickAction(null);setQuickShare(null);setQuickVerse(undefined)}} onPick={setQuickAction}>
+   {quickOpen&&(quickAction==='water'||quickAction==='caffeine')?<QuickDrinkAction kind={quickAction} value={quickAction==='water'?water:coffee} goal={drinkGoals[quickAction]} adding={quickAdding[quickAction]} onAdd={async n=>{if(await quickAddHabit(quickAction,n))closeQuick()}}/>:null}
+   {quickOpen&&quickAction==='checkin'?<WellnessCompanion companion={shownMood} color={colors.accent} initialView="checkin" onMoodSaved={saveMood} onCheckinDone={closeQuick} onShareWithCircle={m=>{const cm=CIRCLE_MOODS.find(x=>x.toLowerCase()===m.toLowerCase());if(cm){setQuickShare([{name:'share',mood:cm}]);setQuickAction('share')}}} onOpenInsights={()=>{closeQuick();go('Trends')}} onFindVerse={(m,answers)=>{setQuickVerse({mood:m,answers});setQuickAction('verse')}} onAction={a=>{if(a==='breathing')setQuickAction('breathe');else if(a==='water')setQuickAction('water');else if(a==='trends'){closeQuick();go('Trends')}else{closeQuick();go('Settings');setSettingsPage('notifications')}}}/>:null}
+   {quickOpen&&quickAction==='verse'?<SpiritualReading initialCheckin={quickVerse}/>:null}
+   {quickOpen&&quickAction==='breathe'?<BreathingStudio onDone={closeQuick}/>:null}
+   {quickOpen&&quickAction==='screen'?<QuickFamilyBreak onDone={closeQuick} onSetup={()=>{closeQuick();go('Watches')}}/>:null}
+   {quickOpen&&(quickAction==='signal'||quickAction==='share')?isGuest?<AccountRequired accent={colors.accent} onCreate={()=>{closeQuick();go('Settings');setSettingsPage('account')}}/>:quickAction==='signal'?<QuickSignalAction onDone={closeQuick} onInvite={()=>{setQuickShare([{name:'invite'}]);setQuickAction('share')}}/>:<CircleNavigator initial={quickShare||[{name:'home'}]} exitLabel="Close" onExit={closeQuick} mood={mood} contentStyle={{padding:8,paddingBottom:24}}/>:null}
+  </QuickLog>
+  <KindnessCelebrationHost friendCount={circleStore.friends.length}/>
   <VoiceFriend visible={moreCall} onClose={()=>setMoreCall(false)} companion={shownMood}/>
   <AppleLinkPrompt/>
   <Modal visible={!!circleSheet} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setCircleSheet(null)}>
@@ -470,28 +489,57 @@ function ChatBar({onChat,onCall}:{onChat:()=>void;onCall:()=>void}){
   <Pressable accessibilityRole="button" accessibilityLabel="Call your Pal" hitSlop={8} onPress={onCall} style={({pressed})=>[s.chatMic,pressed&&{opacity:.6}]}><Ionicons name="mic" size={21} color={NAV_ON}/></Pressable>
  </View>;
 }
-const QUICK:[k:'screen'|'water'|'caffeine'|'breathe',icon:React.ComponentProps<typeof Ionicons>['name'],label:string,color:string][]=[['water','water','Water','#5DA8CF'],['caffeine','cafe','Caffeine','#B48A66'],['breathe','leaf','Breathe','#4FA39A'],['screen','phone-portrait','Screen Time','#5B8DEF']];
-function QuickLog({visible,bottom,water,caffeine,goals,onClose,onPick}:{visible:boolean;bottom:number;water:number;caffeine:number;goals:{water:number;caffeine:number};onClose:()=>void;onPick:(k:'screen'|'water'|'caffeine'|'breathe')=>void}){
- return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
-  <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(20,14,40,0.35)'}}>
-  <Pressable accessibilityLabel="Close" style={StyleSheet.absoluteFill} onPress={onClose}/>
-  <SwipeSheet onClose={onClose}><View style={[s.qlSheet,{paddingBottom:bottom+20}]}>
+type QuickAction='checkin'|'water'|'caffeine'|'breathe'|'screen'|'signal'|'share'|'verse';
+const QUICK:[k:QuickAction,icon:React.ComponentProps<typeof Ionicons>['name'],label:string,color:string][]=[
+ ['checkin','happy-outline','Check-in','#8A63D2'],['water','water','Water','#5DA8CF'],['caffeine','cafe','Caffeine','#B48A66'],
+ ['breathe','leaf','Breathe','#4FA39A'],['screen','timer-outline','Screen Break','#5B8DEF'],['signal','chatbubble-outline','Send Signal','#E88787']
+];
+function QuickDrinkAction({kind,value,goal,adding,onAdd}:{kind:'water'|'caffeine';value:number;goal:number;adding:boolean;onAdd:(n:number)=>Promise<void>}){
+ const color=kind==='water'?'#4A9BEA':'#B48A66';
+ return <View style={{gap:16,alignItems:'center',paddingVertical:8}}>
+  <View style={{width:82,height:82,borderRadius:41,backgroundColor:color+'20',alignItems:'center',justifyContent:'center'}}><MiniCup kind={kind} progress={goal?Math.min(1,value/goal):0} size={53}/></View>
+  <Text style={{fontSize:15,fontWeight:'800',color:C.ink}}>Choose an amount</Text>
+  <View style={{alignSelf:'stretch',flexDirection:'row',flexWrap:'wrap',gap:8}}>
+   {DRINK_CHOICES[kind].map(o=><Pressable key={o.label} accessibilityRole="button" accessibilityLabel={'Add '+o.label+(kind==='caffeine'?', '+o.n+' milligrams':'')} accessibilityState={{disabled:adding}} disabled={adding} onPress={()=>void onAdd(o.n)} style={({pressed})=>({width:'48%',minHeight:56,borderRadius:16,backgroundColor:color+'18',alignItems:'center',justifyContent:'center',opacity:adding||pressed ? .6 : 1,padding:8})}><Text style={{fontSize:15,fontWeight:'800',color:C.ink}}>{o.label}</Text>{kind==='caffeine'?<Text style={{fontSize:12,color:C.muted}}>{o.n} mg</Text>:null}</Pressable>)}
+  </View>
+  {adding?<Text accessibilityLiveRegion="polite" style={{fontSize:13,color:C.muted}}>Saving…</Text>:null}
+ </View>;
+}
+function QuickSignalAction({onDone,onInvite}:{onDone:()=>void;onInvite:()=>void}){
+ const [sent,setSent]=useState<{signal:SignalId;skipped:string[]}|null>(null);
+ useEffect(()=>{holdCelebrations(true);return()=>holdCelebrations(false)},[]);
+ return <View style={{flex:1}}><SignalPicker fill onInvite={onInvite} onSent={(signal,_ids,skipped)=>setSent({signal,skipped})}/>{sent?<SentBubble signal={sent.signal} skipped={sent.skipped} onDone={onDone}/>:null}</View>;
+}
+function QuickLog({visible,action,bottom,water,caffeine,goals,onClose,onBack,onPick,children}:{visible:boolean;action:QuickAction|null;bottom:number;water:number;caffeine:number;goals:{water:number;caffeine:number};onClose:()=>void;onBack:()=>void;onPick:(k:QuickAction)=>void;children?:React.ReactNode}){
+ const title=QUICK.find(([k])=>k===action)?.[2]||(action==='share'?'Circle':action==='verse'?'Reflection':'');
+ const full=action==='checkin'||action==='breathe'||action==='screen'||action==='signal'||action==='share'||action==='verse';
+ const content=<>
    <View style={s.qlGrab}/>
-   <View style={{flexDirection:'row',alignItems:'flex-start',gap:5}}>{QUICK.map(([k,icon,label,color])=>{
+   <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'center',minHeight:40}}>
+    {action?<Pressable accessibilityRole="button" accessibilityLabel="Back to quick actions" onPress={onBack} style={s.qlClose}><Ionicons name="chevron-back" size={23} color={C.deep}/></Pressable>:<View style={{width:40}}/>}
+    {action?<Text accessibilityRole="header" style={{fontSize:17,fontWeight:'900',color:C.deep,flex:1,textAlign:'center'}}>{title}</Text>:<View style={{flex:1}}/>}
+    <Pressable accessibilityRole="button" accessibilityLabel="Close quick actions" onPress={onClose} style={s.qlClose}><Ionicons name="close" size={23} color={C.deep}/></Pressable>
+   </View>
+   {action?full?(action==='signal'||action==='share'?<View style={{flex:1,minHeight:0}}>{children}</View>:<ScrollView style={{flex:1}} contentContainerStyle={{paddingBottom:16,gap:12}} keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets showsVerticalScrollIndicator={false}>{children}</ScrollView>):children:
+   <View style={{flexDirection:'row',flexWrap:'wrap',rowGap:18,columnGap:6,justifyContent:'space-between'}}>{QUICK.map(([k,icon,label,color])=>{
     const drink=k==='water'||k==='caffeine';
     const value=k==='water'?water:caffeine;
     const goal=k==='water'?goals.water:goals.caffeine;
     const unit=k==='water'?'oz':'mg';
     const progress=drink&&goal>0?Math.max(0,Math.min(1,value/goal)):0;
     const amount=Number.isFinite(value)?Math.round(value*10)/10:0;
-    const valueText=amount+' '+unit;
-    return <Pressable key={k} accessibilityRole="button" accessibilityLabel={drink?label+', '+valueText+' today, '+goal+' '+unit+(k==='water'?' goal':' daily limit'):label} onPress={()=>onPick(k)} style={({pressed})=>[s.qlItem,pressed&&{opacity:.7}]}>
+    return <Pressable key={k} accessibilityRole="button" accessibilityLabel={drink?label+', '+amount+' '+unit+' today, '+goal+' '+unit+(k==='water'?' goal':' daily limit'):label} onPress={()=>onPick(k)} style={({pressed})=>[s.qlItem,pressed&&{opacity:.7}]}>
      <View style={[s.qlIcon,{backgroundColor:color+'24'}]}>{drink?<MiniCup kind={k} progress={progress} size={32}/>:<Ionicons name={icon} size={26} color={color}/>}</View>
      <Text style={s.qlLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{label}</Text>
     </Pressable>
-   })}</View>
-  </View></SwipeSheet>
+   })}</View>}
+ </>;
+ return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+  <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(20,14,40,0.35)'}}>
+   <Pressable accessibilityLabel="Close quick actions" style={StyleSheet.absoluteFill} onPress={onClose}/>
+   {full?<View style={[s.qlSheet,{height:'92%',paddingBottom:bottom+12}]}>{content}</View>:<SwipeSheet onClose={onClose}><View style={[s.qlSheet,{paddingBottom:bottom+20}]}>{content}</View></SwipeSheet>}
   </View>
+  {visible?<PlusPaywallSheet nested/>:null}
  </Modal>;
 }
 // More pages (Settings, Trends, Health) only exist while open; tabs stay mounted once seen. Hidden mascots hold still.
@@ -504,8 +552,8 @@ function TipRow({icon,color,text}:{icon:React.ComponentProps<typeof Ionicons>['n
 const s=StyleSheet.create({
  safe:{flex:1,backgroundColor:C.bg},
  chatBar:{flexDirection:'row',alignItems:'center',height:54,borderRadius:27,backgroundColor:'rgba(255,255,255,0.97)',paddingLeft:7,paddingRight:16,...SOFT_SHADOW},chatMain:{flex:1,flexDirection:'row',alignItems:'center',gap:11,height:54},chatWave:{width:40,height:40,borderRadius:20,backgroundColor:'#E6F4EA',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:3},chatText:{flex:1,fontSize:16,fontWeight:'600',color:'#6E6488'},chatMic:{width:36,height:36,alignItems:'center',justifyContent:'center'},
- plusBtn:{width:50,height:50,borderRadius:25,backgroundColor:'#fff',borderWidth:1.5,borderColor:'#ECECF1',alignItems:'center',justifyContent:'center',...SOFT_SHADOW},
- qlSheet:{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,paddingHorizontal:16,paddingTop:10,gap:18,overflow:'hidden'},qlGrab:{alignSelf:'center',width:40,height:5,borderRadius:3,backgroundColor:'#E2E0E8'},qlItem:{flex:1,minWidth:0,alignItems:'center',gap:4,minHeight:78,paddingHorizontal:1},qlIcon:{width:56,height:56,borderRadius:28,alignItems:'center',justifyContent:'center',marginBottom:3},qlLabel:{fontSize:13,fontWeight:'700',color:'#2B1E45'},
+ plusBtn:{width:54,height:54,borderRadius:27,backgroundColor:C.deep,borderWidth:0,borderColor:C.deep,alignItems:'center',justifyContent:'center',...SOFT_SHADOW},
+ qlSheet:{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,paddingHorizontal:16,paddingTop:10,gap:18,overflow:'hidden'},qlGrab:{alignSelf:'center',width:40,height:5,borderRadius:3,backgroundColor:'#E2E0E8'},qlItem:{width:'31.5%',minWidth:0,alignItems:'center',gap:5,minHeight:78,paddingHorizontal:1},qlClose:{width:40,height:40,borderRadius:20,backgroundColor:'#F2EFF6',alignItems:'center',justifyContent:'center'},qlIcon:{width:56,height:56,borderRadius:28,alignItems:'center',justifyContent:'center',marginBottom:3},qlLabel:{fontSize:13,fontWeight:'700',color:'#2B1E45'},
  palTrash:{width:34,height:34,borderRadius:12,backgroundColor:'#FDE8EC',alignItems:'center',justifyContent:'center'},palBubble:{backgroundColor:'#F3F0FA',borderRadius:18,padding:16},palBubbleText:{fontSize:17,lineHeight:25,color:'#25145C'},palScrim:{flex:1,backgroundColor:'rgba(20,14,40,0.35)',justifyContent:'flex-end'},palSheet:{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,padding:18,paddingBottom:34},palGrab:{alignSelf:'center',width:40,height:5,borderRadius:3,backgroundColor:'#E2DFEA',marginBottom:12},palRing:{width:136,height:136,borderRadius:68,borderWidth:6,borderColor:'#9B7BE0',backgroundColor:'#F1EBFE',alignItems:'center',justifyContent:'center'},palTile:{flex:1,backgroundColor:'#fff',borderRadius:20,padding:12,gap:4,...SOFT_SHADOW},palTileIcon:{width:36,height:36,borderRadius:18,alignItems:'center',justifyContent:'center',marginBottom:6},palTileLabel:{fontSize:16,fontWeight:'900',color:C.ink},palTileSub:{fontSize:12,color:C.muted},palHead:{fontSize:19,fontWeight:'900',color:C.ink},palSee:{fontSize:13,fontWeight:'800',color:'#6B5BA8'},palCard:{backgroundColor:'#fff',borderRadius:22,paddingHorizontal:14,...SOFT_SHADOW},palRecent:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12},palRecentLine:{borderTopWidth:1,borderTopColor:'#F0EEF4'},palRecentTitle:{fontSize:15,fontWeight:'800',color:C.ink},
  profileBtn:{width:36,height:36,borderRadius:18,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',...CARD_EDGE},
  seg:{flexDirection:'row',marginHorizontal:20,marginTop:8,padding:4,borderRadius:20,backgroundColor:'rgba(255,255,255,0.6)',gap:4},segItem:{flex:1,height:38,borderRadius:16,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6},segOn:{backgroundColor:'#fff',...SOFT_SHADOW,elevation:2},segText:{fontSize:14,fontWeight:'800'},segBadge:{minWidth:17,height:17,borderRadius:9,paddingHorizontal:4,backgroundColor:'#EF4444',alignItems:'center',justifyContent:'center'},
