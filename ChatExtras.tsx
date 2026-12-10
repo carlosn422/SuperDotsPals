@@ -14,7 +14,7 @@ export const ACTION_META:Record<ChatAction,{label:StringKey;icon:any}>={
 export function actionsFor(text:string):ChatAction[]{
  const t=text.toLowerCase(),out:ChatAction[]=[];
  if(/breath|calm down|relax|mindful|meditat|respir|calma|relaj|medita/.test(t))out.push('breathing');
- if(/water|hydrat|\bagua\b|hidrat/.test(t))out.push('water');
+ if(/water|hydrat|\baguas?\b|hidrat/.test(t))out.push('water');
  if(/\bhrv\b|trend|pattern|over the (past|last) week|tendencia|patr[oó]n|[uú]ltima semana/.test(t))out.push('trends');
  if(/remind|routine|schedule|bedtime|recordatorio|recu[eé]rda|rutina|horario|hora de dormir/.test(t))out.push('reminders');
  return out.slice(0,3);
