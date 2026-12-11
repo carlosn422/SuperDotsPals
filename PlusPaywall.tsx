@@ -54,7 +54,6 @@ export function openManageSubscriptions(){void Linking.openURL('https://apps.app
 export function PlusSettingsScreen({onBack,accent}:{onBack:()=>void;accent:string}){
  const {isPlus,plan,prices,showPaywall,restore,resetToFree}=usePlus();
  return <View style={{gap:14}}>
-  <TouchableOpacity style={s.back} onPress={onBack}><Ionicons name="chevron-back" size={18} color={accent}/><Text style={{color:accent,fontWeight:'800'}}>Settings</Text></TouchableOpacity>
   <View style={[s.card,{alignItems:'center',gap:10,paddingVertical:22}]} accessible accessibilityLabel={(isPlus?'MoodPals Plus':'MoodPals Free')+'. '+(isPlus&&plan?prices[plan].label+' plan':'Free plan')}>
    <PlusLogo/>
    <View style={[s.planChip,isPlus&&{backgroundColor:'#3AA9A1'}]}><Text style={[s.planChipText,isPlus&&{color:'#fff'}]}>{isPlus?(plan?`${prices[plan].label} plan`:'Plus active'):'Free plan'}</Text></View>
