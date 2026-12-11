@@ -213,6 +213,17 @@ export const en={
  'ww.faq4':"Watch widgets need watchOS 10 or later. Widget names show in English on the watch.",
  'help.contact':"Get in touch",
  'help.tips':"Tips",
+ // Pal memory (Settings › Privacy)
+ 'memory.title':"What your pal remembers",
+ 'memory.detail':"Say \"remember that…\" on a call or in chat, and your pal will check in about it later. Diary entries you log help too.",
+ 'memory.empty':"Nothing saved yet.",
+ 'memory.delete':"Delete",
+ 'memory.deleteAsk':"Delete this memory?",
+ 'memory.open':"New",
+ 'memory.better':"Better",
+ 'memory.same':"Same",
+ 'memory.worse':"Worse",
+ 'memory.resolved':"Resolved",
  // Side menu
  'menu.title':"Menu",
  'menu.open':"Open menu",

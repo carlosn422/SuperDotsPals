@@ -214,6 +214,17 @@ export const es:Strings={
  'ww.faq4':"Los widgets del reloj necesitan watchOS 10 o posterior. Sus nombres aparecen en inglés en el reloj.",
  'help.contact':"Contáctanos",
  'help.tips':"Consejos",
+ // Pal memory (Settings › Privacy)
+ 'memory.title':"Lo que tu pal recuerda",
+ 'memory.detail':"Di \"recuérdame que…\" en una llamada o en el chat y tu pal te preguntará por eso más adelante. Las notas que guardas en el diario también ayudan.",
+ 'memory.empty':"Aún no hay nada guardado.",
+ 'memory.delete':"Borrar",
+ 'memory.deleteAsk':"¿Borrar este recuerdo?",
+ 'memory.open':"Nuevo",
+ 'memory.better':"Mejor",
+ 'memory.same':"Igual",
+ 'memory.worse':"Peor",
+ 'memory.resolved':"Resuelto",
  // Side menu
  'menu.title':"Menú",
  'menu.open':"Abrir menú",

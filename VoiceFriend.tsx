@@ -209,7 +209,7 @@ export default function VoiceFriend({visible,onClose,companion='calm',topic,onTe
     if(await AudioManager.requestRecordingPermissions()!=='Granted')return fail(t('voice.micDenied'));
     const pal=voicePal(await loadVoicePal());
     if(!alive)return;
-    const {data,error:fnError}=await supabase.functions.invoke('voice-live-token',{body:{voice:pal.gender,pal:pal.id,lang:getLang(),...(resuming?{resume:resumeRef.current}:{})}});
+    const {data,error:fnError}=await supabase.functions.invoke('voice-live-token',{body:{voice:pal.gender,pal:pal.id,lang:getLang(),memory:true,...(resuming?{resume:resumeRef.current}:{})}});
     if(fnError){let msg=t('voice.startFailed');try{const d=await (fnError as any).context?.json?.();if(d?.code==='plus_required'){onClose();showPaywall('reflections');return}if(d?.code==='voice_limit'){if(alive){setLimit({cap:Number(d.cap)||15,resetsAt:d.resetsAt});setPhase('ended')}return}if(d?.error)msg=d.error}catch{}return fail(msg)}
     if(!alive||!data?.token)return;
     callId=data.callId||null;callStart=Date.now();resumeRef.current='';
@@ -287,6 +287,21 @@ export default function VoiceFriend({visible,onClose,companion='calm',topic,onTe
         const started=Date.now();
         if(!hangup)hangup=setInterval(()=>{if(!alive||!ctx)return;const idle=Date.now()-lastChunk>900&&ctx.currentTime>playEnd+0.4;if(idle||Date.now()-started>10000){clearInterval(hangup);void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);if(lowCall&&timeUp)pauseRef.current();else onClose()}},250);
         return null;
+       }
+       if(f.name==='remember'||f.name==='memory_check'){
+        try{
+         if(f.name==='remember'){
+          const note=String(f.args?.note||'').trim().slice(0,500);if(!note)throw Error('empty');
+          const {error}=await supabase.from('pal_memories').insert({note,feeling:f.args?.feeling?String(f.args.feeling).trim().slice(0,60):null,source:'call'});
+          if(error)throw error;
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          return {id:f.id,name:f.name,response:{result:'remembered'}};
+         }
+         const n=f.args?.rating==null?NaN:Math.round(Number(f.args.rating));
+         const {error}=await supabase.rpc('pal_memory_checked',{p_id:String(f.args?.id||''),p_status:String(f.args?.status||''),p_rating:n>=0&&n<=10?n:null});
+         if(error)throw error;
+         return {id:f.id,name:f.name,response:{result:'saved'}};
+        }catch{return {id:f.id,name:f.name,response:{error:'could not save'}}}
        }
        if(f.name!=='save_journal_entry')return {id:f.id,name:f.name,response:{error:'unknown tool'}};
        if(alive)setPhase('saving');

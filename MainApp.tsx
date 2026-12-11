@@ -34,6 +34,7 @@ import {WellnessToday,WellnessActions,WellnessTrends,WellnessHealth} from './Wel
 import {WatchThemesCard,LanguagePicker,TipCard,HelpPage} from './SettingsComponents';
 import {SideMenu,type MenuKey} from './SideMenu';
 import {WatchWidgetsPage} from './WatchWidgets';
+import {PalMemories} from './PalMemories';
 import {APP_THEME,MascotPlayback,CARD_EDGE} from './MoodMascot';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MoreSheet,{type MoreItem} from './MoreSheet';
@@ -398,7 +399,7 @@ const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.conte
     {settingsPage==='health'?<Card><Heading title={t('settings.healthAccess')}/><Text style={s.bodyMuted}>{t('settings.healthBody')}</Text><TouchableOpacity onPress={()=>go('Health')} style={[s.settingsAction,{backgroundColor:colors.pale}]}><Text style={[s.settingsActionText,{color:colors.accent}]}>{t('settings.openHealth')}</Text></TouchableOpacity></Card>:null}
     {settingsPage==='notifications'?<WellnessReminders/>:null}
     {settingsPage==='language'?<LanguagePicker/>:null}
-    {settingsPage==='privacy'?<View style={{gap:10}}><TipCard icon="lock-closed-outline" tint={2} text={t('settings.privateMoods')}/><TipCard icon="trash-outline" tint={4} text={t('settings.deleteAnytime')}/><TipCard icon="mail-outline" tint={1} text={t('settings.questions')}/></View>:null}
+    {settingsPage==='privacy'?<View style={{gap:10}}><PalMemories/><Text style={{fontSize:15,fontWeight:'900',color:'#252132',marginTop:8}}>{t('help.tips')}</Text><TipCard icon="lock-closed-outline" tint={2} text={t('settings.privateMoods')}/><TipCard icon="trash-outline" tint={4} text={t('settings.deleteAnytime')}/><TipCard icon="mail-outline" tint={1} text={t('settings.questions')}/></View>:null}
     {settingsPage==='help'?<HelpPage/>:null}
    </>}
   </ScrollView></LazyPage></View>
