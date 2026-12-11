@@ -5,17 +5,18 @@ import SwiftUI
 struct MugGlyph: View {
     var level: Double = 0.48
     var tint: Color? = nil
-    private static let cup = Color(red: 248 / 255, green: 228 / 255, blue: 221 / 255)
-    private static let handle = Color(red: 246 / 255, green: 220 / 255, blue: 211 / 255)
-    private static let rim = Color(red: 242 / 255, green: 211 / 255, blue: 200 / 255)
+    private static let cup = Color(red: 249 / 255, green: 227 / 255, blue: 218 / 255)
+    private static let line = Color(red: 224 / 255, green: 160 / 255, blue: 144 / 255)
+    private static let rim = Color(red: 239 / 255, green: 198 / 255, blue: 184 / 255)
     private static let coffee = Color(red: 169 / 255, green: 112 / 255, blue: 91 / 255)
 
     var body: some View {
         ZStack {
-            MugPart.handle.fill(tint?.opacity(0.35) ?? Self.handle)
+            MugPart.handle.fill(tint?.opacity(0.6) ?? Self.line)
             MugPart.cup.fill(tint?.opacity(0.22) ?? Self.cup)
             MugCoffee(level: level).fill(tint ?? Self.coffee)
             MugPart.rim.fill(tint?.opacity(0.35) ?? Self.rim)
+            MugPart.outline.fill(tint?.opacity(0.6) ?? Self.line)
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityHidden(true)
@@ -31,12 +32,13 @@ private struct MugSpace {
 }
 
 private enum MugPart: Shape {
-    case cup, rim, handle
+    case cup, rim, handle, outline
     func path(in r: CGRect) -> Path {
         let m = MugSpace(r)
         switch self {
         case .cup: return Path(roundedRect: m.rect(8, 10, 80, 78), cornerRadius: 16 * m.s)
         case .rim: return Path(roundedRect: m.rect(8, 10, 80, 10), cornerRadius: 5 * m.s)
+        case .outline: return Path(roundedRect: m.rect(10, 12, 76, 74), cornerRadius: 14 * m.s).strokedPath(StrokeStyle(lineWidth: 4 * m.s))
         case .handle:
             var p = Path()
             p.move(to: m.p(84, 26))
