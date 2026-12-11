@@ -45,14 +45,14 @@ private enum MugPart: Shape {
         let m = MugSpace(r)
         switch self {
         case .bowl: return m.bowl
-        case .outline: return m.bowl.strokedPath(StrokeStyle(lineWidth: 7 * m.s, lineJoin: .round))
+        case .outline: return m.bowl.strokedPath(StrokeStyle(lineWidth: 4.5 * m.s, lineJoin: .round))
         case .handle:
             var p = Path()
             p.move(to: m.p(74, 32))
             p.addLine(to: m.p(80, 32))
             p.addArc(center: m.p(80, 43), radius: 11 * m.s, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
             p.addLine(to: m.p(73, 54))
-            return p.strokedPath(StrokeStyle(lineWidth: 7 * m.s, lineCap: .round, lineJoin: .round))
+            return p.strokedPath(StrokeStyle(lineWidth: 4.5 * m.s, lineCap: .round, lineJoin: .round))
         }
     }
 }

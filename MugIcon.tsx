@@ -21,7 +21,7 @@ export function MugIcon({size=24,level=0.48,color}:{size?:number;level?:number;c
   <Defs><ClipPath id={id}><Path d={BOWL}/></ClipPath></Defs>
   <Path d={BOWL} fill={c.body}/>
   {level>0?<Path d={coffeePath(level,level*10)} fill={c.coffee} clipPath={`url(#${id})`}/>:null}
-  <Path d="M74 32 h6 a11 11 0 0 1 0 22 h-7" fill="none" stroke={c.line} strokeWidth={7} strokeLinecap="round" strokeLinejoin="round"/>
-  <Path d={BOWL} fill="none" stroke={c.line} strokeWidth={7} strokeLinejoin="round"/>
+  <Path d="M74 32 h6 a11 11 0 0 1 0 22 h-7" fill="none" stroke={c.line} strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round"/>
+  <Path d={BOWL} fill="none" stroke={c.line} strokeWidth={4.5} strokeLinejoin="round"/>
  </Svg>;
 }
