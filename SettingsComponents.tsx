@@ -46,6 +46,10 @@ export function SettingsItem({title,subtitle,icon,onPress}:{title:string;subtitl
  return <TouchableOpacity onPress={onPress} accessibilityRole="button" style={s.settingRow}><IconTile icon={icon} color={TILE_TINTS[tile][1]} size={46}/><View style={{flex:1,gap:3}}><Text style={s.title}>{title}</Text><Text style={s.subtitle}>{subtitle}</Text></View><Ionicons name="chevron-forward" size={17} color="#AAA4AF"/></TouchableOpacity>;
 }
 // Settings › Language: Automatic follows the iPhone; picking a language overrides it for the app, the pal and the Watch.
+// One tip per card, same look as the Settings rows.
+export function TipCard({icon,tint,text}:{icon:any;tint:number;text:string}){
+ return <View style={s.settingRow}><IconTile icon={icon} color={TILE_TINTS[tint][1]} size={46}/><Text style={[s.title,{flex:1,fontSize:14,fontWeight:'700',lineHeight:19}]}>{text}</Text></View>;
+}
 export function LanguagePicker(){
  useLang();
  const setting=getLangSetting(),device=LANGUAGES.find(l=>l.code===deviceLang())!.name;
