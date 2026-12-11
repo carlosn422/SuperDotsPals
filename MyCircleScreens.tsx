@@ -7,21 +7,22 @@ import * as Crypto from 'expo-crypto';
 import {CIRCLE_MOODS,CircleGroup,CircleMood,Friend,FriendRequest,FriendSharedMood,LITTLE_SIGNALS,MOOD_REACTIONS,MOOD_TINTS,REACTION_LABELS,SignalId,isToday,signalById,timeAgo,timeLeft,moodLabel} from './LittleSignalsData';
 import {CodePreview,activeFriendMoods,circleNewCount,familyFriend,friendName,isMoodNew,uniqueAudience,useCircle} from './CircleStore';
 import {usePlus} from './PlusStore';
-import {Avatar,CCard,CHeading,CRow,CT,Chip,EmptyState,MoodPalThumb,OfflineBanner,PrimaryButton,SampleDataNote,SignalBurst,SoftButton,ToggleRow,cs} from './CircleComponents';
-import {ConversationScreen,MessagesInbox,PersonAvatar,conversationRef,conversationsFor} from './CircleConversations';
+import {Avatar,CCard,CHeading,CRow,CT,Chip,EmptyState,MoodPalThumb,OfflineBanner,PrimaryButton,SampleDataNote,SheetGrabber,SignalBurst,SoftButton,ToggleRow,cs} from './CircleComponents';
+import {ConversationScreen,PersonAvatar,conversationRef,conversationsFor} from './CircleConversations';
 import CircleSignalSheet,{SentBubble,SignalPicker} from './CircleSignalSheet';
 import CircleActivity from './CircleActivity';
-import CircleRing from './CircleRing';
-import {KindnessCelebrationHost,KindnessChip,KindnessSheet} from './KindnessRewards';
+import CircleList from './CircleList';
+import {CheckinAnswer,IncomingCheckins,MissedAlertSettings} from './CircleCheckin';
+import {KindnessCelebrationHost,KindnessChip,KindnessSheet,holdCelebrations} from './KindnessRewards';
 
 export type CircleRoute=
  |{name:'home'}|{name:'invite';groupId?:string}|{name:'enterCode'}|{name:'requests';groupId?:string;groupName?:string}|{name:'assignGroups';requestId:string;groupId?:string;groupName?:string}
  |{name:'friends'}|{name:'friend';id:string}|{name:'groups'}|{name:'group';id?:string;draft?:GroupDraft}|{name:'permissions'}
  |{name:'share';mood:CircleMood}|{name:'send';friendId?:string;locked?:boolean}|{name:'signalSent';signal:SignalId;friendIds:string[]}
  |{name:'signalReceived';signalId:string}|{name:'friendMood';id:string}|{name:'room';id:string}|{name:'today'}
- |{name:'notifications'}|{name:'activity'}|{name:'widgets'}|{name:'circleSettings'}|{name:'revoked'}|{name:'fromNotification';ref:string}|{name:'chat';id:string;focus?:string};
+ |{name:'notifications'}|{name:'activity'}|{name:'widgets'}|{name:'circleSettings'}|{name:'revoked'}|{name:'fromNotification';ref:string}|{name:'chat';id:string;focus?:string}|{name:'checkin';id:string}|{name:'missedAlert'};
 
-const TITLES:Record<CircleRoute['name'],string>={chat:'Messages',circleSettings:'Circle Settings',fromNotification:'Circle',home:'Circle',invite:'Invite Friends',enterCode:'Enter Invite Code',requests:'Friend Requests',assignGroups:'Add to Groups',friends:'Friends',friend:'Friend',groups:'Manage Groups',group:'Group',permissions:'Mood Sharing',share:'Choose Audience',send:'Send a Little Signal',signalSent:'Signal Sent',signalReceived:'Little Signal',friendMood:'Shared Mood',room:'Your Mood',today:'Messages',notifications:'Circle Notifications',activity:'Activity',widgets:'Widgets',revoked:'Not Available'};
+const TITLES:Record<CircleRoute['name'],string>={checkin:'Check-in',missedAlert:'Missed Check-in',chat:'Messages',circleSettings:'Circle Settings',fromNotification:'Circle',home:'Circle',invite:'Invite Friends',enterCode:'Enter Invite Code',requests:'Friend Requests',assignGroups:'Add to Groups',friends:'Friends',friend:'Friend',groups:'Manage Groups',group:'Group',permissions:'Mood Sharing',share:'Choose Audience',send:'Send a Little Signal',signalSent:'Signal Sent',signalReceived:'Little Signal',friendMood:'Shared Mood',room:'Your Mood',today:'Messages',notifications:'Circle Notifications',activity:'Activity',widgets:'Widgets',revoked:'Not Available'};
 type GroupDraft={group:CircleGroup;knownFriendIds:string[]};
 const GROUP_ICONS=['heart','home','leaf','star','people','sunny','musical-notes','paw'] as const;
 const GROUP_COLORS=['#E76B8A','#488CD9','#3BA986','#E3A426','#7139E9','#D9704B'];
@@ -47,13 +48,20 @@ export default function CircleNavigator({initial=[{name:'home'}],exitLabel='Sett
   const props={id:route.id,focus:route.focus,onBack:back,onInfo:()=>push({name:'friend',id:route.id}),onSend:()=>push({name:'send',friendId:route.id})};
   return contentStyle?<ConversationScreen key={route.id} {...props} fill/>:<ConversationScreen key={route.id} {...props}/>;
  }
+ if(route.name==='send'&&contentStyle){return <View style={{flex:1}}>
+  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',paddingHorizontal:14,paddingVertical:8}}>
+   <TouchableOpacity onPress={back} accessibilityRole="button" accessibilityLabel="Back" style={{position:'absolute',left:14,padding:8}}><Ionicons name="chevron-back" size={22} color={CT.ink}/></TouchableOpacity>
+   <Text accessibilityRole="header" style={cs.title}>{TITLES.send}</Text>
+  </View>
+  <OfflineBanner/>
+  <SendSignal key={route.friendId||'all'} friendId={route.friendId} locked={route.locked} nav={nav} fill/>
+ </View>;}
  const isHome=(route.name==='home'||route.name==='today')&&stack.length===1;
  const circleCount=circleNewCount(store);
  const body=<View style={{gap:14}}>
   {isHome?<View style={{flexDirection:'row',alignItems:'center',gap:12,backgroundColor:'#FFFFFF',shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5},borderRadius:23,padding:18}}>
    <SuperdotMascot id="joy" size={72}/>
-   <View style={{flex:1,gap:4}}><Text style={{fontSize:11,letterSpacing:1,fontWeight:'900',color:'#7A6FA0'}}>MY CIRCLE</Text><Text style={{fontSize:26,fontWeight:'900',color:CT.ink}} accessibilityRole="header">Circle</Text><KindnessChip onPress={()=>setKind(true)}/></View>
-   <HeaderButton icon="notifications" label={circleCount?'Activity, '+circleCount+' new':'Activity'} count={circleCount} onPress={()=>push({name:'activity'})}/>
+   <View style={{flex:1,gap:4}}><Text style={{fontSize:11,letterSpacing:1,fontWeight:'900',color:'#7A6FA0'}}>MY CIRCLE</Text><View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}><Text style={{fontSize:26,fontWeight:'900',color:CT.ink}} accessibilityRole="header">Circle</Text><HeaderButton icon="notifications" label={circleCount?'Activity, '+circleCount+' new':'Activity'} count={circleCount} onPress={()=>push({name:'activity'})}/></View><KindnessChip onPress={()=>setKind(true)}/></View>
   </View>:
   <View style={{flexDirection: 'row', alignItems: 'center', justifyContent: 'center', position: 'relative'}}>
     {stack.length > 1 && (
@@ -95,6 +103,8 @@ function Screen({route,nav,mood,homeTab='messages',setHomeTab=()=>{}}:{route:Cir
   case 'activity':return <CircleActivity nav={nav}/>;
   case 'widgets':return <WidgetPreviews/>;
   case 'circleSettings':return <CircleSettings nav={nav}/>;
+  case 'checkin':return <CheckinAnswer id={route.id} onDone={()=>nav.replace({name:'today'})}/>;
+  case 'missedAlert':return <MissedAlertSettings/>;
   case 'fromNotification':return <OpenFromNotification id={route.ref} nav={nav}/>;
   case 'revoked':return <EmptyState mood="Sad" title="This mood is no longer available" detail="It may have expired after 24 hours, or the person stopped sharing with you. Shared moods are only visible to people they were shared with."/>;
  }
@@ -180,8 +190,9 @@ function AllFriendsSheet({visible,people,onClose,onOpen,onAdd}:{visible:boolean;
  const shown=sortPeople(people,'all').filter(p=>!term||p.f.name.toLowerCase().includes(term));
  const sections:{letter:string;items:Person[]}[]=[];
  shown.forEach(p=>{const ch=p.f.name.trim().charAt(0).toUpperCase();const letter=/[A-Z]/.test(ch)?ch:'#';const last=sections[sections.length-1];if(last&&last.letter===letter)last.items.push(p);else sections.push({letter,items:[p]})});
- return <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+  return <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
   <View style={{flex:1,backgroundColor:CT.background}}>
+   <SheetGrabber/>
    <View style={{flexDirection:'row',alignItems:'center',paddingHorizontal:20,paddingTop:18,paddingBottom:10}}>
     <Text accessibilityRole="header" style={{flex:1,fontSize:24,fontWeight:'900',color:CT.ink}}>All Friends</Text>
     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Done" onPress={onClose} hitSlop={10}><Text style={{color:CT.primary,fontWeight:'800',fontSize:16}}>Done</Text></TouchableOpacity>
@@ -231,8 +242,8 @@ function Home({nav,tab='messages',onTab=()=>{}}:{nav:Nav;tab?:HomeTab;onTab?:(t:
   <CircleSignalSheet visible={!!signal} initial={signal||undefined} onClose={()=>setSignal(false)} onInvite={()=>shareInvite()}/>
   {tab==='messages'?<>
   {pending?<RequestsCard pending={pending} onPress={()=>nav.push({name:'requests'})}/>:null}
-  <CircleRing onAdd={()=>shareInvite()} onOpen={id=>nav.push({name:'chat',id})} onSignal={ids=>setSignal(ids)} onGroup={id=>nav.push({name:'group',id})} onGroups={()=>nav.push({name:'groups'})}/>
-  <MessagesInbox onOpen={id=>nav.push({name:'chat',id})} onInvite={()=>shareInvite()} onSend={()=>setSignal([])}/>
+  <IncomingCheckins onOpen={id=>nav.push({name:'checkin',id})}/>
+  <CircleList onAdd={()=>shareInvite()} onOpen={id=>nav.push({name:'chat',id})} onSignal={ids=>setSignal(ids)} onGroup={id=>nav.push({name:'group',id})}/>
   <CCard style={{paddingVertical:4}}>
    <CRow icon="people" color="#8A63D2" title="People & groups" subtitle={store.friends.length+(store.friends.length===1?' friend':' friends')+' · '+store.groups.length+(store.groups.length===1?' group':' groups')} onPress={()=>onTab('people')}/>
    {store.friends.length?<CRow icon="person-add" color="#2E9A6B" title="Invite friends" subtitle="Share your personal code" onPress={()=>shareInvite()}/>:null}
@@ -270,6 +281,7 @@ function CircleSettings({nav}:{nav:Nav}){
   <CRow icon="people-outline" title="Friends" subtitle={store.friends.length+' approved friends'} onPress={()=>nav.push({name:'friends'})}/>
   <CRow icon="albums-outline" title="Manage Groups" subtitle={store.groups.map(g=>g.name).join(', ')||'Create your first group'} onPress={()=>nav.push({name:'groups'})}/>
   <CRow icon="happy-outline" title="Mood Sharing Settings" subtitle="Choose which moods each group can see" onPress={()=>nav.push({name:'permissions'})}/>
+  <CRow icon="hand-left-outline" title="Missed Check-in" subtitle={store.missed.on?(store.missed.paused?'Paused':'On'):'Off'} onPress={()=>nav.push({name:'missedAlert'})}/>
   <CRow icon="notifications-outline" title="Notification Settings" subtitle="Signals, reactions and lock-screen privacy" onPress={()=>nav.push({name:'notifications'})}/>
   <CRow icon="apps-outline" title="Home Screen Widgets" subtitle="Little Signals small and medium widgets" onPress={()=>nav.push({name:'widgets'})} last/>
  </CCard>;
@@ -325,7 +337,7 @@ function Invite({groupId,nav}:{groupId?:string;nav:Nav}){
  const picked=groupId?groups.find(g=>g.id===groupId):undefined;
  const def=groups.find(g=>g.isDefault)?.name;
  const incoming=requests.filter(r=>r.status==='pending'&&r.direction==='incoming');
- const [copied,setCopied]=useState(false),[options,setOptions]=useState(false);
+ const [copied,setCopied]=useState(false),[options,setOptions]=useState(true);
  useEffect(()=>{if(!copied)return;const t=setTimeout(()=>setCopied(false),2000);return()=>clearTimeout(t)},[copied]);
  const copy=async()=>{await Clipboard.setStringAsync(invite.code);setCopied(true)};
  const left=expiryLabel(invite.expiresAt);
@@ -604,10 +616,11 @@ function FriendPick({selected,onToggle}:{selected:string[];onToggle:(id:string)=
 }
 
 // After sending, the signal floats up in place (same as the Little Signal sheet), then goes back.
-function SendSignal({friendId,locked,nav}:{friendId?:string;locked?:boolean;nav:Nav}){
+function SendSignal({friendId,locked,nav,fill=false}:{friendId?:string;locked?:boolean;nav:Nav;fill?:boolean}){
  const [sent,setSent]=useState<{signal:SignalId;skipped:string[]}|null>(null);
- return <View>
-  <SignalPicker initial={friendId?[friendId]:[]} locked={locked&&!!friendId} onInvite={()=>nav.push({name:'invite'})} onSent={(signal,_ids,skipped)=>setSent({signal,skipped})}/>
+ useEffect(()=>{holdCelebrations(true);return()=>holdCelebrations(false)},[]);
+ return <View style={fill?{flex:1}:undefined}>
+  <SignalPicker fill={fill} initial={friendId?[friendId]:[]} locked={locked&&!!friendId} onInvite={()=>nav.push({name:'invite'})} onSent={(signal,_ids,skipped)=>setSent({signal,skipped})}/>
   {sent?<SentBubble signal={sent.signal} skipped={sent.skipped} onDone={nav.back}/>:null}
  </View>;
 }

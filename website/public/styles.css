@@ -589,11 +589,11 @@ footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:10px;paddin
 .sb-demo .screen>*{position:absolute}
 .sb-base,.sb-lock{inset:0;width:100%;height:100%;object-fit:cover;object-position:top}
 .sb-lock{opacity:0;transition:opacity .6s}.sb-demo .locked .sb-lock{opacity:1}
-.sb-ring{left:69.7%;top:35.1%;width:15.2%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#60D3A1;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-family:ui-rounded,"SF Pro Rounded",Nunito,sans-serif}
+.sb-ring{left:50%;top:74%;width:15.2%;aspect-ratio:1;transform:translate(-50%,-50%);border-radius:50%;background:#60D3A1;color:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;font-family:ui-rounded,"SF Pro Rounded",Nunito,sans-serif}
 .sb-ring b{font-size:7.6cqw;font-weight:900}.sb-ring small{font-size:3.6cqw;font-weight:800;margin-top:.4cqw}
 .sb-ring::after{content:"";position:absolute;inset:-6%;border-radius:50%;background:conic-gradient(#fff calc(var(--p,.25)*360deg),rgba(255,255,255,.25) 0);-webkit-mask:radial-gradient(closest-side,transparent 84%,#000 86%);mask:radial-gradient(closest-side,transparent 84%,#000 86%);opacity:0;transition:opacity .3s}
 .sb-ring.adjust::after{opacity:1}
-.sb-pill{left:69.9%;top:44.6%;width:17.6%;height:2.6%;transform:translate(-50%,-50%);background:#F6F6F6;color:#0E1820;border-radius:99px;display:grid;place-items:center;font:900 5cqw/1 ui-rounded,"SF Pro Rounded",Nunito,sans-serif}
+.sb-pill{left:50%;top:83%;width:17.6%;height:2.6%;transform:translate(-50%,-50%);background:#F6F6F6;color:#0E1820;border-radius:99px;display:grid;place-items:center;font:900 5cqw/1 ui-rounded,"SF Pro Rounded",Nunito,sans-serif}
 .sb-pop{left:9%;width:62%;background:#fff;border-radius:5cqw;padding:3.5cqw;box-shadow:0 10px 30px rgba(20,40,30,.25);font:800 4.4cqw/1.2 Nunito,sans-serif;color:#1d2b24;opacity:0;transform:translateY(4%) scale(.96);transition:opacity .25s,transform .25s;z-index:2}
 .sb-pop.open{opacity:1;transform:none}
 .sb-pop p{margin:0 0 2cqw;font-size:3.6cqw;color:#2E9E6C;text-transform:uppercase;letter-spacing:.04em}

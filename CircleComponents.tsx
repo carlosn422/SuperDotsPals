@@ -24,6 +24,8 @@ export function MoodPalThumb({mood,size=44,animate=false}:{mood:CircleMood;size?
  return <SuperdotMascot id={mood} size={size} preview animate={animate}/>;
 }
 export function MoodTag({mood}:{mood:CircleMood}){const t=MOOD_TINTS[mood];return <View style={{backgroundColor:t.tint,paddingHorizontal:9,paddingVertical:4,borderRadius:10,alignSelf:'flex-start'}}><Text style={{color:t.color,fontWeight:'800',fontSize:11}}>{moodLabel(mood)}</Text></View>;}
+// Grab bar at the top of a page sheet, so it's clear it can be swiped down to close.
+export function SheetGrabber(){return <View accessible={false} style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6',alignSelf:'center',marginTop:8}}/>;}
 export function CCard({children,style}:{children:React.ReactNode;style?:any}){return <View style={[cs.card,style]}>{children}</View>;}
 export function CHeading({title,detail,action,onAction}:{title:string;detail?:string;action?:string;onAction?:()=>void}){
  return <View style={{flexDirection:'row',alignItems:'flex-end',justifyContent:'space-between',marginTop:4}}>
