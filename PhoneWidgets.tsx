@@ -66,7 +66,7 @@ function Scene({children,h=170,hand}:{children:React.ReactNode;h?:number;hand:{l
    <View style={g.bar}><View style={[g.barPill,{backgroundColor:PEACH}]}/><View style={g.island}/><View style={[g.barPill,{backgroundColor:'#fff'}]}/></View>
    {children}
   </View>
-  <View style={[g.hand,hand]}><MaterialCommunityIcons name="hand-pointing-up" size={46} color={HAND}/></View>
+  <View style={[g.hand,hand]}><MaterialCommunityIcons name="hand-pointing-up" size={46} color={HAND} style={g.handIcon}/></View>
  </View>;
 }
 const Tile=({minus=true}:{minus?:boolean})=><View style={g.tile}>{minus?<View style={g.minus}><View style={g.dash}/></View>:null}</View>;
@@ -165,6 +165,7 @@ const g=StyleSheet.create({
  barPill:{width:30,height:10,borderRadius:5},
  island:{width:66,height:15,borderRadius:8,backgroundColor:OL},
  hand:{position:'absolute'},
+ handIcon:{textShadowColor:'#fff',textShadowRadius:5,textShadowOffset:{width:0,height:0}},
  tiles:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:16,paddingHorizontal:2},
  tile:{width:36,height:36,borderRadius:10,backgroundColor:'#fff'},
  minus:{position:'absolute',left:-5,top:-5,width:13,height:13,borderRadius:7,backgroundColor:OL,alignItems:'center',justifyContent:'center'},
