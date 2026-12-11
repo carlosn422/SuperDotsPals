@@ -57,12 +57,12 @@ export function SideMenu({open,onClose,onPick,isGuest,canSignal,appleLink,langua
     {isGuest?<View style={m.card}><Row icon="person-circle-outline" color="#9B7BC8" label={t('settings.createAccount')} onPress={()=>pick('account')} last/></View>:<AccountSummary accent={APP_THEME.primary} onPlus={()=>pick('plus')}/>}
     <View style={{gap:10}}>
      <Text style={m.section}>{t('menu.quick')}</Text>
-     <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginHorizontal:-16}} contentContainerStyle={{paddingHorizontal:16,gap:10}}>
+     <View style={m.quickCard}>
       {quick.map(([k,icon,label,color])=><Pressable key={k} accessibilityRole="button" accessibilityLabel={t(label)} onPress={()=>pick(k)} style={({pressed})=>[m.quick,pressed&&{opacity:.7}]}>
-       <IconTile icon={icon} color={color} size={40}/>
+       <IconTile icon={icon} color={color} size={44}/>
        <Text style={m.quickText} numberOfLines={2}>{t(label)}</Text>
       </Pressable>)}
-     </ScrollView>
+     </View>
     </View>
     <View style={m.card}>
      {MAIN.map(([k,icon,label,color])=><Row key={k} icon={icon} color={color} label={t(label)} onPress={()=>pick(k)}/>)}
@@ -91,8 +91,9 @@ const m=StyleSheet.create({
  rowLine:{borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:'#E7E4EC'},
  rowText:{flex:1,fontSize:15,fontWeight:'800',color:'#252132'},
  rowValue:{fontSize:12,color:'#888493',maxWidth:140},
- quick:{width:84,backgroundColor:'#fff',borderRadius:18,padding:10,gap:8,alignItems:'flex-start',...CARD_EDGE},
- quickText:{fontSize:12,fontWeight:'800',color:'#252132',lineHeight:15},
+ quickCard:{backgroundColor:'#fff',borderRadius:21,paddingVertical:12,paddingHorizontal:4,flexDirection:'row',flexWrap:'wrap',rowGap:12,...CARD_EDGE},
+ quick:{width:'25%',alignItems:'center',gap:6,paddingHorizontal:2},
+ quickText:{fontSize:11,fontWeight:'700',color:'#252132',lineHeight:14,textAlign:'center'},
  signOut:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,backgroundColor:'#EDEBF0',borderRadius:16,paddingVertical:14},
  signOutText:{fontSize:15,fontWeight:'800',color:'#5E5A6B'}
 });
