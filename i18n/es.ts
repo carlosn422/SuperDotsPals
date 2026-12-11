@@ -212,6 +212,8 @@ export const es:Strings={
  'ww.faq2':"¿No aparece MoodPals? Instala la app del reloj: abre la app Watch en tu iPhone y toca Instalar junto a MoodPals.",
  'ww.faq3':"watchOS limita qué tan seguido se actualizan los widgets, así que los datos pueden tardar hasta 30 minutos.",
  'ww.faq4':"Los widgets del reloj necesitan watchOS 10 o posterior. Sus nombres aparecen en inglés en el reloj.",
+ 'help.contact':"Contáctanos",
+ 'help.tips':"Consejos",
  // Side menu
  'menu.title':"Menú",
  'menu.open':"Abrir menú",
@@ -220,7 +222,7 @@ export const es:Strings={
  'menu.resources':"Recursos",
  'menu.subscription':"Suscripción",
  'menu.crisis':"Línea 988",
- 'menu.crisisSub':"EE. UU. · 24/7",
+ 'menu.crisisSub':"Llama o escribe, 24/7 (solo EE. UU.)",
  'menu.text':"Enviar texto",
  'menu.email':"Escríbenos",
  'menu.watchWidgets':"Widgets del reloj",

@@ -1,6 +1,6 @@
 import {IconTile} from './IconTile';
 import React from 'react';
-import {View,Text,TouchableOpacity,ScrollView,StyleSheet,Alert} from 'react-native';
+import {View,Text,TouchableOpacity,ScrollView,StyleSheet,Alert,Linking} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import SuperdotMascot from './SuperdotMascot';
 import {t,useLang,getLangSetting,setLangSetting,deviceLang,LANGUAGES,type LangSetting} from './i18n';
@@ -49,6 +49,25 @@ export function SettingsItem({title,subtitle,icon,onPress}:{title:string;subtitl
 // One tip per card, same look as the Settings rows.
 export function TipCard({icon,tint,text}:{icon:any;tint:number;text:string}){
  return <View style={s.settingRow}><IconTile icon={icon} color={TILE_TINTS[tint][1]} size={46}/><Text style={[s.title,{flex:1,fontSize:14,fontWeight:'700',lineHeight:19}]}>{text}</Text></View>;
+}
+function ActionCard({icon,tint,title,sub,onPress}:{icon:any;tint:number;title:string;sub:string;onPress:()=>void}){
+ return <TouchableOpacity accessibilityRole="button" accessibilityLabel={title+'. '+sub} onPress={onPress} style={s.settingRow}>
+  <IconTile icon={icon} color={TILE_TINTS[tint][1]} size={46}/>
+  <View style={{flex:1,gap:3}}><Text style={s.title}>{title}</Text><Text style={s.subtitle}>{sub}</Text></View>
+  <Ionicons name="chevron-forward" size={18} color="#B5B0BE"/>
+ </TouchableOpacity>;
+}
+/** Settings › Help & Support: ways to reach us or get help now, then quick tips. */
+export function HelpPage(){
+ const crisis=()=>Alert.alert(t('menu.crisis'),t('menu.crisisSub'),[{text:t('pal.call'),onPress:()=>void Linking.openURL('tel:988')},{text:t('menu.text'),onPress:()=>void Linking.openURL('sms:988')},{text:t('common.cancel'),style:'cancel'}]);
+ return <View style={{gap:10}}>
+  <Text style={[s.title,{fontSize:15,fontWeight:'900',marginTop:2}]}>{t('help.contact')}</Text>
+  <ActionCard icon="mail-outline" tint={1} title={t('menu.email')} sub="hello@moodpals.com" onPress={()=>void Linking.openURL('mailto:hello@moodpals.com')}/>
+  <ActionCard icon="call-outline" tint={3} title={t('menu.crisis')} sub={t('menu.crisisSub')} onPress={crisis}/>
+  <Text style={[s.title,{fontSize:15,fontWeight:'900',marginTop:8}]}>{t('help.tips')}</Text>
+  <TipCard icon="person-circle-outline" tint={0} text={t('settings.changeGoals')}/>
+  <TipCard icon="key-outline" tint={3} text={t('settings.forgot')}/>
+ </View>;
 }
 export function LanguagePicker(){
  useLang();

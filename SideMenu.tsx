@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Alert,Animated,Modal,Platform,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,Linking} from 'react-native';
+import {Animated,Modal,Platform,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,Linking} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {IconTile} from './IconTile';
@@ -43,8 +43,6 @@ export function SideMenu({open,onClose,onPick,isGuest,canSignal,appleLink,langua
  const quick=QUICK.filter(([k])=>k!=='signal'||canSignal);
  const resources:[string,string,string,string|undefined,()=>void][]=[
   ['help-circle-outline','#C98A0B',t('settings.help'),undefined,()=>pick('help')],
-  ['call-outline','#DA4B31',t('menu.crisis'),t('menu.crisisSub'),()=>Alert.alert(t('menu.crisis'),t('menu.crisisSub'),[{text:t('pal.call'),onPress:()=>void Linking.openURL('tel:988')},{text:t('menu.text'),onPress:()=>void Linking.openURL('sms:988')},{text:t('common.cancel'),style:'cancel'}])],
-  ['mail-outline','#4A8CFF',t('menu.email'),undefined,()=>void Linking.openURL('mailto:hello@moodpals.com')],
   ['open-outline','#23966A','moodpals.com',undefined,()=>void Linking.openURL('https://moodpals.com')]
  ];
  return <Modal visible={shown} transparent animationType="none" onRequestClose={onClose} onDismiss={flush} statusBarTranslucent>

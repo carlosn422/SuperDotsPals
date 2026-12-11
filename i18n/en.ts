@@ -211,6 +211,8 @@ export const en={
  'ww.faq2':"MoodPals isn't in the list? Install the watch app: open the Watch app on your iPhone and tap Install next to MoodPals.",
  'ww.faq3':"watchOS limits how often widgets refresh, so numbers can take up to 30 minutes to update.",
  'ww.faq4':"Watch widgets need watchOS 10 or later. Widget names show in English on the watch.",
+ 'help.contact':"Get in touch",
+ 'help.tips':"Tips",
  // Side menu
  'menu.title':"Menu",
  'menu.open':"Open menu",
@@ -219,7 +221,7 @@ export const en={
  'menu.resources':"Resources",
  'menu.subscription':"Subscription",
  'menu.crisis':"988 Lifeline",
- 'menu.crisisSub':"US · 24/7",
+ 'menu.crisisSub':"Call or text, 24/7 (US only)",
  'menu.text':"Text",
  'menu.email':"Email us",
  'menu.watchWidgets':"Watch widgets",

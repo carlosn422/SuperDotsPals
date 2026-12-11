@@ -31,7 +31,7 @@ import {SignalPicker,SentBubble} from './CircleSignalSheet';
 import {KindnessCelebrationHost,holdCelebrations} from './KindnessRewards';
 import type {SignalId} from './LittleSignalsData';
 import {WellnessToday,WellnessActions,WellnessTrends,WellnessHealth} from './WellnessDesignScreens';
-import {WatchThemesCard,LanguagePicker,TipCard} from './SettingsComponents';
+import {WatchThemesCard,LanguagePicker,TipCard,HelpPage} from './SettingsComponents';
 import {SideMenu,type MenuKey} from './SideMenu';
 import {WatchWidgetsPage} from './WatchWidgets';
 import {APP_THEME,MascotPlayback,CARD_EDGE} from './MoodMascot';
@@ -399,7 +399,7 @@ const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.conte
     {settingsPage==='notifications'?<WellnessReminders/>:null}
     {settingsPage==='language'?<LanguagePicker/>:null}
     {settingsPage==='privacy'?<View style={{gap:10}}><TipCard icon="lock-closed-outline" tint={2} text={t('settings.privateMoods')}/><TipCard icon="trash-outline" tint={4} text={t('settings.deleteAnytime')}/><TipCard icon="mail-outline" tint={1} text={t('settings.questions')}/></View>:null}
-    {settingsPage==='help'?<View style={{gap:10}}><TipCard icon="person-circle-outline" tint={0} text={t('settings.changeGoals')}/><TipCard icon="key-outline" tint={3} text={t('settings.forgot')}/><TipCard icon="mail-outline" tint={1} text={t('settings.stuck')}/></View>:null}
+    {settingsPage==='help'?<HelpPage/>:null}
    </>}
   </ScrollView></LazyPage></View>
   </View>
