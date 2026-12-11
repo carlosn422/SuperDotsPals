@@ -161,6 +161,8 @@ final class WatchThemeSync: ObservableObject {
                 WatchStressStore.saveHistory(hrv: store.hrvHistory.map { HealthPoint(value: $0.value, date: $0.date) },
                                              rhr: store.restingHeartHistory.map { HealthPoint(value: $0.value, date: $0.date) })
                 WidgetHealth.save(hrv: store.latestHRV, restingHeart: store.latestRestingHeartRate, steps: store.latestSteps, sleepMinutes: store.latestSleepMinutes)
+                // Phone drink logs reach the watch-face totals on the regular sync too.
+                await WatchDrinks.shared.refresh()
     
         } catch {
             NSLog("[WatchSync] Health sync failed: %@", error.localizedDescription)

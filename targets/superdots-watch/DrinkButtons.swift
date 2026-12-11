@@ -54,7 +54,10 @@ final class WatchDrinks: ObservableObject {
         defer { busy = false }
         await syncTaps()
         do {
-            let next = Self.latest(try await todayRows(), habit) + (habit == "water" ? waterTap : caffeineTap)
+            let rows = try await todayRows()
+            water = Self.latest(rows, "water")
+            caffeine = Self.latest(rows, "caffeine")
+            let next = Self.latest(rows, habit) + (habit == "water" ? waterTap : caffeineTap)
             let row: [String: Any] = ["user_id": WatchThemeSync.shared.accountId, "habit": habit, "amount": next, "unit": habit == "water" ? "oz" : "mg"]
             let body = try JSONSerialization.data(withJSONObject: [row])
             _ = try await WatchThemeSync.shared.restRequest("/rest/v1/habit_entries", method: "POST", body: body, headers: ["Prefer": "return=minimal"])
