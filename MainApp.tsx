@@ -178,7 +178,7 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
  const lang=useLang(),langSetting=getLangSetting();
  const [watchesPage,setWatchesPage]=useState<'main'|'themes'>('main');
  const [settingsPage,setSettingsPage]=useState<'main'|'watch'|'devices'|'health'|'notifications'|'privacy'|'help'|'language'|'circle'|'watchThemes'|'plus'|'account'|'delete'|'family'>('main');
- const settingsSub=moreScreen==='Settings'&&!['main','account','delete','family'].includes(settingsPage);
+ const settingsSub=moreScreen==='Settings'&&['watch','devices','health','notifications','privacy','help','language'].includes(settingsPage);
  const [familyTarget,setFamilyTarget]=useState<{childId?:string;profileId?:string;add?:boolean;start?:boolean;at:number}|null>(null);
  // Each Settings sub-page opens at its top, not at the list's scroll position.
  useEffect(()=>{settingsScroll.current?.scrollTo({y:0,animated:false})},[settingsPage]);
