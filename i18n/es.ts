@@ -179,7 +179,7 @@ export const es:Strings={
  'menu.resources':"Recursos",
  'menu.subscription':"Suscripción",
  'menu.crisis':"Línea de crisis 988",
- 'menu.crisisSub':"Llama o escribe, 24/7",
+ 'menu.crisisSub':"Solo EE. UU. · llama o escribe, 24/7",
  'menu.text':"Enviar texto",
  'menu.email':"Escríbenos",
  'menu.watchWidgets':"Widgets del reloj",

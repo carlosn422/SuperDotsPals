@@ -178,7 +178,7 @@ export const en={
  'menu.resources':"Resources",
  'menu.subscription':"Subscription",
  'menu.crisis':"Crisis line 988",
- 'menu.crisisSub':"Call or text, 24/7",
+ 'menu.crisisSub':"US only · call or text, 24/7",
  'menu.text':"Text",
  'menu.email':"Email us",
  'menu.watchWidgets':"Watch widgets",
