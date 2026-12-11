@@ -1,56 +1,63 @@
 import SwiftUI
 
-/// MoodPals coffee mug (same drawing as MugIcon.tsx in the app): a pink mug with a handle, coffee filled to `level` (0...1).
-/// Pass `tint` for a one-colour mug; leave it nil for full colour.
+/// MoodPals coffee cup (same drawing as MugIcon.tsx in the app): an orange outlined cup with a handle, coffee filled to `level` (0...1).
+/// Pass `tint` for a one-colour cup; leave it nil for full colour.
 struct MugGlyph: View {
     var level: Double = 0.48
     var tint: Color? = nil
-    private static let cup = Color(red: 249 / 255, green: 227 / 255, blue: 218 / 255)
-    private static let line = Color(red: 217 / 255, green: 142 / 255, blue: 122 / 255)
-    private static let rim = Color(red: 239 / 255, green: 198 / 255, blue: 184 / 255)
+    private static let body = Color(red: 255 / 255, green: 246 / 255, blue: 238 / 255)
+    private static let line = Color(red: 193 / 255, green: 100 / 255, blue: 42 / 255)
     private static let coffee = Color(red: 169 / 255, green: 112 / 255, blue: 91 / 255)
 
     var body: some View {
         ZStack {
-            MugPart.handle.fill(tint?.opacity(0.6) ?? Self.line)
-            MugPart.cup.fill(tint?.opacity(0.22) ?? Self.cup)
-            MugCoffee(level: level).fill(tint ?? Self.coffee)
-            MugPart.rim.fill(tint?.opacity(0.35) ?? Self.rim)
-            MugPart.outline.fill(tint?.opacity(0.6) ?? Self.line)
+            MugPart.bowl.fill(tint?.opacity(0.22) ?? Self.body)
+            MugCoffee(level: level).fill(tint?.opacity(0.6) ?? Self.coffee)
+            MugPart.handle.fill(tint ?? Self.line)
+            MugPart.outline.fill(tint ?? Self.line)
         }
         .aspectRatio(1, contentMode: .fit)
         .accessibilityHidden(true)
     }
 }
 
-/// Maps the mug's 90 x 90 drawing space (x from 15, y from 4) onto `r`.
+/// Maps the cup's 88 x 88 drawing space (x from 8, y from 6) onto `r`.
 private struct MugSpace {
     let s: CGFloat, ox: CGFloat, oy: CGFloat
-    init(_ r: CGRect) { s = min(r.width, r.height) / 90; ox = r.midX - 60 * s; oy = r.midY - 49 * s }
+    init(_ r: CGRect) { s = min(r.width, r.height) / 88; ox = r.midX - 52 * s; oy = r.midY - 50 * s }
     func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: ox + x * s, y: oy + y * s) }
     func rect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: ox + x * s, y: oy + y * s, width: w * s, height: h * s) }
+    var bowl: Path {
+        var p = Path()
+        p.move(to: self.p(14, 24))
+        p.addLine(to: self.p(74, 24))
+        p.addLine(to: self.p(74, 48))
+        p.addCurve(to: self.p(44, 76), control1: self.p(74, 66), control2: self.p(62, 76))
+        p.addCurve(to: self.p(14, 48), control1: self.p(26, 76), control2: self.p(14, 66))
+        p.closeSubpath()
+        return p
+    }
 }
 
 private enum MugPart: Shape {
-    case cup, rim, handle, outline
+    case bowl, outline, handle
     func path(in r: CGRect) -> Path {
         let m = MugSpace(r)
         switch self {
-        case .cup: return Path(roundedRect: m.rect(18, 11, 60, 76), cornerRadius: 14 * m.s)
-        case .rim: return Path(roundedRect: m.rect(22, 17, 52, 6), cornerRadius: 3 * m.s)
-        case .outline: return Path(roundedRect: m.rect(21, 14, 54, 70), cornerRadius: 11 * m.s).strokedPath(StrokeStyle(lineWidth: 6 * m.s))
+        case .bowl: return m.bowl
+        case .outline: return m.bowl.strokedPath(StrokeStyle(lineWidth: 7 * m.s, lineJoin: .round))
         case .handle:
             var p = Path()
-            p.move(to: m.p(78, 28))
-            p.addLine(to: m.p(84, 28))
-            p.addArc(center: m.p(84, 42), radius: 14 * m.s, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
-            p.addLine(to: m.p(78, 56))
-            return p.strokedPath(StrokeStyle(lineWidth: 8 * m.s))
+            p.move(to: m.p(74, 32))
+            p.addLine(to: m.p(80, 32))
+            p.addArc(center: m.p(80, 43), radius: 11 * m.s, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
+            p.addLine(to: m.p(73, 54))
+            return p.strokedPath(StrokeStyle(lineWidth: 7 * m.s, lineCap: .round, lineJoin: .round))
         }
     }
 }
 
-/// Coffee inside the mug, up to `level`, with a small wave on top.
+/// Coffee inside the cup, up to `level`, with a small wave on top.
 private struct MugCoffee: Shape {
     var level: Double
     var animatableData: Double {
@@ -61,8 +68,8 @@ private struct MugCoffee: Shape {
         let l = min(max(level, 0), 1)
         guard l > 0 else { return Path() }
         let m = MugSpace(r)
-        let inner = m.rect(21, 22, 54, 62)
-        let top = inner.maxY - inner.height * l, amp = l >= 1 ? 0 : 4 * m.s
+        let inner = m.rect(14, 30, 64, 46)
+        let top = inner.maxY - inner.height * l, amp = l >= 1 ? 0 : 3 * m.s
         var w = Path()
         w.move(to: CGPoint(x: inner.minX, y: inner.maxY))
         w.addLine(to: CGPoint(x: inner.minX, y: top))
@@ -71,6 +78,6 @@ private struct MugCoffee: Shape {
         }
         w.addLine(to: CGPoint(x: inner.maxX, y: inner.maxY))
         w.closeSubpath()
-        return w.intersection(Path(roundedRect: inner, cornerRadius: 11 * m.s))
+        return w.intersection(m.bowl)
     }
 }
