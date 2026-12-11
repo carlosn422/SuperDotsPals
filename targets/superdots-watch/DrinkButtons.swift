@@ -178,12 +178,13 @@ private struct Wave: Shape {
 /// Latest numbers for the HRV, Sleep, Resting heart, Steps, Water and Caffeine widgets (HealthComplications.swift).
 enum WidgetHealth {
     private static var defaults: UserDefaults? { UserDefaults(suiteName: "group.com.superdotspals.wellnest.watch") }
-    static func save(hrv: Double?, restingHeart: Double?, steps: Double?, sleepMinutes: Double?) {
-        let values = ["widget.hrv": hrv, "widget.rhr": restingHeart, "widget.steps": steps, "widget.sleepMin": sleepMinutes]
+    static func save(hrv: Double?, restingHeart: Double?, steps: Double?, stepsAt: Date?, sleepMinutes: Double?, sleepAt: Date?) {
+        let values: [String: Double?] = ["widget.hrv": hrv, "widget.rhr": restingHeart,
+                                         "widget.steps": steps, "widget.stepsAt": stepsAt?.timeIntervalSince1970,
+                                         "widget.sleepMin": sleepMinutes, "widget.sleepAt": sleepAt?.timeIntervalSince1970]
         var changed = false
-        for (key, value) in values {
-            guard let value, defaults?.object(forKey: key) as? Double != value else { continue }
-            defaults?.set(value, forKey: key)
+        for (key, value) in values where defaults?.object(forKey: key) as? Double != value {
+            if let value { defaults?.set(value, forKey: key) } else { defaults?.removeObject(forKey: key) }
             changed = true
         }
         if changed { WidgetCenter.shared.reloadAllTimelines() }

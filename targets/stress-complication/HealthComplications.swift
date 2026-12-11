@@ -10,8 +10,11 @@ struct HealthSnapshot {
         let d = UserDefaults(suiteName: "group.com.superdotspals.wellnest.watch")
         func num(_ key: String) -> Double? { d?.object(forKey: key) as? Double }
         let today = (d?.double(forKey: "widget.drinksDay") ?? 0) == Calendar.current.startOfDay(for: date).timeIntervalSince1970
-        return HealthSnapshot(hrv: num("widget.hrv"), restingHeart: num("widget.rhr"), steps: num("widget.steps"),
-                              sleepMinutes: num("widget.sleepMin"),
+        // Steps count only for today; sleep only for the most recent night.
+        let stepsToday = num("widget.stepsAt").map { Calendar.current.isDate(Date(timeIntervalSince1970: $0), inSameDayAs: date) } ?? false
+        let sleepRecent = num("widget.sleepAt").map { date.timeIntervalSince1970 - $0 < 36 * 3600 } ?? false
+        return HealthSnapshot(hrv: num("widget.hrv"), restingHeart: num("widget.rhr"), steps: stepsToday ? num("widget.steps") : nil,
+                              sleepMinutes: sleepRecent ? num("widget.sleepMin") : nil,
                               water: today ? num("widget.water") ?? 0 : 0, caffeine: today ? num("widget.caffeine") ?? 0 : 0)
     }
 }
