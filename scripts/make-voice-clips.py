@@ -3,7 +3,7 @@
 Usage: GEMINI_API_KEY=... python3 scripts/make-voice-clips.py es
 Writes assets/voice/pals/<lang>/<pal>.m4a and assets/voice/samples/<lang>/<pal>.m4a, loudness-matched
 to the English clips, and prints the sample-call line start times for VoiceFriend.tsx."""
-import base64, json, os, re, subprocess, sys, tempfile, time, urllib.request
+import array, base64, json, math, os, re, subprocess, sys, tempfile, time, urllib.request
 
 PALS = {'maya': ('Sulafat', 'f'), 'lily': ('Aoede', 'f'), 'grace': ('Vindemiatrix', 'f'),
         'leo': ('Achird', 'm'), 'sam': ('Umbriel', 'm'), 'max': ('Puck', 'm')}
@@ -45,6 +45,22 @@ def tts(text, voice):
             print('retry', voice, e, file=sys.stderr); time.sleep(20 * (attempt + 1))
     raise SystemExit('TTS failed')
 
+def cut_static(pcm,sr=24000):
+    """Mutes the short static burst Gemini TTS can leave at the end of a line (a sudden loud blip before the trailing silence)."""
+    a=array.array('h',pcm); w=sr//100; n=len(a)//w
+    db=[]
+    for i in range(n):
+        s=a[i*w:(i+1)*w]; r=math.sqrt(sum(x*x for x in s)/w); db.append(20*math.log10(r/32768) if r else -120)
+    ends=[k for k in range(1,n) if db[k]<-55 and db[k-1]>=-55 and all(d<-55 for d in db[k:k+30])]+[n]
+    for e in ends:
+        for k in range(max(2,e-20),e):
+            if db[k]>-22 and min(db[k-2:k])<-35 and db[k]-min(db[k-2:k])>20 and any(d<-60 for d in db[k+2:e]):
+                s=k*w; stop=len(a) if e==n else e*w
+                for i in range(s,stop): a[i]=0
+                for i in range(max(0,s-w),s): a[i]=int(a[i]*(s-i)/w)
+                break
+    return a.tobytes()
+
 def trim(pcm):
     """Cuts leading/trailing silence from 24 kHz 16-bit mono PCM, keeping 0.1 s on each side."""
     cut = 'silenceremove=start_periods=1:start_threshold=-45dB:start_silence=0.1'
@@ -67,10 +83,10 @@ only = sys.argv[2:] or list(PALS)
 times = {}
 for pal in only:
     voice, g = PALS[pal]
-    encode(trim(tts(t['hello'][pal], voice)), f'{ROOT}/pals/{pal}.m4a', f'{ROOT}/pals/{lang}/{pal}.m4a')
+    encode(trim(cut_static(tts(t['hello'][pal], voice))), f'{ROOT}/pals/{pal}.m4a', f'{ROOT}/pals/{lang}/{pal}.m4a')
     pcm, marks = b'', []
     for who, line in t['sample']:
-        clip = trim(tts(line, voice if who == 'pal' else CALLER[g]))
+        clip = trim(cut_static(tts(line, voice if who == 'pal' else CALLER[g])))
         marks.append(round(len(pcm) / 48000, 2)); pcm += clip + b'\0' * int(GAP * 48000)
     encode(pcm, f'{ROOT}/samples/{pal}.m4a', f'{ROOT}/samples/{lang}/{pal}.m4a')
     times[pal] = {'times': marks, 'end': round(len(pcm) / 48000, 2)}
