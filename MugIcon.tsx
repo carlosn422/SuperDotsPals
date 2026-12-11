@@ -16,11 +16,11 @@ const coffeePath=(level:number,phase=0)=>{
 /** Pass `color` for a one-colour cup (for example white on a coloured button); leave it out for the full-colour cup. */
 export function MugIcon({size=24,level=0.48,color}:{size?:number;level?:number;color?:string}){
  const id='mug'+useId().replace(/[^a-zA-Z0-9]/g,'');
- const c=color?{line:color,coffee:color+'99'}:FULL;
+ const c=color?{line:color,coffee:color+'99'}:FULL,sw=Math.max(4.5,1.5*82/size);
  return <Svg width={size} height={size} viewBox="10.5 10.5 82 82">
   <Defs><ClipPath id={id}><Path d={BOWL}/></ClipPath></Defs>
   {level>0?<Path d={coffeePath(level,level*10)} fill={c.coffee} clipPath={`url(#${id})`}/>:null}
-  <Path d="M73 29 h3 a13 13 0 0 1 0 26 h-4" fill="none" stroke={c.line} strokeWidth={4.5} strokeLinecap="round" strokeLinejoin="round"/>
-  <Path d={BOWL} fill="none" stroke={c.line} strokeWidth={4.5} strokeLinejoin="round"/>
+  <Path d="M73 29 h3 a13 13 0 0 1 0 26 h-4" fill="none" stroke={c.line} strokeWidth={sw} strokeLinecap="round" strokeLinejoin="round"/>
+  <Path d={BOWL} fill="none" stroke={c.line} strokeWidth={sw} strokeLinejoin="round"/>
  </Svg>;
 }

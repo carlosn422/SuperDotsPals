@@ -42,14 +42,14 @@ private enum MugPart: Shape {
     func path(in r: CGRect) -> Path {
         let m = MugSpace(r)
         switch self {
-        case .outline: return m.bowl.strokedPath(StrokeStyle(lineWidth: 4.5 * m.s, lineJoin: .round))
+        case .outline: return m.bowl.strokedPath(StrokeStyle(lineWidth: max(4.5 * m.s, 1.5), lineJoin: .round))
         case .handle:
             var p = Path()
             p.move(to: m.p(73, 29))
             p.addLine(to: m.p(76, 29))
             p.addArc(center: m.p(76, 42), radius: 13 * m.s, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
             p.addLine(to: m.p(72, 55))
-            return p.strokedPath(StrokeStyle(lineWidth: 4.5 * m.s, lineCap: .round, lineJoin: .round))
+            return p.strokedPath(StrokeStyle(lineWidth: max(4.5 * m.s, 1.5), lineCap: .round, lineJoin: .round))
         }
     }
 }
