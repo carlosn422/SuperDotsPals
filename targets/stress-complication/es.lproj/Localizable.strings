@@ -1,0 +1,72 @@
+/* MoodPals watch widgets, Spanish. Key = the English text in the Swift code. */
+
+/* Widget gallery */
+"Mood" = "Ánimo";
+"Your current MoodPal." = "Tu MoodPal de ahora.";
+"Mood & Stress" = "Ánimo y estrés";
+"Your MoodPal, mood and stress level." = "Tu MoodPal, ánimo y nivel de estrés.";
+"Stress score" = "Nivel de estrés";
+"Your latest stress score." = "Tu último nivel de estrés.";
+"Circle" = "Círculo";
+"New reactions and Little Signals from your Circle." = "Reacciones y señales nuevas de tu Círculo.";
+"Screen time" = "Tiempo de pantalla";
+"Time left on a running Screen Break timer." = "Tiempo que queda en una pausa de pantalla.";
+"HRV" = "VFC";
+"Your latest heart rate variability, with your MoodPal." = "Tu última variabilidad de frecuencia cardíaca, con tu MoodPal.";
+"Sleep" = "Sueño";
+"Last night's sleep." = "Tu sueño de anoche.";
+"Resting heart" = "Pulso en reposo";
+"Your latest resting heart rate." = "Tu último pulso en reposo.";
+"Steps" = "Pasos";
+"Steps from your last Apple Health sync." = "Pasos de tu última sincronización con Apple Salud.";
+"Water today" = "Agua hoy";
+"Water you've logged today." = "El agua que registraste hoy.";
+"Caffeine today" = "Cafeína hoy";
+"Caffeine you've logged today." = "La cafeína que registraste hoy.";
+"Log Water" = "Registrar agua";
+"Tap to log water." = "Toca para registrar agua.";
+"Log Caffeine" = "Registrar cafeína";
+"Tap to log caffeine." = "Toca para registrar cafeína.";
+
+/* Moods and stress */
+"Calm" = "Calma";
+"Joy" = "Alegría";
+"Joyful" = "Alegre";
+"Happy" = "Feliz";
+"Anxious" = "Ansioso";
+"Sad" = "Triste";
+"Stressed" = "Estresado";
+"Tired" = "Cansado";
+"Great" = "Excelente";
+"Normal" = "Normal";
+"Elevated" = "Elevado";
+"Overload" = "Sobrecarga";
+"Feeling %@" = "Ánimo: %@";
+"%@ · Stress %@" = "%@ · Estrés %@";
+"Stress" = "Estrés";
+"Stress –" = "Estrés –";
+"Stress %ld %@" = "Estrés %ld %@";
+"Stress %@" = "Estrés %@";
+
+/* Circle and Screen Break */
+"Circle: all caught up" = "Círculo: todo al día";
+"1 new in Circle" = "1 nuevo en Círculo";
+"%ld new in Circle" = "%ld nuevos en Círculo";
+"%ld new" = "%ld nuevos";
+"Circle, all caught up" = "Círculo, todo al día";
+"Circle, %ld new" = "Círculo, %ld nuevos";
+"No timer running" = "Sin temporizador";
+"%@'s screen time is running" = "El tiempo de pantalla de %@ está activo";
+"No screen-time timer running" = "No hay temporizador de pantalla activo";
+
+/* Health and drinks */
+"Water" = "Agua";
+"Caffeine" = "Cafeína";
+"ms" = "ms";
+"of 8h" = "de 8 h";
+"bpm" = "lpm";
+"steps" = "pasos";
+"of 64 oz" = "de 64 oz";
+"of 400 mg" = "de 400 mg";
+"Log water" = "Registrar agua";
+"Log caffeine" = "Registrar cafeína";

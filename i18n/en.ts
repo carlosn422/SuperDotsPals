@@ -210,7 +210,7 @@ export const en={
  'ww.faq1':"A widget looks empty? Open MoodPals on your watch once so it can sync, then give it a few minutes.",
  'ww.faq2':"MoodPals isn't in the list? Install the watch app: open the Watch app on your iPhone and tap Install next to MoodPals.",
  'ww.faq3':"watchOS limits how often widgets refresh, so numbers can take up to 30 minutes to update.",
- 'ww.faq4':"Watch widgets need watchOS 10 or later. Widget names show in English on the watch.",
+ 'ww.faq4':"Watch widgets need watchOS 10 or later. Their text follows the language you pick in Settings.",
  'help.contact':"Get in touch",
  'help.tips':"Tips",
  // Pal memory (Settings › Privacy)

@@ -4,6 +4,7 @@ import Svg,{ClipPath,Defs,LinearGradient,Path,Stop} from 'react-native-svg';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import * as Haptics from 'expo-haptics';
 import {CUP_VIEWBOX,cupPath,wavePath} from './Drinks';
+import {MugIcon} from './MugIcon';
 import {useReduceMotion} from './CircleComponents';
 import {CARD_EDGE} from './MoodMascot';
 import {t as tr} from './i18n';
@@ -31,6 +32,7 @@ export function MiniCup({kind,progress,size=44}:{kind:Kind;progress:number;size?
  useEffect(()=>{const l=anim.addListener(({value})=>setLevel(value));return()=>anim.removeListener(l)},[anim]);
  useEffect(()=>{if(reduce){anim.setValue(target);return}
   Animated.timing(anim,{toValue:target,duration:700,easing:Easing.out(Easing.quad),useNativeDriver:false}).start()},[target,reduce,anim]);
+ if(kind==='caffeine')return <View style={{width:size,height:size*1.1,alignItems:'center',justifyContent:'center'}}><MugIcon size={size*1.1} level={level}/></View>;
  return <Svg width={size} height={size*1.1} viewBox={CUP_VIEWBOX}>
   <Defs>
    <ClipPath id={'mc'+id}><Path d={CUP}/></ClipPath>
@@ -75,7 +77,7 @@ export function DrinkQuickCard({kind,label,value,goal,adding,onOpen,onAdd}:{kind
   style={{flex:1,backgroundColor:'#FFFFFF',borderRadius:22,padding:13,gap:9,...CARD_EDGE}}>
   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
    <View style={{flexDirection:'row',alignItems:'center',gap:5,paddingHorizontal:9,paddingVertical:4,borderRadius:11,backgroundColor:c.tint}}>
-    <Ionicons name={kind==='water'?'water':'cafe'} size={13} color={c.dark}/>
+    {kind==='water'?<Ionicons name="water" size={13} color={c.dark}/>:<MugIcon size={16}/>}
     <Text style={{fontSize:13,fontWeight:'900',color:c.dark}}>{label}</Text>
    </View>
    <Ionicons name="chevron-forward" size={16} color="#B5C0C6"/>

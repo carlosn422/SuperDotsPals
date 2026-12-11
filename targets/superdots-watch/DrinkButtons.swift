@@ -106,15 +106,21 @@ private struct DrinkCup: View {
         Button { Task { await drinks.log(habit) } } label: {
             VStack(spacing: 4) {
                 ZStack {
-                    CupShape().fill(Color.white.opacity(0.08))
-                    Wave(level: level, phase: level * 12)
-                        .fill(LinearGradient(colors: [color.opacity(0.75), color], startPoint: .top, endPoint: .bottom))
-                        .clipShape(CupShape())
-                    CupShape().stroke(color.opacity(0.9), lineWidth: 2)
-                    Image(systemName: drinks.confirmed == habit ? "checkmark" : icon)
-                        .font(.system(size: 18, weight: .bold))
-                        .foregroundStyle(.white)
-                        .shadow(color: .black.opacity(0.35), radius: 2)
+                    if habit == "caffeine" {
+                        MugGlyph(level: level)
+                    } else {
+                        CupShape().fill(Color.white.opacity(0.08))
+                        Wave(level: level, phase: level * 12)
+                            .fill(LinearGradient(colors: [color.opacity(0.75), color], startPoint: .top, endPoint: .bottom))
+                            .clipShape(CupShape())
+                        CupShape().stroke(color.opacity(0.9), lineWidth: 2)
+                    }
+                    if habit != "caffeine" || drinks.confirmed == habit {
+                        Image(systemName: drinks.confirmed == habit ? "checkmark" : icon)
+                            .font(.system(size: 18, weight: .bold))
+                            .foregroundStyle(.white)
+                            .shadow(color: .black.opacity(0.35), radius: 2)
+                    }
                 }
                 .frame(height: 92)
                 Text("\(Int(total.rounded())) / \(Int(goal)) \(unit)")

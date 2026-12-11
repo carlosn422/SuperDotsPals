@@ -7,6 +7,7 @@ import SuperdotMascot from './SuperdotMascot';
 import {supabase} from './supabase';
 import {FREE_HEALTH_DAYS,PLUS_HEALTH_DAYS,usePlus} from './PlusStore';
 import {PlusBadge} from './TodayUpsell';
+import {MugIcon} from './MugIcon';
 import {PlusPaywallSheet} from './PlusPaywall';
 import {sameDay} from './StressEngine';
 import {Period,TrendCard,addDays,detailStyles as st,noon} from './HealthDetail';
@@ -127,7 +128,7 @@ function Body({kind,onClose,onSaved,onAskAI}:{kind:Drink;onClose:()=>void;onSave
    </View>:null}
    <View style={st.card}>
     <View style={s.row}>
-     <Ionicons name={kind==='water'?'water-outline':'cafe-outline'} size={20} color={k.color}/><Text style={s.rowLabel}>{kind==='water'?tr('drinkDetail.dailyGoal'):tr('drinkDetail.dailyLimit')}</Text>{isPlus?null:<PlusBadge/>}
+     {kind==='water'?<Ionicons name="water-outline" size={20} color={k.color}/>:<MugIcon size={24}/>}<Text style={s.rowLabel}>{kind==='water'?tr('drinkDetail.dailyGoal'):tr('drinkDetail.dailyLimit')}</Text>{isPlus?null:<PlusBadge/>}
      <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('drinkDetail.lower')} onPress={plusOnly(()=>setGoal(kind,Math.max(kind==='water'?32:100,goal-(kind==='water'?4:25))))} style={st.step}><Ionicons name="remove" size={18} color={INK}/></TouchableOpacity>
      <Text style={{fontSize:15,fontWeight:'700',color:INK,minWidth:62,textAlign:'center'}}>{fmt(kind,goal)}</Text>
      <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('drinkDetail.raise')} onPress={plusOnly(()=>setGoal(kind,Math.min(kind==='water'?160:600,goal+(kind==='water'?4:25))))} style={st.step}><Ionicons name="add" size={18} color={INK}/></TouchableOpacity>
@@ -241,6 +242,7 @@ export function Fill({kind,progress,color,duration=900}:{kind:Drink;progress:num
  useEffect(()=>{const id=anim.addListener(({value})=>setLevel(value));return()=>anim.removeListener(id)},[anim]);
  useEffect(()=>{Animated.timing(anim,{toValue:target,duration,easing:Easing.out(Easing.ease),useNativeDriver:false}).start()},[target,anim,duration]);
  const cup=cupPath();
+ if(kind==='caffeine')return <View style={{width:200,height:220,alignItems:'center',justifyContent:'center'}}><MugIcon size={210} level={level}/></View>;
  return <View style={{width:200,height:220,alignItems:'center',justifyContent:'center'}}>
   <Svg width={200} height={220} viewBox="0 0 200 220" style={StyleSheet.absoluteFill}>
    <Defs>
@@ -251,7 +253,7 @@ export function Fill({kind,progress,color,duration=900}:{kind:Drink;progress:num
    <Path d={wavePath(level,level*12)} fill={`url(#liquid-${kind})`} clipPath={`url(#cup-${kind})`}/>
    <Path d={cup} fill="none" stroke={color} strokeOpacity={0.9} strokeWidth={4} strokeLinejoin="round"/>
   </Svg>
-  <Ionicons name={kind==='water'?'water':'cafe'} size={34} color="#fff" style={{textShadowColor:'rgba(0,0,0,0.3)',textShadowRadius:4,marginTop:20}}/>
+  <Ionicons name="water" size={34} color="#fff" style={{textShadowColor:'rgba(0,0,0,0.3)',textShadowRadius:4,marginTop:20}}/>
  </View>;
 }
 

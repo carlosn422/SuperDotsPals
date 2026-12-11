@@ -24,7 +24,7 @@ struct HealthEntry: TimelineEntry { let date: Date; let health: HealthSnapshot; 
 struct HealthProvider: TimelineProvider {
     func placeholder(in context: Context) -> HealthEntry {
         HealthEntry(date: .now, health: HealthSnapshot(hrv: 52, restingHeart: 61, steps: 6800, sleepMinutes: 450, water: 32, caffeine: 95),
-                    stress: WatchStressSnapshot(score: 28, label: "Great"))
+                    stress: WatchStressSnapshot(score: 28, label: CL("Great")))
     }
     func getSnapshot(in context: Context, completion: @escaping (HealthEntry) -> Void) {
         completion(context.isPreview ? placeholder(in: context) : HealthEntry(date: .now, health: .load(), stress: .load()))
@@ -54,9 +54,9 @@ struct MetricComplicationView: View {
         let shown = value == nil ? "–" : text
         switch family {
         case .accessoryInline:
-            Label("\(title) \(shown) \(unit)", systemImage: icon)
+            if icon == "mug" { Text("\(title) \(shown) \(unit)") } else { Label("\(title) \(shown) \(unit)", systemImage: icon) }
         case .accessoryCorner:
-            Image(systemName: icon).font(.system(size: 20, weight: .semibold)).foregroundStyle(color).widgetAccentable()
+            MetricIcon(name: icon, color: color, size: 20)
                 .widgetLabel {
                     if goal != nil { Gauge(value: progress) { Text(title) } currentValueLabel: { Text(shown) }.tint(color) }
                     else { Text("\(shown) \(unit)") }
@@ -65,7 +65,7 @@ struct MetricComplicationView: View {
             HStack(spacing: 6) {
                 if let face { Image(face).resizable().scaledToFit().frame(width: 38, height: 38) }
                 VStack(alignment: .leading, spacing: 1) {
-                    Label(title, systemImage: icon).font(.caption2.weight(.semibold)).foregroundStyle(color).widgetAccentable()
+                    Label { Text(title) } icon: { MetricIcon(name: icon, color: color, size: 11) }.font(.caption2.weight(.semibold)).foregroundStyle(color).widgetAccentable()
                     HStack(alignment: .firstTextBaseline, spacing: 3) {
                         Text(shown).font(.title3.bold()).monospacedDigit()
                         Text(unit).font(.caption2).foregroundStyle(.secondary)
@@ -77,18 +77,31 @@ struct MetricComplicationView: View {
             }
         default:
             if goal != nil {
-                Gauge(value: progress) { Image(systemName: icon).foregroundStyle(color) } currentValueLabel: { Text(shown).monospacedDigit() }
+                Gauge(value: progress) { MetricIcon(name: icon, color: color, size: 12) } currentValueLabel: { Text(shown).monospacedDigit() }
                     .gaugeStyle(.accessoryCircular).tint(color).widgetAccentable()
             } else {
                 ZStack {
                     AccessoryWidgetBackground()
                     VStack(spacing: 0) {
-                        Image(systemName: icon).font(.system(size: 11, weight: .bold)).foregroundStyle(color).widgetAccentable()
+                        MetricIcon(name: icon, color: color, size: 11)
                         Text(shown).font(.system(size: 17, weight: .bold)).monospacedDigit().minimumScaleFactor(0.6)
                         Text(unit).font(.system(size: 9, weight: .semibold)).foregroundStyle(.secondary)
                     }
                 }
             }
+        }
+    }
+}
+
+/// An SF Symbol, or the MoodPals mug for "mug" (full colour where the watch face allows it).
+struct MetricIcon: View {
+    @Environment(\.widgetRenderingMode) private var renderingMode
+    let name: String, color: Color, size: CGFloat
+    var body: some View {
+        if name == "mug" {
+            MugGlyph(tint: renderingMode == .fullColor ? nil : .white).frame(width: size * 1.3, height: size * 1.3).widgetAccentable()
+        } else {
+            Image(systemName: name).font(.system(size: size, weight: .semibold)).foregroundStyle(color).widgetAccentable()
         }
     }
 }
@@ -103,9 +116,9 @@ private func hours(_ minutes: Double?) -> String {
 struct HRVComplication: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "MoodPalsHRV", provider: HealthProvider()) { e in
-            MetricComplicationView(title: "HRV", icon: "waveform.path.ecg", color: ComplicationTheme.load().accent,
-                                   value: e.health.hrv, goal: nil, text: whole(e.health.hrv), unit: "ms",
-                                   face: ComplicationTheme.load().face(e.stress.score), detail: e.stress.score == nil ? nil : "Stress \(e.stress.label)")
+            MetricComplicationView(title: CL("HRV"), icon: "waveform.path.ecg", color: ComplicationTheme.load().accent,
+                                   value: e.health.hrv, goal: nil, text: whole(e.health.hrv), unit: CL("ms"),
+                                   face: ComplicationTheme.load().face(e.stress.score), detail: e.stress.score == nil ? nil : CL("Stress %@", e.stress.label))
                 .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("HRV")
@@ -117,8 +130,8 @@ struct HRVComplication: Widget {
 struct SleepComplication: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "MoodPalsSleep", provider: HealthProvider()) { e in
-            MetricComplicationView(title: "Sleep", icon: "bed.double.fill", color: Color(red: 0.42, green: 0.36, blue: 0.85),
-                                   value: e.health.sleepMinutes, goal: 480, text: hours(e.health.sleepMinutes), unit: "of 8h")
+            MetricComplicationView(title: CL("Sleep"), icon: "bed.double.fill", color: Color(red: 0.42, green: 0.36, blue: 0.85),
+                                   value: e.health.sleepMinutes, goal: 480, text: hours(e.health.sleepMinutes), unit: CL("of 8h"))
                 .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Sleep")
@@ -130,8 +143,8 @@ struct SleepComplication: Widget {
 struct RestingHeartComplication: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "MoodPalsRestingHeart", provider: HealthProvider()) { e in
-            MetricComplicationView(title: "Resting heart", icon: "heart.fill", color: Color(red: 0.88, green: 0.31, blue: 0.37),
-                                   value: e.health.restingHeart, goal: nil, text: whole(e.health.restingHeart), unit: "bpm")
+            MetricComplicationView(title: CL("Resting heart"), icon: "heart.fill", color: Color(red: 0.88, green: 0.31, blue: 0.37),
+                                   value: e.health.restingHeart, goal: nil, text: whole(e.health.restingHeart), unit: CL("bpm"))
                 .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Resting heart")
@@ -143,8 +156,8 @@ struct RestingHeartComplication: Widget {
 struct StepsComplication: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "MoodPalsSteps", provider: HealthProvider()) { e in
-            MetricComplicationView(title: "Steps", icon: "figure.walk", color: Color(red: 0.23, green: 0.66, blue: 0.52),
-                                   value: e.health.steps, goal: 10000, text: whole(e.health.steps), unit: "steps")
+            MetricComplicationView(title: CL("Steps"), icon: "figure.walk", color: Color(red: 0.23, green: 0.66, blue: 0.52),
+                                   value: e.health.steps, goal: 10000, text: whole(e.health.steps), unit: CL("steps"))
                 .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Steps")
@@ -157,8 +170,8 @@ struct StepsComplication: Widget {
 struct WaterTodayComplication: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "MoodPalsWaterToday", provider: HealthProvider()) { e in
-            MetricComplicationView(title: "Water", icon: "drop.fill", color: Color(red: 0.29, green: 0.61, blue: 0.92),
-                                   value: e.health.water, goal: 64, text: whole(e.health.water), unit: "of 64 oz")
+            MetricComplicationView(title: CL("Water"), icon: "drop.fill", color: Color(red: 0.29, green: 0.61, blue: 0.92),
+                                   value: e.health.water, goal: 64, text: whole(e.health.water), unit: CL("of 64 oz"))
                 .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Water today")
@@ -170,8 +183,8 @@ struct WaterTodayComplication: Widget {
 struct CaffeineTodayComplication: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "MoodPalsCaffeineToday", provider: HealthProvider()) { e in
-            MetricComplicationView(title: "Caffeine", icon: "cup.and.saucer.fill", color: Color(red: 0.77, green: 0.50, blue: 0.31),
-                                   value: e.health.caffeine, goal: 400, text: whole(e.health.caffeine), unit: "of 400 mg")
+            MetricComplicationView(title: CL("Caffeine"), icon: "mug", color: Color(red: 0.77, green: 0.50, blue: 0.31),
+                                   value: e.health.caffeine, goal: 400, text: whole(e.health.caffeine), unit: CL("of 400 mg"))
                 .containerBackground(.clear, for: .widget)
         }
         .configurationDisplayName("Caffeine today")

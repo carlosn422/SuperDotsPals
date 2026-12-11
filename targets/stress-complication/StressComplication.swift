@@ -17,7 +17,7 @@ struct WatchStressSnapshot {
 
 // Same bands as StressEngine.ts / the watch app.
 private func stressLabel(_ score: Int) -> String {
-    score < 35 ? "Great" : score < 60 ? "Normal" : score < 80 ? "Elevated" : "Overload"
+    CL(score < 35 ? "Great" : score < 60 ? "Normal" : score < 80 ? "Elevated" : "Overload")
 }
 
 private func color(_ score: Int?) -> Color {
@@ -61,7 +61,7 @@ struct ComplicationMood {
         let stressAt = d.map { Date(timeIntervalSince1970: $0.double(forKey: "stressUpdated")) }
         let mood = SharedMoodStore.display(manual: state?.mood ?? "Calm", setAt: state?.updatedAt ?? Date(timeIntervalSince1970: 0),
                                            stressScore: stress.score, stressAt: stressAt, now: date)
-        return ComplicationMood(name: MoodLabel.display(mood.capitalized), image: "mood_\(MoodArt.emotion(mood))")
+        return ComplicationMood(name: CL(MoodLabel.display(mood.capitalized)), image: "mood_\(MoodArt.emotion(mood))")
     }
 }
 
@@ -93,7 +93,7 @@ struct ComplicationEntry: TimelineEntry {
 
 struct ComplicationProvider: TimelineProvider {
     func placeholder(in context: Context) -> ComplicationEntry {
-        ComplicationEntry(date: .now, snapshot: WatchStressSnapshot(score: 28, label: "Great"), mood: ComplicationMood(name: "Calm", image: "mood_disgust"))
+        ComplicationEntry(date: .now, snapshot: WatchStressSnapshot(score: 28, label: CL("Great")), mood: ComplicationMood(name: CL("Calm"), image: "mood_disgust"))
     }
     func getSnapshot(in context: Context, completion: @escaping (ComplicationEntry) -> Void) {
         completion(context.isPreview ? placeholder(in: context) : .at(.now))
@@ -116,7 +116,7 @@ struct MoodComplicationView: View {
         let mood = entry.mood
         switch family {
         case .accessoryInline:
-            Text("Feeling \(mood.name)")
+            Text(CL("Feeling %@", mood.name))
         case .accessoryCorner:
             MoodPalImage(mood: mood).padding(2)
                 .widgetLabel { Text(mood.name).foregroundStyle(theme.accent) }
@@ -139,13 +139,13 @@ struct MoodStressComplicationView: View {
         let mood = entry.mood
         switch family {
         case .accessoryInline:
-            Text(s.score == nil ? "Feeling \(mood.name)" : "\(mood.name) · Stress \(s.label)")
+            Text(s.score == nil ? CL("Feeling %@", mood.name) : CL("%@ · Stress %@", mood.name, s.label))
         case .accessoryRectangular:
             HStack(spacing: 6) {
                 MoodPalImage(mood: mood).frame(width: 40, height: 40)
                 VStack(alignment: .leading) {
                     Text(mood.name).font(.headline).foregroundStyle(theme.accent)
-                    Text(s.score == nil ? "Stress –" : "\(s.label) · \(s.score!)").font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
+                    Text(s.score == nil ? CL("Stress –") : "\(s.label) · \(s.score!)").font(.caption2).foregroundStyle(.secondary).lineLimit(1).minimumScaleFactor(0.8)
                     Gauge(value: Double(s.score ?? 0), in: 0...100) { EmptyView() }.gaugeStyle(.accessoryLinear).tint(theme.accent)
                 }
             }
@@ -167,13 +167,20 @@ struct StressScoreComplicationView: View {
         let theme = ComplicationTheme.load()
         switch family {
         case .accessoryInline:
-            Text(s.score == nil ? "Stress –" : "Stress \(s.score!) \(s.label)")
+            Text(s.score == nil ? CL("Stress –") : CL("Stress %ld %@", s.score!, s.label))
         case .accessoryCorner:
             Text(s.score.map(String.init) ?? "–").font(.title3.bold()).foregroundStyle(theme.accent)
-                .widgetLabel { Text(s.score == nil ? "Stress" : s.label).foregroundStyle(theme.accent) }
+                .widgetLabel { Text(s.score == nil ? CL("Stress") : s.label).foregroundStyle(theme.accent) }
         default:
-            Gauge(value: Double(s.score ?? 0), in: 0...100) { Text("Stress") } currentValueLabel: { Text(s.score.map(String.init) ?? "–") }
-                .gaugeStyle(.accessoryCircular).tint(theme.accent)
+            // Number and label sit inside the ring so the text never covers it.
+            ZStack {
+                Gauge(value: Double(s.score ?? 0), in: 0...100) { EmptyView() }.gaugeStyle(.accessoryCircularCapacity).tint(theme.accent)
+                VStack(spacing: 0) {
+                    Text(s.score.map(String.init) ?? "–").font(.system(size: 17, weight: .bold, design: .rounded)).monospacedDigit()
+                    Text(CL("Stress")).font(.system(size: 8, weight: .semibold)).foregroundStyle(.secondary)
+                }
+                .lineLimit(1).minimumScaleFactor(0.6).padding(.horizontal, 9)
+            }
         }
     }
 }
@@ -228,13 +235,13 @@ struct CircleComplicationView: View {
     private let pink = Color(red: 0.91, green: 0.42, blue: 0.54)
     var body: some View {
         let n = entry.unread
-        let text = n == 0 ? "Circle: all caught up" : n == 1 ? "1 new in Circle" : "\(n) new in Circle"
+        let text = n == 0 ? CL("Circle: all caught up") : n == 1 ? CL("1 new in Circle") : CL("%ld new in Circle", n)
         switch family {
         case .accessoryInline:
             Label(text, systemImage: "person.2.fill")
         case .accessoryCorner:
             Image(systemName: "person.2.fill").font(.title3.bold()).foregroundStyle(pink)
-                .widgetLabel { Text(n == 0 ? "Circle" : "\(n) new") }
+                .widgetLabel { Text(n == 0 ? CL("Circle") : CL("%ld new", n)) }
         default:
             ZStack {
                 AccessoryWidgetBackground()
@@ -255,7 +262,7 @@ struct CircleComplication: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "MoodPalsCircle", provider: CircleProvider()) { entry in
             CircleComplicationView(entry: entry).containerBackground(.clear, for: .widget)
-                .accessibilityLabel(entry.unread == 0 ? "Circle, all caught up" : "Circle, \(entry.unread) new")
+                .accessibilityLabel(entry.unread == 0 ? CL("Circle, all caught up") : CL("Circle, %ld new", entry.unread))
         }
         .configurationDisplayName("Circle")
         .description("New reactions and Little Signals from your Circle.")
@@ -307,9 +314,9 @@ struct TimerComplicationView: View {
             }
         } else {
             switch family {
-            case .accessoryInline: Label("No timer running", systemImage: "timer")
+            case .accessoryInline: Label(CL("No timer running"), systemImage: "timer")
             case .accessoryRectangular:
-                Label("No timer running", systemImage: "timer").font(.headline)
+                Label(CL("No timer running"), systemImage: "timer").font(.headline)
             default:
                 ZStack { AccessoryWidgetBackground(); Image(systemName: "timer").font(.system(size: 18, weight: .bold)) }
             }
@@ -321,7 +328,7 @@ struct TimerComplication: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "MoodPalsScreenTime", provider: TimerProvider()) { entry in
             TimerComplicationView(entry: entry).containerBackground(.clear, for: .widget)
-                .accessibilityLabel(entry.child.map { "\($0)'s screen time is running" } ?? "No screen-time timer running")
+                .accessibilityLabel(entry.child.map { CL("%@'s screen time is running", $0) } ?? CL("No screen-time timer running"))
         }
         .configurationDisplayName("Screen time")
         .description("Time left on a running Screen Break timer.")

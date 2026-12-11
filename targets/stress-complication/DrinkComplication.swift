@@ -18,11 +18,11 @@ struct DrinkComplicationView: View {
     @Environment(\.widgetFamily) private var family
     var body: some View {
         if family == .accessoryCorner {
-            Image(systemName: icon).font(.system(size: 20, weight: .semibold)).foregroundStyle(color).widgetAccentable()
+            MetricIcon(name: icon, color: color, size: 20)
         } else {
             ZStack {
                 AccessoryWidgetBackground()
-                Image(systemName: icon).font(.system(size: 22, weight: .semibold)).foregroundStyle(color).widgetAccentable()
+                MetricIcon(name: icon, color: color, size: 22)
             }
         }
     }
@@ -34,7 +34,7 @@ struct LogWaterComplication: Widget {
             DrinkComplicationView(icon: "drop.fill", color: Color(red: 0.29, green: 0.61, blue: 0.92))
                 .containerBackground(.clear, for: .widget)
                 .widgetURL(URL(string: "moodpals-watch://log/water"))
-                .accessibilityLabel("Log water")
+                .accessibilityLabel(CL("Log water"))
         }
         .configurationDisplayName("Log Water")
         .description("Tap to log water.")
@@ -45,10 +45,10 @@ struct LogWaterComplication: Widget {
 struct LogCaffeineComplication: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "MoodPalsLogCaffeine", provider: DrinkProvider()) { _ in
-            DrinkComplicationView(icon: "cup.and.saucer.fill", color: Color(red: 0.77, green: 0.50, blue: 0.31))
+            DrinkComplicationView(icon: "mug", color: Color(red: 0.77, green: 0.50, blue: 0.31))
                 .containerBackground(.clear, for: .widget)
                 .widgetURL(URL(string: "moodpals-watch://log/caffeine"))
-                .accessibilityLabel("Log caffeine")
+                .accessibilityLabel(CL("Log caffeine"))
         }
         .configurationDisplayName("Log Caffeine")
         .description("Tap to log caffeine.")

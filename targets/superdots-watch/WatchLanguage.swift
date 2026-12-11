@@ -1,4 +1,5 @@
 import Foundation
+import WidgetKit
 
 /// The iPhone sends its MoodPals language ("en" or "es"; Automatic is resolved from the iPhone's language).
 /// watchOS reads AppleLanguages at launch, so a change shows the next time the Watch app opens.
@@ -7,6 +8,12 @@ enum WatchLanguage {
     static let supported = ["en", "es"]
     static func apply(_ code: String) {
         guard supported.contains(code) else { return }
+        // Widgets read it from the App Group so their text follows the language right away.
+        let group = UserDefaults(suiteName: "group.com.superdotspals.wellnest.watch")
+        if group?.string(forKey: "moodpals.lang") != code {
+            group?.set(code, forKey: "moodpals.lang")
+            WidgetCenter.shared.reloadAllTimelines()
+        }
         let defaults = UserDefaults.standard
         guard defaults.string(forKey: "moodpals.lang") != code else { return }
         defaults.set(code, forKey: "moodpals.lang")
