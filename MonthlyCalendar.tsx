@@ -3,6 +3,7 @@ import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { MOOD_TINTS } from './LittleSignalsData';
+import {locale} from './i18n';
 
 const ink = '#251C45', muted = '#807694', purple = '#6953CA';
 
@@ -46,12 +47,12 @@ export default function MonthlyCalendar({ date, onDateChange, moods }: { date: D
     <View style={styles.container}>
       <View style={styles.header}>
         <TouchableOpacity onPress={() => changeMonth(-1)}><Ionicons name="chevron-back" size={24} color={ink} /></TouchableOpacity>
-        <Text style={styles.headerText}>{date.toLocaleDateString(undefined, { month: 'long', year: 'numeric' })}</Text>
+        <Text style={styles.headerText}>{date.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}</Text>
         <TouchableOpacity onPress={() => changeMonth(1)}><Ionicons name="chevron-forward" size={24} color={ink} /></TouchableOpacity>
       </View>
       <View style={styles.grid}>
         <View style={styles.week}>
-        {['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT'].map(day => (
+        {Array.from({length:7},(_,i)=>new Date(2023,0,1+i).toLocaleDateString(locale(),{weekday:'short'}).replace('.','').toUpperCase()).map(day => (
           <View key={day} style={styles.dayHeader}><Text style={styles.dayHeaderText}>{day}</Text></View>
         ))}
         </View>

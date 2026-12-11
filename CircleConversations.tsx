@@ -15,7 +15,7 @@ import {SignalCTA,KindnessCelebrationHost,recordKindness} from './KindnessReward
 import {CheckinButton} from './CircleCheckin';
 import {supabase} from './supabase';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
-import {t as tr} from './i18n';
+import {t as tr,locale} from './i18n';
 
 // Circle conversations: one thread per person, built only from existing Circle data
 // (moods they shared with me, my reactions, their reactions to my moods, Little Signals). Optional text is attached to Little Signals.
@@ -129,15 +129,15 @@ export function conversationRef(store:CircleStore,ref:string):{friendId:string;f
 
 function dayLabel(iso:string){
  const d=new Date(iso),t=new Date();const y=new Date();y.setDate(t.getDate()-1);
- if(d.toDateString()===t.toDateString())return tr('circleConversations.today');
- if(d.toDateString()===y.toDateString())return tr('circleConversations.yesterday');
- return d.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
+ if(d.toLocaleDateString(locale())===t.toLocaleDateString(locale()))return tr('circleConversations.today');
+ if(d.toLocaleDateString(locale())===y.toLocaleDateString(locale()))return tr('circleConversations.yesterday');
+ return d.toLocaleDateString(locale(),{weekday:'long',month:'short',day:'numeric'});
 }
-const clock=(iso:string)=>new Date(iso).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+const clock=(iso:string)=>new Date(iso).toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'});
 function rowTime(iso:string){
  if(!iso)return '';const d=new Date(iso);const days=(new Date().setHours(0,0,0,0)-new Date(iso).setHours(0,0,0,0))/864e5;
- if(days<=0)return clock(iso);if(days===1)return tr('circleConversations.yesterday');if(days<7)return d.toLocaleDateString(undefined,{weekday:'short'});
- return d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+ if(days<=0)return clock(iso);if(days===1)return tr('circleConversations.yesterday');if(days<7)return d.toLocaleDateString(locale(),{weekday:'short'});
+ return d.toLocaleDateString(locale(),{month:'short',day:'numeric'});
 }
 function useTick(ms:number){const [,set]=useState(0);useEffect(()=>{const t=setInterval(()=>set(x=>x+1),ms);return()=>clearInterval(t)},[ms]);}
 
@@ -170,7 +170,7 @@ export function MessagesInbox({onOpen,onInvite,onSend}:{onOpen:(id:string)=>void
     <Text numberOfLines={1} style={{fontSize:17,fontWeight:isNew?'900':'700',color:isNew?CT.ink:CT.muted}}>{firstName(c.name)}{c.detail?<Text style={{fontSize:13,fontWeight:'600'}}>{' · '+c.detail}</Text>:null}</Text>
     {c.mood?<Text numberOfLines={1} style={{fontSize:13,fontWeight:'800',color:isNew?MOOD_TINTS[c.mood].color:CT.muted}}>{isNew?tr('circleConversations.feelingPrefix'):tr('circleConversations.feltPrefix')}{moodLabel(c.mood)}{c.moodAt?' · '+ago(c.moodAt):''}</Text>:null}
     {isNew?<Text numberOfLines={1} style={{fontSize:13,fontWeight:'700',color:CT.ink}}>{c.preview}{c.lastAt?' · '+ago(c.lastAt):''}</Text>
-     :c.did?.startsWith('You sent')?<View style={{flexDirection:'row',alignItems:'center',gap:4}}><Ionicons name="checkmark-circle" size={15} color="#2E9A6B"/><Text numberOfLines={1} style={{fontSize:13,fontWeight:'800',color:'#2E9A6B'}}>{c.did}</Text></View>
+     :c.did?.startsWith(tr('circleConversations.youSentPrefix'))?<View style={{flexDirection:'row',alignItems:'center',gap:4}}><Ionicons name="checkmark-circle" size={15} color="#2E9A6B"/><Text numberOfLines={1} style={{fontSize:13,fontWeight:'800',color:'#2E9A6B'}}>{c.did}</Text></View>
      :<Text numberOfLines={1} style={{fontSize:13,fontWeight:'600',color:CT.muted}}>{c.did||c.preview}</Text>}
    </View>
    {isNew?<View style={{width:10,height:10,borderRadius:5,backgroundColor:'#FF5A7A'}}/>:null}
@@ -330,7 +330,7 @@ type ThreadProps={id:string;focus?:string;onBack:()=>void;onInfo:()=>void;onSend
 type HistoryRange={start:number;end:number};
 const localDay=(d:Date=new Date())=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
 const nextDay=(d:number)=>{const x=new Date(d);x.setDate(x.getDate()+1);return x.getTime()};
-const shortDate=(d:number)=>new Date(d).toLocaleDateString(undefined,{month:'short',day:'numeric',...(new Date(d).getFullYear()!==new Date().getFullYear()?{year:'numeric' as const}:{})});
+const shortDate=(d:number)=>new Date(d).toLocaleDateString(locale(),{month:'short',day:'numeric',...(new Date(d).getFullYear()!==new Date().getFullYear()?{year:'numeric' as const}:{})});
 const rangeLabel=(r:HistoryRange|null)=>!r?tr('circleConversations.today'):r.start===r.end?(r.start===localDay()?tr('circleConversations.today'):shortDate(r.start)):shortDate(r.start)+' – '+shortDate(r.end);
 function HistoryCalendar({visible,value,onClose,onApply}:{visible:boolean;value:HistoryRange|null;onClose:()=>void;onApply:(r:HistoryRange|null)=>void}){
  const today=localDay();const insets=useSafeAreaInsets();
@@ -353,12 +353,12 @@ function HistoryCalendar({visible,value,onClose,onApply}:{visible:boolean;value:
     <View style={[cs.card,{gap:12,padding:12}]}>
      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('circleConversations.previousMonth')} onPress={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))} style={{padding:10}}><Ionicons name="chevron-back" size={22} color={CT.ink}/></TouchableOpacity>
-      <Text style={{fontSize:16,fontWeight:'800',color:CT.ink}}>{month.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</Text>
+      <Text style={{fontSize:16,fontWeight:'800',color:CT.ink}}>{month.toLocaleDateString(locale(),{month:'long',year:'numeric'})}</Text>
       <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('circleConversations.nextMonth')} accessibilityState={{disabled:nextMonth.getTime()>today}} disabled={nextMonth.getTime()>today} onPress={()=>setMonth(nextMonth)} style={{padding:10,opacity:nextMonth.getTime()>today ? .35 : 1}}><Ionicons name="chevron-forward" size={22} color={CT.ink}/></TouchableOpacity>
      </View>
      <View style={{flexDirection:'row',flexWrap:'wrap'}}>
       {['S','M','T','W','T','F','S'].map((d,i)=><Text key={'w'+i} style={{width:'14.2857%',textAlign:'center',color:CT.muted,fontSize:12,fontWeight:'800',paddingBottom:8}}>{d}</Text>)}
-      {Array.from({length:first+days},(_,i)=>{if(i<first)return <View key={'b'+i} style={{width:'14.2857%'}}/>;const n=i-first+1,day=new Date(month.getFullYear(),month.getMonth(),n).getTime(),off=day>today,edge=day===start||day===end,inside=day>=start&&day<=end;return <View key={day} style={{width:'14.2857%',paddingVertical:3}}><TouchableOpacity accessibilityRole="button" accessibilityLabel={new Date(day).toLocaleDateString(undefined,{dateStyle:'full'})} accessibilityState={{selected:inside,disabled:off}} disabled={off} onPress={()=>pick(day)} style={{minHeight:42,alignItems:'center',justifyContent:'center',borderRadius:14,backgroundColor:edge?CT.primary:inside?CT.primarySoft:'transparent',opacity:off ? .35 : 1}}><Text style={{fontSize:15,fontWeight:edge?'900':'700',color:edge?'#fff':CT.ink}}>{n}</Text></TouchableOpacity></View>})}
+      {Array.from({length:first+days},(_,i)=>{if(i<first)return <View key={'b'+i} style={{width:'14.2857%'}}/>;const n=i-first+1,day=new Date(month.getFullYear(),month.getMonth(),n).getTime(),off=day>today,edge=day===start||day===end,inside=day>=start&&day<=end;return <View key={day} style={{width:'14.2857%',paddingVertical:3}}><TouchableOpacity accessibilityRole="button" accessibilityLabel={new Date(day).toLocaleDateString(locale(),{dateStyle:'full'})} accessibilityState={{selected:inside,disabled:off}} disabled={off} onPress={()=>pick(day)} style={{minHeight:42,alignItems:'center',justifyContent:'center',borderRadius:14,backgroundColor:edge?CT.primary:inside?CT.primarySoft:'transparent',opacity:off ? .35 : 1}}><Text style={{fontSize:15,fontWeight:edge?'900':'700',color:edge?'#fff':CT.ink}}>{n}</Text></TouchableOpacity></View>})}
      </View>
     </View>
     <Text style={{fontSize:14,fontWeight:'700',color:CT.ink,textAlign:'center'}}>{rangeLabel({start,end})}</Text>

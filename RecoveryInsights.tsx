@@ -7,7 +7,7 @@ import {usePlus} from './PlusStore';
 import {PlusBadge} from './TodayUpsell';
 import {APP_THEME as T,CARD_EDGE} from './MoodMascot';
 import {median,BASELINE_DAYS,MIN_BASELINE_DAYS,MIN_BASELINE_SAMPLES,type ScoredReading} from './StressEngine';
-import {t as tr} from './i18n';
+import {t as tr,locale} from './i18n';
 
 const PURPLE='#8A63D2',PALE='#DCD2EF';
 export function recoveryTrend(readings:ScoredReading[],now=new Date()){
@@ -15,7 +15,7 @@ export function recoveryTrend(readings:ScoredReading[],now=new Date()){
  const samples=readings.filter(r=>r.metric==='hrv'&&Number.isFinite(r.value)&&r.value>0&&Number.isFinite(Date.parse(r.recorded_at))&&Date.parse(r.recorded_at)<=end&&Date.parse(r.recorded_at)>=end-BASELINE_DAYS*864e5).sort((a,b)=>Date.parse(a.recorded_at)-Date.parse(b.recorded_at));
  const latest=samples[samples.length-1]??null;
  const prior=latest?samples.filter(r=>Date.parse(r.recorded_at)<Date.parse(latest.recorded_at)):[];
- const sufficient=prior.length>=MIN_BASELINE_SAMPLES&&new Set(prior.map(r=>new Date(r.recorded_at).toDateString())).size>=MIN_BASELINE_DAYS;
+ const sufficient=prior.length>=MIN_BASELINE_SAMPLES&&new Set(prior.map(r=>new Date(r.recorded_at).toLocaleDateString(locale()))).size>=MIN_BASELINE_DAYS;
  const baseline=sufficient?median(prior.map(r=>r.value)):null;
  const days=Array.from({length:7},(_,i)=>{
   const date=new Date(now);date.setDate(date.getDate()-6+i);date.setHours(0,0,0,0);
@@ -37,11 +37,11 @@ export default function RecoveryInsights({onChat}:{companion:string;onChat:()=>v
  const {latest,baseline,days,delta,top}=useMemo(()=>recoveryTrend(readings),[readings]);
  const hasWeek=days.some(d=>d.count>0);
  const active=selected===null?null:days[selected];
- const displayDate=latest?new Date(latest.recorded_at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):null;
+ const displayDate=latest?new Date(latest.recorded_at).toLocaleString(locale(),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):null;
  const summary=delta===null?tr('recoveryInsights.buildingBaseline'):delta<-15?tr('recoveryInsights.belowMedian'):delta>15?tr('recoveryInsights.aboveMedian'):tr('recoveryInsights.nearMedian');
  const H=118,left=32,right=8,plotW=Math.max(1,width-left-right),step=plotW/7,barW=Math.min(24,step*.6),bottom=H-7;
  const y=(v:number)=>bottom-Math.max(0,Math.min(1,v/top))*(bottom-8);
- const labelDate=(d:Date)=>d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+ const labelDate=(d:Date)=>d.toLocaleDateString(locale(),{weekday:'short',month:'short',day:'numeric'});
  return <View style={s.box}>
   <View style={{flexDirection:'row',alignItems:'center',gap:9}}>
    <View style={s.icon}><Ionicons name="pulse-outline" color={PURPLE} size={22}/></View>
@@ -62,7 +62,7 @@ export default function RecoveryInsights({onChat}:{companion:string;onChat:()=>v
     </Svg>
     <View style={{flexDirection:'row',paddingLeft:left,paddingRight:right}}>
      {days.map((d,i)=><TouchableOpacity key={d.date.toISOString()} accessibilityRole="button" accessibilityState={{selected:selected===i}} accessibilityLabel={labelDate(d.date)+', '+(d.value===null?tr('recoveryInsights.noReadings'):(d.count===1?tr('recoveryInsights.dayA11y_one',{ms:Math.round(d.value),count:d.count}):tr('recoveryInsights.dayA11y_other',{ms:Math.round(d.value),count:d.count})))} onPress={()=>setSelected(selected===i?null:i)} style={{flex:1,minHeight:40,alignItems:'center',justifyContent:'center',borderRadius:9,backgroundColor:selected===i?'#F1EAF8':'transparent'}}>
-      <Text style={{fontSize:11,fontWeight:i===6||selected===i?'800':'600',color:selected===i||i===6?T.primary:T.muted}}>{d.date.toLocaleDateString(undefined,{weekday:'short'})}</Text>
+      <Text style={{fontSize:11,fontWeight:i===6||selected===i?'800':'600',color:selected===i||i===6?T.primary:T.muted}}>{d.date.toLocaleDateString(locale(),{weekday:'short'})}</Text>
       <Text style={{fontSize:10,color:T.muted}}>{d.date.getDate()}</Text>
      </TouchableOpacity>)}
     </View>

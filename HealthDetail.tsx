@@ -11,7 +11,7 @@ import {FREE_HEALTH_DAYS,PLUS_HEALTH_DAYS,usePlus} from './PlusStore';
 import {PlusBadge} from './TodayUpsell';
 import {PlusPaywallSheet} from './PlusPaywall';
 import {median,noiseLabel,sameDay,sleepQuality} from './StressEngine';
-import {t as tr} from './i18n';
+import {t as tr,locale} from './i18n';
 
 export type HealthKind='sleep'|'fitness'|'daylight'|'steps'|'mindfulness'|'noise';
 export type GoalKey='sleep'|'move'|'exercise'|'stand'|'daylight'|'steps'|'mindfulness';
@@ -60,7 +60,7 @@ export function useAppMindfulness(days:number,refresh?:unknown){
   const start=addDays(new Date(),-(days-1));start.setHours(0,0,0,0);
   const {data,error}=await supabase.from('habit_entries').select('amount,recorded_at').eq('user_id',user.id).eq('habit','mindfulness').gte('recorded_at',start.toISOString());
   if(error||!alive)return;
-  const m:Record<string,number>={};(data||[]).forEach(r=>{const k=new Date(r.recorded_at).toDateString();m[k]=(m[k]||0)+Number(r.amount||0)});
+  const m:Record<string,number>={};(data||[]).forEach(r=>{const k=new Date(r.recorded_at).toLocaleDateString(locale());m[k]=(m[k]||0)+Number(r.amount||0)});
   setByDay(m);
  })();return()=>{alive=false}},[days,refresh]);
  return byDay;
@@ -113,14 +113,14 @@ function DetailBody({kind,initialDay,readings,onClose,onAskAI,onBreathing}:{kind
  const app=useAppMindfulness(limit,readings);
  const span=period==='D'?1:period==='W'?7:30;
  const choosePeriod=(p:Period)=>{if(!isPlus&&p!=='D'){showPaywall('trends');return}setPicker(false);setPeriod(p)};
- const val=(m:Metric,d:Date)=>m==='mindfulness_minutes'?mindful(dayValue(readings,m,d),app[d.toDateString()]):dayValue(readings,m,d);
+ const val=(m:Metric,d:Date)=>m==='mindfulness_minutes'?mindful(dayValue(readings,m,d),app[d.toLocaleDateString(locale())]):dayValue(readings,m,d);
  const days=Array.from({length:span},(_,i)=>addDays(day,i-(span-1))).filter(d=>d>=minDay);
  const series=(m:Metric)=>days.map(d=>val(m,d));
  const value=(m:Metric)=>period==='D'?val(m,day):avg(series(m));
  const canBack=addDays(day,-span)>=minDay,canForward=day<today;
  const back=()=>{if(canBack)setDay(addDays(day,-span));else if(!isPlus)showPaywall('health')};
  const forward=()=>{if(canForward){const n=addDays(day,span);setDay(n>today?today:n)}};
- const dateLabel=period==='D'?day.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):`${days[0].toLocaleDateString(undefined,{month:'short',day:'numeric'})} – ${day.toLocaleDateString(undefined,{month:'short',day:'numeric'})}`;
+ const dateLabel=period==='D'?day.toLocaleDateString(locale(),{month:'short',day:'numeric',year:'numeric'}):`${days[0].toLocaleDateString(locale(),{month:'short',day:'numeric'})} – ${day.toLocaleDateString(locale(),{month:'short',day:'numeric'})}`;
  const main=value(k.metric);
  const dataDays=series(k.metric).filter(v=>v!==null).length;
  const goal=k.goals[0]?goals[k.goals[0]]:null;
@@ -164,7 +164,7 @@ function DetailBody({kind,initialDay,readings,onClose,onAskAI,onBreathing}:{kind
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('healthDetail.next')} disabled={!canForward} onPress={forward} style={[st.arrow,{backgroundColor:k.color+'22',opacity:canForward?1:0}]}><Ionicons name="chevron-forward" size={18} color={k.color}/></TouchableOpacity>
    </View>
    {picker?<View style={[st.card,{gap:10}]}>
-    <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{Array.from({length:limit},(_,i)=>addDays(today,-i)).map(d=>{const on=sameDay(d,day);return <TouchableOpacity key={d.toDateString()} accessibilityRole="button" accessibilityLabel={d.toDateString()} onPress={()=>{setDay(d);setPicker(false)}} style={[st.chip,on&&{backgroundColor:k.color}]}>
+    <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{Array.from({length:limit},(_,i)=>addDays(today,-i)).map(d=>{const on=sameDay(d,day);return <TouchableOpacity key={d.toLocaleDateString(locale())} accessibilityRole="button" accessibilityLabel={d.toLocaleDateString(locale())} onPress={()=>{setDay(d);setPicker(false)}} style={[st.chip,on&&{backgroundColor:k.color}]}>
      <Text style={{fontSize:11,fontWeight:'700',color:on?'#fff':MUTED}}>{[tr('healthDetail.sunShort'),tr('healthDetail.monShort'),tr('healthDetail.tueShort'),tr('healthDetail.wedShort'),tr('healthDetail.thuShort'),tr('healthDetail.friShort'),tr('healthDetail.satShort')][d.getDay()]}</Text><Text style={{fontSize:15,fontWeight:'800',color:on?'#fff':INK}}>{d.getDate()}</Text></TouchableOpacity>})}</View>
     {isPlus?null:<TouchableOpacity accessibilityRole="button" onPress={()=>showPaywall('health')} style={{flexDirection:'row',alignItems:'center',gap:6}}><Ionicons name="lock-closed" size={12} color={k.color}/><Text style={{color:k.color,fontWeight:'800',fontSize:12}}>Free shows the last {FREE_HEALTH_DAYS} days. See {PLUS_HEALTH_DAYS} days with MoodPals Plus</Text></TouchableOpacity>}
    </View>:null}
@@ -209,7 +209,8 @@ function insightFor(kind:HealthKind,period:Period,v:number|null,goal:number|null
   const open=fit.filter(f=>(f.value||0)<f.goal).map(f=>f.label);
   if(!open.length)return tr('healthDetail.allRingsClosed');
   if(open.length===3)return tr('healthDetail.ringsStillOpen');
-  return `The ${fit.filter(f=>!open.includes(f.label)).map(f=>f.label).join(tr('healthDetail.andJoiner'))} ring${3-open.length>1?'s are':' is'} closed. Depending on your schedule, you may consider finishing the ${open.join(tr('healthDetail.andJoiner'))} ring${open.length>1?'s':''}.`;
+  const closed=fit.filter(f=>!open.includes(f.label)).map(f=>f.label).join(tr('healthDetail.andJoiner'));
+  return tr(3-open.length>1?'healthDetail.ringClosedMany':'healthDetail.ringClosedOne',{closed})+' '+tr(open.length>1?'healthDetail.ringFinishMany':'healthDetail.ringFinishOne',{open:open.join(tr('healthDetail.andJoiner'))});
  }
  if(v===null)return kind==='sleep'?tr('healthDetail.noSleepData'):kind==='noise'?tr('healthDetail.noNoiseReadings'):kind==='daylight'?tr('healthDetail.noDaylightRecorded'):kind==='steps'?tr('healthDetail.noStepsRecorded'):tr('healthDetail.noMindfulMinutes');
  if(kind==='sleep'){if(v>=goal!)return tr('healthDetail.sleepGoalReachedInsight', { duration: hm(v), when });return tr('healthDetail.sleepGoalShortInsight', { duration: hm(v), when, short: hm(goal!-v), awake: awake>=30&&period==='D'?tr('healthDetail.awakeDuringNight', { duration: hm(awake) }):'' })}
@@ -252,8 +253,8 @@ function DayCards({kind,day,val,readings,goal,color}:{kind:HealthKind;day:Date;v
  const diff=cur!==null&&prev!==null?cur-prev:null;
  return <View style={st.card}><Text style={st.cardTitle}>{tr('healthDetail.comparedWithDayBefore')}</Text>
   <View style={{flexDirection:'row'}}>
-   <MiniStat label={sameDay(day,new Date())?tr('healthDetail.today'):day.toLocaleDateString(undefined,{weekday:'long'})} value={cur===null?'--':fmt(cur)}/>
-   <MiniStat label={addDays(day,-1).toLocaleDateString(undefined,{weekday:'long'})} value={prev===null?'--':fmt(prev)}/>
+   <MiniStat label={sameDay(day,new Date())?tr('healthDetail.today'):day.toLocaleDateString(locale(),{weekday:'long'})} value={cur===null?'--':fmt(cur)}/>
+   <MiniStat label={addDays(day,-1).toLocaleDateString(locale(),{weekday:'long'})} value={prev===null?'--':fmt(prev)}/>
   </View>
   <View style={{flexDirection:'row',alignItems:'center',gap:6}}>
    <Ionicons name={diff===null||Math.abs(diff)<0.5?'remove':diff>0?'arrow-up':'arrow-down'} size={14} color={MUTED}/>

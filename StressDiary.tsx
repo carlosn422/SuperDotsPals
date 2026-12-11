@@ -6,7 +6,7 @@ import {supabase} from './supabase';
 import {useStress} from './StressDashboard';
 import {SW} from './StressTheme';
 import {STRESS_LEVELS,StressLevel,StressPoint,LEVEL_ORDER,levelFor,median} from './StressEngine';
-import {t as tr} from './i18n';
+import {t as tr,locale} from './i18n';
 
 export type DiaryEntry={id:string;body:string;mood:string|null;intensity:number|null;energy_level:string|null;stress_factors:string[];occurred_at:string};
 const AUTO_BODIES=['Mood check-in','Watch mood check-in'];
@@ -25,7 +25,7 @@ const PROMPTS=():Record<StressLevel|'none',string>=>({
  great:tr('stressDiary.promptGreat'),normal:tr('stressDiary.promptNormal'),
  elevated:tr('stressDiary.promptElevated'),overload:tr('stressDiary.promptOverload'),none:tr('stressDiary.promptNone')
 });
-const dayKey=(d:Date)=>d.toDateString();
+const dayKey=(d:Date)=>d.toLocaleDateString(locale());
 
 export function stressAt(points:StressPoint[],iso:string){
  const t=new Date(iso).getTime();let best:StressPoint|null=null,gap=3*3600000;
@@ -53,7 +53,7 @@ export function weeklySummary(entries:DiaryEntry[],points:StressPoint[]){
  return {best:daily[0]||null,hardest:daily.length>1?daily[daily.length-1]:null,entries:week.length,top,tip:top[0]?TIPS()[top[0]]||TIPS().Other:TIPS().Other};
 }
 
-const weekday=(d:Date)=>d.toLocaleDateString(undefined,{weekday:'long'});
+const weekday=(d:Date)=>d.toLocaleDateString(locale(),{weekday:'long'});
 
 type SheetAction={label:string;icon:React.ComponentProps<typeof Ionicons>['name'];color:string;bg:string;run:()=>void;destructive?:boolean};
 export default function StressDiary({entries,onChanged,onAsk}:{entries:DiaryEntry[];onChanged:()=>Promise<void>|void;onAsk?:(text:string)=>void}){
@@ -88,7 +88,7 @@ export default function StressDiary({entries,onChanged,onAsk}:{entries:DiaryEntr
  }
  function more(e:DiaryEntry,p:StressPoint|null,auto:boolean){
   const actions:SheetAction[]=[];
-  if(onAsk)actions.push({label:tr('stressDiary.askMoodPal'),icon:'chatbubble-ellipses',color:'#8A63D2',bg:'#F1EBFE',run:()=>onAsk(`Help me reflect on what I wrote on ${new Date(e.occurred_at).toLocaleDateString(undefined,{month:'short',day:'numeric'})}: "${e.body.slice(0,500)}"${e.mood?` I was feeling ${e.mood.toLowerCase()}.`:''}`)});
+  if(onAsk)actions.push({label:tr('stressDiary.askMoodPal'),icon:'chatbubble-ellipses',color:'#8A63D2',bg:'#F1EBFE',run:()=>onAsk(`Help me reflect on what I wrote on ${new Date(e.occurred_at).toLocaleDateString(locale(),{month:'short',day:'numeric'})}: "${e.body.slice(0,500)}"${e.mood?` I was feeling ${e.mood.toLowerCase()}.`:''}`)});
   if(!auto)actions.push({label:tr('common.edit'),icon:'create',color:'#2B1E45',bg:'#EFEDF4',run:()=>{setEditing(e.id);setEditText(e.body)}});
   actions.push({label:tr('common.delete'),icon:'trash',color:'#D9485F',bg:'#FDE8EC',run:()=>remove(e),destructive:true});
   setSheet({e,actions});
@@ -97,7 +97,7 @@ export default function StressDiary({entries,onChanged,onAsk}:{entries:DiaryEntr
  return <View style={{gap:12}}>
   <Modal visible={!!sheet} transparent animationType="slide" onRequestClose={()=>setSheet(null)}><TouchableOpacity activeOpacity={1} accessibilityLabel={tr('common.close')} onPress={()=>setSheet(null)} style={st.menuScrim}><SwipeSheet onClose={()=>setSheet(null)}><TouchableOpacity activeOpacity={1} style={st.menuBox}>
    <View style={st.menuGrab}/>
-   {sheet?<View style={st.menuPeek}><Text style={st.menuPeekMeta}>{new Date(sheet.e.occurred_at).toLocaleString(undefined,{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}{sheet.e.mood?' · '+sheet.e.mood:''}</Text><Text style={st.menuPeekText} numberOfLines={3}>{sheet.e.body}</Text></View>:null}
+   {sheet?<View style={st.menuPeek}><Text style={st.menuPeekMeta}>{new Date(sheet.e.occurred_at).toLocaleString(locale(),{weekday:'short',month:'short',day:'numeric',hour:'numeric',minute:'2-digit'})}{sheet.e.mood?' · '+sheet.e.mood:''}</Text><Text style={st.menuPeekText} numberOfLines={3}>{sheet.e.body}</Text></View>:null}
    {(sheet?.actions||[]).map((a,i)=><TouchableOpacity key={a.label} accessibilityRole="button" onPress={()=>{setSheet(null);a.run()}} style={[st.menuRow,i>0&&st.menuLine]}><View style={[st.menuIcon,{backgroundColor:a.bg}]}><Ionicons name={a.icon} size={18} color={a.color}/></View><Text style={[st.menuText,a.destructive&&{color:a.color}]}>{a.label}</Text></TouchableOpacity>)}
   </TouchableOpacity></SwipeSheet></TouchableOpacity></Modal>
   <View style={[st.card,{backgroundColor:SW.mint}]}>
@@ -145,7 +145,7 @@ export default function StressDiary({entries,onChanged,onAsk}:{entries:DiaryEntr
    const scores=g.items.map(x=>x.p?.score).filter((v):v is number=>v!==undefined);
    const dayScore=scores.length?Math.round(median(scores)!):null;
    return <View key={g.key} style={st.card}>
-    <View style={st.between}><Text style={st.title}>{g.date.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'})}</Text>
+    <View style={st.between}><Text style={st.title}>{g.date.toLocaleDateString(locale(),{weekday:'long',month:'short',day:'numeric'})}</Text>
      {dayScore!==null?<View style={[st.pill,{backgroundColor:STRESS_LEVELS[levelFor(dayScore)].tint}]}><Text style={{color:STRESS_LEVELS[levelFor(dayScore)].color,fontWeight:'800',fontSize:12}}>{STRESS_LEVELS[levelFor(dayScore)].label}</Text></View>:null}
     </View>
     {g.items.map(({e,p})=>{const auto=AUTO_BODIES.includes(e.body);const color=p?STRESS_LEVELS[p.level].color:'#D5DDE0';
@@ -154,7 +154,7 @@ export default function StressDiary({entries,onChanged,onAsk}:{entries:DiaryEntr
       <View style={{flex:1,gap:5}}>
        <View style={st.between}>
         <Text style={st.factor}>{e.mood||tr('stressDiary.reflection')}{e.intensity?` · ${e.intensity}/10`:''}</Text>
-        <Text style={st.muted}>{new Date(e.occurred_at).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'})}</Text>
+        <Text style={st.muted}>{new Date(e.occurred_at).toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'})}</Text>
        </View>
        {editing===e.id?<>
         <TextInput style={st.input} multiline value={editText} onChangeText={setEditText} autoFocus maxLength={10000}/>

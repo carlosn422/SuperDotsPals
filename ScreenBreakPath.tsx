@@ -7,7 +7,7 @@ import * as Haptics from 'expo-haptics';
 import {APP_THEME as T} from './MoodMascot';
 import {useReduceMotion} from './CircleComponents';
 import type {DeviceOption} from './FamilyDevices';
-import {t as tr} from './i18n';
+import {t as tr,locale} from './i18n';
 
 const APPS=['#FF6B6B','#FFC24B','#34B37E','#3E86D6','#8A5BE0','#FF8FB1','#2FC4D6','#FF9F43'];
 // A small iPad or iPhone: dark frame, colorful screen of app icons.
@@ -154,7 +154,7 @@ function Line({icon,label,value}:{icon:any;label:string;value:string}){
 // Centered card with the details of one finished break.
 function BreakDetail({item,name,dev,tablet,onClose}:{item:{r:MedalRow;m:{tier:MedalTier;used:number}}|null;name:string;dev:string;tablet:boolean;onClose:()=>void}){
  const r=item?.r,m=item?.m,md=m?MEDALS()[m.tier]:null;
- const clock=(t:number)=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ const clock=(t:number)=>new Date(t).toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'});
  const start=r?Date.parse(r.started_at):0,deadline=r?Date.parse(r.deadline_at):0,end=r?Math.min(r.ended_at?Date.parse(r.ended_at):deadline,deadline):0;
  const left=r&&m?Math.max(0,r.granted_seconds-m.used):0,early=left>=60;
  const pct=r&&m?Math.min(1,m.used/r.granted_seconds):0;
@@ -175,7 +175,7 @@ function BreakDetail({item,name,dev,tablet,onClose}:{item:{r:MedalRow;m:{tier:Me
     {early?<View style={{alignSelf:'stretch',flexDirection:'row',alignItems:'center',gap:8,marginTop:12,backgroundColor:'#FFF6DA',borderRadius:14,padding:10}}><Ionicons name="timer" size={20} color="#8A6300"/><Text style={{flex:1,fontSize:13,fontWeight:'800',color:'#8A6300'}}>{tr('screenBreakPath.savedScreenTime',{name,time:mins(left)})}</Text></View>:null}
     <View style={{alignSelf:'stretch',marginTop:12}}>
      <Line icon={tablet?'tablet-portrait':'phone-portrait'} label={tr('screenBreakPath.deviceLabel')} value={dev}/>
-     <Line icon="calendar" label={tr('screenBreakPath.dayLabel')} value={new Date(start).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}/>
+     <Line icon="calendar" label={tr('screenBreakPath.dayLabel')} value={new Date(start).toLocaleDateString(locale(),{weekday:'short',month:'short',day:'numeric'})}/>
      <Line icon="play" label={tr('screenBreakPath.startedLabel')} value={clock(start)}/>
      <Line icon="stop" label={early?tr('screenBreakPath.endedEarly'):tr('screenBreakPath.timeRanOut')} value={clock(end)}/>
     </View>
@@ -197,7 +197,7 @@ export function BreakMedals({name,rows,deviceName,isTablet}:{name:string;rows:Me
  const pts=recent.map((_,i)=>[w*lanes[i%2],i*STEP+35]);
  let path=pts.length?`M${pts[0][0]} ${pts[0][1]}`:'';
  for(let i=0;i<pts.length-1;i++){const [x1,y1]=pts[i],[x2,y2]=pts[i+1],mx=(x1+x2)/2+(i%2?-1:1)*50,my=(y1+y2)/2;path+=` Q${x1} ${(y1+my)/2} ${mx} ${my} T${x2} ${y2}`;}
- const clock=(iso:string)=>new Date(iso).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ const clock=(iso:string)=>new Date(iso).toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'});
  const sameDay=(iso:string)=>dayKey(new Date(iso))===dayKey(new Date());
  return <View style={{gap:14}}>
   <View accessible accessibilityLabel={(streak?tr('screenBreakPath.streakA11y',{count:streak,name}):tr('screenBreakPath.noStreakYet'))+' '+tr('screenBreakPath.weekMedalsA11y',{gold:count('gold'),silver:count('silver'),bronze:count('bronze')})}
@@ -218,7 +218,7 @@ export function BreakMedals({name,rows,deviceName,isTablet}:{name:string;rows:Me
      <View style={{width:70,height:70,borderRadius:35,borderWidth:4,borderColor:tab?'#3E86D6':'#8A5BE0',backgroundColor:tab?'#E5F1FF':'#F1EAFF',alignItems:'center',justifyContent:'center',shadowColor:tab?'#3E86D6':'#8A5BE0',shadowOpacity:.6,shadowRadius:0,shadowOffset:{width:0,height:5}}}>
       <DeviceArt tablet={tab} height={40}/><View style={{position:'absolute',right:-8,top:-8}}><Medal tier={m.tier}/></View>
      </View>
-     <Text style={{fontSize:13,fontWeight:'900',color:T.ink,marginTop:7}}>{(sameDay(r.started_at)?'':new Date(r.started_at).toLocaleDateString([],{weekday:'short'})+' ')+clock(r.started_at)} · {md.label}</Text>
+     <Text style={{fontSize:13,fontWeight:'900',color:T.ink,marginTop:7}}>{(sameDay(r.started_at)?'':new Date(r.started_at).toLocaleDateString(locale(),{weekday:'short'})+' ')+clock(r.started_at)} · {md.label}</Text>
      <Text numberOfLines={1} style={{fontSize:11,fontWeight:'700',color:T.muted}}>{dev}</Text>
      <Text numberOfLines={1} style={{fontSize:11,fontWeight:'700',color:T.muted}}>{tr('screenBreakPath.usedOfTotal',{used:mins(m.used),total:mins(r.granted_seconds)})}</Text>
     </TouchableOpacity>}):null}
@@ -283,8 +283,8 @@ export function DeviceRoad({title,rows,childName,deviceName,tablet,today,week,br
  const pts=won.map((_,i)=>[w*lanes[i%3],i*STEP+33]);
  let path=pts.length?`M${pts[0][0]} ${pts[0][1]}`:'';
  for(let i=0;i<pts.length-1;i++){const [x1,y1]=pts[i],[x2,y2]=pts[i+1],mx=(x1+x2)/2+(i%2?-1:1)*55,my=(y1+y2)/2;path+=` Q${x1} ${(y1+my)/2} ${mx} ${my} T${x2} ${y2}`;}
- const clock=(iso:string)=>new Date(iso).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
- const day=(iso:string)=>dayKey(new Date(iso))===dayKey(new Date())?'':new Date(iso).toLocaleDateString([],{weekday:'short'})+' ';
+ const clock=(iso:string)=>new Date(iso).toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'});
+ const day=(iso:string)=>dayKey(new Date(iso))===dayKey(new Date())?'':new Date(iso).toLocaleDateString(locale(),{weekday:'short'})+' ';
  const chip=(v:string,l:string,bg:string,c:string)=><View style={{flexDirection:'row',alignItems:'baseline',gap:4,backgroundColor:bg,borderRadius:14,paddingHorizontal:10,paddingVertical:5}}><Text style={{fontSize:14,fontWeight:'900',color:T.ink}}>{v}</Text><Text style={{fontSize:11,fontWeight:'800',color:c}}>{l}</Text></View>;
  const it=won.find(x=>x.r.id===open)||null;
  return <View style={{gap:8}}>

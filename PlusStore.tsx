@@ -40,7 +40,7 @@ export const FEATURE_COPY=():Record<PlusFeature,{title:string;body:string}>=>({
  circles:{title:tr('plusStore.featureCirclesTitle'),body:tr('plusStore.featureCirclesDesc')},
  reflections:{title:tr('plusStore.featureReflectionsTitle'),body:tr('plusStore.featureReflectionsDesc')},
  health:{title:tr('plusStore.featureHealthTitle'),body:tr('plusStore.featureHealthDesc')},
- hydration:{title:tr('plusStore.featureHydrationTitle'),body:'Set your own daily water goal and caffeine limit, and get gentle water reminders through the day. Logging stays free.'},
+ hydration:{title:tr('plusStore.featureHydrationTitle'),body:tr('plusStore.featureHydrationDesc')},
  screenBreak:{title:tr('plusStore.featureScreenBreakTitle'),body:tr('plusStore.featureScreenBreakDesc')},
  screenTime:{title:tr('plusStore.featureScreenTimeTitle'),body:tr('plusStore.featureScreenTimeDesc')},
  family:{title:tr('plusStore.featureFamilyWatchesTitle'),body:tr('plusStore.featureFamilyWatchesDesc')},

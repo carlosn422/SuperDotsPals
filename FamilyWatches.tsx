@@ -71,7 +71,7 @@ export default function FamilyWatches({reloadKey,onAdd}:{reloadKey:number;onAdd?
 }
 
 import WatchShareGroup from './WatchShareGroup';
-import {t as tr} from './i18n';
+import {t as tr,locale} from './i18n';
 export function ManageFamilyProfile({profile,onClose,onDeleted}:{profile:FamilyProfile;onClose:()=>void;onDeleted:()=>void|Promise<void>}){
  const [confirming,setConfirming]=useState(false),[typed,setTyped]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [color,setColor]=useState(isWatchColor(profile.watchColor)?profile.watchColor:null),[recoloring,setRecoloring]=useState(false);
@@ -103,7 +103,7 @@ export function ManageFamilyProfile({profile,onClose,onDeleted}:{profile:FamilyP
    <View style={WATCH_CARD}>
     <Text style={{color:'#6E7D86',fontSize:13}}>{tr('familyWatches.profileLabel')}  <Text style={{color:'#1D2B33',fontWeight:'700'}}>{tr('familyWatches.familyWatchMoodOnly')}</Text></Text>
     <Text style={{color:'#6E7D86',fontSize:13}}>{tr('familyWatches.statusLabel')}  <Text style={{color:'#1D2B33',fontWeight:'700'}}>{profile.connected?tr('familyWatches.statusLinked'):tr('familyWatches.statusNotLinked')}{profile.lastSeenAt ? ' · ' + tr('familyWatches.lastActiveDate', { date: new Date(profile.lastSeenAt).toLocaleDateString() }) : ''}</Text></Text>
-    <Text style={{color:'#6E7D86',fontSize:13}}>{tr('familyWatches.latestMoodLabel')}  <Text style={{color:'#1D2B33',fontWeight:'700'}}>{profile.mood?moodLabel(profile.mood)+' · '+new Date(profile.moodAt||'').toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):tr('familyWatches.noneYet')}</Text></Text>
+    <Text style={{color:'#6E7D86',fontSize:13}}>{tr('familyWatches.latestMoodLabel')}  <Text style={{color:'#1D2B33',fontWeight:'700'}}>{profile.mood?moodLabel(profile.mood)+' · '+new Date(profile.moodAt||'').toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'}):tr('familyWatches.noneYet')}</Text></Text>
     <Text style={{color:'#6E7D86',fontSize:12,lineHeight:17}}>{tr('familyWatches.healthDataDisclaimer')}</Text>
    </View>
    <WatchShareGroup kind="family" id={profile.id}/>
@@ -148,12 +148,12 @@ export function shortProfileName(name:string){return name.replace(/[’']s\s+App
 const Maps:typeof import('expo-maps')|null=requireOptionalNativeModule('ExpoMaps')?require('expo-maps'):null;
 type WatchLocation={latitude:number;longitude:number;recorded_at:string};
 function updatedLabel(at:string){
- const d=new Date(at),now=new Date(),time=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
+ const d=new Date(at),now=new Date(),time=d.toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'});
  const day=(x:Date)=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();
  const diff=Math.round((day(now)-day(d))/86400000);
  if(diff===0)return tr('familyWatches.todayAtTime', { time });
  if(diff===1)return tr('familyWatches.yesterdayAtTime', { time });
- return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})+', '+time;
+ return d.toLocaleDateString(locale(),{weekday:'short',month:'short',day:'numeric'})+', '+time;
 }
 export function FamilyLocation({profileId,name,tick,requestFresh=false}:{profileId:string;name:string;tick:number;requestFresh?:boolean}){
  const [loc,setLoc]=useState<WatchLocation|null|undefined>(undefined);

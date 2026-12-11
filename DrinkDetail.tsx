@@ -11,7 +11,7 @@ import {PlusPaywallSheet} from './PlusPaywall';
 import {sameDay} from './StressEngine';
 import {Period,TrendCard,addDays,detailStyles as st,noon} from './HealthDetail';
 import {CUP_VIEWBOX,cupPath,wavePath,DRINK_UNIT,Drink,DrinkRow,WATER_REMINDER_DEFAULT,WaterReminder,dayRows,dayTotal,loadWaterReminder,rowAmount,saveWaterReminder,useDrinkGoals} from './Drinks';
-import {t as tr} from './i18n';
+import {t as tr,locale} from './i18n';
 
 const INK='#1D2B33',MUTED='#6E7D86',BG='#F4FAF6',LINE='#E6EEEA';
 const CONF=():Record<Drink,{title:string;color:string;tint:string;icon:React.ComponentProps<typeof Ionicons>['name']}>=>({
@@ -75,7 +75,7 @@ function Body({kind,onClose,onSaved,onAskAI}:{kind:Drink;onClose:()=>void;onSave
  const canBack=addDays(day,-span)>=minDay,canForward=day<today;
  const back=()=>{if(canBack)setDay(addDays(day,-span));else if(!isPlus)showPaywall('health')};
  const forward=()=>{if(canForward){const n=addDays(day,span);setDay(n>today?today:n)}};
- const dateLabel=period==='D'?day.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'}):`${days[0].toLocaleDateString(undefined,{month:'short',day:'numeric'})} – ${day.toLocaleDateString(undefined,{month:'short',day:'numeric'})}`;
+ const dateLabel=period==='D'?day.toLocaleDateString(locale(),{month:'short',day:'numeric',year:'numeric'}):`${days[0].toLocaleDateString(locale(),{month:'short',day:'numeric'})} – ${day.toLocaleDateString(locale(),{month:'short',day:'numeric'})}`;
  const ask=()=>{if(!isPlus){showPaywall('reflections');return}onClose();onAskAI()};
  const plusOnly=(go:()=>void)=>()=>{if(!isPlus){showPaywall('hydration');return}go()};
 
@@ -160,7 +160,7 @@ function Body({kind,onClose,onSaved,onAskAI}:{kind:Drink;onClose:()=>void;onSave
   <Svg width="100%" height={560} style={StyleSheet.absoluteFill as any}><Defs><LinearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={k.tint}/><Stop offset="1" stopColor={BG}/></LinearGradient></Defs><Rect x="0" y="0" width="100%" height={560} fill="url(#bg)"/></Svg>
   <View style={[st.top,{paddingTop:insets.top+6}]}>
    <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('drinkDetail.closeKind',{kind:k.title})} onPress={onClose} style={st.round}><Ionicons name="close" size={24} color={k.color}/></TouchableOpacity>
-   <View style={st.periods}>{(['D','W','M'] as Period[]).map(p=>{const locked=!isPlus&&p!=='D';return <TouchableOpacity key={p} accessibilityRole="button" accessibilityState={{selected:period===p}} accessibilityLabel={(p==='D'?tr('drinkDetail.day'):p==='W'?tr('drinkDetail.week'):tr('drinkDetail.month'))+(locked?', MoodPals Plus':'')} onPress={()=>choosePeriod(p)} style={[st.period,period===p&&{backgroundColor:'#fff'}]}>
+   <View style={st.periods}>{(['D','W','M'] as Period[]).map(p=>{const locked=!isPlus&&p!=='D';return <TouchableOpacity key={p} accessibilityRole="button" accessibilityState={{selected:period===p}} accessibilityLabel={(p==='D'?tr('drinkDetail.day'):p==='W'?tr('drinkDetail.week'):tr('drinkDetail.month'))+(locked?tr('common.plusLocked'):'')} onPress={()=>choosePeriod(p)} style={[st.period,period===p&&{backgroundColor:'#fff'}]}>
     <Text style={[st.periodText,period===p&&{color:INK}]}>{p}</Text>{locked?<Ionicons name="lock-closed" size={11} color={MUTED}/>:null}</TouchableOpacity>})}</View>
    <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('drinkDetail.kindSettings',{kind:k.title})} onPress={()=>setPage('settings')} style={st.round}><Ionicons name="options-outline" size={22} color={k.color}/></TouchableOpacity>
   </View>
@@ -171,7 +171,7 @@ function Body({kind,onClose,onSaved,onAskAI}:{kind:Drink;onClose:()=>void;onSave
     <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('drinkDetail.next')} disabled={!canForward} onPress={forward} style={[st.arrow,{backgroundColor:k.color+'22',opacity:canForward?1:0}]}><Ionicons name="chevron-forward" size={18} color={k.color}/></TouchableOpacity>
    </View>
    {picker?<View style={[st.card,{gap:10}]}>
-    <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{Array.from({length:limit},(_,i)=>addDays(today,-i)).map(d=>{const on=sameDay(d,day);return <TouchableOpacity key={d.toDateString()} accessibilityRole="button" accessibilityLabel={d.toDateString()} onPress={()=>{setDay(d);setPicker(false)}} style={[st.chip,on&&{backgroundColor:k.color}]}>
+    <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{Array.from({length:limit},(_,i)=>addDays(today,-i)).map(d=>{const on=sameDay(d,day);return <TouchableOpacity key={d.toLocaleDateString(locale())} accessibilityRole="button" accessibilityLabel={d.toLocaleDateString(locale())} onPress={()=>{setDay(d);setPicker(false)}} style={[st.chip,on&&{backgroundColor:k.color}]}>
      <Text style={{fontSize:11,fontWeight:'700',color:on?'#fff':MUTED}}>{[tr('drinkDetail.daySu'),tr('drinkDetail.dayMo'),tr('drinkDetail.dayTu'),tr('drinkDetail.dayWe'),tr('drinkDetail.dayTh'),tr('drinkDetail.dayFr'),tr('drinkDetail.daySa')][d.getDay()]}</Text><Text style={{fontSize:15,fontWeight:'800',color:on?'#fff':INK}}>{d.getDate()}</Text></TouchableOpacity>})}</View>
     {isPlus?null:<TouchableOpacity accessibilityRole="button" onPress={()=>showPaywall('health')} style={{flexDirection:'row',alignItems:'center',gap:6}}><Ionicons name="lock-closed" size={12} color={k.color}/><Text style={{color:k.color,fontWeight:'800',fontSize:12}}>Free shows the last {FREE_HEALTH_DAYS} days. See {PLUS_HEALTH_DAYS} with Plus</Text></TouchableOpacity>}
    </View>:null}
@@ -188,7 +188,7 @@ function Body({kind,onClose,onSaved,onAskAI}:{kind:Drink;onClose:()=>void;onSave
 
    {editable?<View style={{gap:10}}>
     <View style={s.buttons}>
-     {kind==='water'?WATER_SIZES.map(n=><Btn key={n} color={k.color} label={`+${n} oz`} disabled={busy} onPress={()=>void run(()=>add('water',n))}/>):DRINKS.map(d=><Btn key={d.name} color={k.color} label={`+ ${d.name}`} disabled={busy} onPress={()=>void addDrink(d)}/>)}
+     {kind==='water'?WATER_SIZES.map(n=><Btn key={n} color={k.color} label={tr('drinkDetail.addOz',{n})} disabled={busy} onPress={()=>void run(()=>add('water',n))}/>):DRINKS.map(d=><Btn key={d.name} color={k.color} label={`+ ${d.name}`} disabled={busy} onPress={()=>void addDrink(d)}/>)}
      {kind==='water'&&value!==null&&value<goal||kind==='water'&&value===null?<Btn color={k.color} label={tr('drinkDetail.reachGoal')} disabled={busy} onPress={()=>void run(reachGoal)}/>:null}
      <Btn color={k.color} label={tr('drinkDetail.enterManually')} disabled={busy} onPress={()=>setManual('')}/>
     </View>

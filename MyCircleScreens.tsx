@@ -14,7 +14,7 @@ import CircleActivity from './CircleActivity';
 import CircleList from './CircleList';
 import {CheckinAnswer,IncomingCheckins,MissedAlertSettings} from './CircleCheckin';
 import {KindnessCelebrationHost,KindnessChip,KindnessSheet,holdCelebrations} from './KindnessRewards';
-import {t as tr} from './i18n';
+import {t as tr,locale} from './i18n';
 
 export type CircleRoute=
  |{name:'home'}|{name:'invite';groupId?:string}|{name:'enterCode'}|{name:'requests';groupId?:string;groupName?:string}|{name:'assignGroups';requestId:string;groupId?:string;groupName?:string}
@@ -137,7 +137,7 @@ function sortPeople(people:Person[],mode:'recent'|'all'){
   return byName(a,b);
  });
 }
-function whenLabel(iso:string){const d=new Date(iso);const t=d.toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});return (isToday(iso)?tr('myCircleScreens.today'):d.toLocaleDateString(undefined,{weekday:'short'}))+' · '+t;}
+function whenLabel(iso:string){const d=new Date(iso);const t=d.toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'});return (isToday(iso)?tr('myCircleScreens.today'):d.toLocaleDateString(locale(),{weekday:'short'}))+' · '+t;}
 
 function PersonCircle({p,onPress,onLongPress}:{p:Person;onPress:()=>void;onLongPress:()=>void}){
  const t=p.mood?MOOD_TINTS[p.mood.mood]:undefined;
@@ -693,7 +693,7 @@ function WidgetPreviews(){
  const privateMode=store.widgetHideMood;const setPrivate=store.setWidgetHideMood;
  const recent=store.signals.slice(0,3);
  return <>
-  <Text style={[cs.muted,{marginTop:-6,lineHeight:18}]}>Add these from your Home Screen: touch and hold an empty spot, tap +, then search for MoodPals. iOS refreshes widgets on its own schedule, so new signals may take a few minutes to appear.</Text>
+  <Text style={[cs.muted,{marginTop:-6,lineHeight:18}]}>{tr('myCircleScreens.widgetHowTo')}</Text>
   <CHeading title={tr('myCircleScreens.widgetSmallHeader')}/>
   <View style={{flexDirection:'row',gap:14,alignSelf:'center'}}>
    <View style={wd.small}>{latest&&f?<><View style={{flexDirection:'row',alignItems:'center',gap:6}}><Avatar initials={f.initials} color={f.color} size={28}/><Text style={{fontWeight:'800',color:CT.ink,fontSize:13}}>{f.name}</Text></View>

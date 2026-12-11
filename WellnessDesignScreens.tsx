@@ -17,7 +17,7 @@ import {InviteFriendsCard,LockedPreviewCard,PlusBadge,PlusOfferCard,UpgradePill}
 import HealthTrendOverview from './HealthTrendOverview';
 import {useStress,StressHero,EnergyCard,HrvTrendCard,HeartRateCard,HealthActionsGrid,StressTrendCard,BodyTodayCard,HealthOverview} from './StressDashboard';
 import {useCircle} from './CircleStore';
-import {t as tr} from './i18n';
+import {t as tr,locale,type StringKey} from './i18n';
 
 const P=APP_THEME.primary,INK=APP_THEME.ink,MUTED=APP_THEME.muted;
 type Props={companion:string;accent:string;onPress?:()=>void};
@@ -25,7 +25,7 @@ export function PageHero({title,highlight,detail,companion,accent,onPress,button
  const {latest,loading}=useSavedHealth();
  const hrv=latest('hrv');
  const valid=hrv&&Number.isFinite(hrv.value)&&hrv.value>=0&&!Number.isNaN(Date.parse(hrv.recorded_at));
- const updated=valid?new Date(hrv.recorded_at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):null;
+ const updated=valid?new Date(hrv.recorded_at).toLocaleString(locale(),{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):null;
  return <View style={[s.hero,{flexDirection:'column',alignItems:'stretch',gap:15}]}>
   <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
    <View style={{flex:1,gap:9,zIndex:1}}>
@@ -70,7 +70,7 @@ export function MeetYourMoods({onCheckin}:{onCheckin:()=>void}){
 export function WellnessToday({healthDay,onHealthDay,activityCount=0,onActivity,familyRow,companion,accent,water,caffeine,mood,onCheckin,onHealthMood,onChat,onBreathing,onActions,onCaffeine,onJournal,onAddWater,onAddCaffeine,addingWater,addingCaffeine,socialCard,screenCard,dayRow,onInvite,onPlans}:{healthDay?:number;onHealthDay?:(d:number)=>void;activityCount?:number;onActivity?:()=>void;familyRow?:React.ReactNode;onInvite:()=>void;onPlans:()=>void;socialCard?:React.ReactNode;screenCard?:React.ReactNode;dayRow?:React.ReactNode;companion:string;accent:string;water:number;caffeine:number;mood:string;onCheckin:()=>void;onChat:()=>void;onBreathing:()=>void;onActions:()=>void;onCaffeine:()=>void;onJournal:()=>void;onAddWater:(delta:number)=>Promise<boolean>;onAddCaffeine:(delta:number)=>Promise<boolean>;addingWater:boolean;addingCaffeine:boolean;onHealthMood?:()=>void}){
  const today=new Date();
  const {goals:drinkGoals}=useDrinkGoals(usePlus().isPlus);
- const date=today.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
+ const date=today.toLocaleDateString(locale(),{weekday:'short',month:'short',day:'numeric'});
  const {isPlus}=usePlus();
  const {today:stressToday}=useStress();
  const friendCount=useCircle().friends.length;
@@ -118,7 +118,7 @@ export function WellnessActions({onOpenKid,onAddKid,checkinMood,checkinAt,compan
  const {goals:drinkGoals}=useDrinkGoals(usePlus().isPlus);
  const {goals}=useHealthGoals();
  const screenTime=useScreenTimeToday();
- const todayKey=new Date().toDateString();
+ const todayKey=new Date().toLocaleDateString(locale());
  const breathe=useAppMindfulness(1,water+caffeine)[todayKey]||0;
  type Day={mood?:string;water:number;caffeine:number;breathe:number;any:boolean};
  const [week,setWeek]=React.useState<Record<string,Day>>({});
@@ -127,18 +127,18 @@ export function WellnessActions({onOpenKid,onAddKid,checkinMood,checkinAt,compan
   const start=new Date();start.setHours(0,0,0,0);start.setDate(start.getDate()-6);
   const [j,h]=await Promise.all([supabase.from('wellness_journal').select('occurred_at,mood').eq('user_id',user.id).not('mood','is',null).gte('occurred_at',start.toISOString()).order('occurred_at').limit(200),
    supabase.from('habit_entries').select('habit,amount,unit,recorded_at').eq('user_id',user.id).gte('recorded_at',start.toISOString()).limit(1000)]);
-  if(!alive)return;const m:Record<string,Day>={};const at=(iso:string)=>{const k=new Date(iso).toDateString();return m[k]||(m[k]={water:0,caffeine:0,breathe:0,any:false})};
+  if(!alive)return;const m:Record<string,Day>={};const at=(iso:string)=>{const k=new Date(iso).toLocaleDateString(locale());return m[k]||(m[k]={water:0,caffeine:0,breathe:0,any:false})};
   (j.data||[]).forEach(r=>{const d=at(r.occurred_at);d.mood=r.mood;d.any=true});
   (h.data||[]).forEach(r=>{const d=at(r.recorded_at);d.any=true;if(r.habit==='water'||r.habit==='caffeine')d[r.habit as 'water'|'caffeine']+=rowAmount(r as any);else if(r.habit==='mindfulness')d.breathe+=Number(r.amount)||0});
   setWeek(m);
  }catch(e){console.warn('Habit week unavailable',e)}})();return()=>{alive=false}},[water,caffeine,checkinAt,breathe]);
  const done=(k:string)=>!!week[k]?.any;
- const checked=!!checkinAt&&new Date(checkinAt).toDateString()===todayKey;
+ const checked=!!checkinAt&&new Date(checkinAt).toLocaleDateString(locale())===todayKey;
  const days=Array.from({length:7},(_,i)=>{const d=new Date();d.setDate(d.getDate()+i-6);return d});
- let streak=0;for(let i=done(todayKey)?6:5;i>=0&&done(days[i].toDateString());i--)streak++;
+ let streak=0;for(let i=done(todayKey)?6:5;i>=0&&done(days[i].toLocaleDateString(locale()));i--)streak++;
  const cap=(v:string)=>v.charAt(0).toUpperCase()+v.slice(1);
  const past=sel&&sel!==todayKey?week[sel]||{water:0,caffeine:0,breathe:0,any:false}:null;
- const selDate=sel?days.find(d=>d.toDateString()===sel):null;
+ const selDate=sel?days.find(d=>d.toLocaleDateString(locale())===sel):null;
  type HabitRow={k:string;icon:any;color:string;label:string;value:string;done:boolean;open?:()=>void;add?:()=>void;busy?:boolean;art?:React.ReactNode};
  const rows:HabitRow[]=past?[
   {k:'checkin',icon:'partly-sunny',color:'#8A63D2',label:tr('wellnessDesignScreens.checkIn'),value:past.mood?cap(past.mood):tr('common.none'),done:!!past.mood},
@@ -159,7 +159,7 @@ export function WellnessActions({onOpenKid,onAddKid,checkinMood,checkinAt,compan
     <Text style={{fontSize:13,fontWeight:'800',color:MUTED}}>{tr('wellnessDesignScreens.thisWeek')}</Text>
     {streak?<View style={{flexDirection:'row',alignItems:'center',gap:4,paddingHorizontal:10,height:26,borderRadius:13,backgroundColor:'#FFF1DC'}}><Ionicons name="flame" size={14} color="#E07B14"/><Text style={{fontSize:12,fontWeight:'900',color:'#B8610C'}}>{streak}-day streak</Text></View>:null}
    </View>
-   <View style={{flexDirection:'row'}}>{days.map(d=>{const k=d.toDateString(),now=k===todayKey,ok=done(k),on=(sel||todayKey)===k;return <TouchableOpacity key={k} onPress={()=>setSel(now?null:k)} accessibilityRole="button" accessibilityState={{selected:on}} accessibilityLabel={(now?tr('wellnessDesignScreens.today'):d.toLocaleDateString(undefined,{weekday:'long',month:'long',day:'numeric'}))+(ok?tr('wellnessDesignScreens.habitsLogged'):tr('wellnessDesignScreens.nothingLogged'))} style={{flex:1,alignItems:'center',gap:4,paddingVertical:6,marginHorizontal:2,borderRadius:16,backgroundColor:on?'#fff':'transparent'}}>
+   <View style={{flexDirection:'row'}}>{days.map(d=>{const k=d.toLocaleDateString(locale()),now=k===todayKey,ok=done(k),on=(sel||todayKey)===k;return <TouchableOpacity key={k} onPress={()=>setSel(now?null:k)} accessibilityRole="button" accessibilityState={{selected:on}} accessibilityLabel={(now?tr('wellnessDesignScreens.today'):d.toLocaleDateString(locale(),{weekday:'long',month:'long',day:'numeric'}))+(ok?tr('wellnessDesignScreens.habitsLogged'):tr('wellnessDesignScreens.nothingLogged'))} style={{flex:1,alignItems:'center',gap:4,paddingVertical:6,marginHorizontal:2,borderRadius:16,backgroundColor:on?'#fff':'transparent'}}>
     <Text style={{fontSize:11,fontWeight:'800',color:on?'#2E7D5B':MUTED}}>{'SMTWTFS'[d.getDay()]}</Text>
     <Text style={{fontSize:15,fontWeight:'900',color:on?'#2E7D5B':INK}}>{d.getDate()}</Text>
     <View style={[dot,{backgroundColor:ok?'#3E9B74':'transparent',borderWidth:ok?0:now?2:1.5,borderColor:now?'#3E9B74':'#D9D6E2',borderStyle:ok||now?'solid':'dashed'}]}>{ok?<Ionicons name="checkmark" size={17} color="#fff"/>:null}</View>
@@ -167,7 +167,7 @@ export function WellnessActions({onOpenKid,onAddKid,checkinMood,checkinAt,compan
   </View>
   {onOpenKid&&onAddKid?<HabitBreakCard onOpenKid={onOpenKid} onAddKid={onAddKid}/>:null}
   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-   <Text accessibilityRole="header" style={{fontSize:22,fontWeight:'900',color:INK}}>{selDate&&past?selDate.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'}):tr('wellnessDesignScreens.today')}</Text>
+   <Text accessibilityRole="header" style={{fontSize:22,fontWeight:'900',color:INK}}>{selDate&&past?selDate.toLocaleDateString(locale(),{weekday:'long',month:'short',day:'numeric'}):tr('wellnessDesignScreens.today')}</Text>
    {past?<TouchableOpacity accessibilityRole="button" onPress={()=>setSel(null)} hitSlop={8} style={{flexDirection:'row',alignItems:'center',gap:2}}><Text style={{fontSize:14,fontWeight:'800',color:'#2E7D5B'}}>{tr('wellnessDesignScreens.backToToday')}</Text><Ionicons name="chevron-forward" size={15} color="#2E7D5B"/></TouchableOpacity>:null}
   </View>
   <View style={{backgroundColor:'#fff',borderRadius:22,paddingHorizontal:14,...CARD_EDGE}}>{rows.map((r,i)=><TouchableOpacity key={r.k} onPress={r.open} disabled={!r.open} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel={r.label+', '+r.value} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12,borderTopWidth:i?StyleSheet.hairlineWidth:0,borderColor:'#E4E2EA'}}>
@@ -192,11 +192,11 @@ export function WellnessTrends({companion,accent,period,onPeriod,mood}:{companio
   const d=new Date(start);d.setDate(start.getDate()+Math.floor(i*days/periods));
   const next=new Date(start);next.setDate(start.getDate()+Math.floor((i+1)*days/periods));
   const bucket=filtered.filter(e=>{const t=new Date(e.occurred_at);return t>=d&&t<next});
-  return {label:period==='Week'?['S','M','T','W','T','F','S'][d.getDay()]:period==='Day'?tr('wellnessDesignScreens.today'):String(d.getDate()),count:bucket.length};
+  return {label:period==='Week'?d.toLocaleDateString(locale(),{weekday:'narrow'}):period==='Day'?tr('wellnessDesignScreens.today'):String(d.getDate()),count:bucket.length};
  });
  const maxCount=Math.max(1,...groups.map(g=>g.count));
  return <View style={s.page}><SectionHeading title={tr('wellnessDesignScreens.stressTrends')}/>
- <View style={s.segment}>{(['Day','Week','Month','Year'] as const).map(p=><TouchableOpacity key={p} onPress={()=>locked(p)?showPaywall('trends'):onPeriod(p)} accessibilityLabel={p+(locked(p)?', MoodPals Plus':'')} style={[s.seg,period===p&&{backgroundColor:accent},{flexDirection:'row',justifyContent:'center',gap:4}]}>{locked(p)?<Ionicons name="lock-closed" size={10} color={MUTED}/>:null}<Text style={{color:period===p?'#fff':MUTED,fontWeight:'800',fontSize:12}}>{p}</Text></TouchableOpacity>)}</View>
+ <View style={s.segment}>{(['Day','Week','Month','Year'] as const).map(p=><TouchableOpacity key={p} onPress={()=>locked(p)?showPaywall('trends'):onPeriod(p)} accessibilityLabel={tr(('wellnessDesignScreens.period'+p) as StringKey)+(locked(p)?tr('wellnessDesignScreens.plusLocked'):'')} style={[s.seg,period===p&&{backgroundColor:accent},{flexDirection:'row',justifyContent:'center',gap:4}]}>{locked(p)?<Ionicons name="lock-closed" size={10} color={MUTED}/>:null}<Text style={{color:period===p?'#fff':MUTED,fontWeight:'800',fontSize:12}}>{tr(('wellnessDesignScreens.period'+p) as StringKey)}</Text></TouchableOpacity>)}</View>
  <StressTrendCard period={period as any}/>
 <SectionHeading title={tr('wellnessDesignScreens.moodTrend')}/><View style={s.white}><Text style={s.cardTitle}>{tr('wellnessDesignScreens.howYouveBeenFeeling')}</Text>
  <Text style={s.big}>{loading?tr('wellnessDesignScreens.loading'):filtered.length?(filtered.length===1?tr('wellnessDesignScreens.checkInsCountOne',{count:filtered.length}):tr('wellnessDesignScreens.checkInsCountOther',{count:filtered.length})):tr('wellnessDesignScreens.noCheckInsYet')}</Text>

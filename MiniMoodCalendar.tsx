@@ -19,6 +19,7 @@ function startOfDay(d: Date) {
 import { useMoodCalendar } from './useMoodCalendar';
 import {useSavedHealth} from './HealthDataPanel';
 import {combinedMoodEvents} from './HRVMoodTracker';
+import {locale} from './i18n';
 
 export default function MiniMoodCalendar() {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
@@ -64,7 +65,7 @@ export default function MiniMoodCalendar() {
                 setSelectedDate(day);
                 setOpen(true);
               }}>
-                <Text style={[styles.dayText, isToday && styles.todayText]}>{day.toLocaleDateString(undefined, { month: 'short' })}</Text>
+                <Text style={[styles.dayText, isToday && styles.todayText]}>{day.toLocaleDateString(locale(), { month: 'short' })}</Text>
                 <Text style={[styles.dayNumber, isToday && styles.todayText]}>{day.getDate()}</Text>
                 {mood ? (
                   <MoodMascot mood={mood.mood as any} size={30} />

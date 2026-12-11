@@ -4,7 +4,7 @@ import {CARD_EDGE} from './MoodMascot';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {CIRCLE_MOODS,CircleMood,MOOD_TINTS,moodLabel} from './LittleSignalsData';
 import {MoodPalThumb} from './CircleComponents';
-import {t as tr} from './i18n';
+import {t as tr,locale} from './i18n';
 
 export type TimelineMood={mood:string;occurred_at:string;source?:'manual'|'hrv';stress_level?:string;stress_score?:number};
 export type TimelineReaction={share_id?:string;id:string;mood:string;shared_at:string;reactor_name:string;emoji:string;reacted_at:string};
@@ -20,7 +20,7 @@ const SHARE_WINDOW_BEFORE_MS=60e3,SHARE_WINDOW_AFTER_MS=10*60e3;
 
 function circleMood(m:string):CircleMood{const c=m.charAt(0).toUpperCase()+m.slice(1).toLowerCase();return (CIRCLE_MOODS as readonly string[]).includes(c)?c as CircleMood:'Calm'}
 function startOfDay(d:Date){const x=new Date(d);x.setHours(0,0,0,0);return x}
-const time=(iso:string)=>new Date(iso).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+const time=(iso:string)=>new Date(iso).toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'});
 
 // Each journal mood is one event. Its reactions are those on the share made for that mood, grouped by share, never by emotion alone.
 export function buildMoodEvents(moods:TimelineMood[],reactions:TimelineReaction[]):MoodEvent[]{
@@ -58,7 +58,7 @@ function MoodReactionDetails({event,onBack}:{event:MoodEvent;onBack:()=>void}){
   <View style={{alignItems:'center',gap:4}}>
    <MoodPalThumb mood={event.mood} size={120} animate/>
    <Text style={[st.title,{fontSize:24}]}>{moodLabel(event.mood)} {event.source==='hrv'?tr('familyTimeline.bulletHrvMood'):tr('familyTimeline.reactionsTitle')}</Text>
-   <Text style={st.sub}>{date.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})} · {time(event.at)}</Text>
+   <Text style={st.sub}>{date.toLocaleDateString(locale(),{month:'short',day:'numeric',year:'numeric'})} · {time(event.at)}</Text>
   </View>
   {event.source==='hrv'?<View style={st.card}>
    <Text style={{fontWeight:'800',color:ink}}>{tr('familyTimeline.hrvMood')}</Text>

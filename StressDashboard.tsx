@@ -13,7 +13,7 @@ import HealthDetail,{HealthKind,addDays,dayValue,hm,noon,useAppMindfulness,useHe
 import {stressPointsWithSaved,dailyStress,baselineStatus,levelFor,levelDistribution,median,sameDay,sleepQuality,noiseLabel,formatMinutes,energyScore,energyLabel,STRESS_LEVELS,LEVEL_ORDER,StressPoint,MIN_BASELINE_SAMPLES,MIN_BASELINE_DAYS} from './StressEngine';
 
 import {SW} from './StressTheme';
-import {t as tr} from './i18n';
+import {t as tr,locale} from './i18n';
 export {SW};
 const SYNC_FLAG=HEALTH_SYNCED_FLAG;
 let autoSynced=false;
@@ -27,7 +27,7 @@ export function useStress(){
 }
 
 function useWidth(initial=300){const [w,setW]=useState(initial);return {width:w,onLayout:(e:any)=>setW(Math.max(160,e.nativeEvent.layout.width))}}
-const fmtTime=(iso:string)=>new Date(iso).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+const fmtTime=(iso:string)=>new Date(iso).toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'});
 
 const TODAY_LINE=():Record<string,string>=>({great:tr('stressDashboard.todayCalmer'),normal:tr('stressDashboard.todaySteady'),elevated:tr('stressDashboard.todayElevated'),overload:tr('stressDashboard.todayOverload')});
 export function StressHero({name,mood,onCheckin,onHealthMood,onChat,onBreathing,corner}:{name?:string;mood:string;onCheckin:()=>void;onHealthMood?:()=>void;onChat?:()=>void;onBreathing?:()=>void;corner?:React.ReactNode}){
@@ -121,7 +121,7 @@ export function HrvTrendCard(){
  const scoreAt=new Map(points.map(p=>[p.at,p]));
  const latest=(sel!==null&&hrv[sel])||hrv[hrv.length-1];
  const latestLevel=latest&&scoreAt.get(latest.recorded_at)?.level;
- const when=(iso:string)=>range==='week'?new Date(iso).toLocaleString(undefined,{weekday:'short',hour:'numeric',minute:'2-digit'}):fmtTime(iso);
+ const when=(iso:string)=>range==='week'?new Date(iso).toLocaleString(locale(),{weekday:'short',hour:'numeric',minute:'2-digit'}):fmtTime(iso);
  const H=150,pad=10,max=Math.max(40,...hrv.map(r=>r.value))*1.1,min=0;
  const x=(iso:string)=>pad+(width-2*pad)*Math.min(1,Math.max(0,(+new Date(iso)-+start)/(+end-+start)));
  const y=(v:number)=>H-pad-(H-2*pad)*(v-min)/(max-min);
@@ -189,7 +189,7 @@ export function HealthActionsGrid({day=0,onMindfulness,onChat}:{day?:number;onMi
  const v=(m:Metric)=>dayValue(readings,m,date);
  const sleep=v('sleep_minutes'),awake=v('sleep_awake_minutes')||0,sleepHr=v('sleep_heart_rate');
  const move=v('active_energy_kcal'),exercise=v('exercise_minutes'),stand=v('stand_hours');
- const daylight=v('daylight_minutes'),mindful=(v('mindfulness_minutes')||0)+(app[date.toDateString()]||0),steps=v('steps'),noise=v('noise_db');
+ const daylight=v('daylight_minutes'),mindful=(v('mindfulness_minutes')||0)+(app[date.toLocaleDateString(locale())]||0),steps=v('steps'),noise=v('noise_db');
  const dash=loading?'…':'—';
  const sl=sleep!==null?formatMinutes(sleep):null;
  return <View style={{gap:11}}>
@@ -234,7 +234,7 @@ export function BodyTodayCard({day=0,onMindfulness,onChat}:{day?:number;onMindfu
  const [open,setOpen]=useState<HealthKind|null>(null);
  const v=(m:Metric)=>dayValue(readings,m,date);
  const sleep=v('sleep_minutes'),move=v('active_energy_kcal'),steps=v('steps'),daylight=v('daylight_minutes'),noise=v('noise_db');
- const mindful=(v('mindfulness_minutes')||0)+(app[date.toDateString()]||0);
+ const mindful=(v('mindfulness_minutes')||0)+(app[date.toLocaleDateString(locale())]||0);
  const dash=loading?'…':'—';
  const sl=sleep!==null?formatMinutes(sleep):null;
  const rings:[HealthKind,any,string,string,number,string,string][]=[
@@ -354,7 +354,7 @@ const HMETA=():Record<HKey,{pill:string;title:string;unit:string;color:string;me
  mood:{pill:tr('common.mood'),title:tr('stressDashboard.moodCheckIns'),unit:tr('stressDashboard.checkInsUnit'),color:'#E3A426',up:null}});
 const HRANGE=():[string,7|14|30,string][]=>([['W',7,tr('stressDashboard.lastWeekUpper')],['2W',14,tr('stressDashboard.last2WeeksUpper')],['M',30,tr('stressDashboard.lastMonthUpper')]]);
 const INK='#25145C',MUTE='#8A7FA3';
-const shortDate=(d:Date)=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+const shortDate=(d:Date)=>d.toLocaleDateString(locale(),{month:'short',day:'numeric'});
 // Slides an over-wide single line left to reveal its end, pauses, then slides back.
 function MarqueeText({text,style}:{text:string;style:any}){
  const [boxW,setBoxW]=useState(0);const [textW,setTextW]=useState(0);
@@ -406,7 +406,7 @@ export function HealthOverview({onTrends,trendsOpen,onPermissions}:{onTrends:()=
  return <View style={{gap:14}}>
   <View style={{flexDirection:'row',gap:8}}>{(Object.keys(HMETA()) as HKey[]).map(x=>{const on=x===k;return <TouchableOpacity key={x} accessibilityRole="tab" accessibilityState={{selected:on}} onPress={()=>pick(x)} style={[ho.pill,on&&ho.pillOn]}><Text style={[ho.pillText,on&&{color:'#fff'}]}>{HMETA()[x].pill}</Text></TouchableOpacity>})}</View>
   <View style={ho.card}>
-   <Text style={ho.eyebrow}>{HRANGE().find(r=>r[1]===days)![2]} · {k==='mood'?'MOODPALS':'HEALTH'}</Text>
+   <Text style={ho.eyebrow}>{HRANGE().find(r=>r[1]===days)![2]} · {k==='mood'?'MOODPALS':tr('stressDashboard.eyebrowHealth')}</Text>
    <Text style={ho.title}>{m.title}</Text>
    <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
     <Text style={ho.big}>{shownI>=0?fmt(vals[shownI]!):'—'}<Text style={ho.unit}>{shownI>=0&&m.unit?' '+m.unit:''}</Text></Text>
@@ -418,7 +418,7 @@ export function HealthOverview({onTrends,trendsOpen,onPermissions}:{onTrends:()=
     <View style={{flexDirection:'row',alignItems:'flex-end',height:H}}>{vals.map((v,i)=><TouchableOpacity key={i} disabled={v==null} accessibilityLabel={shortDate(dayList[i])+(v!=null?tr('stressDashboard.chartValueA11y', { value: fmt(v), unit: m.unit }):tr('stressDashboard.chartNoDataA11y'))} onPress={()=>setSel(i===sel?null:i)} style={{flex:1,height:H,justifyContent:'flex-end',paddingHorizontal:days>14?1.5:3}}>
      <View style={{height:v!=null?10+(H-34)*(v/max):5,borderRadius:days>14?3:6,backgroundColor:v==null?'#E9E6F1':i===shownI?m.color:m.color+'55'}}/>
     </TouchableOpacity>)}</View>
-    {sel!=null&&vals[sel]!=null?<View pointerEvents="none" style={[ho.tip,{left:Math.max(0,Math.min(width-92,(sel+0.5)*bw-46)),bottom:10+(H-34)*(vals[sel]!/max)+12}]}><Text style={ho.tipValue}>{fmt(vals[sel]!)}{m.unit&&k!=='mood'?' '+m.unit:''}</Text><Text style={ho.tipDate}>{dayList[sel].toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</Text></View>:null}
+    {sel!=null&&vals[sel]!=null?<View pointerEvents="none" style={[ho.tip,{left:Math.max(0,Math.min(width-92,(sel+0.5)*bw-46)),bottom:10+(H-34)*(vals[sel]!/max)+12}]}><Text style={ho.tipValue}>{fmt(vals[sel]!)}{m.unit&&k!=='mood'?' '+m.unit:''}</Text><Text style={ho.tipDate}>{dayList[sel].toLocaleDateString(locale(),{weekday:'short',month:'short',day:'numeric'})}</Text></View>:null}
     {lastI<0?<View pointerEvents="none" style={[StyleSheet.absoluteFill,{alignItems:'center',justifyContent:'center'}]}><Text style={ho.muted}>{k==='mood'?tr('stressDashboard.noCheckInsYet'):tr('stressDashboard.noReadingsYet', { metric: m.pill })}</Text></View>:null}
    </View>
    <View style={{flexDirection:'row',justifyContent:'space-between'}}>{[0,Math.floor((days-1)/2),days-1].map(i=><Text key={i} style={ho.muted}>{shortDate(dayList[i])}</Text>)}</View>
@@ -428,7 +428,7 @@ export function HealthOverview({onTrends,trendsOpen,onPermissions}:{onTrends:()=
    <Text style={ho.ringValue}>{value}</Text><Text style={ho.muted}>{label}</Text>
   </TouchableOpacity>)}</View>
   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:4}}><Text style={ho.head} accessibilityRole="header">{tr('stressDashboard.moodThisWeek')}</Text><TouchableOpacity accessibilityRole="button" hitSlop={8} onPress={onTrends}><Text style={ho.link}>{trendsOpen?tr('stressDashboard.hideTrends'):tr('stressDashboard.trends')}</Text></TouchableOpacity></View>
-  <View style={[ho.card,{flexDirection:'row',justifyContent:'space-between',paddingVertical:14}]}>{week.map((d,i)=>{const mood=moods.find(x=>sameDay(new Date(x.occurred_at),d))?.mood;const future=d>base;return <View key={i} style={{alignItems:'center',gap:6,flex:1}} accessible accessibilityLabel={d.toLocaleDateString(undefined,{weekday:'long'})+(mood?tr('stressDashboard.dayMoodA11y', { mood }):tr('stressDashboard.dayNoMoodA11y'))}>
+  <View style={[ho.card,{flexDirection:'row',justifyContent:'space-between',paddingVertical:14}]}>{week.map((d,i)=>{const mood=moods.find(x=>sameDay(new Date(x.occurred_at),d))?.mood;const future=d>base;return <View key={i} style={{alignItems:'center',gap:6,flex:1}} accessible accessibilityLabel={d.toLocaleDateString(locale(),{weekday:'long'})+(mood?tr('stressDashboard.dayMoodA11y', { mood }):tr('stressDashboard.dayNoMoodA11y'))}>
    {mood?<MoodMascot mood={mood} size={32}/>:<View style={[ho.noMood,future&&{opacity:.45}]}/>}
    <Text style={[ho.muted,{fontWeight:'800'},future&&{opacity:.5}]}>{'MTWTFSS'[i]}</Text></View>})}</View>
   <View style={[ho.card,{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12}]}>

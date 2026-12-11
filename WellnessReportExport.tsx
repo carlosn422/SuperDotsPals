@@ -10,6 +10,7 @@ import {IconTile} from './IconTile';
 import {MOOD_TINTS,type CircleMood} from './LittleSignalsData';
 import {STRESS_LEVELS,levelFor} from './StressEngine';
 import {rowAmount} from './Drinks';
+import {t as tr,locale} from './i18n';
 
 const INK='#25145C',VIOLET='#7139E9',MUTED='#8276A5',EMPTY='#ECEAF2';
 type Metric={key:string;title:string;unit:string;icon:string;color:string;daily:(number|null)[];values:(number|null)[];avg:number|null;min:number|null;max:number|null;trend:number|null;digits:number;note?:string;tint?:(v:number)=>string};
@@ -22,10 +23,10 @@ const DAY=864e5;
 const startOf=(d:Date)=>{const x=new Date(d);x.setHours(0,0,0,0);return x};
 const addDays=(d:Date,n:number)=>{const x=new Date(d);x.setDate(x.getDate()+n);return x};
 const dayKey=(d:Date)=>d.getFullYear()+'-'+(d.getMonth()+1)+'-'+d.getDate();
-const shortDate=(d:Date)=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
-const longDate=(d:Date)=>d.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'});
+const shortDate=(d:Date)=>d.toLocaleDateString(locale(),{month:'short',day:'numeric'});
+const longDate=(d:Date)=>d.toLocaleDateString(locale(),{month:'short',day:'numeric',year:'numeric'});
 const rangeText=(r:Range)=>r.from.getFullYear()===r.to.getFullYear()?shortDate(r.from)+' – '+longDate(r.to):longDate(r.from)+' – '+longDate(r.to);
-const fmt=(v:number|null,digits=0)=>v===null?'—':v.toLocaleString(undefined,{maximumFractionDigits:digits,minimumFractionDigits:digits});
+const fmt=(v:number|null,digits=0)=>v===null?'—':v.toLocaleString(locale(),{maximumFractionDigits:digits,minimumFractionDigits:digits});
 const stressColor=(v:number)=>STRESS_LEVELS[levelFor(v)].color;
 const mean=(v:number[])=>v.length?v.reduce((a,b)=>a+b,0)/v.length:null;
 const nums=(v:(number|null)[])=>v.filter((x):x is number=>x!==null);
@@ -39,7 +40,7 @@ async function fetchAll<T>(page:(a:number,b:number)=>PromiseLike<{data:T[]|null;
 }
 
 async function loadReport(range:Range):Promise<Report>{
- const {data:{user}}=await supabase.auth.getUser();if(!user)throw Error('Sign in to create your report.');
+ const {data:{user}}=await supabase.auth.getUser();if(!user)throw Error(tr('wellnessReportExport.signInToCreate'));
  const from=startOf(range.from),end=addDays(startOf(range.to),1);
  const lo=from.toISOString(),hi=end.toISOString();
  const [readings,moods,habits,profile]=await Promise.all([
@@ -55,7 +56,7 @@ async function loadReport(range:Range):Promise<Report>{
  const bucketOf=dates.map(d=>group==='day'?dayKey(d):group==='week'?dayKey(addDays(d,-d.getDay())):d.getFullYear()+'-'+d.getMonth());
  const buckets:Bucket[]=[];const bIndex=new Map<string,number>();
  dates.forEach((d,i)=>{if(bIndex.has(bucketOf[i]))return;bIndex.set(bucketOf[i],buckets.length);
-  buckets.push({start:d,label:group==='day'?shortDate(d):group==='week'?'Week of '+shortDate(d):d.toLocaleDateString(undefined,{month:'short',year:'numeric'})})});
+  buckets.push({start:d,label:group==='day'?shortDate(d):group==='week'?tr('wellnessReportExport.weekOf',{date:shortDate(d)}):d.toLocaleDateString(locale(),{month:'short',year:'numeric'})})});
  const perDay=(metric:string,how:'avg'|'max',scale=1)=>{
   const sums=dates.map(()=>[0,0]),maxes:(number|null)[]=dates.map(()=>null);
   for(const r of readings){if(r.metric!==metric)continue;const i=index.get(dayKey(new Date(r.recorded_at)));const v=Number(r.value);if(i===undefined||!Number.isFinite(v))continue;sums[i][0]+=v;sums[i][1]++;maxes[i]=Math.max(maxes[i]??-Infinity,v)}
@@ -67,14 +68,14 @@ async function loadReport(range:Range):Promise<Report>{
   return {...m,values:groups.map(mean),avg:mean(v),min:v.length?Math.min(...v):null,max:v.length?Math.max(...v):null,trend:first.length>1&&last.length>1?mean(last)!-mean(first)!:null};
  };
  const metrics=[
-  metric({key:'stress',title:'Stress',unit:'/100',icon:'speedometer',color:'#F2A56F',daily:perDay('stress_score','avg'),digits:0,tint:stressColor}),
-  metric({key:'hrv',title:'HRV',unit:'ms',icon:'pulse',color:'#8A6FE8',daily:perDay('hrv','avg'),digits:0}),
-  metric({key:'rhr',title:'Resting heart',unit:'bpm',icon:'heart',color:'#EE6F86',daily:perDay('resting_heart_rate','avg'),digits:0}),
-  metric({key:'sleep',title:'Sleep',unit:'h',icon:'moon',color:'#5B8DEF',daily:perDay('sleep_minutes','max',1/60),digits:1}),
-  metric({key:'steps',title:'Steps',unit:'a day',icon:'footsteps',color:'#34B37E',daily:perDay('steps','max'),digits:0}),
-  metric({key:'exercise',title:'Exercise',unit:'min',icon:'fitness',color:'#E0A23B',daily:perDay('exercise_minutes','max'),digits:0}),
+  metric({key:'stress',title:tr('wellnessReportExport.stress'),unit:'/100',icon:'speedometer',color:'#F2A56F',daily:perDay('stress_score','avg'),digits:0,tint:stressColor}),
+  metric({key:'hrv',title:tr('wellnessReportExport.hrv'),unit:'ms',icon:'pulse',color:'#8A6FE8',daily:perDay('hrv','avg'),digits:0}),
+  metric({key:'rhr',title:tr('wellnessReportExport.restingHeart'),unit:'bpm',icon:'heart',color:'#EE6F86',daily:perDay('resting_heart_rate','avg'),digits:0}),
+  metric({key:'sleep',title:tr('wellnessReportExport.sleep'),unit:'h',icon:'moon',color:'#5B8DEF',daily:perDay('sleep_minutes','max',1/60),digits:1}),
+  metric({key:'steps',title:tr('wellnessReportExport.steps'),unit:'a day',icon:'footsteps',color:'#34B37E',daily:perDay('steps','max'),digits:0}),
+  metric({key:'exercise',title:tr('wellnessReportExport.exercise'),unit:'min',icon:'fitness',color:'#E0A23B',daily:perDay('exercise_minutes','max'),digits:0}),
  ];
- if(metrics[0].avg!==null)metrics[0].note=STRESS_LEVELS[levelFor(metrics[0].avg)].label+' on average';
+ if(metrics[0].avg!==null)metrics[0].note=tr('wellnessReportExport.stressLevelOnAverage',{level:STRESS_LEVELS[levelFor(metrics[0].avg)].label});
  const counts=new Map<string,number>();
  for(const r of moods){const m=String(r.mood);const k=m.charAt(0).toUpperCase()+m.slice(1).toLowerCase();counts.set(k,(counts.get(k)||0)+1)}
  const moodList=[...counts].sort((a,b)=>b[1]-a[1]).map(([mood,count])=>({mood,count,color:MOOD_TINTS[mood as CircleMood]?.color||'#A9A4BA'}));
@@ -82,9 +83,9 @@ async function loadReport(range:Range):Promise<Report>{
  const breathe=habits.filter(r=>r.habit==='mindfulness').reduce((a,r)=>a+Number(r.amount||0),0);
  const water=drinkTotals('water'),caffeine=drinkTotals('caffeine');
  return {name:profile.data?.display_name||'',days,from,to:startOf(range.to),created:new Date(),group,buckets,metrics,moods:moodList,habits:[
-  {title:'Water',icon:'water',color:'#3F8FD8',value:water===null?'—':fmt(water)+' oz a day'},
-  {title:'Caffeine',icon:'cafe',color:'#A8743F',value:caffeine===null?'—':fmt(caffeine)+' mg a day'},
-  {title:'Breathing',icon:'leaf',color:'#2E9A6B',value:breathe?fmt(breathe)+' min total':'—'},
+  {title:tr('wellnessReportExport.water'),icon:'water',color:'#3F8FD8',value:water===null?'—':tr('wellnessReportExport.ozPerDay',{count:fmt(water)})},
+  {title:tr('wellnessReportExport.caffeine'),icon:'cafe',color:'#A8743F',value:caffeine===null?'—':tr('wellnessReportExport.mgPerDay',{count:fmt(caffeine)})},
+  {title:tr('wellnessReportExport.breathing'),icon:'leaf',color:'#2E9A6B',value:breathe?tr('wellnessReportExport.minTotal',{count:fmt(breathe)}):'—'},
  ]};
 }
 
@@ -97,14 +98,14 @@ function barsSvg(m:Metric,w=300,h=64){
  return `<svg xmlns="http://www.w3.org/2000/svg" width="100%" height="${h}" viewBox="0 0 ${w} ${h}" preserveAspectRatio="none">${rects}</svg>`;
 }
 const daysWith=(m:Metric)=>nums(m.daily).length;
-const unitLabel=(m:Metric)=>m.unit==='/100'?'score 0–100':m.unit==='a day'?'steps/day':m.unit==='h'?'hours/night':m.unit==='min'?'min/day':m.unit;
-const trendText=(m:Metric)=>m.trend===null?'—':Math.abs(m.trend)<0.5*10**-m.digits?'No change':(m.trend>0?'+':m.trend<0?'−':'')+fmt(Math.abs(m.trend),m.digits)+(m.unit==='/100'||m.unit==='a day'?'':' '+m.unit);
-const GROUP={day:'Daily values',week:'Weekly averages',month:'Monthly averages'} as const;
+const unitLabel=(m:Metric)=>m.unit==='/100'?tr('wellnessReportExport.score0To100'):m.unit==='a day'?tr('wellnessReportExport.stepsPerDay'):m.unit==='h'?tr('wellnessReportExport.hoursPerNight'):m.unit==='min'?tr('wellnessReportExport.minPerDay'):m.unit;
+const trendText=(m:Metric)=>m.trend===null?'—':Math.abs(m.trend)<0.5*10**-m.digits?tr('wellnessReportExport.noChange'):(m.trend>0?'+':m.trend<0?'−':'')+fmt(Math.abs(m.trend),m.digits)+(m.unit==='/100'||m.unit==='a day'?'':' '+m.unit);
+const GROUP={day:tr('wellnessReportExport.dailyValues'),week:tr('wellnessReportExport.weeklyAverages'),month:tr('wellnessReportExport.monthlyAverages')} as const;
 
 function reportHtml(r:Report){
  const tile=(m:Metric)=>`<div class="tile"><div class="th"><span class="dot" style="background:${m.color}"></span>${esc(m.title)} <span class="u">${esc(unitLabel(m))}</span></div>
-  <div class="big" style="color:${m.color}">${fmt(m.avg,m.digits)} <small>avg</small></div>
-  <div class="chart">${barsSvg(m)}</div><div class="axis"><span>${esc(r.buckets[0]?.label.replace('Week of ',''))}</span><span>${esc(r.buckets[r.buckets.length-1]?.label.replace('Week of ',''))}</span></div>
+  <div class="big" style="color:${m.color}">${fmt(m.avg,m.digits)} <small>${tr('wellnessReportExport.avg')}</small></div>
+  <div class="chart">${barsSvg(m)}</div><div class="axis"><span>${esc(r.buckets[0]?.label.replace(tr('wellnessReportExport.weekOfPrefix'),''))}</span><span>${esc(r.buckets[r.buckets.length-1]?.label.replace(tr('wellnessReportExport.weekOfPrefix'),''))}</span></div>
   ${m.tint?`<div class="legend" style="font-size:9px;margin-top:4px">${Object.values(STRESS_LEVELS).map(l=>`<span><span class="dot" style="background:${l.color}"></span> ${esc(l.label)}</span>`).join('')}</div>`:''}</div>`;
  const total=r.moods.reduce((a,b)=>a+b.count,0);
  const summary=r.metrics.map(m=>`<tr><td><span class="dot" style="background:${m.color}"></span> <b>${esc(m.title)}</b> <span class="u">${esc(unitLabel(m))}</span></td><td><b>${fmt(m.avg,m.digits)}</b></td><td>${fmt(m.min,m.digits)}</td><td>${fmt(m.max,m.digits)}</td><td>${esc(trendText(m))}</td><td>${daysWith(m)} / ${r.days}</td></tr>`).join('');
@@ -126,17 +127,17 @@ function reportHtml(r:Report){
  .note{background:#F7F6FB;border-radius:12px;padding:12px;font-size:10px;line-height:1.5;color:${MUTED};margin-top:20px}
  .page{page-break-before:always}
  </style></head><body>
- <div class="hero"><div><h1>Wellness report</h1>${r.name?`<div class="who">${esc(r.name)}</div>`:''}</div>
-  <div class="sub" style="text-align:right"><b>Period</b> ${esc(rangeText(r))} (${r.days} days)<br/><b>Created</b> ${esc(longDate(r.created))}<br/><b>Sources</b> Apple Health (iPhone, Apple Watch), MoodPals check-ins</div></div>
- <h2>Summary</h2>
- <table class="sumt"><thead><tr><th>Measure</th><th>Average</th><th>Low</th><th>High</th><th>Change</th><th>Days with data</th></tr></thead><tbody>${summary}</tbody></table>
- <div class="cap">Average, low and high use daily values. Change compares the second half of the period with the first half.</div>
- <h2>Trends · ${esc(GROUP[r.group].toLowerCase())}</h2><div class="grid">${r.metrics.map(tile).join('')}</div>
+ <div class="hero"><div><h1>${tr('wellnessReportExport.title')}</h1>${r.name?`<div class="who">${esc(r.name)}</div>`:''}</div>
+  <div class="sub" style="text-align:right"><b>${tr('wellnessReportExport.period')}</b> ${esc(rangeText(r))} (${r.days===1?tr('wellnessReportExport.dayCountOne',{count:1}):tr('wellnessReportExport.dayCountOther',{count:r.days})})<br/><b>${tr('wellnessReportExport.created')}</b> ${esc(longDate(r.created))}<br/><b>${tr('wellnessReportExport.sources')}</b> ${tr('wellnessReportExport.sourcesValue')}</div></div>
+ <h2>${tr('wellnessReportExport.summary')}</h2>
+ <table class="sumt"><thead><tr><th>${tr('wellnessReportExport.measure')}</th><th>${tr('wellnessReportExport.average')}</th><th>${tr('wellnessReportExport.low')}</th><th>${tr('wellnessReportExport.high')}</th><th>${tr('wellnessReportExport.change')}</th><th>${tr('wellnessReportExport.daysWithData')}</th></tr></thead><tbody>${summary}</tbody></table>
+ <div class="cap">${tr('wellnessReportExport.tableCaption')}</div>
+ <h2>${esc(tr('wellnessReportExport.trendsGroup',{group:GROUP[r.group].toLowerCase()}))}</h2><div class="grid">${r.metrics.map(tile).join('')}</div>
  <h2>Moods (${total} ${total===1?'check-in':'check-ins'})</h2>
- ${total?`<div class="bar">${r.moods.map(m=>`<div style="width:${m.count/total*100}%;background:${m.color}"></div>`).join('')}</div><div class="legend">${r.moods.map(m=>`<span><span class="dot" style="background:${m.color}"></span> ${esc(m.mood)} ${m.count}</span>`).join('')}</div>`:'<div class="cap">No check-ins in this period</div>'}
- <h2>Habits</h2><div class="hab">${r.habits.map(h=>`<div>${esc(h.title)}<b>${esc(h.value)}</b></div>`).join('')}</div>
- <div class="note">Personal reference created by the user from their own devices. Stress is a wellness estimate based on HRV and resting heart rate compared with the person's own baseline; it is not a medical measurement or diagnosis. Sleep is time asleep recorded by Apple Health. Days without data are left empty, not estimated.</div>
- <div class="page"><h2>${GROUP[r.group]}</h2><table><thead><tr><th>${r.group==='day'?'Date':r.group==='week'?'Week':'Month'}</th>${r.metrics.map(m=>'<th>'+esc(m.title)+'<br/><span class="u">'+esc(unitLabel(m))+'</span></th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div>
+ ${total?`<div class="bar">${r.moods.map(m=>`<div style="width:${m.count/total*100}%;background:${m.color}"></div>`).join('')}</div><div class="legend">${r.moods.map(m=>`<span><span class="dot" style="background:${m.color}"></span> ${esc(m.mood)} ${m.count}</span>`).join('')}</div>`:'<div class="cap">'+tr('wellnessReportExport.noCheckIns')+'</div>'}
+ <h2>${tr('wellnessReportExport.habits')}</h2><div class="hab">${r.habits.map(h=>`<div>${esc(h.title)}<b>${esc(h.value)}</b></div>`).join('')}</div>
+ <div class="note">${tr('wellnessReportExport.pdfDisclaimer')}</div>
+ <div class="page"><h2>${GROUP[r.group]}</h2><table><thead><tr><th>${r.group==='day'?tr('wellnessReportExport.date'):r.group==='week'?tr('wellnessReportExport.presetWeek'):tr('wellnessReportExport.presetMonth')}</th>${r.metrics.map(m=>'<th>'+esc(m.title)+'<br/><span class="u">'+esc(unitLabel(m))+'</span></th>').join('')}</tr></thead><tbody>${rows}</tbody></table></div>
  </body></html>`;
 }
 
@@ -155,9 +156,9 @@ function RangeCalendar({value,onChange}:{value:Range;onChange:(r:Range)=>void}){
  }
  return <View style={{gap:8}}>
   <View style={{flexDirection:'row',alignItems:'center'}}>
-   <TouchableOpacity accessibilityLabel="Previous month" onPress={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))} style={s.navBtn}><Ionicons name="chevron-back" size={20} color={INK}/></TouchableOpacity>
-   <Text style={{flex:1,textAlign:'center',fontSize:16,fontWeight:'900',color:INK}}>{month.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</Text>
-   <TouchableOpacity accessibilityLabel="Next month" disabled={!canNext} onPress={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))} style={[s.navBtn,{opacity:canNext?1:0.3}]}><Ionicons name="chevron-forward" size={20} color={INK}/></TouchableOpacity>
+   <TouchableOpacity accessibilityLabel={tr('wellnessReportExport.prevMonth')} onPress={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))} style={s.navBtn}><Ionicons name="chevron-back" size={20} color={INK}/></TouchableOpacity>
+   <Text style={{flex:1,textAlign:'center',fontSize:16,fontWeight:'900',color:INK}}>{month.toLocaleDateString(locale(),{month:'long',year:'numeric'})}</Text>
+   <TouchableOpacity accessibilityLabel={tr('wellnessReportExport.nextMonth')} disabled={!canNext} onPress={()=>setMonth(new Date(month.getFullYear(),month.getMonth()+1,1))} style={[s.navBtn,{opacity:canNext?1:0.3}]}><Ionicons name="chevron-forward" size={20} color={INK}/></TouchableOpacity>
   </View>
   <View style={{flexDirection:'row'}}>{['S','M','T','W','T','F','S'].map((d,i)=><Text key={i} style={{width:'14.28%',textAlign:'center',fontSize:12,fontWeight:'800',color:MUTED}}>{d}</Text>)}</View>
   <View style={{flexDirection:'row',flexWrap:'wrap'}}>{cells.map((d,i)=>{
@@ -166,7 +167,7 @@ function RangeCalendar({value,onChange}:{value:Range;onChange:(r:Range)=>void}){
    return <TouchableOpacity key={i} disabled={future} onPress={()=>tap(d)} accessibilityLabel={longDate(d)} style={{width:'14.28%',height:42,justifyContent:'center',alignItems:'center',backgroundColor:inside&&!end?'#F1EAFC':'transparent'}}>
     <View style={{width:36,height:36,borderRadius:18,alignItems:'center',justifyContent:'center',backgroundColor:end?VIOLET:'transparent'}}><Text style={{fontSize:15,fontWeight:end?'900':'700',color:end?'#fff':future?'#CFCBDB':INK}}>{d.getDate()}</Text></View>
    </TouchableOpacity>})}</View>
-  <Text style={[s.sub,{textAlign:'center'}]}>{picking?'Now tap the last day':'Tap the first day, then the last day'}</Text>
+  <Text style={[s.sub,{textAlign:'center'}]}>{picking?tr('wellnessReportExport.tapLastDay'):tr('wellnessReportExport.tapFirstLastDay')}</Text>
  </View>;
 }
 
@@ -174,29 +175,29 @@ export default function WellnessReportExport(){
  const [preset,setPreset]=useState<'week'|'month'|'year'|'custom'>('month'),[custom,setCustom]=useState<Range>(()=>presetRange(30));
  const [draft,setDraft]=useState<Range|null>(null),[busy,setBusy]=useState(false),[report,setReport]=useState<Report|null>(null),[sharing,setSharing]=useState(false);
  const range=preset==='custom'?custom:presetRange(PRESETS.find(p=>p.key===preset)!.days);
- async function preview(){setBusy(true);try{setReport(await loadReport(range))}catch(e:any){Alert.alert('Report unavailable',e?.message||'Please try again')}finally{setBusy(false)}}
+ async function preview(){setBusy(true);try{setReport(await loadReport(range))}catch(e:any){Alert.alert(tr('wellnessReportExport.reportUnavailable'),e?.message||tr('wellnessReportExport.pleaseTryAgain'))}finally{setBusy(false)}}
  async function share(){
   if(!report)return;setSharing(true);
   try{
-   if(!(await Sharing.isAvailableAsync()))throw Error('Sharing is not available on this device.');
+   if(!(await Sharing.isAvailableAsync()))throw Error(tr('wellnessReportExport.sharingNotAvailable'));
    const file=await Print.printToFileAsync({html:reportHtml(report)});
-   await Sharing.shareAsync(file.uri,{mimeType:'application/pdf',UTI:'com.adobe.pdf',dialogTitle:'Share wellness report'});
-  }catch(e:any){Alert.alert('Report unavailable',e?.message||'Please try again')}finally{setSharing(false)}
+   await Sharing.shareAsync(file.uri,{mimeType:'application/pdf',UTI:'com.adobe.pdf',dialogTitle:tr('wellnessReportExport.shareDialogTitle')});
+  }catch(e:any){Alert.alert(tr('wellnessReportExport.reportUnavailable'),e?.message||tr('wellnessReportExport.pleaseTryAgain'))}finally{setSharing(false)}
  }
  const total=report?report.moods.reduce((a,b)=>a+b.count,0):0;
  const chip=(key:typeof preset,label:string,onPress:()=>void,icon?:string)=><TouchableOpacity key={key} disabled={busy} onPress={onPress} accessibilityState={{selected:preset===key}} style={[s.chip,{backgroundColor:preset===key?VIOLET:'#F1EAFC'}]}>
   {icon?<Ionicons name={icon as any} size={15} color={preset===key?'#fff':VIOLET}/>:null}<Text style={{color:preset===key?'#fff':INK,fontWeight:'800',fontSize:14}}>{label}</Text></TouchableOpacity>;
  return <View style={s.panel}>
-  <View style={{flexDirection:'row',gap:12,alignItems:'center'}}><IconTile icon="document-text" color={VIOLET} size={40}/><View style={{flex:1}}><Text style={s.title}>Wellness report</Text><Text style={s.sub}>A health summary to share with your doctor</Text></View></View>
-  <View style={s.row}>{PRESETS.map(p=>chip(p.key,p.label,()=>setPreset(p.key)))}{chip('custom','Dates',()=>setDraft(custom),'calendar')}</View>
-  <TouchableOpacity accessibilityLabel={'Report dates '+rangeText(range)} onPress={()=>setDraft(range)} style={s.rangeRow}><Ionicons name="calendar-outline" size={17} color={VIOLET}/><Text style={{flex:1,fontSize:14,fontWeight:'800',color:INK}}>{rangeText(range)}</Text><Text style={s.sub}>{Math.round((range.to.getTime()-range.from.getTime())/DAY)+1} days</Text></TouchableOpacity>
-  <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={()=>void preview()} style={s.button}>{busy?<ActivityIndicator color="#fff"/>:<Ionicons name="eye" size={19} color="#fff"/>}<Text style={{color:'#fff',fontWeight:'900'}}>{busy?'Preparing…':'Preview report'}</Text></TouchableOpacity>
+  <View style={{flexDirection:'row',gap:12,alignItems:'center'}}><IconTile icon="document-text" color={VIOLET} size={40}/><View style={{flex:1}}><Text style={s.title}>{tr('wellnessReportExport.title')}</Text><Text style={s.sub}>{tr('wellnessReportExport.subtitle')}</Text></View></View>
+  <View style={s.row}>{PRESETS.map(p=>chip(p.key,p.key==='week'?tr('wellnessReportExport.presetWeek'):p.key==='month'?tr('wellnessReportExport.presetMonth'):tr('wellnessReportExport.presetYear'),()=>setPreset(p.key)))}{chip('custom',tr('wellnessReportExport.dates'),()=>setDraft(custom),'calendar')}</View>
+  <TouchableOpacity accessibilityLabel={tr('wellnessReportExport.reportDatesRange',{range:rangeText(range)})} onPress={()=>setDraft(range)} style={s.rangeRow}><Ionicons name="calendar-outline" size={17} color={VIOLET}/><Text style={{flex:1,fontSize:14,fontWeight:'800',color:INK}}>{rangeText(range)}</Text><Text style={s.sub}>{(Math.round((range.to.getTime()-range.from.getTime())/DAY)+1)===1?tr('wellnessReportExport.dayCountOne',{count:1}):tr('wellnessReportExport.dayCountOther',{count:Math.round((range.to.getTime()-range.from.getTime())/DAY)+1})}</Text></TouchableOpacity>
+  <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={()=>void preview()} style={s.button}>{busy?<ActivityIndicator color="#fff"/>:<Ionicons name="eye" size={19} color="#fff"/>}<Text style={{color:'#fff',fontWeight:'900'}}>{busy?tr('wellnessReportExport.preparing'):tr('wellnessReportExport.previewReport')}</Text></TouchableOpacity>
   <Modal visible={!!draft} transparent animationType="slide" onRequestClose={()=>setDraft(null)}>
    <View style={s.backdrop}>
-    <TouchableOpacity style={StyleSheet.absoluteFill} onPress={()=>setDraft(null)} accessibilityLabel="Close"/>
+    <TouchableOpacity style={StyleSheet.absoluteFill} onPress={()=>setDraft(null)} accessibilityLabel={tr('wellnessReportExport.close')}/>
     <SwipeSheet onClose={()=>setDraft(null)} style={{maxHeight:'92%'}}>{draft?<View style={[s.sheet,{gap:14}]}>
      <View style={s.grabber}/>
-     <Text style={{fontSize:20,fontWeight:'900',color:INK,textAlign:'center'}}>Choose dates</Text>
+     <Text style={{fontSize:20,fontWeight:'900',color:INK,textAlign:'center'}}>{tr('wellnessReportExport.chooseDates')}</Text>
      <RangeCalendar value={draft} onChange={setDraft}/>
      <TouchableOpacity accessibilityRole="button" onPress={()=>{setCustom(draft);setPreset('custom');setDraft(null)}} style={s.button}><Text style={{color:'#fff',fontWeight:'900'}}>Use {rangeText(draft)}</Text></TouchableOpacity>
     </View>:null}</SwipeSheet>
@@ -204,30 +205,30 @@ export default function WellnessReportExport(){
   </Modal>
   <Modal visible={!!report} transparent animationType="slide" onRequestClose={()=>setReport(null)}>
    <View style={s.backdrop}>
-    <TouchableOpacity style={StyleSheet.absoluteFill} onPress={()=>setReport(null)} accessibilityLabel="Close"/>
+    <TouchableOpacity style={StyleSheet.absoluteFill} onPress={()=>setReport(null)} accessibilityLabel={tr('wellnessReportExport.close')}/>
     <SwipeSheet onClose={()=>setReport(null)} style={{maxHeight:'92%'}}>{report?<View style={s.sheet}>
      <View style={[s.grabber,{marginBottom:10}]}/>
      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{gap:12,paddingBottom:12}}>
-      <View style={s.hero}><Text style={{fontSize:24,fontWeight:'900',color:VIOLET}}>Wellness report</Text>{report.name?<Text style={{fontSize:15,fontWeight:'800',color:INK}}>{report.name}</Text>:null}<Text style={s.sub}>{rangeText(report)} · {report.days} days · {GROUP[report.group]}</Text></View>
+      <View style={s.hero}><Text style={{fontSize:24,fontWeight:'900',color:VIOLET}}>{tr('wellnessReportExport.title')}</Text>{report.name?<Text style={{fontSize:15,fontWeight:'800',color:INK}}>{report.name}</Text>:null}<Text style={s.sub}>{rangeText(report)} · {report.days===1?tr('wellnessReportExport.dayCountOne',{count:1}):tr('wellnessReportExport.dayCountOther',{count:report.days})} · {GROUP[report.group]}</Text></View>
       <View style={{flexDirection:'row',flexWrap:'wrap',gap:10}}>{report.metrics.map(m=><View key={m.key} style={s.tile}>
        <View style={{flexDirection:'row',alignItems:'center',gap:8}}><IconTile icon={m.icon} color={m.color} size={28}/><Text style={{fontSize:13,fontWeight:'800',color:MUTED}}>{m.title}</Text></View>
        <Text style={{fontSize:24,fontWeight:'900',color:m.avg===null?MUTED:m.color}}>{fmt(m.avg,m.digits)}<Text style={{fontSize:12,color:MUTED}}> {m.unit}</Text></Text>
-       <Text style={{fontSize:11,color:MUTED}} numberOfLines={1}>{m.avg===null?'No data':'Range '+fmt(m.min,m.digits)+'–'+fmt(m.max,m.digits)}</Text>
+       <Text style={{fontSize:11,color:MUTED}} numberOfLines={1}>{m.avg===null?tr('wellnessReportExport.noData'):tr('wellnessReportExport.rangeMinMax',{min:fmt(m.min,m.digits),max:fmt(m.max,m.digits)})}</Text>
        <SvgXml xml={barsSvg(m,140,40)} width="100%" height={40}/>
       </View>)}</View>
       <View style={s.card}>
        <Text style={s.cardTitle}>Moods · {total} {total===1?'check-in':'check-ins'}</Text>
        {total?<><View style={{flexDirection:'row',height:14,borderRadius:7,overflow:'hidden'}}>{report.moods.map(m=><View key={m.mood} style={{flex:m.count,backgroundColor:m.color}}/>)}</View>
         <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>{report.moods.map(m=><View key={m.mood} style={{flexDirection:'row',alignItems:'center',gap:5}}><View style={{width:9,height:9,borderRadius:5,backgroundColor:m.color}}/><Text style={{fontSize:12,fontWeight:'700',color:INK}}>{m.mood} {m.count}</Text></View>)}</View></>
-        :<Text style={s.sub}>No check-ins in this period</Text>}
+        :<Text style={s.sub}>{tr('wellnessReportExport.noCheckIns')}</Text>}
       </View>
       <View style={[s.card,{gap:10}]}>
-       <Text style={s.cardTitle}>Habits</Text>
+       <Text style={s.cardTitle}>{tr('wellnessReportExport.habits')}</Text>
        {report.habits.map(h=><View key={h.title} style={{flexDirection:'row',alignItems:'center',gap:10}}><IconTile icon={h.icon} color={h.color} size={30}/><Text style={{flex:1,fontSize:14,fontWeight:'800',color:INK}}>{h.title}</Text><Text style={{fontSize:13,fontWeight:'700',color:MUTED}}>{h.value}</Text></View>)}
       </View>
-      <Text style={[s.sub,{textAlign:'center',paddingHorizontal:8}]}>The PDF adds a summary table and {GROUP[report.group].toLowerCase()} for your doctor. Not a diagnosis.</Text>
+      <Text style={[s.sub,{textAlign:'center',paddingHorizontal:8}]}>{tr('wellnessReportExport.pdfNotice',{group:GROUP[report.group].toLowerCase()})}</Text>
      </ScrollView>
-     <TouchableOpacity accessibilityRole="button" disabled={sharing} onPress={()=>void share()} style={s.button}>{sharing?<ActivityIndicator color="#fff"/>:<Ionicons name="share-outline" size={20} color="#fff"/>}<Text style={{color:'#fff',fontWeight:'900'}}>Share</Text></TouchableOpacity>
+     <TouchableOpacity accessibilityRole="button" disabled={sharing} onPress={()=>void share()} style={s.button}>{sharing?<ActivityIndicator color="#fff"/>:<Ionicons name="share-outline" size={20} color="#fff"/>}<Text style={{color:'#fff',fontWeight:'900'}}>{tr('wellnessReportExport.share')}</Text></TouchableOpacity>
     </View>:null}</SwipeSheet>
    </View>
   </Modal>

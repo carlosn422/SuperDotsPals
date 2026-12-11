@@ -123,7 +123,7 @@ export default function WatchThemesScreen({onBack,backLabel=tr('watchThemesScree
   try{const {data:{user}}=await supabase.auth.getUser();if(!user)throw Error(tr('common.signInAgain'));
    const {error}=await supabase.from('user_settings').update({watch_theme:t.id,updated_at:new Date().toISOString()}).eq('user_id',user.id);if(error)throw error;
    setCurrent(t.id);setSelected(null);
-   Alert.alert(tr('watchThemesScreen.sendingToWatch'),'Your Apple Watch shows a short loading screen, then switches to the new colour the next time the MoodPals watch app syncs — within about a minute while it’s open. Complications follow right after.');
+   Alert.alert(tr('watchThemesScreen.sendingToWatch'),tr('watchThemesScreen.sendingBody'));
   }catch(e:any){Alert.alert(tr('watchThemesScreen.couldNotSaveTheme'),e?.message||tr('common.pleaseTryAgain'))}finally{setSaving(false)}
  };
  const back=<TouchableOpacity onPress={guide?()=>setGuide(false):selected?()=>setSelected(null):onBack} accessibilityRole="button" style={{flexDirection:'row',alignItems:'center',gap:4,paddingVertical:6,alignSelf:'flex-start'}}><Ionicons name="chevron-back" size={18} color={active.color}/><Text style={{color:active.color,fontWeight:'800'}}>{guide||selected?tr('watchThemesScreen.watchThemes'):backLabel}</Text></TouchableOpacity>;
@@ -151,7 +151,7 @@ export default function WatchThemesScreen({onBack,backLabel=tr('watchThemesScree
    <View style={{flex:1}}><Text style={{fontWeight:'900',color:ink,fontSize:16}}>{tr('watchThemesScreen.addToWatchFace')}</Text><Text style={{color:muted,fontSize:12}}>{tr('watchThemesScreen.seeMoodNextToTime')}</Text></View>
    <Ionicons name="chevron-forward" size={18} color={muted}/></TouchableOpacity>
   <View style={[card,{gap:14}]}><Text style={{fontWeight:'900',color:ink,fontSize:16}}>{tr('watchThemesScreen.colours')}</Text>
-   <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:14}}>{WATCH_THEMES().map(t=><TouchableOpacity key={t.id} onPress={()=>locked(t)?showPaywall('customization'):setSelected(t)} accessibilityRole="button" accessibilityLabel={t.label+(t.id===current?tr('watchThemesScreen.inUseSuffix'):locked(t)?', MoodPals Plus':'')} style={{width:'24%',alignItems:'center'}}><Swatch theme={t} on={t.id===current}/>{locked(t)?<View style={{position:'absolute',top:0,right:4,backgroundColor:'#fff',borderRadius:11,padding:4}}><Ionicons name="lock-closed" size={12} color={muted}/></View>:null}</TouchableOpacity>)}</View>
+   <View style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:14}}>{WATCH_THEMES().map(t=><TouchableOpacity key={t.id} onPress={()=>locked(t)?showPaywall('customization'):setSelected(t)} accessibilityRole="button" accessibilityLabel={t.label+(t.id===current?tr('watchThemesScreen.inUseSuffix'):locked(t)?tr('common.plusLocked'):'')} style={{width:'24%',alignItems:'center'}}><Swatch theme={t} on={t.id===current}/>{locked(t)?<View style={{position:'absolute',top:0,right:4,backgroundColor:'#fff',borderRadius:11,padding:4}}><Ionicons name="lock-closed" size={12} color={muted}/></View>:null}</TouchableOpacity>)}</View>
   </View>
  </View>;
 }

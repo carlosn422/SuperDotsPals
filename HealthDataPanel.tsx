@@ -58,8 +58,8 @@ function healthReadTypes(h:any):string[]{
 export async function requestHealthAccess(){const h=nativeHealth();if(!h||!h.isAvailable())return;await h.requestAuthorization({toRead:healthReadTypes(h)})}
 export async function syncNativeHealth():Promise<number>{
  const h=nativeHealth();
- if(!h||!h.isAvailable())throw Error('Apple Health is not available. Install a native iOS development build on an iPhone.');
- const {data:{user}}=await supabase.auth.getUser();if(!user)throw Error('Sign in before syncing health data.');
+ if(!h||!h.isAvailable())throw Error(tr('healthDataPanel.notAvailable'));
+ const {data:{user}}=await supabase.auth.getUser();if(!user)throw Error(tr('healthDataPanel.signInFirst'));
  const Q=h.QuantityType,C=h.CategoryType;
  const toRead=healthReadTypes(h);
  await h.requestAuthorization({toRead});

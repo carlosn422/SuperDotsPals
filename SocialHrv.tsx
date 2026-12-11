@@ -12,7 +12,7 @@ import {usePlus} from './PlusStore';
 import {UpgradePill} from './TodayUpsell';
 import {CustomDurationSheet,startScreenTimeTrial,syncScreenBreak,type Entitlement} from './FamilyScreenBreak';
 import {LOOKBACK_DAYS,OWNER,appInsights,appsFor,formatMins,insightLine,ownerMinutesOn,usageBuckets,usageByDay,type MoodEntry,type UsageBucket,type UsagePeriod} from './SocialHrvInsights';
-import {t as tr} from './i18n';
+import {t as tr,locale} from './i18n';
 
 
 function useSocialData(){
@@ -201,8 +201,8 @@ function UsageChart({byDay,marks,points}:{byDay:Map<number,Map<string,number>>;m
  const ticks=[4,3,2,1,0].map(k=>k*top/4);
  const label=(v:number|null)=>v===null?tr('socialHrv.noReading'):mode==='time'?formatMins(v):String(v);
  const tick=(v:number)=>mode==='time'?(v>=60&&v%60===0?`${v/60}h`:v>=60?`${Math.floor(v/60)}h${v%60}`:`${v}m`):String(v);
- const name=(x:UsageBucket,long=false)=>period==='year'?new Date(x.start).toLocaleDateString(undefined,long?{month:'long',year:'numeric'}:{month:'narrow'})
-  :period==='month'&&!long?String(new Date(x.start).getDate()):new Date(x.start).toLocaleDateString(undefined,long?{weekday:'long',month:'short',day:'numeric'}:{weekday:'short'});
+ const name=(x:UsageBucket,long=false)=>period==='year'?new Date(x.start).toLocaleDateString(locale(),long?{month:'long',year:'numeric'}:{month:'narrow'})
+  :period==='month'&&!long?String(new Date(x.start).getDate()):new Date(x.start).toLocaleDateString(locale(),long?{weekday:'long',month:'short',day:'numeric'}:{weekday:'short'});
  const pick=(x:number)=>{if(width>0)setPicked(Math.max(0,Math.min(n-1,Math.floor(x/(width/n)))))};
  const apps=appsFor(marks,shown.map(p=>p.key),b.start,b.end);
  const appsCovered=b.start>=Date.now()-LOOKBACK_DAYS*864e5;

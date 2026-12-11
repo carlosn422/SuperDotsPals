@@ -22,7 +22,7 @@ import {configureSocialTrack,getSocialState} from './modules/watch-link/socialTr
 import {DeviceCard,DeviceDock,DeviceSelect,FamilyDevicesScreen,PHONE,cancelDeviceCommand,deviceCommand,deviceStatus,useDeviceNames,useFamilyDevices,type DeviceCommand,type FamilyDevice,type RemoteSession} from './FamilyDevices';
 import {BreakMedals,DeviceArt,SetupPath,WatchArt} from './ScreenBreakPath';
 import {comparison,formatDuration,observations,periodRange,periodStats,type BreakPeriod,type Bucket,type SessionRow} from './ScreenBreakInsights';
-import {t as tr} from './i18n';
+import {t as tr,locale} from './i18n';
 
 export type FamilyChild={id:string;name:string;profile_user_id:string|null;watch_only?:boolean};
 export type Entitlement={has_plus:boolean;trial_started_at:string|null;trial_ends_at:string|null;trial_available:boolean;allowed:boolean};
@@ -109,7 +109,7 @@ function useNow(active:boolean){
  return now;
 }
 
-const clock=(sec:number)=>new Date(sec*1000).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
+const clock=(sec:number)=>new Date(sec*1000).toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'});
 function countdown(ms:number){
  const s=Math.max(0,Math.ceil(ms/1000)),h=Math.floor(s/3600),m=Math.floor(s%3600/60),r=s%60;
  return (h?h+':'+String(m).padStart(2,'0'):String(m))+':'+String(r).padStart(2,'0');
@@ -1038,10 +1038,10 @@ function MemberWatch({child,children,onChanged,onRemoved}:{child:FamilyChild;chi
  return <View style={[st.card,{gap:12}]}>
   {child.profile_user_id?<View style={{flexDirection:'row',alignItems:'center',gap:14}}>
    <WatchImage color={color} name={shortProfileName(child.name)} width={64}/>
-   <View style={{flex:1,gap:2}}><Text style={st.rowTitle}>{child.name}'s Apple Watch</Text><Text style={st.sub}>Mood-only watch{watch?(watch.connected?' · Linked':tr('familyScreenBreak.dotNotLinked')):''}</Text></View>
+   <View style={{flex:1,gap:2}}><Text style={st.rowTitle}>{tr('familyScreenBreak.childAppleWatch',{name:child.name})}</Text><Text style={st.sub}>{tr('familyScreenBreak.moodOnlyWatch')}{watch?(watch.connected?tr('familyScreenBreak.dotLinked'):tr('familyScreenBreak.dotNotLinked')):''}</Text></View>
   </View>:<View style={{flexDirection:'row',alignItems:'center',gap:12}}>
    <Ionicons name="watch-outline" size={26} color={T.primary}/>
-   <View style={{flex:1}}><Text style={st.rowTitle}>{tr('familyScreenBreak.appleWatch')}</Text><Text style={st.sub}>Optional. {child.name} can pick moods from their own watch.</Text></View>
+   <View style={{flex:1}}><Text style={st.rowTitle}>{tr('familyScreenBreak.appleWatch')}</Text><Text style={st.sub}>{tr('familyScreenBreak.watchOptional',{name:child.name})}</Text></View>
   </View>}
   {child.profile_user_id?<TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.editChildAndWatchA11y',{name:child.name})} onPress={()=>setEditing(true)} style={st.ghost}><Text style={st.ghostText}>{tr('common.edit')}</Text></TouchableOpacity>
    :<TouchableOpacity accessibilityRole="button" onPress={()=>setAssigning(true)} style={st.ghost}><Text style={st.ghostText}>{tr('familyScreenBreak.assignWatchBtn')}</Text></TouchableOpacity>}
@@ -1130,14 +1130,14 @@ function EditMemberSheet({visible,child,children,onClose,onChanged,onRemoved}:{v
      {child.profile_user_id?<>
       <View style={{flexDirection:'row',alignItems:'center',gap:14}}>
        <WatchImage color={color} name={shortProfileName(child.name)} width={56}/>
-       <View style={{flex:1,gap:2}}><Text style={st.rowTitle}>{child.name}'s Apple Watch</Text><Text style={st.sub}>Mood-only watch{watch?(watch.connected?' · Linked':tr('familyScreenBreak.dotNotLinked')):''}</Text></View>
+       <View style={{flex:1,gap:2}}><Text style={st.rowTitle}>{tr('familyScreenBreak.childAppleWatch',{name:child.name})}</Text><Text style={st.sub}>{tr('familyScreenBreak.moodOnlyWatch')}{watch?(watch.connected?tr('familyScreenBreak.dotLinked'):tr('familyScreenBreak.dotNotLinked')):''}</Text></View>
        {!watch?<ActivityIndicator color={T.primary}/>:null}
       </View>
       {watch?row('color-palette-outline',tr('familyScreenBreak.watchColor'),color?colorName(color):tr('familyScreenBreak.chooseOption'),()=>open('color')):null}
       {watch?row('options-outline',tr('familyScreenBreak.moreWatchOptions'),tr('familyScreenBreak.sharingRemoveSubtext'),()=>open('manage')):null}
       <TouchableOpacity accessibilityRole="button" disabled={!!busy} onPress={unassign} style={{alignItems:'center',justifyContent:'center',minHeight:44}}>{busy==='unassign'?<ActivityIndicator color={T.primary}/>:<Text style={[st.link,{color:red}]}>{tr('familyScreenBreak.unassignWatchAction')}</Text>}</TouchableOpacity>
      </>:<>
-      <Text style={st.sub}>Optional. {child.name} can pick moods from their own watch.</Text>
+      <Text style={st.sub}>{tr('familyScreenBreak.watchOptional',{name:child.name})}</Text>
       <TouchableOpacity accessibilityRole="button" disabled={!!busy} onPress={()=>open('assign')} style={st.ghost}><Text style={st.ghostText}>{tr('familyScreenBreak.assignWatchBtn')}</Text></TouchableOpacity>
      </>}
      <TouchableOpacity accessibilityRole="button" disabled={locked||!!busy} onPress={remove} style={[st.ghost,{marginTop:6},(locked||!!busy)&&{opacity:0.5}]}><Text style={[st.ghostText,{color:red}]}>{tr('familyScreenBreak.removeMemberAction')}</Text></TouchableOpacity>
@@ -1226,9 +1226,9 @@ const shift=(period:BreakPeriod,anchor:Date,n:number)=>periodRange(period,anchor
 
 function periodTitle(period:BreakPeriod,anchor:Date){
  const r=periodRange(period,anchor);
- if(period==='day')return r.start.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
- if(period==='week'){const last=new Date(r.end.getFullYear(),r.end.getMonth(),r.end.getDate()-1);return r.start.toLocaleDateString(undefined,{month:'short',day:'numeric'})+' – '+last.toLocaleDateString(undefined,{month:'short',day:'numeric'})}
- if(period==='month')return r.start.toLocaleDateString(undefined,{month:'long',year:'numeric'});
+ if(period==='day')return r.start.toLocaleDateString(locale(),{weekday:'short',month:'short',day:'numeric'});
+ if(period==='week'){const last=new Date(r.end.getFullYear(),r.end.getMonth(),r.end.getDate()-1);return r.start.toLocaleDateString(locale(),{month:'short',day:'numeric'})+' – '+last.toLocaleDateString(locale(),{month:'short',day:'numeric'})}
+ if(period==='month')return r.start.toLocaleDateString(locale(),{month:'long',year:'numeric'});
  return String(r.start.getFullYear());
 }
 
@@ -1311,7 +1311,7 @@ function InsightsScreen({child,onBack,sheet}:{child:FamilyChild;onBack:()=>void;
   <View style={st.card}>
    <Text style={st.kicker}>{({day:tr('familyScreenBreak.sessionsByHour'),week:tr('familyScreenBreak.sessionsByDay'),month:tr('familyScreenBreak.sessionsByWeek'),year:tr('familyScreenBreak.sessionsByMonth')} as const)[period]}</Text>
    {stats.hasData?<StackedBars period={period} series={device==='all'&&byDevice.length>1?byDevice:[{key:'one',name:child.name,buckets:stats.buckets}]}/>:<Text style={st.body}>{tr('familyScreenBreak.noScreenBreakSessionsInPeriod',{name:child.name})}</Text>}
-   {stats.highest&&period!=='day'?<Text style={st.sub}>{tr('familyScreenBreak.longestSession',{period:period==='week'?stats.highest.start.toLocaleDateString(undefined,{weekday:'long'}):period==='month'?tr('familyScreenBreak.weekNumberLabel',{number:stats.highest.label.replace('Wk ','')}):stats.highest.start.toLocaleDateString(undefined,{month:'long'}),duration:formatDuration(stats.highest.seconds)})}</Text>:null}
+   {stats.highest&&period!=='day'?<Text style={st.sub}>{tr('familyScreenBreak.longestSession',{period:period==='week'?stats.highest.start.toLocaleDateString(locale(),{weekday:'long'}):period==='month'?tr('familyScreenBreak.weekNumberLabel',{number:stats.highest.label.replace('Wk ','')}):stats.highest.start.toLocaleDateString(locale(),{month:'long'}),duration:formatDuration(stats.highest.seconds)})}</Text>:null}
   </View>
   {device==='all'&&(family.devices.length>0||byDevice.some(d=>d.key!==PHONE))&&byDevice.length>0?<View style={st.card}>
    <Text style={st.kicker}>{tr('familyScreenBreak.byDeviceHeader')}</Text>
@@ -1327,10 +1327,10 @@ function InsightsScreen({child,onBack,sheet}:{child:FamilyChild;onBack:()=>void;
 }
 
 function bucketName(period:BreakPeriod,b:Bucket){
- if(period==='day')return b.start.toLocaleTimeString(undefined,{hour:'numeric'});
- if(period==='week')return b.start.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
- if(period==='month')return tr('familyScreenBreak.weekStartingFrom',{week:b.label.replace('Wk',tr('familyScreenBreak.periodWeek')),date:b.start.toLocaleDateString(undefined,{month:'short',day:'numeric'})});
- return b.start.toLocaleDateString(undefined,{month:'long'});
+ if(period==='day')return b.start.toLocaleTimeString(locale(),{hour:'numeric'});
+ if(period==='week')return b.start.toLocaleDateString(locale(),{weekday:'short',month:'short',day:'numeric'});
+ if(period==='month')return tr('familyScreenBreak.weekStartingFrom',{week:b.label.replace('Wk',tr('familyScreenBreak.periodWeek')),date:b.start.toLocaleDateString(locale(),{month:'short',day:'numeric'})});
+ return b.start.toLocaleDateString(locale(),{month:'long'});
 }
 
 // Line graph of recorded Screen Break time. Press and drag along it to read the time at each point.
@@ -1444,8 +1444,8 @@ function PeriodPicker({period,anchor,onPick}:{period:BreakPeriod;anchor:Date;onP
  const count=period==='day'?14:period==='week'?8:period==='month'?12:4;
  for(let i=0;i<count;i++){
   const d=periodRange(period,today,-i).start;
-  const top=period==='day'?[tr('familyScreenBreak.shortSun'),tr('familyScreenBreak.shortMon'),tr('familyScreenBreak.shortTue'),tr('familyScreenBreak.shortWed'),tr('familyScreenBreak.shortThu'),tr('familyScreenBreak.shortFri'),tr('familyScreenBreak.shortSat')][d.getDay()]:period==='week'?d.toLocaleDateString(undefined,{month:'short'}):period==='month'?String(d.getFullYear()).slice(2):tr('familyScreenBreak.periodYear');
-  const bottom=period==='day'||period==='week'?String(d.getDate()):period==='month'?d.toLocaleDateString(undefined,{month:'short'}):String(d.getFullYear());
+  const top=period==='day'?[tr('familyScreenBreak.shortSun'),tr('familyScreenBreak.shortMon'),tr('familyScreenBreak.shortTue'),tr('familyScreenBreak.shortWed'),tr('familyScreenBreak.shortThu'),tr('familyScreenBreak.shortFri'),tr('familyScreenBreak.shortSat')][d.getDay()]:period==='week'?d.toLocaleDateString(locale(),{month:'short'}):period==='month'?String(d.getFullYear()).slice(2):tr('familyScreenBreak.periodYear');
+  const bottom=period==='day'||period==='week'?String(d.getDate()):period==='month'?d.toLocaleDateString(locale(),{month:'short'}):String(d.getFullYear());
   tiles.push({key:period+i,top,bottom,date:d});
  }
  return <View style={{gap:12}}>

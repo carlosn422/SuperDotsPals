@@ -21,7 +21,7 @@ const BENEFITS=():{icon:React.ComponentProps<typeof Ionicons>['name'];text:strin
  {icon:'water',text:tr('plusPaywall.hydrationReminders')},
  {icon:'sparkles',text:tr('plusPaywall.aiReflections')},
 ]);
-const TERMS='Payment is charged to your Apple Account when you confirm. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel any time in your Apple Account settings.';
+const TERMS=()=>tr('plusPaywall.terms');
 
 // iOS can't present a second modal from the root while a sheet (e.g. Circle) is up, so open sheets mount a nested copy that takes over.
 /** The MoodPals wordmark centered, with a smaller "Plus" tucked under its right end. */

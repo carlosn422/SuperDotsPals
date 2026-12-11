@@ -6,7 +6,7 @@ import Svg,{Defs,LinearGradient,Path,Rect,Stop} from 'react-native-svg';
 import {Ionicons} from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import {CT,useReduceMotion,SheetGrabber} from './CircleComponents';
-import {t as tr} from './i18n';
+import {t as tr,locale} from './i18n';
 
 // Kindness rewards: care points for Little Signals and reactions, levels and badges.
 // Kept on this device only (no server data), so it never affects sending or the published app.
@@ -17,7 +17,7 @@ export const POINTS={signal:5,reaction:3} as const;
 const DAILY_CAP=40;
 export const LEVELS=[{at:0,name:'Kind Spark'},{at:25,name:'Gentle Glow'},{at:60,name:'Warm Glow'},{at:100,name:'Sunbeam'},{at:160,name:'Bright Light'},{at:250,name:'Guardian'}];
 const night=(iso:string)=>{const h=new Date(iso).getHours();return h>=21||h<5};
-const dayOf=(iso:string)=>new Date(iso).toDateString();
+const dayOf=(iso:string)=>new Date(iso).toLocaleDateString(locale());
 export const care=(l:Ledger)=>l.acts.reduce((n,a)=>n+a.pts,0);
 export function levelOf(p:number){let i=0;LEVELS.forEach((l,j)=>{if(p>=l.at)i=j});const next=LEVELS[i+1];
  return {n:i+1,name:LEVELS[i].name,next:next?.name,progress:next?(p-LEVELS[i].at)/(next.at-LEVELS[i].at):1,toGo:next?next.at-p:0,goal:next?.at};}
