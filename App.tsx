@@ -16,12 +16,13 @@ import {PlusPaywallSheet} from './PlusPaywall';
 import SatelliteMode from './SatelliteMode';
 import {loadLang,useLang} from './i18n';
 import {sendLanguageToWatch} from './modules/watch-link';
+import {publishWidgetLanguage} from './WidgetBridge';
 import {satelliteState,screenBreakSupported} from './modules/watch-link/screenBreak';
 export default function App(){
  // Re-render everything when the language changes in Settings or the pal picker.
  const lang=useLang();
  useEffect(()=>{void loadLang()},[]);
- useEffect(()=>{if(Platform.OS==='ios')sendLanguageToWatch(lang)},[lang]);
+ useEffect(()=>{if(Platform.OS==='ios'){sendLanguageToWatch(lang);publishWidgetLanguage(lang)}},[lang]);
  const [editingProfile,setEditingProfile]=useState(false);
  // Satellite mode: a family iPad / spare iPhone linked to a parent. It never shows the parent's account.
  const [satellite,setSatellite]=useState(()=>!!satelliteState()?.linked);

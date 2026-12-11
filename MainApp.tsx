@@ -34,6 +34,8 @@ import {WellnessToday,WellnessActions,WellnessTrends,WellnessHealth} from './Wel
 import {WatchThemesCard,LanguagePicker,TipCard,HelpPage} from './SettingsComponents';
 import {SideMenu,type MenuKey} from './SideMenu';
 import {WatchWidgetsPage} from './WatchWidgets';
+import {PhoneWidgetsPage} from './PhoneWidgets';
+import {publishDrinksSnapshot} from './WidgetBridge';
 import {PalMemories} from './PalMemories';
 import {APP_THEME,MascotPlayback,CARD_EDGE} from './MoodMascot';
 import Ionicons from '@expo/vector-icons/Ionicons';
@@ -181,8 +183,8 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
  const openAction=(view:'checkin'|'chat'|'history'|'spiritual'|'breathing'|'social')=>{if(view==='chat'){if(isPlus)setChatOpen(true);else showPaywall('reflections');return;}if(view==='history'){setBuddyTyping(false);setPalView(view);setPalVersion(v=>v+1);palScroll.current?.scrollTo({y:0,animated:false});go('Pal');return;}setBuddyTyping(false);if(view==='spiritual')setSpiritualCheckin(undefined);setActionDetail(null);setActionView(view);setActionVersion(v=>v+1);actionScroll.current?.scrollTo({y:0,animated:false});};
  const lang=useLang(),langSetting=getLangSetting();
  const [watchesPage,setWatchesPage]=useState<'main'|'themes'>('main');
- const [settingsPage,setSettingsPage]=useState<'main'|'watch'|'devices'|'health'|'notifications'|'privacy'|'help'|'language'|'circle'|'watchThemes'|'plus'|'account'|'delete'|'family'>('main');
- const settingsSub=moreScreen==='Settings'&&['watch','devices','health','notifications','privacy','help','language','plus'].includes(settingsPage);
+ const [settingsPage,setSettingsPage]=useState<'main'|'watch'|'phoneWidgets'|'devices'|'health'|'notifications'|'privacy'|'help'|'language'|'circle'|'watchThemes'|'plus'|'account'|'delete'|'family'>('main');
+ const settingsSub=moreScreen==='Settings'&&['watch','phoneWidgets','devices','health','notifications','privacy','help','language','plus'].includes(settingsPage);
  const [familyTarget,setFamilyTarget]=useState<{childId?:string;profileId?:string;add?:boolean;start?:boolean;at:number}|null>(null);
  // Each Settings sub-page opens at its top, not at the list's scroll position.
  useEffect(()=>{settingsScroll.current?.scrollTo({y:0,animated:false})},[settingsPage]);
@@ -301,6 +303,12 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
  useEffect(()=>{void loadDrinks();const sub=AppState.addEventListener('change',st=>{if(st==='active')void loadDrinks()});return()=>sub.remove()},[]);
  useEffect(()=>{if(tab==='Today'||tab==='Actions')void loadDrinks()},[tab]);
  const {goals:drinkGoals}=useDrinkGoals(isPlus);
+ useEffect(()=>{publishDrinksSnapshot({water,caffeine:coffee,waterGoal:drinkGoals.water,caffeineLimit:drinkGoals.caffeine})},[water,coffee,drinkGoals.water,drinkGoals.caffeine]);
+ // Links from the iPhone widgets: wellnest://health, plus, call, drink/water, drink/caffeine.
+ const widgetLink=useRef<(url:string|null)=>void>(()=>{});
+ widgetLink.current=url=>{const m=url?.match(/^wellnest:\/\/(health|plus|call|drink\/(water|caffeine))/);if(!m)return;setMenuOpen(false);
+  if(m[1]==='health')go('Health');else if(m[1]==='plus')showPaywall('hydration');else if(m[1]==='call')setMoreCall(true);else{go('Actions');setActionDetail(m[2] as 'water'|'caffeine')}};
+ useEffect(()=>{Linking.getInitialURL().then(u=>widgetLink.current(u)).catch(()=>{});const sub=Linking.addEventListener('url',e=>widgetLink.current(e.url));return()=>sub.remove()},[]);
  useEffect(()=>{if(water>0&&water>=drinkGoals.water)void cheer('water',tr('mainApp.waterGoalReached'),tr('mainApp.waterGoalCheer',{amount:drinkGoals.water}))},[water,drinkGoals.water]);
  // Each open pushes the "come back" reminders out, so they only arrive on days MoodPals wasn't opened.
  useEffect(()=>{
@@ -393,9 +401,10 @@ const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.conte
   <View pointerEvents={moreScreen?'auto':'none'} style={[StyleSheet.absoluteFill,{backgroundColor:C.bg,paddingTop:topH,display:moreScreen?'flex':'none'}]}>
   <View key="Settings" style={{flex:1,display:moreScreen==='Settings'?'flex':'none'}}><LazyPage mount={moreScreen==='Settings'} active={moreScreen==='Settings'}><ScrollView automaticallyAdjustKeyboardInsets ref={settingsScroll} style={{flex:1}} contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
    {settingsPage==='main'?null:settingsPage==='account'?<CreateAccountScreen accent={colors.accent} onBack={()=>setSettingsPage('main')}/>:settingsPage==='delete'?<DeleteAccountScreen accent={colors.accent} onBack={()=>setSettingsPage('main')}/>:settingsPage==='family'?<FamilyScreenBreak target={familyTarget} onCreateAccount={()=>setSettingsPage('account')} onBack={()=>setSettingsPage('main')} onAddWatch={()=>go('Watches')}/>:settingsPage==='plus'?<PlusSettingsScreen accent={colors.accent} onBack={()=>setSettingsPage('main')}/>:settingsPage==='watchThemes'?<WatchThemesScreen backLabel={t('settings.watchWidgets')} onBack={()=>setSettingsPage('watch')}/>:settingsPage==='circle'?(isGuest?<AccountRequired accent={colors.accent} backLabel={t('settings.title')} onBack={()=>setSettingsPage('main')} onCreate={()=>setSettingsPage('account')}/>:<CircleNavigator onExit={()=>setSettingsPage('main')} mood={mood} onRouteChange={()=>settingsScroll.current?.scrollTo({y:0,animated:false})}/>):<>
-    <Text style={s.mainTitle}>{t(({watch:'settings.watchWidgets',devices:'settings.devices',health:'settings.appleHealth',notifications:'settings.notifications',privacy:'settings.privacy',help:'settings.help',language:'language.title'} as const)[settingsPage])}</Text>
+    <Text style={s.mainTitle}>{t(({watch:'settings.watchWidgets',phoneWidgets:'settings.phoneWidgets',devices:'settings.devices',health:'settings.appleHealth',notifications:'settings.notifications',privacy:'settings.privacy',help:'settings.help',language:'language.title'} as const)[settingsPage])}</Text>
     {settingsPage==='devices'?<ConnectedDevices/>:null}
     {settingsPage==='watch'?<WatchWidgetsPage onThemes={()=>setSettingsPage('watchThemes')}/>:null}
+    {settingsPage==='phoneWidgets'?<PhoneWidgetsPage/>:null}
     {settingsPage==='health'?<Card><Heading title={t('settings.healthAccess')}/><Text style={s.bodyMuted}>{t('settings.healthBody')}</Text><TouchableOpacity onPress={()=>go('Health')} style={[s.settingsAction,{backgroundColor:colors.pale}]}><Text style={[s.settingsActionText,{color:colors.accent}]}>{t('settings.openHealth')}</Text></TouchableOpacity></Card>:null}
     {settingsPage==='notifications'?<WellnessReminders/>:null}
     {settingsPage==='language'?<LanguagePicker/>:null}

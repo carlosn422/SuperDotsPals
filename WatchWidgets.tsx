@@ -1,5 +1,8 @@
 import React,{useState} from 'react';
-import {Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import {Image,Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import Svg,{Circle} from 'react-native-svg';
+import {MugIcon} from './MugIcon';
+import {MASCOT_PREVIEW_FRAMES} from './MascotPreviewAssets';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {IconTile} from './IconTile';
 import {APP_THEME,CARD_EDGE} from './MoodMascot';
@@ -21,6 +24,21 @@ const STEPS:[StringKey,string,StringKey[]][]=[
  ['ww.stack','layers-outline',['ww.stack1','ww.stack2','ww.stack3']],
  ['ww.phone','phone-portrait-outline',['ww.phone1','ww.phone2']]
 ];
+
+const CALM=MASCOT_PREVIEW_FRAMES.disgust[0];
+/** A small watch screen showing the widget's round style: the MoodPal for mood widgets, otherwise a ring with its icon. */
+function WatchPreview({icon,color}:{icon:string;color:string}){
+ const size=38,stroke=4,r=(size-stroke)/2,len=2*Math.PI*r;
+ return <View style={w.watch} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+  {icon==='happy-outline'||icon==='pulse'?<Image source={CALM} style={{width:36,height:36}}/>:<View style={{width:size,height:size,alignItems:'center',justifyContent:'center'}}>
+   <Svg width={size} height={size} style={{position:'absolute',transform:[{rotate:'-90deg'}]}}>
+    <Circle cx={size/2} cy={size/2} r={r} stroke={color+'40'} strokeWidth={stroke} fill="none"/>
+    <Circle cx={size/2} cy={size/2} r={r} stroke={color} strokeWidth={stroke} fill="none" strokeLinecap="round" strokeDasharray={`${len*0.65} ${len}`}/>
+   </Svg>
+   {icon.startsWith('cafe')?<MugIcon size={19}/>:<Ionicons name={icon as any} size={15} color={color}/>}
+  </View>}
+ </View>;
+}
 
 function Guide({onClose}:{onClose:()=>void}){
  return <View style={{flex:1,backgroundColor:APP_THEME.background}}>
@@ -57,7 +75,7 @@ export function WatchWidgetsPage({onThemes}:{onThemes:()=>void}){
   {GROUPS().map(([group,items])=><View key={group} style={{gap:8}}>
    <Text style={w.group}>{t(group)}</Text>
    <View style={w.list}>{items.map(([name,icon,color,detail,slots],i)=><View key={name} accessible accessibilityLabel={name+'. '+t(detail)+'. '+slots.map(s=>t(('ww.'+s) as StringKey)).join(', ')} style={[w.row,i<items.length-1&&w.rowLine]}>
-    <IconTile icon={icon} color={color} size={40}/>
+    <WatchPreview icon={icon} color={color}/>
     <View style={{flex:1,gap:3}}>
      <Text style={w.name}>{name}</Text>
      <Text style={w.detail}>{t(detail)}</Text>
@@ -71,6 +89,7 @@ export function WatchWidgetsPage({onThemes}:{onThemes:()=>void}){
 
 const w=StyleSheet.create({
  intro:{fontSize:14,color:'#6F6A7A',lineHeight:20},
+ watch:{width:52,height:62,borderRadius:16,backgroundColor:'#111014',borderWidth:2,borderColor:'#2E2B35',alignItems:'center',justifyContent:'center'},
  action:{flex:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,borderRadius:16,paddingVertical:13,...CARD_EDGE},
  actionText:{fontSize:14,fontWeight:'800'},
  group:{fontSize:15,fontWeight:'900',color:APP_THEME.ink,marginTop:4},

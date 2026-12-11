@@ -3,6 +3,18 @@ import {moodLabel} from './LittleSignalsData';
 import {stressPointsWithSaved,dailyStress,energyScore,sameDay,STRESS_LEVELS,ScoredReading} from './StressEngine';
 
 export const APP_GROUP='group.com.superdotspals.wellnest';
+const localDay=(d=new Date())=>`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+function setWidgetValue(key:string,value:string|number|Record<string,unknown>){
+ if(Platform.OS!=='ios')return;
+ try{const {ExtensionStorage}=require('@bacons/apple-targets');new ExtensionStorage(APP_GROUP).set(key,value);ExtensionStorage.reloadWidget()}
+ catch(e){console.warn('Widget value skipped',key,e)}
+}
+/** Today's water and caffeine for the Water and Caffeine widgets (they show 0 again after midnight). */
+export const publishDrinksSnapshot=(d:{water:number;caffeine:number;waterGoal:number;caffeineLimit:number})=>setWidgetValue('drinksToday',{...d,day:localDay()});
+/** Water and Caffeine widgets show numbers only with Plus. */
+export const publishWidgetPlus=(on:boolean)=>setWidgetValue('plusActive',on?1:0);
+/** Widget text follows the app's language setting. */
+export const publishWidgetLanguage=(lang:string)=>setWidgetValue('lang',lang);
 
 // Shares today's stress snapshot with the home/lock-screen widget through the App Group.
 export function publishStressSnapshot(readings:ScoredReading[]){
@@ -14,6 +26,7 @@ export function publishStressSnapshot(readings:ScoredReading[]){
   const sleep=readings.find(r=>r.metric==='sleep_minutes'&&now-new Date(r.recorded_at).getTime()<36*3600000)?.value??null;
   const kcal=readings.find(r=>r.metric==='active_energy_kcal'&&sameDay(new Date(r.recorded_at),new Date()))?.value??null;
   const hrv=readings.find(r=>r.metric==='hrv')?.value??null;
+  const todayMax=(metric:string)=>{const v=readings.filter(r=>r.metric===metric&&sameDay(new Date(r.recorded_at),new Date())).map(r=>Number(r.value));return v.length?Math.round(Math.max(...v)):-1};
   const energy=energyScore({sleepMinutes:sleep,stress:today?.score??null,activeKcal:kcal});
   const store=new ExtensionStorage(APP_GROUP);
   store.set('stressSnapshot',{
@@ -21,7 +34,11 @@ export function publishStressSnapshot(readings:ScoredReading[]){
    level:today?STRESS_LEVELS[today.level].label:'',
    updated:today?Math.round(new Date(today.updated).getTime()/1000):0,
    energy:energy??-1,
-   hrv:hrv!==null?Math.round(hrv):-1
+   hrv:hrv!==null?Math.round(hrv):-1,
+   sleep:sleep!==null?Math.round(sleep):-1,
+   steps:todayMax('steps'),
+   daylight:todayMax('daylight_minutes'),
+   day:localDay()
   });
   ExtensionStorage.reloadWidget();
  }catch(e){console.warn('Widget snapshot skipped',e)}

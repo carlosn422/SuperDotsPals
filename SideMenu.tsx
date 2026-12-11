@@ -8,10 +8,10 @@ import {AccountSummary} from './Account';
 import {useReduceMotion} from './CircleComponents';
 import {t,type StringKey} from './i18n';
 
-export type MenuKey='account'|'plus'|'family'|'health'|'notifications'|'circle'|'profile'|'privacy'|'help'|'language'|'apple'|'watch'|'signOut'|'delete'|'checkin'|'breathe'|'call'|'diary'|'screen'|'signal';
+export type MenuKey='account'|'plus'|'family'|'health'|'notifications'|'circle'|'profile'|'privacy'|'help'|'language'|'apple'|'watch'|'phoneWidgets'|'signOut'|'delete'|'checkin'|'breathe'|'call'|'diary'|'screen'|'signal';
 type Item=[key:MenuKey,icon:string,label:StringKey,color:string];
 
-const MAIN:Item[]=[['plus','sparkles-outline','menu.subscription','#9B7BC8'],['family','timer-outline','settings.family','#23966A'],['watch','watch-outline','settings.watchWidgets','#4A8CFF'],['health','heart-outline','settings.health','#DA4B31'],['notifications','notifications-outline','settings.notifications','#C98A0B'],['circle','people-outline','settings.circle','#2A9DA8'],['profile','person-circle-outline','settings.profile','#9B7BC8'],['privacy','shield-checkmark-outline','settings.privacy','#4A8CFF']];
+const MAIN:Item[]=[['plus','sparkles-outline','menu.subscription','#9B7BC8'],['family','timer-outline','settings.family','#23966A'],['watch','watch-outline','settings.watchWidgets','#4A8CFF'],['phoneWidgets','phone-portrait-outline','settings.phoneWidgets','#7B5CE6'],['health','heart-outline','settings.health','#DA4B31'],['notifications','notifications-outline','settings.notifications','#C98A0B'],['circle','people-outline','settings.circle','#2A9DA8'],['profile','person-circle-outline','settings.profile','#9B7BC8'],['privacy','shield-checkmark-outline','settings.privacy','#4A8CFF']];
 
 function Row({icon,color,label,value,onPress,last}:{icon:string;color:string;label:string;value?:string;onPress:()=>void;last?:boolean}){
  return <Pressable accessibilityRole="button" accessibilityLabel={value?label+', '+value:label} onPress={onPress} style={({pressed})=>[m.row,!last&&m.rowLine,pressed&&{opacity:.6}]}>

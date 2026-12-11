@@ -1,4 +1,5 @@
 import React,{createContext,useCallback,useContext,useEffect,useMemo,useRef,useState} from 'react';
+import {publishWidgetPlus} from './WidgetBridge';
 import {Alert,Platform} from 'react-native';
 import Purchases,{CustomerInfo,PurchasesPackage} from 'react-native-purchases';
 import {supabase} from './supabase';
@@ -169,6 +170,7 @@ export function PlusProvider({children}:{children:React.ReactNode}){
  },[minutePkgs]);
  const resetToFree=useCallback(()=>{if(PLUS_MOCKUP)setPlan(null)},[]);
  const available=useMemo(()=>Object.keys(packages) as PlusPlan[],[packages]),plansLoaded=available.length>0;
+ useEffect(()=>{if(plusKnown)publishWidgetPlus(plan!==null)},[plan,plusKnown]);
  const value=useMemo(()=>({isPlus:plan!==null,plusKnown,plan,prices,available,plansLoaded,paywall,showPaywall,hidePaywall,nestedPaywalls,setNestedPaywalls,purchase,restore,resetToFree,minutePrices,buyMinutes}),[minutePrices,buyMinutes,plan,plusKnown,prices,available,plansLoaded,paywall,showPaywall,hidePaywall,nestedPaywalls,purchase,restore,resetToFree]);
  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

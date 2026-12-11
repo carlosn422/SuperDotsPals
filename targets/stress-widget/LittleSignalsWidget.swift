@@ -104,7 +104,7 @@ struct LittleSignalsSmallView: View {
             .frame(maxWidth: .infinity, alignment: .leading)
         } else {
             VStack(alignment: .leading, spacing: 6) {
-                Text("Little Signals").font(.caption).bold().foregroundStyle(.secondary)
+                Text(WL("Little Signals")).font(.caption).bold().foregroundStyle(.secondary)
                 Spacer(minLength: 0)
                 Text("🫶").font(.system(size: 38))
                 Text(snap.friendCount > 0 ? "Send a little support" : "Invite someone to your circle").font(.caption).bold().foregroundStyle(ink).lineLimit(2)
@@ -125,12 +125,12 @@ struct LittleSignalsMediumView: View {
             .frame(width: 96)
             VStack(alignment: .leading, spacing: 5) {
                 HStack {
-                    Text("Little Signals").font(.caption).bold().foregroundStyle(ink)
+                    Text(WL("Little Signals")).font(.caption).bold().foregroundStyle(ink)
                     Spacer(minLength: 0)
-                    if snap.todayCount > 0 { Text("\(snap.todayCount) today").font(.caption2).foregroundStyle(.secondary) }
+                    if snap.todayCount > 0 { Text(WL("%ld today", snap.todayCount)).font(.caption2).foregroundStyle(.secondary) }
                 }
                 if snap.signals.isEmpty {
-                    Text("No signals yet").font(.caption).foregroundStyle(.secondary)
+                    Text(WL("No signals yet")).font(.caption).foregroundStyle(.secondary)
                 } else {
                     ForEach(snap.signals.prefix(3), id: \.self) { s in
                         HStack(spacing: 6) {
@@ -142,10 +142,10 @@ struct LittleSignalsMediumView: View {
                 Spacer(minLength: 0)
                 HStack(spacing: 6) {
                     Link(destination: URL(string: "wellnest://circle/send")!) {
-                        Text("❤️ Send").font(.caption2).bold().foregroundStyle(mint).padding(.horizontal, 10).padding(.vertical, 5).background(Capsule().fill(mint.opacity(0.15)))
+                        Text("❤️ " + WL("Send")).font(.caption2).bold().foregroundStyle(mint).padding(.horizontal, 10).padding(.vertical, 5).background(Capsule().fill(mint.opacity(0.15)))
                     }
                     Link(destination: URL(string: "wellnest://circle/today")!) {
-                        Text("Open").font(.caption2).bold().foregroundStyle(mint).padding(.horizontal, 10).padding(.vertical, 5).background(Capsule().fill(mint.opacity(0.15)))
+                        Text(WL("Open")).font(.caption2).bold().foregroundStyle(mint).padding(.horizontal, 10).padding(.vertical, 5).background(Capsule().fill(mint.opacity(0.15)))
                     }
                 }
             }
@@ -171,8 +171,8 @@ struct LittleSignalsWidget: Widget {
                 .containerBackground(.white, for: .widget)
                 .widgetURL(URL(string: "wellnest://circle/today"))
         }
-        .configurationDisplayName("Little Signals")
-        .description("The latest Little Signals from your circle.")
+        .configurationDisplayName(WL("Little Signals"))
+        .description(WL("The latest Little Signals from your circle."))
         .supportedFamilies([.systemSmall, .systemMedium])
     }
 }

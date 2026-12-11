@@ -58,32 +58,46 @@ struct StressWidgetView: View {
 
     var body: some View {
         let snap = entry.snapshot
-        let color = stressColor(snap.score)
+        let color = snap.score == nil ? palPurple : stressColor(snap.score)
+        let level = snap.score == nil ? WL("Open MoodPals") : WL(snap.level)
         switch family {
         case .accessoryCircular:
             Gauge(value: Double(snap.score ?? 0), in: 0...100) { Image(systemName: "heart.fill") } currentValueLabel: { Text(snap.score.map(String.init) ?? "–") }
                 .gaugeStyle(.accessoryCircular)
+                .accessibilityLabel(snap.score.map { WL("Stress %ld, %@", $0, level) } ?? WL("Stress, open MoodPals to sync"))
         case .accessoryRectangular:
             VStack(alignment: .leading) {
-                Text("Stress").font(.caption2).foregroundStyle(.secondary)
-                Text(snap.score == nil ? "Open MoodPals" : snap.level).font(.headline)
-                if let e = snap.energy { Text("Energy \(e)").font(.caption2) }
+                Text(WL("Stress")).font(.caption2).foregroundStyle(.secondary)
+                Text(level).font(.headline)
+                if let e = snap.energy { Text(WL("Energy %ld", e)).font(.caption2) }
             }
         default:
-            VStack(alignment: .leading, spacing: 6) {
-                HStack { Image(systemName: "waveform.path.ecg").foregroundStyle(color); Text("Stress").font(.caption).bold().foregroundStyle(.secondary) }
-                Text(snap.score == nil ? "Sync" : snap.level).font(.system(size: 30, weight: .heavy)).foregroundStyle(color).minimumScaleFactor(0.6)
-                HStack(spacing: 4) {
-                    ForEach(0..<4) { i in
-                        Capsule().fill([Color(red: 0.93, green: 0.44, blue: 0.53), Color(red: 0.95, green: 0.65, blue: 0.44), Color(red: 0.54, green: 0.61, blue: 0.94), Color(red: 0.30, green: 0.73, blue: 0.50)][i]).frame(height: 6)
+            // Text stays in the top-left; the MoodPal sits in the bottom-right below it, so they never overlap.
+            GeometryReader { geo in
+                let art = geo.size.height * (family == .systemMedium ? 1.05 : 0.64)
+                ZStack(alignment: .topLeading) {
+                    Image(palAsset(snap.level)).resizable().scaledToFit().frame(width: art, height: art)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).offset(x: 14, y: 14)
+                        .accessibilityHidden(true)
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(caption(snap)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(red: 0.60, green: 0.58, blue: 0.68)).lineLimit(1).minimumScaleFactor(0.7)
+                        Text(level).font(.system(size: snap.score == nil ? 20 : 28, weight: .heavy, design: .rounded)).foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6)
+                        if family == .systemMedium, let e = snap.energy {
+                            Text(WL("Energy %ld", e)).font(.system(size: 13, weight: .bold)).foregroundStyle(widgetGray).padding(.top, 4)
+                        }
                     }
+                    .frame(maxWidth: family == .systemMedium ? geo.size.width * 0.6 : .infinity, alignment: .leading)
                 }
-                Spacer(minLength: 0)
-                if family == .systemMedium, let hrv = snap.hrv { Text("HRV \(hrv) ms").font(.caption).foregroundStyle(.secondary) }
-                Text(snap.energy.map { "Energy \($0)" } ?? "Open MoodPals to sync").font(.caption).foregroundStyle(.secondary)
-                if let u = snap.updated { Text(u, style: .relative).font(.caption2).foregroundStyle(.tertiary) }
             }
-            .frame(maxWidth: .infinity, alignment: .leading)
+        }
+    }
+
+    private func caption(_ s: StressSnapshot) -> String {
+        let time = s.updated.map { $0.formatted(date: .omitted, time: .shortened) }
+        switch (time, s.hrv) {
+        case let (t?, h?): return WL("%@ · HRV %ld ms", t, h)
+        case let (t?, nil): return t
+        default: return WL("Stress")
         }
     }
 }
@@ -91,10 +105,10 @@ struct StressWidgetView: View {
 struct StressWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "MoodPalsStressWidget", provider: StressProvider()) { entry in
-            StressWidgetView(entry: entry).containerBackground(Color(red: 0.89, green: 0.96, blue: 0.92), for: .widget)
+            StressWidgetView(entry: entry).containerBackground(LinearGradient(colors: [Color(red: 0.94, green: 0.91, blue: 1.0), Color(red: 0.98, green: 0.98, blue: 1.0)], startPoint: .topLeading, endPoint: .bottomTrailing), for: .widget)
         }
-        .configurationDisplayName("Stress level")
-        .description("Today's stress level and energy from your Apple Health readings.")
+        .configurationDisplayName(WL("Latest stress"))
+        .description(WL("Today's stress level from your Apple Health readings, with your MoodPal."))
         .supportedFamilies([.systemSmall, .systemMedium, .accessoryCircular, .accessoryRectangular])
     }
 }
