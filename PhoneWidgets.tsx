@@ -11,7 +11,7 @@ import {MASCOT_PREVIEW_FRAMES} from './MascotPreviewAssets';
 import {t,type StringKey} from './i18n';
 
 // Previews match targets/stress-widget (StressWidget.swift, TodayWidgets.swift). Numbers are samples.
-const SL='#6B5CD9',ST='#3BA986',DL='#F29E29',WA='#4A9CEB',CA='#A9705B',GREAT='#4DBB7F',PAL='#7038E8',INK='#262133',GRAY='#B3B0BF';
+const SL='#6B5CD9',ST='#3BA986',DL='#F29E29',WA='#4A9CEB',CA='#A9705B',GREAT='#4DBB7F',INK='#262133',GRAY='#B3B0BF';
 const CALM=MASCOT_PREVIEW_FRAMES.disgust[0];
 const BANDS=['#4DBB7F','#8A9BEF','#F2A56F','#EE6F86'];
 
@@ -49,7 +49,7 @@ function StressBar(){
 type Item=[name:StringKey,plus:boolean,card:()=>React.ReactNode];
 const ITEMS:Item[]=[
  ['pw.latest',false,()=><Card bg="#F1ECFF"><Text style={p.caption} numberOfLines={1}>{t('pw.hrv')}</Text><Text style={[p.level,{color:GREAT}]}>{t('pw.great')}</Text><Image source={CALM} style={p.bigPal}/></Card>],
- ['pw.today',false,()=><Card><View style={{flexDirection:'row',alignItems:'center',gap:5}}><Image source={CALM} style={{width:24,height:24}}/><Text style={p.cardHead} numberOfLines={1}>{t('pw.today')}</Text></View><Text style={[p.level,{color:GREAT,marginTop:2}]}>{t('pw.great')}</Text><StressBar/><View style={p.talk}><Ionicons name="chatbubbles" size={14} color={PAL}/><Text style={p.talkText} numberOfLines={1}>{t('pw.talk')}</Text></View></Card>],
+ ['pw.today',false,()=><Card><Text style={p.cardHead} numberOfLines={1}>{t('pw.today')}</Text><Text style={[p.level,{color:GREAT,marginTop:2}]}>{t('pw.great')}</Text><StressBar/><View style={{marginTop:'auto',gap:3}}><View style={p.stat}><Ionicons name="pulse" size={13} color={GRAY}/><Text style={p.statText}>{t('pw.hrvStat')}</Text></View><View style={p.stat}><Ionicons name="flash" size={13} color={GRAY}/><Text style={p.statText}>{t('pw.energyStat')}</Text></View></View></Card>],
  ['pw.sleep',false,()=><RingCard value={<>7<Unit>h </Unit>20<Unit>m</Unit></>} sub={t('pw.ofSleep')} v={0.92} color={SL} icon="moon"/>],
  ['pw.steps',false,()=><RingCard value="6,240" sub={t('pw.ofSteps')} v={0.62} color={ST} icon="walk"/>],
  ['pw.daylight',false,()=><RingCard value={<>14<Unit> min</Unit></>} sub={t('pw.ofDaylight')} v={0.7} color={DL} icon="sunny"/>],
@@ -121,9 +121,9 @@ const p=StyleSheet.create({
  caption:{fontSize:12,fontWeight:'600',color:'#9A93AE'},
  level:{fontSize:28,fontWeight:'800',letterSpacing:-0.5},
  bigPal:{position:'absolute',width:'66%',height:'66%',right:-8,bottom:-8},
- cardHead:{flex:1,fontSize:13,fontWeight:'700',color:'#6E6A7C'},
- talk:{marginTop:'auto',flexDirection:'row',gap:5,alignItems:'center',justifyContent:'center',backgroundColor:'#F0EAFD',borderRadius:15,paddingVertical:8},
- talkText:{fontSize:14,fontWeight:'800',color:PAL},
+ cardHead:{fontSize:13,fontWeight:'700',color:'#6E6A7C'},
+ stat:{flexDirection:'row',alignItems:'center',gap:5},
+ statText:{fontSize:13,fontWeight:'700',color:GRAY},
  name:{fontSize:13.5,fontWeight:'600',color:'#3A3646'},
  note:{fontSize:12,color:'#9A96A6',textAlign:'center'},
  sheetHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:18,paddingTop:14,paddingBottom:10},

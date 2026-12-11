@@ -12,8 +12,8 @@
 "Elevated" = "Elevado";
 "Overload" = "Sobrecarga";
 "Today's status" = "Tu día";
-"Your stress level today, with a shortcut to talk to your pal." = "Tu nivel de estrés de hoy, con un atajo para hablar con tu pal.";
-"Talk to pal" = "Habla con tu pal";
+"Your stress level today, with HRV and energy." = "Tu nivel de estrés de hoy, con VFC y energía.";
+"HRV %ld ms" = "VFC %ld ms";
 "Sleep" = "Sueño";
 "Last night's sleep toward 8 hours." = "Tu sueño de anoche hacia 8 horas.";
 "of %ldh" = "de %ld h";
@@ -35,7 +35,6 @@
 "Caffeine you've logged today. Needs MoodPals Plus." = "La cafeína que registraste hoy. Requiere MoodPals Plus.";
 "of %ld oz" = "de %ld oz";
 "of %ld mg" = "de %ld mg";
-"Get Plus to track" = "Hazte Plus para verlo";
 "Water, %ld of %ld ounces today" = "Agua, %ld de %ld onzas hoy";
 "Caffeine, %ld of %ld milligrams today" = "Cafeína, %ld de %ld miligramos hoy";
 "%@ needs MoodPals Plus" = "%@ requiere MoodPals Plus";

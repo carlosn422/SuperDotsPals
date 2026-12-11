@@ -82,7 +82,6 @@ let stepsColor = Color(red: 0.23, green: 0.66, blue: 0.53)
 let daylightColor = Color(red: 0.95, green: 0.62, blue: 0.16)
 let waterColor = Color(red: 0.29, green: 0.61, blue: 0.92)
 let caffeineColor = Color(red: 0.66, green: 0.44, blue: 0.36)
-let plusColor = Color(red: 0.48, green: 0.36, blue: 0.90)
 let palPurple = Color(red: 0.44, green: 0.22, blue: 0.91)
 
 /// "7h 20m": big digits with small grey units.
@@ -90,13 +89,6 @@ func valueText(_ parts: [(String, Bool)]) -> Text {
     parts.reduce(Text("")) { t, p in
         t + (p.1 ? Text(p.0).font(.system(size: 15, weight: .bold, design: .rounded)).foregroundColor(widgetGray)
                  : Text(p.0).font(.system(size: 25, weight: .heavy, design: .rounded)).foregroundColor(widgetInk))
-    }
-}
-
-struct PlusTag: View {
-    var body: some View {
-        Text("PLUS").font(.system(size: 10, weight: .black)).kerning(0.5).foregroundStyle(.white)
-            .padding(.horizontal, 6).padding(.vertical, 2).background(RoundedRectangle(cornerRadius: 6).fill(plusColor))
     }
 }
 
@@ -236,19 +228,15 @@ struct DrinkWidgetView: View {
                     VStack(spacing: 0) {
                         if water { Image(systemName: "drop.fill").font(.system(size: 10, weight: .bold)) }
                         else { MugGlyph(tint: renderingMode == .fullColor ? nil : .white).frame(width: 14, height: 14) }
-                        Text(d.plus ? "\(amount)" : "PLUS").font(.system(size: d.plus ? 12 : 8, weight: .bold, design: .rounded))
+                        Text(d.plus ? "\(amount)" : "–").font(.system(size: 12, weight: .bold, design: .rounded))
                     }
                 }
                 .gaugeStyle(.accessoryCircularCapacity)
             } else {
                 VStack(alignment: .leading, spacing: 1) {
-                    HStack(alignment: .top) {
-                        if d.plus { valueText([("\(amount)", false), (water ? " oz" : " mg", true)]).lineLimit(1).minimumScaleFactor(0.6) }
-                        else { Text(name).font(.system(size: 22, weight: .heavy, design: .rounded)).foregroundStyle(widgetInk).lineLimit(1).minimumScaleFactor(0.6) }
-                        Spacer(minLength: 4)
-                        if !d.plus { PlusTag() }
-                    }
-                    Text(d.plus ? WL(water ? "of %ld oz" : "of %ld mg", goal) : WL("Get Plus to track"))
+                    // Without Plus it looks the same, with "–" and an empty cup; a tap opens the paywall.
+                    valueText([(d.plus ? "\(amount)" : "–", false), (water ? " oz" : " mg", true)]).lineLimit(1).minimumScaleFactor(0.6)
+                    Text(WL(water ? "of %ld oz" : "of %ld mg", goal))
                         .font(.system(size: 13, weight: .bold)).foregroundStyle(widgetGray).lineLimit(1).minimumScaleFactor(0.7)
                     Spacer(minLength: 6)
                     Group { if water { WaterGlass(level: level) } else { MugGlyph(level: level) } }
@@ -274,21 +262,18 @@ struct TodayStatusView: View {
         let s = entry.stress
         let color = s.score == nil ? palPurple : stressColor(s.score)
         VStack(alignment: .leading, spacing: 0) {
-            HStack(spacing: 5) {
-                Image(palAsset(s.level)).resizable().scaledToFit().frame(width: 24, height: 24)
-                Text(WL("Today's status")).font(.system(size: 13, weight: .bold)).foregroundStyle(Color(red: 0.43, green: 0.42, blue: 0.49)).lineLimit(1).minimumScaleFactor(0.7)
-            }
+            Text(WL("Today's status")).font(.system(size: 13, weight: .bold)).foregroundStyle(Color(red: 0.43, green: 0.42, blue: 0.49)).lineLimit(1).minimumScaleFactor(0.7)
             Text(s.score == nil ? WL("Open MoodPals") : WL(s.level)).font(.system(size: s.score == nil ? 20 : 28, weight: .heavy, design: .rounded))
                 .foregroundStyle(color).lineLimit(1).minimumScaleFactor(0.6).padding(.top, 3)
             StressBar(score: s.score).padding(.vertical, 8)
             Spacer(minLength: 0)
-            Link(destination: URL(string: "wellnest://call")!) {
-                HStack(spacing: 5) { Image(systemName: "bubble.left.and.bubble.right.fill"); Text(WL("Talk to pal")).lineLimit(1).minimumScaleFactor(0.7) }
-                    .font(.system(size: 14, weight: .heavy)).foregroundStyle(palPurple)
-                    .frame(maxWidth: .infinity).padding(.vertical, 9)
-                    .background(RoundedRectangle(cornerRadius: 15).fill(palPurple.opacity(0.1)))
+            VStack(alignment: .leading, spacing: 3) {
+                if let h = s.hrv { Label(WL("HRV %ld ms", h), systemImage: "waveform.path.ecg") }
+                if let e = s.energy { Label(WL("Energy %ld", e), systemImage: "bolt.fill") }
             }
+            .font(.system(size: 13, weight: .bold)).foregroundStyle(widgetGray).lineLimit(1).minimumScaleFactor(0.7)
         }
+        .widgetURL(URL(string: "wellnest://health"))
     }
 }
 
@@ -350,7 +335,7 @@ struct CaffeineWidget: Widget {
 struct TodayStatusWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "MoodPalsTodayWidget", provider: TodayProvider()) { TodayStatusView(entry: $0).containerBackground(card, for: .widget) }
-            .configurationDisplayName(WL("Today's status")).description(WL("Your stress level today, with a shortcut to talk to your pal."))
+            .configurationDisplayName(WL("Today's status")).description(WL("Your stress level today, with HRV and energy."))
             .supportedFamilies([.systemSmall])
     }
 }
