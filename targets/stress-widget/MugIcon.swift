@@ -37,7 +37,7 @@ private enum MugPart: Shape {
         let m = MugSpace(r)
         switch self {
         case .cup: return Path(roundedRect: m.rect(8, 10, 80, 78), cornerRadius: 16 * m.s)
-        case .rim: return Path(roundedRect: m.rect(8, 10, 80, 10), cornerRadius: 5 * m.s)
+        case .rim: return Path(roundedRect: m.rect(12, 14, 72, 8), cornerRadius: 4 * m.s)
         case .outline: return Path(roundedRect: m.rect(10, 12, 76, 74), cornerRadius: 14 * m.s).strokedPath(StrokeStyle(lineWidth: 4 * m.s))
         case .handle:
             var p = Path()
