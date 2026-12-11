@@ -7,6 +7,7 @@ import {usePlus} from './PlusStore';
 import {PlusBadge} from './TodayUpsell';
 import {APP_THEME as T,CARD_EDGE} from './MoodMascot';
 import {median,BASELINE_DAYS,MIN_BASELINE_DAYS,MIN_BASELINE_SAMPLES,type ScoredReading} from './StressEngine';
+import {t as tr} from './i18n';
 
 const PURPLE='#8A63D2',PALE='#DCD2EF';
 export function recoveryTrend(readings:ScoredReading[],now=new Date()){
@@ -37,44 +38,44 @@ export default function RecoveryInsights({onChat}:{companion:string;onChat:()=>v
  const hasWeek=days.some(d=>d.count>0);
  const active=selected===null?null:days[selected];
  const displayDate=latest?new Date(latest.recorded_at).toLocaleString(undefined,{month:'short',day:'numeric',hour:'numeric',minute:'2-digit'}):null;
- const summary=delta===null?'Building your personal baseline':delta<-15?'Below your recent median':delta>15?'Above your recent median':'Near your recent median';
+ const summary=delta===null?tr('recoveryInsights.buildingBaseline'):delta<-15?tr('recoveryInsights.belowMedian'):delta>15?tr('recoveryInsights.aboveMedian'):tr('recoveryInsights.nearMedian');
  const H=118,left=32,right=8,plotW=Math.max(1,width-left-right),step=plotW/7,barW=Math.min(24,step*.6),bottom=H-7;
  const y=(v:number)=>bottom-Math.max(0,Math.min(1,v/top))*(bottom-8);
  const labelDate=(d:Date)=>d.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
  return <View style={s.box}>
   <View style={{flexDirection:'row',alignItems:'center',gap:9}}>
    <View style={s.icon}><Ionicons name="pulse-outline" color={PURPLE} size={22}/></View>
-   <View style={{flex:1,gap:2}}><Text accessibilityRole="header" style={s.title}>HRV trends</Text><Text style={s.sub}>Heart rate variability · Last 7 days</Text></View>
+   <View style={{flex:1,gap:2}}><Text accessibilityRole="header" style={s.title}>{tr('recoveryInsights.trendsTitle')}</Text><Text style={s.sub}>{tr('recoveryInsights.trendsSubtitle')}</Text></View>
   </View>
   {latest?<>
    <View style={s.metrics}>
-    <View style={{flex:1,gap:3}}><Text style={s.sub}>Latest reading</Text><Text style={s.value}>{Math.round(latest.value)} <Text style={s.unit}>ms</Text></Text><Text style={s.sub}>{displayDate}</Text></View>
+    <View style={{flex:1,gap:3}}><Text style={s.sub}>{tr('recoveryInsights.latestReading')}</Text><Text style={s.value}>{Math.round(latest.value)} <Text style={s.unit}>ms</Text></Text><Text style={s.sub}>{displayDate}</Text></View>
     <View style={s.divider}/>
-    <View style={{flex:1,gap:3}}><Text style={s.sub}>Recent median</Text><Text style={s.value}>{baseline!==null?Math.round(baseline):'—'}{baseline!==null?<Text style={s.unit}> ms</Text>:null}</Text><Text style={s.sub}>Prior readings · up to 21 days</Text></View>
+    <View style={{flex:1,gap:3}}><Text style={s.sub}>{tr('recoveryInsights.recentMedian')}</Text><Text style={s.value}>{baseline!==null?Math.round(baseline):'—'}{baseline!==null?<Text style={s.unit}> ms</Text>:null}</Text><Text style={s.sub}>{tr('recoveryInsights.priorReadings')}</Text></View>
    </View>
-   <View style={s.compare}><Ionicons name={delta===null?'time-outline':delta<-15?'arrow-down':delta>15?'arrow-up':'remove-outline'} size={17} color={T.primary}/><Text style={s.compareText}>{delta!==null&&Math.abs(delta)>15?Math.abs(delta)+'% '+(delta<0?'below':'above')+' your median':summary}</Text></View>
+   <View style={s.compare}><Ionicons name={delta===null?'time-outline':delta<-15?'arrow-down':delta>15?'arrow-up':'remove-outline'} size={17} color={T.primary}/><Text style={s.compareText}>{delta!==null&&Math.abs(delta)>15?(delta<0?tr('recoveryInsights.deltaBelowMedian',{percent:Math.abs(delta)}):tr('recoveryInsights.deltaAboveMedian',{percent:Math.abs(delta)})):summary}</Text></View>
    {hasWeek?<View style={{gap:4}} onLayout={e=>setWidth(Math.max(1,e.nativeEvent.layout.width))}>
-    <Svg width={width} height={H} accessible accessibilityLabel="Seven-day chart of daily median HRV in milliseconds. Use the day buttons below to read exact values.">
+    <Svg width={width} height={H} accessible accessibilityLabel={tr('recoveryInsights.chartA11yLabel')}>
      {[0,top/2,top].map(v=><React.Fragment key={v}><Line x1={left} x2={width-right} y1={y(v)} y2={y(v)} stroke={T.border} strokeWidth={1}/><SvgText x={left-6} y={y(v)+4} fill={T.muted} fontSize={10} textAnchor="end">{v}</SvgText></React.Fragment>)}
      {days.map((d,i)=>{const x=left+step*(i+.5)-barW/2;return d.value===null?null:<Rect key={i} x={x} y={y(d.value)} width={barW} height={Math.max(1,bottom-y(d.value))} rx={5} fill={selected===i||selected===null&&i===6?PURPLE:PALE}/>})}
      {baseline!==null?<Line x1={left} x2={width-right} y1={y(baseline)} y2={y(baseline)} stroke={T.primary} strokeWidth={1.5} strokeDasharray="4 4" strokeLinecap="round"/>:null}
     </Svg>
     <View style={{flexDirection:'row',paddingLeft:left,paddingRight:right}}>
-     {days.map((d,i)=><TouchableOpacity key={d.date.toISOString()} accessibilityRole="button" accessibilityState={{selected:selected===i}} accessibilityLabel={labelDate(d.date)+', '+(d.value===null?'no readings':Math.round(d.value)+' milliseconds daily median, '+d.count+' readings')} onPress={()=>setSelected(selected===i?null:i)} style={{flex:1,minHeight:40,alignItems:'center',justifyContent:'center',borderRadius:9,backgroundColor:selected===i?'#F1EAF8':'transparent'}}>
+     {days.map((d,i)=><TouchableOpacity key={d.date.toISOString()} accessibilityRole="button" accessibilityState={{selected:selected===i}} accessibilityLabel={labelDate(d.date)+', '+(d.value===null?tr('recoveryInsights.noReadings'):(d.count===1?tr('recoveryInsights.dayA11y_one',{ms:Math.round(d.value),count:d.count}):tr('recoveryInsights.dayA11y_other',{ms:Math.round(d.value),count:d.count})))} onPress={()=>setSelected(selected===i?null:i)} style={{flex:1,minHeight:40,alignItems:'center',justifyContent:'center',borderRadius:9,backgroundColor:selected===i?'#F1EAF8':'transparent'}}>
       <Text style={{fontSize:11,fontWeight:i===6||selected===i?'800':'600',color:selected===i||i===6?T.primary:T.muted}}>{d.date.toLocaleDateString(undefined,{weekday:'short'})}</Text>
       <Text style={{fontSize:10,color:T.muted}}>{d.date.getDate()}</Text>
      </TouchableOpacity>)}
     </View>
-    {active?<Text accessibilityLiveRegion="polite" style={s.sub}>{labelDate(active.date)} · {active.value===null?'No HRV readings':Math.round(active.value)+' ms median · '+active.count+(active.count===1?' reading':' readings')}</Text>:null}
+    {active?<Text accessibilityLiveRegion="polite" style={s.sub}>{labelDate(active.date)} · {active.value===null?tr('recoveryInsights.noHrvReadingsDay'):(active.count===1?tr('recoveryInsights.activeDayStats_one',{ms:Math.round(active.value),count:active.count}):tr('recoveryInsights.activeDayStats_other',{ms:Math.round(active.value),count:active.count}))}</Text>:null}
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:12,alignItems:'center'}}>
-     <View style={s.legend}><View style={{width:9,height:9,borderRadius:3,backgroundColor:PURPLE}}/><Text style={s.sub}>Daily median</Text></View>
-     {baseline!==null?<View style={s.legend}><Svg width={19} height={8}><Line x1={0} x2={19} y1={4} y2={4} stroke={T.primary} strokeWidth={1.5} strokeDasharray="3 3"/></Svg><Text style={s.sub}>Recent median</Text></View>:null}
+     <View style={s.legend}><View style={{width:9,height:9,borderRadius:3,backgroundColor:PURPLE}}/><Text style={s.sub}>{tr('recoveryInsights.dailyMedian')}</Text></View>
+     {baseline!==null?<View style={s.legend}><Svg width={19} height={8}><Line x1={0} x2={19} y1={4} y2={4} stroke={T.primary} strokeWidth={1.5} strokeDasharray="3 3"/></Svg><Text style={s.sub}>{tr('recoveryInsights.recentMedian')}</Text></View>:null}
     </View>
-   </View>:<Text style={s.description}>No HRV readings in the last 7 days. The latest available reading is shown above.</Text>}
-   <Text style={s.description}>{baseline===null?'A personal comparison needs at least 8 prior readings across 3 days. ':''}HRV can vary with sleep, activity, illness and stress. Not a diagnosis.</Text>
-  </>:<Text style={s.description}>{loading?'Loading your recent readings…':'No recent HRV readings. Connect Apple Health or sync your Apple Watch to see your own trends.'}</Text>}
+   </View>:<Text style={s.description}>{tr('recoveryInsights.noRecentReadingsSevenDays')}</Text>}
+   <Text style={s.description}>{baseline===null?tr('recoveryInsights.baselineRequirementNotice'):''}HRV can vary with sleep, activity, illness and stress. Not a diagnosis.</Text>
+  </>:<Text style={s.description}>{loading?tr('recoveryInsights.loadingReadings'):tr('recoveryInsights.emptyConnectPrompt')}</Text>}
   <TouchableOpacity accessibilityRole="button" onPress={onChat} style={s.reflect}>
-   <Ionicons name="chatbubble-ellipses-outline" size={18} color={T.primary}/><Text style={s.link}>Reflect with your MoodPal</Text>{isPlus?null:<PlusBadge/>}<Ionicons name="chevron-forward" size={17} color={T.muted}/>
+   <Ionicons name="chatbubble-ellipses-outline" size={18} color={T.primary}/><Text style={s.link}>{tr('recoveryInsights.reflectWithMoodPal')}</Text>{isPlus?null:<PlusBadge/>}<Ionicons name="chevron-forward" size={17} color={T.muted}/>
   </TouchableOpacity>
  </View>;
 }

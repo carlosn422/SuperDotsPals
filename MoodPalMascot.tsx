@@ -1,6 +1,7 @@
 import React,{useEffect,useRef} from 'react';
 import {Animated,AccessibilityInfo} from 'react-native';
 import Svg,{Defs,LinearGradient,Stop,Path,Ellipse,Circle,G} from 'react-native-svg';
+import {t as tr} from './i18n';
 
 const PALETTE={
  buddy:{light:'#E5C5FF',main:'#B994FF',deep:'#9272E6',face:'#4C266D',cheek:'#F8B6E9'},
@@ -40,7 +41,7 @@ export default function MoodPalMascot({id='calm',size=102,animate=true}:{id?:str
  const scale=pulse.interpolate({inputRange:[0,1],outputRange:[1,1.012]});
  const closed=mood==='joyful'||mood==='buddy'||mood==='calm'||mood==='tired';
  const mouth=mood==='buddy'?'M 81 85 Q 90 98 99 85':mood==='joyful'?'M 75 86 Q 90 105 105 86 Z':mood==='calm'?'M 81 88 Q 90 96 99 88':mood==='sad'?'M 78 98 Q 90 83 102 98':mood==='angry'?'M 79 95 Q 90 82 101 95':mood==='anxious'?'M 79 94 Q 84 85 90 94 Q 96 85 101 94':'M 87 88 Q 90 96 94 88';
- return <Animated.View accessibilityLabel={mood+' MoodPal mascot'} style={{width:size,height:size,transform:[{scale}]}}>
+ return <Animated.View accessibilityLabel={tr('moodPalMascot.accessibilityLabel', { mood })} style={{width:size,height:size,transform:[{scale}]}}>
   <Svg width={size} height={size} viewBox="0 0 180 180">
    <Defs><LinearGradient id="palBody" x1="0" y1="0" x2="0.9" y2="1"><Stop offset="0" stopColor={p.light}/><Stop offset=".52" stopColor={p.main}/><Stop offset="1" stopColor={p.deep}/></LinearGradient><LinearGradient id="palFoot" x1="0" y1="0" x2="0.7" y2="1"><Stop offset="0" stopColor={p.light}/><Stop offset="1" stopColor={p.deep}/></LinearGradient></Defs>
    <Ellipse cx="90" cy="160" rx="61" ry="7" fill={p.deep} opacity=".15"/>

@@ -8,6 +8,7 @@ import {maybeSendStressAlert} from './StressAlerts';
 import {publishStressSnapshot} from './WidgetBridge';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {cheerSteps} from './Nudges';
+import {t as tr} from './i18n';
 export const HEALTH_SYNCED_FLAG='moodpals-health-synced';
 
 // HealthKit is a native module: don't require it in Expo Go.
@@ -172,7 +173,7 @@ export function useSavedHealth(){
 export function HealthMiniStats(){
  const {latest,daily,loading}=useSavedHealth();
  const steps=daily('steps'),sleep=latest('sleep_minutes');
- const items=[{name:'Steps',icon:'walk',value:steps?Math.round(steps.value).toLocaleString():'—',description:steps?'From Apple Health':'No steps synced'},{name:'Sleep',icon:'moon',value:sleep?Math.round(sleep.value)+' min':'—',description:sleep?'Latest synced':'No sleep synced'}];
+ const items=[{name:tr('healthDataPanel.steps'),icon:'walk',value:steps?Math.round(steps.value).toLocaleString():'—',description:steps?tr('healthDataPanel.fromAppleHealth'):tr('healthDataPanel.noStepsSynced')},{name:tr('healthDataPanel.sleep'),icon:'moon',value:sleep?tr('healthDataPanel.sleepMinutes', { count: Math.round(sleep.value) }):'—',description:sleep?tr('healthDataPanel.latestSynced'):tr('healthDataPanel.noSleepSynced')}];
  return <View style={s.row}>{items.map(x=><View key={x.name} style={s.tile}><Ionicons name={x.icon as any} color={palette.purple} size={21}/><Text style={s.label}>{x.name}</Text><Text style={s.value}>{loading?'…':x.value}</Text><Text style={s.sub}>{x.description}</Text></View>)}</View>;
 }
 export default function HealthDataPanel(){
@@ -180,8 +181,8 @@ export default function HealthDataPanel(){
  const available=healthKitAvailable();
  async function connect(){
   setSyncing(true);try{const count=await syncNativeHealth();await reload();
-   Alert.alert('Apple Health sync',count?'Synced '+count+' real measurements to your private MoodPals account.':'No permitted health samples were found. You can review Health permissions in iOS Settings.');
-  }catch(e:any){Alert.alert('Health sync unavailable','Could not connect to Apple Health. Please make sure you have granted permissions in the Health app.')}finally{setSyncing(false)}
+   Alert.alert(tr('healthDataPanel.syncAlertTitle'),count?count === 1 ? tr('healthDataPanel.syncedOne') : tr('healthDataPanel.syncedCount', { count }):tr('healthDataPanel.noSamplesFound'));
+  }catch(e:any){Alert.alert(tr('healthDataPanel.syncUnavailableTitle'),tr('healthDataPanel.couldNotConnectHealth'))}finally{setSyncing(false)}
  }
  const measurements=[
   {metric:'hrv' as Metric,name:'HRV',unit:'ms',icon:'pulse-outline',tint:'#FFEAF0',reading:latest('hrv')},
@@ -194,11 +195,11 @@ export default function HealthDataPanel(){
   {metric:'noise_db' as Metric,name:'Noise level',unit:'dB',icon:'ear-outline',tint:'#EEF1FD',reading:latest('noise_db')}
  ];
  return <View style={{gap:15}}>
- <View style={s.connect}><Ionicons name="heart-circle" size={47} color="#EF6491"/><View style={{flex:1,gap:5}}><Text style={s.title}>Apple Health</Text><Text style={s.sub}>{readings.length?'Real readings saved from your device':'Your Apple Health data is not yet synced'}</Text></View></View>
- <Text style={s.info}>Your pal reads your heart, sleep and steps from Apple Health to see how you're doing. It's private to you and isn't a diagnosis.</Text>
- <TouchableOpacity disabled={syncing||!available} onPress={()=>void connect()} style={[s.button,(!available||syncing)&&{opacity:0.55}]}>{syncing?<ActivityIndicator color="#fff"/>:<Ionicons name="sync" color="#fff" size={19}/>}<Text style={s.buttonText}>{syncing?'Syncing…':readings.length?'Sync now':'Connect Apple Health'}</Text></TouchableOpacity>
- {!available?<Text style={s.sub}>Apple Health isn't available on this device.</Text>:null}
- <View style={s.row}>{measurements.map(x=><View key={x.metric} style={s.tile}><View style={[s.icon,{backgroundColor:x.tint}]}><Ionicons name={x.icon as any} color={palette.purple} size={21}/></View><Text style={s.label}>{x.name}</Text><Text style={s.value}>{loading?'…':x.reading?Math.round(x.reading.value).toLocaleString():'—'} <Text style={s.unit}>{x.reading?x.unit:''}</Text></Text><Text style={s.sub}>{x.reading?new Date(x.reading.recorded_at).toLocaleDateString():'Not synced yet'}</Text></View>)}</View>
+ <View style={s.connect}><Ionicons name="heart-circle" size={47} color="#EF6491"/><View style={{flex:1,gap:5}}><Text style={s.title}>{tr('healthDataPanel.appleHealth')}</Text><Text style={s.sub}>{readings.length?tr('healthDataPanel.readingsSaved'):tr('healthDataPanel.dataNotYetSynced')}</Text></View></View>
+ <Text style={s.info}>{tr('healthDataPanel.palReadsHealthInfo')}</Text>
+ <TouchableOpacity disabled={syncing||!available} onPress={()=>void connect()} style={[s.button,(!available||syncing)&&{opacity:0.55}]}>{syncing?<ActivityIndicator color="#fff"/>:<Ionicons name="sync" color="#fff" size={19}/>}<Text style={s.buttonText}>{syncing?tr('healthDataPanel.syncing'):readings.length?tr('healthDataPanel.syncNow'):tr('healthDataPanel.connectAppleHealth')}</Text></TouchableOpacity>
+ {!available?<Text style={s.sub}>{tr('healthDataPanel.notAvailableOnDevice')}</Text>:null}
+ <View style={s.row}>{measurements.map(x=><View key={x.metric} style={s.tile}><View style={[s.icon,{backgroundColor:x.tint}]}><Ionicons name={x.icon as any} color={palette.purple} size={21}/></View><Text style={s.label}>{x.name}</Text><Text style={s.value}>{loading?'…':x.reading?Math.round(x.reading.value).toLocaleString():'—'} <Text style={s.unit}>{x.reading?x.unit:''}</Text></Text><Text style={s.sub}>{x.reading?new Date(x.reading.recorded_at).toLocaleDateString():tr('healthDataPanel.notSyncedYet')}</Text></View>)}</View>
  </View>;
 }
 const s=StyleSheet.create({row:{flexDirection:'row',flexWrap:'wrap',gap:11},tile:{backgroundColor:'#fff',borderRadius:22,padding:17,width:'48%',gap:7,minHeight:142,borderWidth:0,shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5}},label:{fontSize:12,fontWeight:'800',color:palette.ink},sub:{fontSize:11,lineHeight:16,color:palette.muted},value:{fontSize:21,fontWeight:'900',color:palette.ink},unit:{fontWeight:'500',fontSize:11,color:palette.muted},connect:{backgroundColor:palette.mint,borderRadius:22,padding:17,borderWidth:2,borderColor:'#fff',shadowColor:'#D9D4E8',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4},flexDirection:'row',alignItems:'center',gap:12},title:{fontSize:20,fontWeight:'900',color:palette.ink},info:{fontSize:12,color:palette.muted,lineHeight:18},button:{backgroundColor:palette.purple,borderRadius:16,padding:16,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10,shadowColor:'rgba(30,20,60,0.3)',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}},buttonText:{color:'#fff',fontWeight:'900',fontSize:13},icon:{width:39,height:39,borderRadius:20,justifyContent:'center',alignItems:'center'}});

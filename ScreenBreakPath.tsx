@@ -7,6 +7,7 @@ import * as Haptics from 'expo-haptics';
 import {APP_THEME as T} from './MoodMascot';
 import {useReduceMotion} from './CircleComponents';
 import type {DeviceOption} from './FamilyDevices';
+import {t as tr} from './i18n';
 
 const APPS=['#FF6B6B','#FFC24B','#34B37E','#3E86D6','#8A5BE0','#FF8FB1','#2FC4D6','#FF9F43'];
 // A small iPad or iPhone: dark frame, colorful screen of app icons.
@@ -35,7 +36,7 @@ export function WatchArt({height=36}:{height?:number}){
  </Svg>;
 }
 
-const fmt=(m:number)=>m<60?m+' min':Math.floor(m/60)+' hr'+(m%60?' '+(m%60)+' min':'');
+const fmt=(m:number)=>m<60?tr('screenBreakPath.minShort',{m}):(m%60?tr('screenBreakPath.hrMinShort',{h:Math.floor(m/60),m:m%60}):tr('screenBreakPath.hrShort',{h:Math.floor(m/60)}));
 const AV=['#8A5BE0','#3E86D6','#E76B8A','#C99A12'];
 function Initial({name,i,size=46}:{name:string;i:number;size?:number}){
  return <View style={{width:size,height:size,borderRadius:size/2,backgroundColor:AV[i%AV.length],alignItems:'center',justifyContent:'center'}}><Text style={{color:'#fff',fontWeight:'900',fontSize:size*.44}}>{name.slice(0,1).toUpperCase()}</Text></View>;
@@ -43,27 +44,27 @@ function Initial({name,i,size=46}:{name:string;i:number;size?:number}){
 
 function PathStop({color,tint,label,value,onPress,a11y,children}:{color:string;tint:string;label:string;value:string;onPress:()=>void;a11y:string;children:React.ReactNode}){
  return <View style={{alignItems:'center',width:170}}>
-  <TouchableOpacity onPress={()=>{Haptics.selectionAsync().catch(()=>{});onPress()}} accessibilityRole="button" accessibilityLabel={a11y} accessibilityHint="Opens a sheet to change it" activeOpacity={.85}
+  <TouchableOpacity onPress={()=>{Haptics.selectionAsync().catch(()=>{});onPress()}} accessibilityRole="button" accessibilityLabel={a11y} accessibilityHint={tr('screenBreakPath.a11yHintChange')} activeOpacity={.85}
    style={{width:78,height:78,borderRadius:39,borderWidth:4,borderColor:color,backgroundColor:tint,alignItems:'center',justifyContent:'center',shadowColor:color,shadowOpacity:.6,shadowRadius:0,shadowOffset:{width:0,height:5}}}>
    {children}
    <View style={{position:'absolute',right:-6,top:-6,width:26,height:26,borderRadius:13,backgroundColor:T.primary,borderWidth:2,borderColor:'#fff',alignItems:'center',justifyContent:'center'}}><Ionicons name="checkmark" size={15} color="#fff"/></View>
   </TouchableOpacity>
   <Text style={{fontSize:13,fontWeight:'800',color:T.ink,marginTop:8}}>{label}</Text>
   <View style={{backgroundColor:'#fff',borderRadius:14,paddingHorizontal:12,paddingVertical:5,marginTop:5,shadowColor:'#DCE8E1',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}}}><Text numberOfLines={1} style={{fontSize:14,fontWeight:'900',color:T.ink}}>{value}</Text></View>
-  <Text style={{fontSize:11,fontWeight:'700',color:T.primary,marginTop:3}}>Tap to change</Text>
+  <Text style={{fontSize:11,fontWeight:'700',color:T.primary,marginTop:3}}>{tr('screenBreakPath.tapToChange')}</Text>
  </View>;
 }
 
 function PathSheet({visible,title,sub,onClose,children}:{visible:boolean;title:string;sub:string;onClose:()=>void;children:React.ReactNode}){
  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
   <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.35)'}}>
-   <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close"/>
+   <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={tr('common.close')}/>
    <SwipeSheet onClose={onClose} style={{maxHeight:'85%'}}><View style={{backgroundColor:'#fff',borderTopLeftRadius:30,borderTopRightRadius:30,paddingHorizontal:18,paddingTop:10,paddingBottom:34,maxHeight:'85%',flexShrink:1}}>
     <View style={{width:44,height:5,borderRadius:3,backgroundColor:'#D5DDD9',alignSelf:'center',marginBottom:12}}/>
     <Text accessibilityRole="header" style={{fontSize:21,fontWeight:'900',color:T.ink,textAlign:'center'}}>{title}</Text>
     <Text style={{fontSize:13,fontWeight:'700',color:T.muted,textAlign:'center',marginTop:4,marginBottom:14}}>{sub}</Text>
     <ScrollView bounces={false} style={{flexGrow:0}} contentContainerStyle={{paddingHorizontal:3,paddingTop:4,paddingBottom:10}}>{children}</ScrollView>
-    <TouchableOpacity onPress={onClose} accessibilityRole="button" style={{marginTop:16,height:54,borderRadius:18,backgroundColor:T.primary,alignItems:'center',justifyContent:'center',shadowColor:'#1F7E5A',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:5}}}><Text style={{color:'#fff',fontSize:17,fontWeight:'900'}}>Done</Text></TouchableOpacity>
+    <TouchableOpacity onPress={onClose} accessibilityRole="button" style={{marginTop:16,height:54,borderRadius:18,backgroundColor:T.primary,alignItems:'center',justifyContent:'center',shadowColor:'#1F7E5A',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:5}}}><Text style={{color:'#fff',fontSize:17,fontWeight:'900'}}>{tr('common.done')}</Text></TouchableOpacity>
    </View></SwipeSheet>
   </View>
  </Modal>;
@@ -95,30 +96,30 @@ export function SetupPath({members,childId,onChild,busyChild,minutes,onMinutes,r
  return <View onLayout={e=>setW(e.nativeEvent.layout.width)} style={{height:ROW*2+150}}>
   {w?<Svg width={w} height={ROW*2+80} style={StyleSheet.absoluteFill}><Path d={d} stroke="#DCEAE2" strokeWidth={18} strokeLinecap="round" fill="none"/><Path d={d} stroke="#fff" strokeWidth={3.5} strokeDasharray="2 12" strokeLinecap="round" fill="none"/></Svg>:null}
   {w?<>
-   <View style={pos(0)}><PathStop color="#8A5BE0" tint="#F1EAFF" label="Who" value={child?.name||'Choose'} a11y={'Who: '+(child?.name||'no one yet')} onPress={()=>setOpen('who')}><Initial name={child?.name||'?'} i={ci} size={54}/></PathStop></View>
-   <View style={pos(1)}><PathStop color="#2FA67A" tint="#5FD3A0" label="How long" value={fmt(minutes)} a11y={'How long: '+fmt(minutes)} onPress={()=>setOpen('time')}>
+   <View style={pos(0)}><PathStop color="#8A5BE0" tint="#F1EAFF" label={tr('screenBreakPath.whoLabel')} value={child?.name||tr('screenBreakPath.choose')} a11y={tr('screenBreakPath.whoA11y',{name:child?.name||tr('screenBreakPath.noOneYet')})} onPress={()=>setOpen('who')}><Initial name={child?.name||'?'} i={ci} size={54}/></PathStop></View>
+   <View style={pos(1)}><PathStop color="#2FA67A" tint="#5FD3A0" label={tr('screenBreakPath.howLongLabel')} value={fmt(minutes)} a11y={tr('screenBreakPath.howLongA11y',{time:fmt(minutes)})} onPress={()=>setOpen('time')}>
     <Text style={{fontSize:minutes>=100?22:26,fontWeight:'900',color:'#fff',lineHeight:28}}>{minutes>=60&&minutes%60===0?minutes/60:minutes}</Text><Text style={{fontSize:11,fontWeight:'800',color:'#fff'}}>{minutes>=60&&minutes%60===0?(minutes===60?'hour':'hours'):'min'}</Text>
    </PathStop></View>
-   <View style={pos(2)}><PathStop color="#3E86D6" tint="#E5F1FF" label="Which device" value={dev?.name||'This iPhone'} a11y={'Which device: '+(dev?.name||'This iPhone')} onPress={()=>setOpen('device')}><DeviceArt tablet={dev?.tablet} height={44}/></PathStop></View>
+   <View style={pos(2)}><PathStop color="#3E86D6" tint="#E5F1FF" label={tr('screenBreakPath.whichDeviceLabel')} value={dev?.name||tr('screenBreakPath.thisIPhone')} a11y={tr('screenBreakPath.whichDeviceA11y',{device:dev?.name||tr('screenBreakPath.thisIPhone')})} onPress={()=>setOpen('device')}><DeviceArt tablet={dev?.tablet} height={44}/></PathStop></View>
    <Animated.View pointerEvents="none" style={{position:'absolute',right:6,top:ROW*2+20,transform:[{translateY:sway.interpolate({inputRange:[0,.5,1],outputRange:[0,-6,0]})}]}}>
     <View style={{backgroundColor:'#fff',borderRadius:16,paddingHorizontal:12,paddingVertical:8,shadowColor:'#000',shadowOpacity:.08,shadowRadius:10,shadowOffset:{width:0,height:4}}}><Text style={{fontSize:13,fontWeight:'800',color:T.ink}}>Ready, {child?.name||'friend'}? 🎉</Text></View>
    </Animated.View>
   </>:null}
-  <PathSheet visible={open==='who'} title="Who’s taking a break?" sub="Each person can have one timer at a time" onClose={()=>setOpen(null)}>
+  <PathSheet visible={open==='who'} title={tr('screenBreakPath.whoTakingBreak')} sub={tr('screenBreakPath.eachPersonOneTimer')} onClose={()=>setOpen(null)}>
    <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>{members.map((m,i)=>{const busy=m.id!==childId?busyChild(m.id):undefined;return <Card key={m.id} on={m.id===childId} disabled={!!busy||!onChild} color="#8A5BE0" soft="#F1EAFF" a11y={m.name+(busy?', '+busy:'')} onPress={()=>{onChild?.(m.id);setOpen(null)}}>
-    <Initial name={m.name} i={i} size={56}/><Text numberOfLines={1} style={{fontSize:14,fontWeight:'900',color:T.ink}}>{m.name}</Text><Text numberOfLines={1} style={{fontSize:11,fontWeight:'700',color:T.muted}}>{busy||(m.id===childId?'Selected':'Ready')}</Text></Card>})}</View>
+    <Initial name={m.name} i={i} size={56}/><Text numberOfLines={1} style={{fontSize:14,fontWeight:'900',color:T.ink}}>{m.name}</Text><Text numberOfLines={1} style={{fontSize:11,fontWeight:'700',color:T.muted}}>{busy||(m.id===childId?tr('screenBreakPath.selected'):tr('screenBreakPath.ready'))}</Text></Card>})}</View>
   </PathSheet>
-  <PathSheet visible={open==='time'} title={'How long can '+(child?.name||'they')+' use it?'} sub="Using less time earns a better medal" onClose={()=>setOpen(null)}>{ring}</PathSheet>
-  <PathSheet visible={open==='device'} title={'Which device is '+(child?.name||'it')+' using?'} sub="One timer per device at a time" onClose={()=>setOpen(null)}>
-   <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>{devices.map(o=><Card key={o.id} on={o.id===dev?.id} disabled={!!o.busy} a11y={o.name+(o.busy?', in use by '+o.busy:o.note?', '+o.note:'')} onPress={()=>{onDevice(o.id);setOpen(null)}}>
-    <DeviceArt tablet={o.tablet} height={64}/><Text numberOfLines={1} style={{fontSize:14,fontWeight:'900',color:T.ink}}>{o.name}</Text><Text numberOfLines={1} style={{fontSize:11,fontWeight:'700',color:o.note?'#C98A0B':T.muted}}>{o.busy?o.busy:o.note||'Free'}</Text></Card>)}</View>
+  <PathSheet visible={open==='time'} title={child?.name?tr('screenBreakPath.howLongNamed',{name:child.name}):tr('screenBreakPath.howLongGeneric')} sub={tr('screenBreakPath.lessTimeBetterMedal')} onClose={()=>setOpen(null)}>{ring}</PathSheet>
+  <PathSheet visible={open==='device'} title={child?.name?tr('screenBreakPath.whichDeviceNamed',{name:child.name}):tr('screenBreakPath.whichDeviceGeneric')} sub={tr('screenBreakPath.oneTimerPerDevice')} onClose={()=>setOpen(null)}>
+   <View style={{flexDirection:'row',flexWrap:'wrap',gap:12}}>{devices.map(o=><Card key={o.id} on={o.id===dev?.id} disabled={!!o.busy} a11y={o.name+(o.busy?tr('screenBreakPath.deviceInUseBy',{user:o.busy}):o.note?', '+o.note:'')} onPress={()=>{onDevice(o.id);setOpen(null)}}>
+    <DeviceArt tablet={o.tablet} height={64}/><Text numberOfLines={1} style={{fontSize:14,fontWeight:'900',color:T.ink}}>{o.name}</Text><Text numberOfLines={1} style={{fontSize:11,fontWeight:'700',color:o.note?'#C98A0B':T.muted}}>{o.busy?o.busy:o.note||tr('screenBreakPath.free')}</Text></Card>)}</View>
   </PathSheet>
  </View>;
 }
 
 type MedalTier='gold'|'silver'|'bronze';
 type MedalRow={id:string;family_device_id?:string|null;started_at:string;deadline_at:string;ended_at:string|null;granted_seconds:number;status:string};
-const MEDALS:Record<MedalTier,{label:string;color:string;dark:string;light:string}>={gold:{label:'Gold',color:'#F2B705',dark:'#B07D00',light:'#FFF3A6'},silver:{label:'Silver',color:'#A9B4BF',dark:'#7F8B96',light:'#FFFFFF'},bronze:{label:'Bronze',color:'#C9824E',dark:'#94552A',light:'#FFD2A8'}};
+const MEDALS=():Record<MedalTier,{label:string;color:string;dark:string;light:string}>=>({gold:{label:tr('screenBreakPath.medalGold'),color:'#F2B705',dark:'#B07D00',light:'#FFF3A6'},silver:{label:tr('screenBreakPath.medalSilver'),color:'#A9B4BF',dark:'#7F8B96',light:'#FFFFFF'},bronze:{label:tr('screenBreakPath.medalBronze'),color:'#C9824E',dark:'#94552A',light:'#FFD2A8'}});
 // Gold: used half the limit or less. Silver: stopped before the limit. Bronze: stopped right at the limit.
 export function medalFor(r:MedalRow):{tier:MedalTier;used:number}|null{
  if(r.status==='active')return null;
@@ -133,7 +134,7 @@ const mins=(s:number)=>fmt(Math.max(1,Math.round(s/60)));
 const STAR='M20 10.5 22.7 16.6 29.3 17.1 24.3 21.4 25.8 27.9 20 24.4 14.2 27.9 15.7 21.4 10.7 17.1 17.3 16.6Z';
 // Round coin with a rim and a star, drawn darker underneath for a 3D edge.
 function Medal({tier,size=28}:{tier:MedalTier;size?:number}){
- const m=MEDALS[tier],id='coin-'+tier;
+ const m=MEDALS()[tier],id='coin-'+tier;
  return <Svg width={size} height={size*43/40} viewBox="0 0 40 43">
   <Defs><RadialGradient id={id} cx="40%" cy="35%" r="70%"><Stop offset="0" stopColor={m.light}/><Stop offset=".6" stopColor={m.color}/><Stop offset="1" stopColor={m.dark}/></RadialGradient></Defs>
   <Circle cx="20" cy="23" r="18.5" fill={m.dark}/>
@@ -143,7 +144,7 @@ function Medal({tier,size=28}:{tier:MedalTier;size?:number}){
  </Svg>;
 }
 
-const CHEER:Record<MedalTier,string>={gold:'Amazing! Half the time or less.',silver:'Nice! Stopped before the limit.',bronze:'Good job finishing on time.'};
+const CHEER=():Record<MedalTier,string>=>({gold:tr('screenBreakPath.cheerGold'),silver:tr('screenBreakPath.cheerSilver'),bronze:tr('screenBreakPath.cheerBronze')});
 function Line({icon,label,value}:{icon:any;label:string;value:string}){
  return <View style={{flexDirection:'row',alignItems:'center',gap:10,paddingVertical:9,borderTopWidth:1,borderTopColor:'#EEF3F0'}}>
   <View style={{width:30,height:30,borderRadius:10,backgroundColor:'#EAF7F0',alignItems:'center',justifyContent:'center'}}><Ionicons name={icon} size={16} color={T.primary}/></View>
@@ -152,31 +153,31 @@ function Line({icon,label,value}:{icon:any;label:string;value:string}){
 }
 // Centered card with the details of one finished break.
 function BreakDetail({item,name,dev,tablet,onClose}:{item:{r:MedalRow;m:{tier:MedalTier;used:number}}|null;name:string;dev:string;tablet:boolean;onClose:()=>void}){
- const r=item?.r,m=item?.m,md=m?MEDALS[m.tier]:null;
+ const r=item?.r,m=item?.m,md=m?MEDALS()[m.tier]:null;
  const clock=(t:number)=>new Date(t).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
  const start=r?Date.parse(r.started_at):0,deadline=r?Date.parse(r.deadline_at):0,end=r?Math.min(r.ended_at?Date.parse(r.ended_at):deadline,deadline):0;
  const left=r&&m?Math.max(0,r.granted_seconds-m.used):0,early=left>=60;
  const pct=r&&m?Math.min(1,m.used/r.granted_seconds):0;
  return <Modal visible={!!item} transparent animationType="fade" onRequestClose={onClose}>
   <View style={{flex:1,alignItems:'center',justifyContent:'center',padding:24,backgroundColor:'rgba(29,43,51,0.45)'}}>
-   <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close"/>
+   <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={tr('common.close')}/>
    {r&&m&&md?<View style={{width:'100%',maxWidth:380,backgroundColor:'#fff',borderRadius:28,padding:20,alignItems:'center',shadowColor:'#000',shadowOpacity:.18,shadowRadius:24,shadowOffset:{width:0,height:10}}}>
-    <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel="Close" hitSlop={12} style={{position:'absolute',right:14,top:14,width:32,height:32,borderRadius:16,backgroundColor:'#F1F5F3',alignItems:'center',justifyContent:'center'}}><Ionicons name="close" size={18} color={T.muted}/></TouchableOpacity>
+    <TouchableOpacity onPress={onClose} accessibilityRole="button" accessibilityLabel={tr('common.close')} hitSlop={12} style={{position:'absolute',right:14,top:14,width:32,height:32,borderRadius:16,backgroundColor:'#F1F5F3',alignItems:'center',justifyContent:'center'}}><Ionicons name="close" size={18} color={T.muted}/></TouchableOpacity>
     <View style={{width:96,height:96,borderRadius:48,borderWidth:5,borderColor:tablet?'#3E86D6':'#8A5BE0',backgroundColor:tablet?'#E5F1FF':'#F1EAFF',alignItems:'center',justifyContent:'center'}}>
      <DeviceArt tablet={tablet} height={56}/><View style={{position:'absolute',right:-10,top:-10}}><Medal tier={m.tier} size={38}/></View>
     </View>
     <Text accessibilityRole="header" style={{fontSize:22,fontWeight:'900',color:md.dark,marginTop:12}}>{md.label} medal</Text>
-    <Text style={{fontSize:14,fontWeight:'700',color:T.ink,textAlign:'center',marginTop:2}}>{CHEER[m.tier]}</Text>
+    <Text style={{fontSize:14,fontWeight:'700',color:T.ink,textAlign:'center',marginTop:2}}>{CHEER()[m.tier]}</Text>
     <View style={{alignSelf:'stretch',marginTop:16,gap:6}}>
      <View style={{height:14,borderRadius:7,backgroundColor:'#EEF3F0',overflow:'hidden'}}><View style={{width:`${Math.max(4,pct*100)}%`,height:'100%',borderRadius:7,backgroundColor:md.color}}/></View>
      <View style={{flexDirection:'row',justifyContent:'space-between'}}><Text style={{fontSize:12,fontWeight:'800',color:T.ink}}>Used {mins(m.used)}</Text><Text style={{fontSize:12,fontWeight:'700',color:T.muted}}>Limit {mins(r.granted_seconds)}</Text></View>
     </View>
-    {early?<View style={{alignSelf:'stretch',flexDirection:'row',alignItems:'center',gap:8,marginTop:12,backgroundColor:'#FFF6DA',borderRadius:14,padding:10}}><Ionicons name="timer" size={20} color="#8A6300"/><Text style={{flex:1,fontSize:13,fontWeight:'800',color:'#8A6300'}}>{name} saved {mins(left)} of screen time</Text></View>:null}
+    {early?<View style={{alignSelf:'stretch',flexDirection:'row',alignItems:'center',gap:8,marginTop:12,backgroundColor:'#FFF6DA',borderRadius:14,padding:10}}><Ionicons name="timer" size={20} color="#8A6300"/><Text style={{flex:1,fontSize:13,fontWeight:'800',color:'#8A6300'}}>{tr('screenBreakPath.savedScreenTime',{name,time:mins(left)})}</Text></View>:null}
     <View style={{alignSelf:'stretch',marginTop:12}}>
-     <Line icon={tablet?'tablet-portrait':'phone-portrait'} label="Device" value={dev}/>
-     <Line icon="calendar" label="Day" value={new Date(start).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}/>
-     <Line icon="play" label="Started" value={clock(start)}/>
-     <Line icon="stop" label={early?'Ended early':'Time ran out'} value={clock(end)}/>
+     <Line icon={tablet?'tablet-portrait':'phone-portrait'} label={tr('screenBreakPath.deviceLabel')} value={dev}/>
+     <Line icon="calendar" label={tr('screenBreakPath.dayLabel')} value={new Date(start).toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})}/>
+     <Line icon="play" label={tr('screenBreakPath.startedLabel')} value={clock(start)}/>
+     <Line icon="stop" label={early?tr('screenBreakPath.endedEarly'):tr('screenBreakPath.timeRanOut')} value={clock(end)}/>
     </View>
    </View>:null}
   </View>
@@ -199,11 +200,11 @@ export function BreakMedals({name,rows,deviceName,isTablet}:{name:string;rows:Me
  const clock=(iso:string)=>new Date(iso).toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
  const sameDay=(iso:string)=>dayKey(new Date(iso))===dayKey(new Date());
  return <View style={{gap:14}}>
-  <View accessible accessibilityLabel={(streak?streak+'-day streak. Keep going, '+name+'!':'No streak yet.')+' This week: '+count('gold')+' gold, '+count('silver')+' silver, '+count('bronze')+' bronze.'}
+  <View accessible accessibilityLabel={(streak?tr('screenBreakPath.streakA11y',{count:streak,name}):tr('screenBreakPath.noStreakYet'))+' '+tr('screenBreakPath.weekMedalsA11y',{gold:count('gold'),silver:count('silver'),bronze:count('bronze')})}
    style={{flexDirection:'row',alignItems:'center',gap:10,backgroundColor:'#8A5BE0',borderRadius:20,padding:14,shadowColor:'#6A3FC0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:5}}}>
    <View style={{flex:1,gap:2}}>
-    <Text style={{color:'#fff',fontSize:17,fontWeight:'900'}}>{streak?'🔥 '+streak+'-day streak!':'Start a streak today'}</Text>
-    <Text style={{color:'#fff',opacity:.92,fontSize:12,fontWeight:'700'}}>{streak?'Keep going, '+name+'!':'Use less than the limit to earn medals'}</Text>
+    <Text style={{color:'#fff',fontSize:17,fontWeight:'900'}}>{streak?tr('screenBreakPath.streakDays',{count:streak}):tr('screenBreakPath.startStreakToday')}</Text>
+    <Text style={{color:'#fff',opacity:.92,fontSize:12,fontWeight:'700'}}>{streak?tr('screenBreakPath.keepGoingName',{name}):tr('screenBreakPath.useLessThanLimit')}</Text>
    </View>
    <View style={{flexDirection:'row',gap:8,backgroundColor:'rgba(255,255,255,.22)',borderRadius:14,paddingHorizontal:9,paddingVertical:6}}>
     {(['gold','silver','bronze'] as MedalTier[]).map(t=><View key={t} style={{flexDirection:'row',alignItems:'center',gap:3}}><Medal tier={t} size={20}/><Text style={{color:'#fff',fontSize:13,fontWeight:'900'}}>{count(t)}</Text></View>)}
@@ -211,15 +212,15 @@ export function BreakMedals({name,rows,deviceName,isTablet}:{name:string;rows:Me
   </View>
   {recent.length?<View onLayout={e=>setW(e.nativeEvent.layout.width)} style={{height:(recent.length-1)*STEP+120}}>
    {w&&recent.length>1?<Svg width={w} height={(recent.length-1)*STEP+70} style={StyleSheet.absoluteFill}><Path d={path} stroke="#DCEAE2" strokeWidth={16} strokeLinecap="round" fill="none"/><Path d={path} stroke="#fff" strokeWidth={3} strokeDasharray="2 11" strokeLinecap="round" fill="none"/></Svg>:null}
-   {w?recent.map(({r,m},i)=>{const md=MEDALS[m.tier],tab=isTablet(r.family_device_id),dev=deviceName(r.family_device_id);
-    return <TouchableOpacity key={r.id} activeOpacity={.8} onPress={()=>{Haptics.selectionAsync().catch(()=>{});setOpen(r.id)}} accessibilityRole="button" accessibilityHint="Shows details" accessibilityLabel={md.label+' medal, '+clock(r.started_at)+', '+dev+', used '+mins(m.used)+' of '+mins(r.granted_seconds)}
+   {w?recent.map(({r,m},i)=>{const md=MEDALS()[m.tier],tab=isTablet(r.family_device_id),dev=deviceName(r.family_device_id);
+    return <TouchableOpacity key={r.id} activeOpacity={.8} onPress={()=>{Haptics.selectionAsync().catch(()=>{});setOpen(r.id)}} accessibilityRole="button" accessibilityHint={tr('screenBreakPath.showsDetails')} accessibilityLabel={tr('screenBreakPath.breakA11ySummary',{medal:md.label,time:clock(r.started_at),device:dev,used:mins(m.used),total:mins(r.granted_seconds)})}
      style={{position:'absolute',top:i*STEP,left:Math.max(0,Math.min(w-180,w*lanes[i%2]-90)),width:180,alignItems:'center'}}>
      <View style={{width:70,height:70,borderRadius:35,borderWidth:4,borderColor:tab?'#3E86D6':'#8A5BE0',backgroundColor:tab?'#E5F1FF':'#F1EAFF',alignItems:'center',justifyContent:'center',shadowColor:tab?'#3E86D6':'#8A5BE0',shadowOpacity:.6,shadowRadius:0,shadowOffset:{width:0,height:5}}}>
       <DeviceArt tablet={tab} height={40}/><View style={{position:'absolute',right:-8,top:-8}}><Medal tier={m.tier}/></View>
      </View>
      <Text style={{fontSize:13,fontWeight:'900',color:T.ink,marginTop:7}}>{(sameDay(r.started_at)?'':new Date(r.started_at).toLocaleDateString([],{weekday:'short'})+' ')+clock(r.started_at)} · {md.label}</Text>
      <Text numberOfLines={1} style={{fontSize:11,fontWeight:'700',color:T.muted}}>{dev}</Text>
-     <Text numberOfLines={1} style={{fontSize:11,fontWeight:'700',color:T.muted}}>Used {mins(m.used)} of {mins(r.granted_seconds)}</Text>
+     <Text numberOfLines={1} style={{fontSize:11,fontWeight:'700',color:T.muted}}>{tr('screenBreakPath.usedOfTotal',{used:mins(m.used),total:mins(r.granted_seconds)})}</Text>
     </TouchableOpacity>}):null}
   </View>:null}
   {(()=>{const it=won.find(x=>x.r.id===open)||null;return <BreakDetail item={it} name={name} dev={deviceName(it?.r.family_device_id)} tablet={isTablet(it?.r.family_device_id)} onClose={()=>setOpen(null)}/>})()}
@@ -233,7 +234,7 @@ export function DeviceHero({tablet,name,pill,status,tone,progress,initial,onPres
  const R=66,C=2*Math.PI*R,{width:sw}=useWindowDimensions(),H=300;
  const reduce=useReduceMotion(),bob=useRef(new Animated.Value(0)).current;
  useEffect(()=>{if(reduce)return;const a=Animated.loop(Animated.timing(bob,{toValue:1,duration:2400,easing:Easing.inOut(Easing.sin),useNativeDriver:true}));a.start();return()=>a.stop()},[reduce]);
- const say=tone==='locked'?'Apps resting 💤':tone==='running'?'Keep going! 💪':tone==='warn'?'Almost ready 🛠️':'All set 🔓';
+ const say=tone==='locked'?tr('screenBreakPath.appsResting'):tone==='running'?tr('screenBreakPath.keepGoing'):tone==='warn'?tr('screenBreakPath.almostReady'):tr('screenBreakPath.allSet');
  const edge=`M${sw} ${H-44} C${sw*.84} ${H-24} ${sw*.66} ${H-24} ${sw*.5} ${H-34} S${sw*.16} ${H-56} 0 ${H-36}`;
  return <View style={{alignItems:'center',gap:8,paddingTop:6}}>
   <View pointerEvents="none" style={{position:'absolute',top:-8,left:-20,width:sw,height:H}}><Svg width={sw} height={H}>
@@ -243,7 +244,7 @@ export function DeviceHero({tablet,name,pill,status,tone,progress,initial,onPres
   <Animated.View pointerEvents="none" style={{position:'absolute',right:0,top:22,zIndex:2,transform:[{translateY:bob.interpolate({inputRange:[0,.5,1],outputRange:[0,-6,0]})}]}}>
    <View style={{backgroundColor:'#fff',borderRadius:16,paddingHorizontal:12,paddingVertical:8,maxWidth:110,shadowColor:'#000',shadowOpacity:.08,shadowRadius:10,shadowOffset:{width:0,height:4}}}><Text style={{fontSize:13,fontWeight:'800',color:T.ink,textAlign:'center'}}>{say}</Text></View>
   </Animated.View>
-  <TouchableOpacity disabled={!onPress} onPress={onPress} activeOpacity={.85} accessibilityRole="button" accessibilityLabel={a11y} accessibilityHint={onPress?'Opens device settings':undefined} style={{width:148,height:148,alignItems:'center',justifyContent:'center'}}>
+  <TouchableOpacity disabled={!onPress} onPress={onPress} activeOpacity={.85} accessibilityRole="button" accessibilityLabel={a11y} accessibilityHint={onPress?tr('screenBreakPath.opensDeviceSettings'):undefined} style={{width:148,height:148,alignItems:'center',justifyContent:'center'}}>
    {progress!=null?<Svg width={148} height={148} style={StyleSheet.absoluteFill}><Circle cx={74} cy={74} r={R} stroke="#DCEAE2" strokeWidth={8} fill="none"/>
     <Circle cx={74} cy={74} r={R} stroke={T.primary} strokeWidth={8} fill="none" strokeLinecap="round" strokeDasharray={`${C*Math.max(0,Math.min(1,progress))} ${C}`} transform="rotate(-90 74 74)"/></Svg>:null}
    <View style={{width:116,height:116,borderRadius:58,borderWidth:6,borderColor:col,backgroundColor:tint,alignItems:'center',justifyContent:'center',shadowColor:col,shadowOpacity:.55,shadowRadius:0,shadowOffset:{width:0,height:7}}}>
@@ -264,11 +265,11 @@ export function DeviceHero({tablet,name,pill,status,tone,progress,initial,onPres
 export function LockButton({mode,note,onPress}:{mode:'lock'|'unlock'|'disabled';note?:string;onPress?:()=>void}){
  const lock=mode==='lock',off=mode==='disabled';
  return <View style={{alignSelf:'stretch',gap:8,marginTop:6}}>
-  <TouchableOpacity disabled={off} onPress={()=>{Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(()=>{});onPress?.()}} accessibilityRole="button" accessibilityState={{disabled:off}} accessibilityLabel={lock||off?'Lock apps':'Unlock apps'}
+  <TouchableOpacity disabled={off} onPress={()=>{Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium).catch(()=>{});onPress?.()}} accessibilityRole="button" accessibilityState={{disabled:off}} accessibilityLabel={lock||off?tr('screenBreakPath.lockApps'):tr('screenBreakPath.unlockApps')}
    style={{height:60,borderRadius:22,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:10,marginHorizontal:6,
     backgroundColor:off?'#E8EEEB':lock?'#8A5BE0':'#fff',borderWidth:lock||off?0:3,borderColor:T.primary,shadowColor:off?'#CBD6D0':lock?'#5B34B8':'#1F7E5A',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:6}}}>
    <Ionicons name={lock||off?'lock-closed':'lock-open'} size={22} color={off?'#8A979E':lock?'#fff':T.primary}/>
-   <Text style={{fontSize:19,fontWeight:'900',color:off?'#8A979E':lock?'#fff':T.primary}}>{lock||off?'Lock apps':'Unlock apps'}</Text>
+   <Text style={{fontSize:19,fontWeight:'900',color:off?'#8A979E':lock?'#fff':T.primary}}>{lock||off?tr('screenBreakPath.lockApps'):tr('screenBreakPath.unlockApps')}</Text>
   </TouchableOpacity>
   {note?<Text style={{textAlign:'center',fontSize:12,fontWeight:'700',color:T.muted}}>{note}</Text>:null}
  </View>;
@@ -288,23 +289,23 @@ export function DeviceRoad({title,rows,childName,deviceName,tablet,today,week,br
  const it=won.find(x=>x.r.id===open)||null;
  return <View style={{gap:8}}>
   <Text accessibilityRole="header" style={{fontSize:16,fontWeight:'900',color:T.ink}}>{title}</Text>
-  <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{chip(today,'Today','#E4F6EA','#2FA67A')}{chip(week,'This week','#E5F1FF','#3E86D6')}{chip(String(breaks),breaks===1?'Break':'Breaks','#FFF1DA','#C98A0B')}</View>
+  <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{chip(today,tr('screenBreakPath.todayChip'),'#E4F6EA','#2FA67A')}{chip(week,tr('screenBreakPath.thisWeekChip'),'#E5F1FF','#3E86D6')}{chip(String(breaks),breaks===1?tr('screenBreakPath.breakSingular'):tr('screenBreakPath.breakPlural'),'#FFF1DA','#C98A0B')}</View>
   {won.length?<View onLayout={e=>setW(e.nativeEvent.layout.width)} style={{height:(won.length-1)*STEP+112,marginTop:4}}>
    {w&&won.length>1?<Svg width={w} height={(won.length-1)*STEP+66} style={StyleSheet.absoluteFill}><Path d={path} stroke="#DCEAE2" strokeWidth={16} strokeLinecap="round" fill="none"/><Path d={path} stroke="#fff" strokeWidth={3} strokeDasharray="2 11" strokeLinecap="round" fill="none"/></Svg>:null}
    {w?won.map(({r,m},i)=>{const n=childName(r.child_id),c=AV[(n.charCodeAt(0)||0)%AV.length];
-    return <TouchableOpacity key={r.id} activeOpacity={.8} onPress={()=>{Haptics.selectionAsync().catch(()=>{});setOpen(r.id)}} accessibilityRole="button" accessibilityHint="Shows details" accessibilityLabel={n+', '+day(r.started_at)+clock(r.started_at)+', '+MEDALS[m.tier].label+' medal, used '+mins(m.used)+' of '+mins(r.granted_seconds)}
+    return <TouchableOpacity key={r.id} activeOpacity={.8} onPress={()=>{Haptics.selectionAsync().catch(()=>{});setOpen(r.id)}} accessibilityRole="button" accessibilityHint={tr('screenBreakPath.showsDetails')} accessibilityLabel={tr('screenBreakPath.childBreakA11ySummary',{name:n,date:day(r.started_at)+clock(r.started_at),medal:MEDALS()[m.tier].label,used:mins(m.used),total:mins(r.granted_seconds)})}
      style={{position:'absolute',top:i*STEP,left:Math.max(0,Math.min(w-160,w*lanes[i%3]-80)),width:160,alignItems:'center'}}>
      <View style={{width:62,height:62,borderRadius:31,borderWidth:4,borderColor:'#fff',backgroundColor:c,alignItems:'center',justifyContent:'center',shadowColor:c,shadowOpacity:.5,shadowRadius:0,shadowOffset:{width:0,height:5}}}>
       <Text style={{color:'#fff',fontSize:24,fontWeight:'900'}}>{n.slice(0,1).toUpperCase()}</Text><View style={{position:'absolute',right:-9,top:-9}}><Medal tier={m.tier} size={26}/></View>
      </View>
      <Text numberOfLines={1} style={{fontSize:12,fontWeight:'900',color:T.ink,marginTop:6}}>{n} · {day(r.started_at)+clock(r.started_at)}</Text>
-     <Text numberOfLines={1} style={{fontSize:11,fontWeight:'700',color:T.muted}}>Used {mins(m.used)} of {mins(r.granted_seconds)}</Text>
+     <Text numberOfLines={1} style={{fontSize:11,fontWeight:'700',color:T.muted}}>{tr('screenBreakPath.usedOfTotal',{used:mins(m.used),total:mins(r.granted_seconds)})}</Text>
     </TouchableOpacity>}):null}
-  </View>:<View onLayout={e=>setW(e.nativeEvent.layout.width)} style={{height:2*STEP+100,marginTop:4}} accessible accessibilityLabel="No breaks yet. Finished breaks on this device show up here.">
+  </View>:<View onLayout={e=>setW(e.nativeEvent.layout.width)} style={{height:2*STEP+100,marginTop:4}} accessible accessibilityLabel={tr('screenBreakPath.noBreaksYetA11y')}>
    {w?<Svg width={w} height={2*STEP+66} style={StyleSheet.absoluteFill}><Path d={(()=>{const q=[0,1,2].map(i=>[w*lanes[i],i*STEP+33]);let d=`M${q[0][0]} ${q[0][1]}`;for(let i=0;i<2;i++){const [x1,y1]=q[i],[x2,y2]=q[i+1],mx=(x1+x2)/2+(i%2?-1:1)*55,my=(y1+y2)/2;d+=` Q${x1} ${(y1+my)/2} ${mx} ${my} T${x2} ${y2}`}return d})()} stroke="#E6EEEA" strokeWidth={16} strokeLinecap="round" fill="none"/></Svg>:null}
    {w?[0,1,2].map(i=><View key={i} style={{position:'absolute',top:i*STEP,left:Math.max(0,Math.min(w-160,w*lanes[i]-80)),width:160,alignItems:'center',opacity:i?.45:1}}>
     <View style={{width:62,height:62,borderRadius:31,borderWidth:3,borderStyle:'dashed',borderColor:i?'#C9D6CF':T.primary,backgroundColor:'#fff',alignItems:'center',justifyContent:'center'}}><Ionicons name={i?'lock-closed':'flag'} size={24} color={i?'#B5C4BC':T.primary}/></View>
-    {i?null:<Text style={{fontSize:12,fontWeight:'900',color:T.ink,marginTop:6,textAlign:'center'}}>Your first break shows up here</Text>}
+    {i?null:<Text style={{fontSize:12,fontWeight:'900',color:T.ink,marginTop:6,textAlign:'center'}}>{tr('screenBreakPath.firstBreakShowsHere')}</Text>}
    </View>):null}
   </View>}
   <BreakDetail item={it} name={it?childName(it.r.child_id):''} dev={deviceName} tablet={tablet} onClose={()=>setOpen(null)}/>

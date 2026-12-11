@@ -3,20 +3,21 @@ import {View,Text,TouchableOpacity,StyleSheet,Alert,AppState,Animated,Easing,Acc
 import Svg,{Path,Circle} from 'react-native-svg';
 import {Ionicons} from '@expo/vector-icons';
 import {supabase} from './supabase';
+import {t as tr} from './i18n';
 
 // Calm: resonance breathing, about 6 breaths a minute. Sigh: cyclic sighing (two breaths in, long breath out).
 // Focus: box breathing. Each rhythm has its own shape: a wave filling a circle, a peak, and a traced square.
 type StepKind='in'|'top'|'hold'|'out';
 type Step={kind:StepKind;label:string;word:string;hint:string;time:number};
 type Rhythm={id:'calm'|'sigh'|'focus';name:string;sub:string;tag?:string;color:string;edge:string;soft:string;steps:Step[]};
-const IN=(time:number,hint:string):Step=>({kind:'in',label:'In',word:'Breathe in',hint,time});
-const OUT=(time:number,hint:string):Step=>({kind:'out',label:'Out',word:'Breathe out',hint,time});
-const HOLD:Step={kind:'hold',label:'Hold',word:'Hold',hint:'keep it gentle',time:4};
-const RHYTHMS:Rhythm[]=[
- {id:'calm',name:'Calm',sub:'In 5 · Out 5 · 6 breaths a min',color:'#34B37E',edge:'#23966A',soft:'#E3F6EC',steps:[IN(5,'through your nose'),OUT(5,'slow and easy')]},
- {id:'sigh',name:'Sigh',sub:'In 2 · +1 · Out 6',tag:'RELIEF',color:'#3D8FE0',edge:'#2B6FB8',soft:'#E3EFFC',steps:[IN(2,'deep, through your nose'),{kind:'top',label:'+',word:'One more sip',hint:'a short second breath in',time:1},OUT(6,'long and slow')]},
- {id:'focus',name:'Focus',sub:'In 4 · Hold 4 · Out 4 · Hold 4',color:'#7A55E8',edge:'#5A3BC2',soft:'#EEE8FD',steps:[IN(4,'fill up slowly'),HOLD,OUT(4,'let it all out'),HOLD]},
-];
+const IN=(time:number,hint:string):Step=>({kind:'in',label:tr('breathingStudio.stepIn'),word:tr('breathingStudio.breatheIn'),hint,time});
+const OUT=(time:number,hint:string):Step=>({kind:'out',label:tr('breathingStudio.stepOut'),word:tr('breathingStudio.breatheOut'),hint,time});
+const HOLD=():Step=>({kind:'hold',label:tr('breathingStudio.stepHold'),word:tr('breathingStudio.stepHold'),hint:tr('breathingStudio.holdHint'),time:4});
+const RHYTHMS=():Rhythm[]=>([
+ {id:'calm',name:'Calm',sub:tr('breathingStudio.calmSub'),color:'#34B37E',edge:'#23966A',soft:'#E3F6EC',steps:[IN(5,tr('breathingStudio.throughYourNose')),OUT(5,tr('breathingStudio.slowAndEasy'))]},
+ {id:'sigh',name:'Sigh',sub:tr('breathingStudio.sighSub'),tag:'RELIEF',color:'#3D8FE0',edge:'#2B6FB8',soft:'#E3EFFC',steps:[IN(2,'deep, through your nose'),{kind:'top',label:'+',word:tr('breathingStudio.oneMoreSip'),hint:tr('breathingStudio.secondBreathHint'),time:1},OUT(6,tr('breathingStudio.longAndSlow'))]},
+ {id:'focus',name:'Focus',sub:tr('breathingStudio.focusSub'),color:'#7A55E8',edge:'#5A3BC2',soft:'#EEE8FD',steps:[IN(4,tr('breathingStudio.fillUpSlowly')),HOLD(),OUT(4,tr('breathingStudio.letItAllOut')),HOLD()]},
+]);
 const INK='#2E1F5E',TEXT='#3C3C3C',GREY='#8A8A8A',LINE='#E5E5E5',GOLD='#FFC531',GOLD_EDGE='#E0A100';
 const BOX=220,STROKE=12;
 const AnimatedPath=Animated.createAnimatedComponent(Path),AnimatedCircle=Animated.createAnimatedComponent(Circle);
@@ -95,7 +96,7 @@ function TraceShape({rhythm,shape,pos,fill,count}:{rhythm:Rhythm;shape:Trace;pos
 }
 
 export default function BreathingStudio({onDone}:{accent?:string;tint?:string;onDone?:()=>void}){
- const [rhythm,setRhythm]=useState<Rhythm>(RHYTHMS[0]),[duration,setDuration]=useState(5);
+ const [rhythm,setRhythm]=useState<Rhythm>(RHYTHMS()[0]),[duration,setDuration]=useState(5);
  const [elapsed,setElapsed]=useState(0),[running,setRunning]=useState(false),[intro,setIntro]=useState(0),[completed,setCompleted]=useState(false);
  const [saving,setSaving]=useState(false),[days,setDays]=useState<number|null>(null);
  const reduceMotion=useReduceMotion();
@@ -129,36 +130,36 @@ export default function BreathingStudio({onDone}:{accent?:string;tint?:string;on
 
  async function persist(minutes:number){
   setSaving(true);
-  try{const {data:{user}}=await supabase.auth.getUser();if(!user)throw Error('Please sign in again');
+  try{const {data:{user}}=await supabase.auth.getUser();if(!user)throw Error(tr('breathingStudio.signInAgain'));
    const {error}=await supabase.from('habit_entries').insert({user_id:user.id,habit:'mindfulness',amount:minutes,unit:'minutes'});if(error)throw error;
    const monday=new Date();monday.setHours(0,0,0,0);monday.setDate(monday.getDate()-(monday.getDay()+6)%7);
    const {data}=await supabase.from('habit_entries').select('recorded_at').eq('user_id',user.id).eq('habit','mindfulness').gte('recorded_at',monday.toISOString());
    setDays(new Set((data||[]).map(r=>new Date(r.recorded_at).toDateString())).size||1);
-  }catch(e:any){Alert.alert('Session not saved',e?.message??'Check your connection and try again.')}finally{setSaving(false)}
+  }catch(e:any){Alert.alert(tr('breathingStudio.sessionNotSaved'),e?.message??tr('breathingStudio.checkConnection'))}finally{setSaving(false)}
  }
  function reset(){setRunning(false);setIntro(0);setElapsed(0);setCompleted(false);setDays(null);pos.stopAnimation();fill.stopAnimation();pos.setValue(0);fill.setValue(0)}
  function toggle(){if(intro){setIntro(0);return}if(running){setRunning(false);return}if(elapsed===0){setIntro(3);return}setRunning(true)}
 
  if(completed)return <View style={[s.wrap,{alignItems:'center',paddingVertical:28}]}>
   <View style={s.medal}><Ionicons name="star" size={50} color="#fff"/></View>
-  <Text accessibilityRole="header" style={[s.doneTitle,{color:RHYTHMS[0].edge}]}>Nice! {breaths} breaths</Text>
-  <View style={s.tiles}>{[['BREATHS',String(breaths),RHYTHMS[0]],['MINUTES',String(duration),RHYTHMS[1]],['DAYS',days===null?'–':String(days),{color:GOLD,edge:GOLD_EDGE}]].map(([label,value,c]:any)=>
-   <View key={label} accessible accessibilityLabel={value+' '+label.toLowerCase()+(label==='DAYS'?' this week':'')} style={[s.tile,{backgroundColor:c.color,borderColor:c.color}]}><Text style={s.tileLabel}>{label}</Text><View style={s.tileBody}><Text style={[s.tileValue,{color:c.edge}]}>{value}</Text></View></View>)}</View>
-  <Text style={s.small}>{rhythm.name} · {duration} min{days!==null?' · '+days+(days===1?' day':' days')+' this week':''}</Text>
-  <TouchableOpacity accessibilityRole="button" disabled={saving} onPress={()=>{reset();onDone?.()}} style={[s.btn,{backgroundColor:RHYTHMS[0].color,shadowColor:RHYTHMS[0].edge,marginTop:12}]}><Text style={s.btnText}>{saving?'SAVING…':'CONTINUE'}</Text></TouchableOpacity>
+  <Text accessibilityRole="header" style={[s.doneTitle,{color:RHYTHMS()[0].edge}]}>Nice! {breaths} breaths</Text>
+  <View style={s.tiles}>{[['BREATHS',String(breaths),RHYTHMS()[0]],['MINUTES',String(duration),RHYTHMS()[1]],['DAYS',days===null?'–':String(days),{color:GOLD,edge:GOLD_EDGE}]].map(([label,value,c]:any)=>
+   <View key={label} accessible accessibilityLabel={label === 'DAYS' ? tr(value === 1 ? 'breathingStudio.dayThisWeek' : 'breathingStudio.daysThisWeek', { count: value }) : value + ' ' + label.toLowerCase()} style={[s.tile,{backgroundColor:c.color,borderColor:c.color}]}><Text style={s.tileLabel}>{label}</Text><View style={s.tileBody}><Text style={[s.tileValue,{color:c.edge}]}>{value}</Text></View></View>)}</View>
+  <Text style={s.small}>{rhythm.name} · {duration} min{days !== null ? ' · ' + tr(days === 1 ? 'breathingStudio.dayThisWeek' : 'breathingStudio.daysThisWeek', { count: days }) : ''}</Text>
+  <TouchableOpacity accessibilityRole="button" disabled={saving} onPress={()=>{reset();onDone?.()}} style={[s.btn,{backgroundColor:RHYTHMS()[0].color,shadowColor:RHYTHMS()[0].edge,marginTop:12}]}><Text style={s.btnText}>{saving?tr('breathingStudio.savingBtn'):'CONTINUE'}</Text></TouchableOpacity>
  </View>;
 
  if(started){
   const count=intro?String(intro):step.kind==='top'?'+':String(step.time-t);
-  const word=intro?'Get ready':running?step.word:'Paused';
-  const hint=intro?'sit comfortably':running?step.hint:'tap Resume when ready';
+  const word=intro?tr('breathingStudio.getReady'):running?step.word:tr('breathingStudio.paused');
+  const hint=intro?tr('breathingStudio.sitComfortably'):running?step.hint:tr('breathingStudio.tapResumeWhenReady');
   return <View style={s.wrap}>
    <View style={s.topBar}>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="End session" hitSlop={12} onPress={reset}><Ionicons name="close" size={26} color="#AFAFAF"/></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('breathingStudio.endSession')} hitSlop={12} onPress={reset}><Ionicons name="close" size={26} color="#AFAFAF"/></TouchableOpacity>
     <View style={s.track}><View style={[s.trackFill,{width:`${Math.min(100,elapsed/total*100)}%`,backgroundColor:rhythm.color}]}/></View>
     <Text style={[s.timeLeft,{color:rhythm.color}]}>{Math.floor(remaining/60)}:{String(remaining%60).padStart(2,'0')}</Text>
    </View>
-   <View accessible accessibilityLabel={word+', '+count+'. '+Math.floor(remaining/60)+' minutes '+remaining%60+' seconds left'} accessibilityLiveRegion="polite" style={s.stage}>
+   <View accessible accessibilityLabel={tr('breathingStudio.countdownA11y', { word, count, minutes: Math.floor(remaining / 60), seconds: remaining % 60 })} accessibilityLiveRegion="polite" style={s.stage}>
     {shape?<TraceShape rhythm={rhythm} shape={shape} pos={pos} fill={fill} count={count}/>:<WaveShape rhythm={rhythm} fill={fill} size={BOX} count={count}/>}
    </View>
    <Text style={s.word}>{word}</Text>
@@ -166,25 +167,25 @@ export default function BreathingStudio({onDone}:{accent?:string;tint?:string;on
    <View style={s.steps}>{steps.map((x,i)=>{const now=running&&i===stepIndex,past=running&&i<stepIndex;return <View key={i} style={[s.step,{flex:x.time},now?{backgroundColor:rhythm.color,borderColor:rhythm.color,borderBottomColor:rhythm.edge}:past?{backgroundColor:rhythm.color+'66',borderColor:'transparent'}:null]}><Text style={[s.stepText,(now||past)&&{color:'#fff'}]}>{x.label}{x.kind==='top'?'':' '+x.time}</Text></View>})}</View>
    <Text style={s.small}>Breath {Math.min(breaths,lap+1)} of {breaths}</Text>
    <TouchableOpacity accessibilityRole="button" onPress={toggle} style={running||intro?[s.ghost,{borderColor:rhythm.color,borderBottomColor:rhythm.edge}]:[s.btn,{backgroundColor:rhythm.color,shadowColor:rhythm.edge}]}>
-    <Text style={running||intro?[s.ghostText,{color:rhythm.edge}]:s.btnText}>{running?'PAUSE':intro?'NOT YET':'RESUME'}</Text>
+    <Text style={running||intro?[s.ghostText,{color:rhythm.edge}]:s.btnText}>{running?'PAUSE':intro?tr('breathingStudio.notYet'):'RESUME'}</Text>
    </TouchableOpacity>
   </View>;
  }
 
  return <View style={s.wrap}>
-  <View><Text accessibilityRole="header" style={s.title}>Breathe</Text><Text style={s.sub}>Pick a rhythm and a length</Text></View>
-  <View accessibilityRole="radiogroup" style={{gap:10}}>{RHYTHMS.map(item=>{const on=item.id===rhythm.id;return <TouchableOpacity key={item.id} accessibilityRole="radio" accessibilityState={{selected:on}} accessibilityLabel={item.name+', '+item.sub} onPress={()=>{setRhythm(item);reset()}} style={[s.card,on&&{borderColor:item.color,backgroundColor:item.soft}]}>
+  <View><Text accessibilityRole="header" style={s.title}>{tr('breathingStudio.title')}</Text><Text style={s.sub}>{tr('breathingStudio.subtitle')}</Text></View>
+  <View accessibilityRole="radiogroup" style={{gap:10}}>{RHYTHMS().map(item=>{const on=item.id===rhythm.id;return <TouchableOpacity key={item.id} accessibilityRole="radio" accessibilityState={{selected:on}} accessibilityLabel={item.name+', '+item.sub} onPress={()=>{setRhythm(item);reset()}} style={[s.card,on&&{borderColor:item.color,backgroundColor:item.soft}]}>
    <RhythmIcon rhythm={item}/>
    <View style={{flex:1,gap:1}}><Text style={[s.cardName,on&&{color:item.edge}]}>{item.name}</Text><Text style={s.cardSub} numberOfLines={1}>{item.sub}</Text></View>
    {item.tag?<View style={[s.tag,{backgroundColor:item.color}]}><Text style={s.tagText}>{item.tag}</Text></View>:null}
   </TouchableOpacity>})}</View>
-  <View accessibilityRole="radiogroup" style={s.lengths}>{[1,3,5].map(n=>{const on=duration===n;return <TouchableOpacity key={n} accessibilityRole="radio" accessibilityState={{selected:on}} accessibilityLabel={n+(n===1?' minute':' minutes')} onPress={()=>setDuration(n)} style={[s.length,on&&{borderColor:rhythm.color,backgroundColor:rhythm.soft}]}><Text style={[s.lengthText,on&&{color:rhythm.edge}]}>{n} min</Text></TouchableOpacity>})}</View>
-  <Text style={[s.small,{marginTop:-4}]}>5 min a day works best</Text>
+  <View accessibilityRole="radiogroup" style={s.lengths}>{[1,3,5].map(n=>{const on=duration===n;return <TouchableOpacity key={n} accessibilityRole="radio" accessibilityState={{selected:on}} accessibilityLabel={tr(n === 1 ? 'breathingStudio.durationMinute' : 'breathingStudio.durationMinutes', { count: n })} onPress={()=>setDuration(n)} style={[s.length,on&&{borderColor:rhythm.color,backgroundColor:rhythm.soft}]}><Text style={[s.lengthText,on&&{color:rhythm.edge}]}>{n} min</Text></TouchableOpacity>})}</View>
+  <Text style={[s.small,{marginTop:-4}]}>{tr('breathingStudio.recommendation')}</Text>
   <View style={s.preview} importantForAccessibility="no-hide-descendants" accessibilityElementsHidden>
    {shape?<View style={{transform:[{scale:.55}],margin:-50}}><TraceShape rhythm={rhythm} shape={shape} pos={pos} fill={fill} count=""/></View>:<WaveShape rhythm={rhythm} fill={fill} size={120}/>}
   </View>
-  <TouchableOpacity accessibilityRole="button" onPress={toggle} style={[s.btn,{backgroundColor:rhythm.color,shadowColor:rhythm.edge}]}><Text style={s.btnText}>START</Text></TouchableOpacity>
-  <Text style={s.note}>A relaxation exercise, not a medical treatment. Pauses if you leave the app.</Text>
+  <TouchableOpacity accessibilityRole="button" onPress={toggle} style={[s.btn,{backgroundColor:rhythm.color,shadowColor:rhythm.edge}]}><Text style={s.btnText}>{tr('breathingStudio.startBtn')}</Text></TouchableOpacity>
+  <Text style={s.note}>{tr('breathingStudio.disclaimer')}</Text>
  </View>;
 }
 const raised=(h=5)=>({shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:h}});

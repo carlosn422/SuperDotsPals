@@ -3,6 +3,7 @@ import {View,Text,TextInput,TouchableOpacity,StyleSheet,KeyboardAvoidingView,Pla
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {supabase} from './supabase';
+import {t as tr} from './i18n';
 
 // Kept until the new password is saved, so quitting mid-reset reopens this screen.
 const PENDING='moodpals-reset-pending';
@@ -23,20 +24,20 @@ export default function ResetPassword({done}:{done:()=>void}){
  const [password,setPassword]=useState(''),[busy,setBusy]=useState(false),[message,setMessage]=useState(''),[email,setEmail]=useState('');
  useEffect(()=>{void supabase.auth.getUser().then(({data})=>setEmail(data.user?.email||'')).catch(()=>{})},[]);
  async function save(){
-  if(password.length<8){setMessage('Use at least 8 characters.');return}
+  if(password.length<8){setMessage(tr('resetPassword.minCharacters'));return}
   setBusy(true);setMessage('');
   const {error}=await supabase.auth.updateUser({password});
   setBusy(false);
-  if(error)setMessage(error.message||'Could not save. Please try again.');else{await AsyncStorage.removeItem(PENDING).catch(()=>{});done()}
+  if(error)setMessage(error.message||tr('resetPassword.saveError'));else{await AsyncStorage.removeItem(PENDING).catch(()=>{});done()}
  }
  return <KeyboardAvoidingView style={s.page} behavior={Platform.OS==='ios'?'padding':undefined}>
   <View style={s.panel}>
    <View style={s.tile}><Ionicons name="lock-closed" size={30} color="#fff"/></View>
-   <Text style={s.head}>Set a new password</Text>
+   <Text style={s.head}>{tr('resetPassword.title')}</Text>
    {email?<Text style={s.email}>{email}</Text>:null}
-   <TextInput style={s.input} placeholder="New password (8+ characters)" placeholderTextColor="#8E86A6" secureTextEntry autoComplete="new-password" value={password} onChangeText={setPassword} accessibilityLabel="New password" autoFocus/>
+   <TextInput style={s.input} placeholder={tr('resetPassword.passwordPlaceholder')} placeholderTextColor="#8E86A6" secureTextEntry autoComplete="new-password" value={password} onChangeText={setPassword} accessibilityLabel={tr('resetPassword.newPassword')} autoFocus/>
    {message?<Text style={s.message}>{message}</Text>:null}
-   <TouchableOpacity accessibilityRole="button" onPress={()=>void save()} disabled={busy} style={s.primary}>{busy?<ActivityIndicator color="#fff"/>:<Text style={s.primaryText}>Save password</Text>}</TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" onPress={()=>void save()} disabled={busy} style={s.primary}>{busy?<ActivityIndicator color="#fff"/>:<Text style={s.primaryText}>{tr('resetPassword.savePassword')}</Text>}</TouchableOpacity>
   </View>
  </KeyboardAvoidingView>;
 }

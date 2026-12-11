@@ -3,12 +3,13 @@ import {Animated,Easing,Modal,PanResponder,Pressable,StyleSheet,Text,TouchableOp
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import SuperdotMascot from './SuperdotMascot';
+import {t as tr} from './i18n';
 
 export type MoreItem={key:string;title:string;detail:string;icon:React.ComponentProps<typeof Ionicons>['name']};
 const purple='#6953CA',ink='#251C45',DURATION=300;
 const TINTS:Record<string,{bg:string;fg:string}>={Settings:{bg:'#EEEAFE',fg:'#4B3D8F'},Health:{bg:'#FDE8EE',fg:'#A23B5A'},Trends:{bg:'#E6F0FF',fg:'#2F5FA8'},plus:{bg:'#FFF3D6',fg:'#8A6512'},help:{bg:'#E2F6EC',fg:'#2E7D57'},privacy:{bg:'#F1E9FB',fg:'#6A3FA8'}};
-const SHORT:Record<string,string>={Settings:'Account & alerts',Health:'Heart, sleep',Trends:'Mood & stress',plus:'Plus & Free',help:'FAQs',privacy:'Your data'};
-const TITLE:Record<string,string>={help:'Help'};
+const SHORT=():Record<string,string>=>({Settings:tr('moreSheet.accountAlerts'),Health:tr('moreSheet.heartSleep'),Trends:tr('moreSheet.moodStress'),plus:tr('moreSheet.plusFree'),help:'FAQs',privacy:tr('moreSheet.yourData')});
+const TITLE=():Record<string,string>=>({help:tr('moreSheet.help')});
 export type MoreBuddy={companion:string;onChat:()=>void;onCall:()=>void};
 
 export default function MoreSheet({visible,items,onClose,onSelect,buddy}:{visible:boolean;items:MoreItem[];onClose:()=>void;onSelect:(key:string)=>void;buddy?:MoreBuddy}){
@@ -45,27 +46,27 @@ export default function MoreSheet({visible,items,onClose,onSelect,buddy}:{visibl
  return <Modal visible={mounted} transparent animationType="none" statusBarTranslucent onRequestClose={()=>dismiss()}>
   <View style={{flex:1,justifyContent:'flex-end'}}>
    <Animated.View style={[StyleSheet.absoluteFill,{backgroundColor:'rgba(22,16,44,0.38)',opacity:fade}]}>
-    <Pressable style={{flex:1}} accessibilityRole="button" accessibilityLabel="Close More Menu" onPress={()=>dismiss()}/>
+    <Pressable style={{flex:1}} accessibilityRole="button" accessibilityLabel={tr('moreSheet.closeMoreMenu')} onPress={()=>dismiss()}/>
    </Animated.View>
    <Animated.View {...pan.panHandlers} accessibilityViewIsModal style={[st.sheet,{paddingBottom:Math.max(insets.bottom,16),transform:[{translateY:y}]}]}>
     <View {...grab.panHandlers} style={st.dragZone}><View style={st.handle}/></View>
     <View {...grab.panHandlers} style={st.header}>
-     <Text style={st.title} accessibilityRole="header">More</Text>
-     <TouchableOpacity style={st.closeTarget} onPress={()=>dismiss()} accessibilityRole="button" accessibilityLabel="Close More Menu">
+     <Text style={st.title} accessibilityRole="header">{tr('moreSheet.title')}</Text>
+     <TouchableOpacity style={st.closeTarget} onPress={()=>dismiss()} accessibilityRole="button" accessibilityLabel={tr('moreSheet.closeMoreMenu')}>
       <View style={st.closeCircle}><Ionicons name="close" size={20} color={ink}/></View>
      </TouchableOpacity>
     </View>
     {buddy?<View style={st.buddy}>
      <SuperdotMascot id={buddy.companion} size={64}/>
-     <View style={{flex:1}}><Text style={st.buddyTitle}>Your pal</Text><Text style={st.buddySub}>Call or chat about your day</Text></View>
-     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Chat with your pal" onPress={()=>dismiss(buddy.onChat)} style={st.rb}><View style={[st.rbc,{backgroundColor:'#F4EBFF'}]}><Ionicons name="chatbubble-ellipses" size={22} color="#8A63D2"/></View><Text style={[st.rbl,{color:'#8A63D2'}]}>Chat</Text></TouchableOpacity>
-     <TouchableOpacity accessibilityRole="button" accessibilityLabel="Call your pal" onPress={()=>dismiss(buddy.onCall)} style={st.rb}><View style={[st.rbc,st.callc]}><Ionicons name="call" size={22} color="#fff"/></View><Text style={[st.rbl,{color:'#2E8F64'}]}>Call</Text></TouchableOpacity>
+     <View style={{flex:1}}><Text style={st.buddyTitle}>{tr('moreSheet.yourPal')}</Text><Text style={st.buddySub}>{tr('moreSheet.callOrChatSub')}</Text></View>
+     <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('moreSheet.chatWithPal')} onPress={()=>dismiss(buddy.onChat)} style={st.rb}><View style={[st.rbc,{backgroundColor:'#F4EBFF'}]}><Ionicons name="chatbubble-ellipses" size={22} color="#8A63D2"/></View><Text style={[st.rbl,{color:'#8A63D2'}]}>{tr('moreSheet.chat')}</Text></TouchableOpacity>
+     <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('moreSheet.callPal')} onPress={()=>dismiss(buddy.onCall)} style={st.rb}><View style={[st.rbc,st.callc]}><Ionicons name="call" size={22} color="#fff"/></View><Text style={[st.rbl,{color:'#2E8F64'}]}>{tr('moreSheet.call')}</Text></TouchableOpacity>
     </View>:null}
     <View style={st.grid}>{items.map(i=>{const t=TINTS[i.key]||{bg:'#F1EDF8',fg:purple};return <TouchableOpacity key={i.key} style={[st.tile,{backgroundColor:t.bg,borderWidth:2,borderColor:'#fff',shadowColor:t.fg,shadowOpacity:.28,shadowRadius:0,shadowOffset:{width:0,height:4}}]} activeOpacity={0.75} onPress={()=>dismiss(()=>onSelect(i.key))} accessibilityRole="button" accessibilityLabel={i.title} accessibilityHint={i.detail}>
      <View style={st.tileIcon}><Ionicons name={i.icon} size={20} color={t.fg}/></View>
      <Ionicons name="chevron-forward" size={16} color={t.fg} style={st.tileArrow}/>
-     <Text style={[st.tileTitle,{color:t.fg}]} numberOfLines={1}>{TITLE[i.key]||i.title}</Text>
-     <Text style={[st.tileSub,{color:t.fg}]} numberOfLines={1}>{SHORT[i.key]||i.detail}</Text>
+     <Text style={[st.tileTitle,{color:t.fg}]} numberOfLines={1}>{TITLE()[i.key]||i.title}</Text>
+     <Text style={[st.tileSub,{color:t.fg}]} numberOfLines={1}>{SHORT()[i.key]||i.detail}</Text>
     </TouchableOpacity>})}</View>
    </Animated.View>
   </View>

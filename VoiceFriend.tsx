@@ -12,7 +12,7 @@ import SuperdotMascot from './SuperdotMascot';
 import {APP_THEME} from './MoodMascot';
 import {MINUTE_PACKS,MinutePackId,usePlus} from './PlusStore';
 import {useReduceMotion} from './CircleComponents';
-import {t,getLang,locale,type Lang} from './i18n';
+import {t as tr,t,getLang,locale,type Lang} from './i18n';
 
 export type VoiceGender='female'|'male';
 export type VoicePalId='maya'|'lily'|'grace'|'leo'|'sam'|'max';
@@ -29,14 +29,14 @@ export const voicePal=(id:VoicePalId)=>VOICE_PALS.find(p=>p.id===id)??VOICE_PALS
 const PAL_KEY='moodpals.voicePal';
 const RING=require('./assets/voice/ring.m4a');
 // Free users hear a recorded sample call (played from the app, no Gemini) that ends with a diary entry.
-const SAMPLE_LINES:Record<Lang,{who:'pal'|'you';text:string}[]>={en:[
- {who:'pal',text:"Hey! I'm so glad you called. How was your day?"},
- {who:'you',text:"Honestly, kind of rough. My boss moved my deadline up, and I've been stressed all afternoon."},
- {who:'pal',text:"Oof, that's a lot to carry. What part is weighing on you the most?"},
- {who:'you',text:"I guess I'm worried I won't finish in time."},
- {who:'pal',text:"That makes sense. Want me to add this to your diary, so you can look back on it later?"},
- {who:'you',text:'Yes, please.'},
- {who:'pal',text:"Done. And maybe take a short walk tonight. You've earned a little break."}
+const SAMPLE_LINES=():Record<Lang,{who:'pal'|'you';text:string}[]>=>({en:[
+ {who:'pal',text:tr('voiceFriend.sampleTurn1')},
+ {who:'you',text:tr('voiceFriend.sampleTurn2')},
+ {who:'pal',text:tr('voiceFriend.sampleTurn3')},
+ {who:'you',text:tr('voiceFriend.sampleTurn4')},
+ {who:'pal',text:tr('voiceFriend.sampleTurn5')},
+ {who:'you',text:tr('voiceFriend.sampleTurn6')},
+ {who:'pal',text:tr('voiceFriend.sampleTurn7')}
 ],es:[
  {who:'pal',text:'¡Hola! Qué gusto que me llamaste. ¿Cómo estuvo tu día?'},
  {who:'you',text:'La verdad, algo pesado. Mi jefe adelantó mi fecha de entrega y he tenido mucho estrés toda la tarde.'},
@@ -45,8 +45,8 @@ const SAMPLE_LINES:Record<Lang,{who:'pal'|'you';text:string}[]>={en:[
  {who:'pal',text:'Tiene sentido. ¿Quieres que lo agregue a tu diario, para que puedas verlo después?'},
  {who:'you',text:'Sí, por favor.'},
  {who:'pal',text:'Listo. Y quizás sal a caminar un rato esta noche. Te mereces un pequeño descanso.'}
-]};
-const SAMPLE_DIARY:Record<Lang,string>={en:"My boss moved my deadline up and I was stressed all afternoon. I'm worried I won't finish in time.",es:'Mi jefe adelantó mi fecha de entrega y tuve mucho estrés toda la tarde. Me preocupa no terminar a tiempo.'};
+]});
+const SAMPLE_DIARY=():Record<Lang,string>=>({en:tr('voiceFriend.sampleDiary'),es:'Mi jefe adelantó mi fecha de entrega y tuve mucho estrés toda la tarde. Me preocupa no terminar a tiempo.'});
 type SampleCall={clip:number;times:number[];end:number};
 const SAMPLE_CALLS:Record<Lang,Record<VoicePalId,SampleCall>>={en:{
  maya:{clip:require('./assets/voice/samples/maya.m4a'),times:[0.0,3.83,9.96,14.96,17.97,22.72,25.01],end:29.82},
@@ -185,10 +185,10 @@ export default function VoiceFriend({visible,onClose,companion='calm',topic,onTe
    let stop=()=>{},tick:any=null,ringT:any=null,endT:any=null;
    const clear=()=>{clearInterval(tick);clearTimeout(ringT);clearTimeout(endT)};
    (async()=>{
-    const pal=voicePal(await loadVoicePal()),lang=getLang(),call=SAMPLE_CALLS[lang][pal.id],lines=SAMPLE_LINES[lang];
+    const pal=voicePal(await loadVoicePal()),lang=getLang(),call=SAMPLE_CALLS[lang][pal.id],lines=SAMPLE_LINES()[lang];
     if(!alive)return;setPalName(pal.name);
     let started=false,ended=false;
-    const finish=()=>{if(ended||!alive)return;ended=true;clear();setSpeaker('');setCaption('');setSaved({id:'',summary:SAMPLE_DIARY[lang]});setSampleDone(true);setPhase('ended')};
+    const finish=()=>{if(ended||!alive)return;ended=true;clear();setSpeaker('');setCaption('');setSaved({id:'',summary:SAMPLE_DIARY()[lang]});setSampleDone(true);setPhase('ended')};
     const begin=async()=>{
      if(started||!alive)return;started=true;clearTimeout(ringT);
      const start=Date.now();
@@ -319,7 +319,7 @@ export default function VoiceFriend({visible,onClose,companion='calm',topic,onTe
      if(m.usageMetadata){add(m.usageMetadata.promptTokensDetails,'in');add(m.usageMetadata.responseTokensDetails,'out');use.outText+=Number(m.usageMetadata.thoughtsTokenCount)||0}
      if(m.goAway)setTimeout(()=>ws?.close(),1000);
     };
-   }catch(e:any){fail(e?.message||'Could not start the call.')}
+   }catch(e:any){fail(e?.message||tr('voiceFriend.couldNotStartCall'))}
   })();
   return()=>{alive=false;clearTimeout(timer);clearTimeout(wrapT);clearInterval(byeT);clearInterval(silT);clearInterval(hangup);clearTimeout(countT);clearInterval(cdT);pauseRef.current=()=>{};
    appSub.remove();finish();stopMic();try{ws?.close()}catch{}

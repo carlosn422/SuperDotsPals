@@ -10,6 +10,7 @@ import {authenticateGuardian,getBreakState,onBreakState,sendBreakCommand,type Br
 import {useReduceMotion} from './CircleComponents';
 import {formatDuration,periodStats,periodRange,type SessionRow} from './ScreenBreakInsights';
 import {DeviceArt,DeviceHero,LockButton} from './ScreenBreakPath';
+import {t as tr} from './i18n';
 
 /** Family devices (iPads / spare iPhones) belong to the parent's family account, never to a child.
  *  The child is chosen per session; the parent's own iPhone is the device id PHONE. */
@@ -75,7 +76,7 @@ export function useFamilyDevices(enabled=true){
 
 async function rpc(name:string,args:Record<string,unknown>){
  const {data,error}=await supabase.rpc(name,args);
- if(error)throw Error(error.message||'Request failed. Check your connection and try again.');
+ if(error)throw Error(error.message||tr('familyDevices.requestFailed'));
  familyDevicesChanged();
  return data;
 }
@@ -83,26 +84,26 @@ export const deviceCommand=(device:string,type:string,opts:{minutes?:number;chil
 export const cancelDeviceCommand=(command:string)=>rpc('family_device_cancel_command',{p_command:command});
 
 export function lastSeen(d:FamilyDevice,now=Date.now()){
- if(!d.last_sync_at)return 'Not connected yet';
+ if(!d.last_sync_at)return tr('familyDevices.notConnectedYet');
  const m=Math.round((now-Date.parse(d.last_sync_at))/60000);
- return m<1?'Seen just now':m<60?'Seen '+m+' min ago':m<1440?'Seen '+Math.round(m/60)+' h ago':'Seen '+Math.round(m/1440)+' d ago';
+ return m<1?tr('familyDevices.seenJustNow'):m<60?tr('familyDevices.seenMinAgo', {count: m}) : m < 1440 ? tr('familyDevices.seenHoursAgo', {count: Math.round(m / 60)}) : tr('familyDevices.seenDaysAgo', {count: Math.round(m / 1440)});
 }
 
 /** The parent-visible state of one family device. A session only shows as active after the device acknowledged it. */
 export function deviceStatus(d:FamilyDevice,commands:DeviceCommand[],sessions:RemoteSession[],now=Date.now()):{label:string;tone:'ok'|'busy'|'warn';pending?:DeviceCommand}{
  const pending=commands.find(c=>c.device_id===d.id&&(c.status==='pending'||c.status==='delivered'));
  const stale=!d.last_sync_at||now-Date.parse(d.last_sync_at)>10*60000;
- if(d.status==='unlinking')return {label:'Unlink pending',tone:'warn',pending};
+ if(d.status==='unlinking')return {label:tr('familyDevices.unlinkPending'),tone:'warn',pending};
  if(pending){
-  if(stale&&now-Date.parse(pending.created_at)>20000)return {label:'Waiting for device connection',tone:'warn',pending};
-  const label=pending.type==='START_SESSION'?(pending.status==='pending'?'Connecting':'Starting timer'):pending.type==='EXTEND_SESSION'?'Updating timer':pending.type==='END_SESSION'||pending.type==='LOCK_APPS'?'Lock pending':pending.type==='UNLOCK_APPS'?'Updating':'Connecting';
+  if(stale&&now-Date.parse(pending.created_at)>20000)return {label:tr('familyDevices.waitingForConnection'),tone:'warn',pending};
+  const label=pending.type==='START_SESSION'?(pending.status==='pending'?tr('familyDevices.connecting'):tr('familyDevices.startingTimer')):pending.type==='EXTEND_SESSION'?tr('familyDevices.updatingTimer'):pending.type==='END_SESSION'||pending.type==='LOCK_APPS'?tr('familyDevices.lockPending'):pending.type==='UNLOCK_APPS'?tr('familyDevices.updating'):tr('familyDevices.connecting');
   return {label,tone:'busy',pending};
  }
- if(d.auth_status!=='approved')return {label:'Authorization required',tone:'warn'};
- if(sessions.some(s=>s.family_device_id===d.id&&Date.parse(s.deadline_at)>now))return {label:'Timer active',tone:'busy'};
- if(stale&&d.last_sync_at&&now-Date.parse(d.last_sync_at)>60*60000)return {label:'Device unavailable',tone:'warn'};
- if(d.restricted)return {label:'Apps locked',tone:'ok'};
- return {label:'Ready',tone:'ok'};
+ if(d.auth_status!=='approved')return {label:tr('familyDevices.authRequired'),tone:'warn'};
+ if(sessions.some(s=>s.family_device_id===d.id&&Date.parse(s.deadline_at)>now))return {label:tr('familyDevices.timerActive'),tone:'busy'};
+ if(stale&&d.last_sync_at&&now-Date.parse(d.last_sync_at)>60*60000)return {label:tr('familyDevices.deviceUnavailable'),tone:'warn'};
+ if(d.restricted)return {label:tr('familyDevices.appsLocked'),tone:'ok'};
+ return {label:tr('familyDevices.ready'),tone:'ok'};
 }
 
 export type DeviceOption={id:string;name:string;tablet?:boolean;busy?:string;note?:string};
@@ -113,24 +114,24 @@ export function DeviceSelect({options,selected,defaultId,onSelect}:{options:Devi
  if(options.length<2)return null;
  const cur=options.find(o=>o.id===selected)||options[0];
  const icon=(o:DeviceOption)=><View style={s.optIcon}><Ionicons name={o.tablet?'tablet-portrait-outline':'phone-portrait-outline'} size={20} color={T.primary}/></View>;
- const status=(o:DeviceOption)=><Text style={[s.optSub,!!o.busy&&{color:WARN,fontWeight:'700'}]} numberOfLines={1}>{o.busy||o.note||'Available'}</Text>;
+ const status=(o:DeviceOption)=><Text style={[s.optSub,!!o.busy&&{color:WARN,fontWeight:'700'}]} numberOfLines={1}>{o.busy||o.note||tr('familyDevices.available')}</Text>;
  return <>
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Device: '+cur.name+(cur.busy?', '+cur.busy:'')+'. Change device'} onPress={()=>setOpen(true)} style={s.select}>
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel={cur.busy ? tr('familyDevices.deviceSelectA11yBusy', {name: cur.name, busy: cur.busy}) : tr('familyDevices.deviceSelectA11y', {name: cur.name})} onPress={()=>setOpen(true)} style={s.select}>
    {icon(cur)}
    <View style={{flex:1}}><Text style={s.optName} numberOfLines={1}>{cur.name}</Text>{status(cur)}</View>
-   <Text style={s.selectLink}>Change</Text>
+   <Text style={s.selectLink}>{tr('familyDevices.change')}</Text>
    <Ionicons name="chevron-down" size={18} color={T.primary}/>
   </TouchableOpacity>
   <Modal visible={open} transparent animationType="slide" onRequestClose={()=>setOpen(false)}>
    <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'}}>
-    <TouchableOpacity style={StyleSheet.absoluteFill} onPress={()=>setOpen(false)} accessibilityLabel="Close"/>
-    <SwipeSheet onClose={()=>setOpen(false)} style={{maxHeight:'85%'}}><View style={s.sheet} accessibilityRole="radiogroup" accessibilityLabel="Device">
+    <TouchableOpacity style={StyleSheet.absoluteFill} onPress={()=>setOpen(false)} accessibilityLabel={tr('common.close')}/>
+    <SwipeSheet onClose={()=>setOpen(false)} style={{maxHeight:'85%'}}><View style={s.sheet} accessibilityRole="radiogroup" accessibilityLabel={tr('familyDevices.device')}>
      <View style={s.grabber}/>
-     <Text style={s.sheetTitle}>Choose a device</Text>
+     <Text style={s.sheetTitle}>{tr('familyDevices.chooseDevice')}</Text>
      <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{flexGrow:0}} contentContainerStyle={{gap:10}}>
      {options.map(o=>{const on=o.id===selected;return <TouchableOpacity key={o.id} accessibilityRole="radio" accessibilityState={{selected:on}} onPress={()=>{onSelect(o.id);setOpen(false)}} style={[s.opt,on&&s.optOn]}>
       {icon(o)}
-      <View style={{flex:1}}><Text style={s.optName} numberOfLines={1}>{o.name}{o.id===defaultId?' · Default':''}</Text>{status(o)}</View>
+      <View style={{flex:1}}><Text style={s.optName} numberOfLines={1}>{o.name}{o.id===defaultId?tr('familyDevices.defaultSuffix'):''}</Text>{status(o)}</View>
       {on?<Ionicons name="checkmark-circle" size={24} color={T.primary}/>:null}
      </TouchableOpacity>})}
      </ScrollView>
@@ -146,7 +147,7 @@ export function deviceOrder(devices:FamilyDevice[],defaultId:string):string[]{
  return defaultId===PHONE?[PHONE,...ids]:[...ids.filter(id=>id===defaultId),...ids.filter(id=>id!==defaultId),PHONE];
 }
 
-export const THIS_PHONE={id:PHONE,name:'This iPhone',device_type:'iphone'} as unknown as FamilyDevice;
+export const THIS_PHONE=()=>({id:PHONE,name:tr('familyDevices.thisIphone'),device_type:'iphone'} as unknown as FamilyDevice);
 
 /** Scrolls a name that's too long for its card back and forth. */
 function Marquee({text,style,width=60}:{text:string;style:any;width?:number}){
@@ -166,22 +167,22 @@ export function FamilyDevicesScreen({childName,onStart,selectedId,adding,onAddDo
  const d=devices.find(x=>x.id===id);
  const [phoneState,setPhoneState]=useState<BreakState|null>(()=>getBreakState());
  useEffect(()=>{const sub=onBreakState(setPhoneState);return()=>sub.remove()},[]);
- const phoneSend=(a:'lock'|'unlock')=>{const r=sendBreakCommand(a);if(r.state)setPhoneState(r.state);if(!r.ok)Alert.alert('This iPhone',r.error||'Something went wrong. Please try again.')};
+ const phoneSend=(a:'lock'|'unlock')=>{const r=sendBreakCommand(a);if(r.state)setPhoneState(r.state);if(!r.ok)Alert.alert(tr('familyDevices.thisIphone'),r.error||tr('familyDevices.somethingWentWrong'))};
  return <View style={{gap:14}}>
   {adding?<AddDevice onDone={()=>onAddDone?.()}/>:null}
   {!loaded?<ActivityIndicator color={T.primary}/>:null}
   {!adding?d?<DeviceCard device={d} isDefault={defaultId===d.id} commands={commands} sessions={sessions} now={now} childName={childName} onOpen={()=>setSheet(d.id)} onStart={onStart}/>:<>
-  <DeviceHero name="This iPhone" a11y={'This iPhone'+(defaultId===PHONE?', default':'')}
-   pill={defaultId===PHONE?<DefaultPill/>:<TouchableOpacity accessibilityRole="button" accessibilityLabel="Make This iPhone the default device" onPress={()=>void rpc('family_device_clear_default',{}).catch(e=>Alert.alert('Family Devices',e.message))} style={s.textBtn}><Text style={s.link}>Make default</Text></TouchableOpacity>}
+  <DeviceHero name={tr('familyDevices.thisIphone')} a11y={defaultId === PHONE ? tr('familyDevices.thisIphoneDefaultA11y') : tr('familyDevices.thisIphone')}
+   pill={defaultId===PHONE?<DefaultPill/>:<TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyDevices.makeThisIphoneDefault')} onPress={()=>void rpc('family_device_clear_default',{}).catch(e=>Alert.alert(tr('familyDevices.familyDevicesTitle'),e.message))} style={s.textBtn}><Text style={s.link}>{tr('familyDevices.makeDefault')}</Text></TouchableOpacity>}
    tone={phoneState?.manualLock?'locked':phoneState?.session?.status==='active'?'running':'ok'}
    progress={phoneState?.session?.status==='active'?Math.max(0,(phoneState.session.deadline*1000-now)/(phoneState.session.grantedSeconds*1000)):undefined}
    initial={phoneState?.session?.status==='active'?childName(phoneState.session.childId).slice(0,1).toUpperCase():undefined}
-   status={phoneState?.manualLock?{icon:'lock-closed',color:'#7A4FE0',text:'Apps locked'}:phoneState?.session?.status==='active'?{icon:'timer',color:T.primary,text:childName(phoneState.session.childId)+'’s break · '+Math.max(1,Math.ceil((phoneState.session.deadline*1000-now)/60000))+' min left'}:{icon:'checkmark-circle',color:OK,text:'Available'}}
-   action={phoneState?.manualLock?<LockButton mode="unlock" note="The apps you picked stay locked until you tap Unlock" onPress={()=>phoneSend('unlock')}/>
-    :phoneState?.session?.status==='active'?<LockButton mode="disabled" note={'You can lock apps once '+childName(phoneState.session.childId)+'’s break ends'}/>
-    :<LockButton mode="lock" note="Locks the apps you picked until you unlock" onPress={()=>phoneSend('lock')}/>}/>
+   status={phoneState?.manualLock?{icon:'lock-closed',color:'#7A4FE0',text:tr('familyDevices.appsLocked')}:phoneState?.session?.status==='active'?{icon:'timer',color:T.primary,text:tr('familyDevices.childBreakMinLeft', {name: childName(phoneState.session.childId), count: Math.max(1, Math.ceil((phoneState.session.deadline * 1000 - now) / 60000))})}:{icon:'checkmark-circle',color:OK,text:tr('familyDevices.available')}}
+   action={phoneState?.manualLock?<LockButton mode="unlock" note={tr('familyDevices.appsLockedNote')} onPress={()=>phoneSend('unlock')}/>
+    :phoneState?.session?.status==='active'?<LockButton mode="disabled" note={tr('familyDevices.lockAppsAfterBreak', {name: childName(phoneState.session.childId)})}/>
+    :<LockButton mode="lock" note={tr('familyDevices.lockAppsNote')} onPress={()=>phoneSend('lock')}/>}/>
   </>:null}
-  {loaded&&!devices.length&&!adding?<Text style={s.sub}>No family devices yet. On the iPad, install MoodPals and tap “Link as a Family Device.”</Text>:null}
+  {loaded&&!devices.length&&!adding?<Text style={s.sub}>{tr('familyDevices.emptyPrompt')}</Text>:null}
   <Modal visible={!!open} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setSheet(null)}>
    <ScrollView automaticallyAdjustKeyboardInsets style={{flex:1,backgroundColor:T.background}} contentContainerStyle={{padding:20,paddingBottom:48,gap:14}} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
     <View style={s.grabber}/>
@@ -198,27 +199,27 @@ export function DeviceDock({devices,defaultId,sessions,selected,adding,onSelect,
  useEffect(()=>{if(!sessions.length)return;const t=setInterval(()=>tick(n=>n+1),5000);return()=>clearInterval(t)},[sessions.length]);
  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginTop:4}} contentContainerStyle={{gap:10,paddingVertical:4,paddingHorizontal:2}}>
   {order.map(id=>{
-   const d=devices.find(x=>x.id===id),on=!adding&&id===cur,name=d?d.name:'This iPhone';
+   const d=devices.find(x=>x.id===id),on=!adding&&id===cur,name=d?d.name:tr('familyDevices.thisIphone');
    const run=d?sessions.find(x=>x.family_device_id===d.id&&Date.parse(x.deadline_at)>now):undefined;
    const frac=run?Math.min(1,(Date.parse(run.deadline_at)-now)/1000/Math.max(1,run.granted_seconds)):null;
    const color=frac===null?T.primary:frac<=.2?'#E5484D':frac<=.5?'#F2A93B':T.primary,r=21,cc=2*Math.PI*r;
-   return <TouchableOpacity key={id} accessibilityRole="button" accessibilityLabel={name+(frac!==null?', timer running':'')+(defaultId===id?', default':'')} accessibilityState={{selected:on}} onPress={()=>onSelect(id)} style={[s.dockCard,on&&{backgroundColor:T.primary,shadowColor:'#1F7E5A'}]}>
+   return <TouchableOpacity key={id} accessibilityRole="button" accessibilityLabel={name+(frac !== null ? tr('familyDevices.timerRunningSuffix') : '') + (defaultId === id ? tr('familyDevices.defaultCommaSuffix') : '')} accessibilityState={{selected:on}} onPress={()=>onSelect(id)} style={[s.dockCard,on&&{backgroundColor:T.primary,shadowColor:'#1F7E5A'}]}>
     <View style={{width:48,height:48,alignItems:'center',justifyContent:'center'}}>
      {frac!==null?<Svg width={48} height={48} style={StyleSheet.absoluteFill}><Circle cx={24} cy={24} r={r} stroke={on?'rgba(255,255,255,.35)':color+'33'} strokeWidth={3.5} fill="none"/><Circle cx={24} cy={24} r={r} stroke={on?'#fff':color} strokeWidth={3.5} fill="none" strokeLinecap="round" strokeDasharray={cc+' '+cc} strokeDashoffset={cc*(1-frac)} transform="rotate(-90 24 24)"/></Svg>:null}
      <DeviceArt tablet={d?.device_type==='ipad'} height={frac===null?44:30}/>
     </View>
     <Marquee text={name} width={70} style={[s.dockName,{color:on?'#fff':T.ink}]}/>
    </TouchableOpacity>})}
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel={adding?'Close add device':'Add device'} onPress={onAdd} style={[s.dockCard,{borderStyle:'dashed',borderWidth:2,backgroundColor:'transparent',shadowOpacity:0,borderColor:adding?T.primary:'#C9D6CF'}]}>
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel={adding?tr('familyDevices.closeAddDevice'):tr('familyDevices.addDevice')} onPress={onAdd} style={[s.dockCard,{borderStyle:'dashed',borderWidth:2,backgroundColor:'transparent',shadowOpacity:0,borderColor:adding?T.primary:'#C9D6CF'}]}>
    <View style={{width:46,height:46,borderRadius:23,backgroundColor:'#E4F6EA',alignItems:'center',justifyContent:'center'}}><Ionicons name={adding?'close':'add'} size={26} color={T.primary}/></View>
-   <Text style={[s.dockName,{color:T.ink}]}>{adding?'Close':'Add'}</Text>
+   <Text style={[s.dockName,{color:T.ink}]}>{adding?tr('common.close'):tr('familyDevices.add')}</Text>
   </TouchableOpacity>
  </ScrollView>;
 }
 
 const OK='#2FB574',PAUSED='#C2413A';
 const seen=(d:FamilyDevice,now:number)=>lastSeen(d,now).replace(/^Seen /,'');
-function DefaultPill(){return <View style={s.pill}><Text style={s.pillText}>Default</Text></View>}
+function DefaultPill(){return <View style={s.pill}><Text style={s.pillText}>{tr('familyDevices.defaultPill')}</Text></View>}
 function StatusLine({icon,color,text,busy}:{icon:string;color:string;text:string;busy?:boolean}){
  return <View style={s.statusLine}>{busy?<ActivityIndicator size="small" color={WARN}/>:<Ionicons name={icon as any} size={16} color={color}/>}<Text style={s.statusText} numberOfLines={2}>{text}</Text></View>;
 }
@@ -254,30 +255,30 @@ export function DeviceCard({device:d,isDefault,commands,sessions,now,childName,o
   setExpect({locked:target,at:Date.now()});setError('');
   void deviceCommand(d.id,target?'LOCK_APPS':'UNLOCK_APPS').catch(()=>setExpect(null));
  };
- const addTime=()=>ActionSheetIOS.showActionSheetWithOptions({title:'Add time for '+childName(session!.child_id),options:['+15 min','+30 min','+1 hour','Cancel'],cancelButtonIndex:3},i=>{const m=[15,30,60][i];if(m)void send('EXTEND_SESSION',{minutes:m})});
- const left=session?Math.max(1,Math.ceil((Date.parse(session.deadline_at)-now)/60000))+' min left':'';
- const status=sending?{icon:'',color:WARN,text:'Sending…',busy:true}
-  :st.pending?{icon:'',color:WARN,text:st.label==='Waiting for device connection'?'Waiting for '+d.name+' to connect':'Waiting for '+d.name+'…',busy:true}
-  :d.status==='unlinking'?{icon:'alert-circle',color:WARN,text:'Removing · waiting for the device'}
+ const addTime=()=>ActionSheetIOS.showActionSheetWithOptions({title:tr('familyDevices.addTimeForChild', {name: childName(session!.child_id)}),options:[tr('familyDevices.plus15Min'),tr('familyDevices.plus30Min'),tr('familyDevices.plus1Hour'),tr('common.cancel')],cancelButtonIndex:3},i=>{const m=[15,30,60][i];if(m)void send('EXTEND_SESSION',{minutes:m})});
+ const left=session?tr('familyDevices.minLeft', {count: Math.max(1, Math.ceil((Date.parse(session.deadline_at) - now) / 60000))}):'';
+ const status=sending?{icon:'',color:WARN,text:tr('familyDevices.sending'),busy:true}
+  :st.pending?{icon:'',color:WARN,text:st.label===tr('familyDevices.waitingForConnection')?tr('familyDevices.waitingForDeviceToConnect', {name: d.name}) : tr('familyDevices.waitingForDevice', {name: d.name}),busy:true}
+  :d.status==='unlinking'?{icon:'alert-circle',color:WARN,text:tr('familyDevices.removingWaiting')}
   :session?{icon:'timer-outline',color:T.primary,text:childName(session.child_id)+' · '+left}
-  :!ready?{icon:'alert-circle',color:WARN,text:d.auth_status==='approved'?'Choose apps to pause on the device':'Finish Screen Time setup on the device'}
-  :st.label==='Device unavailable'?{icon:'cloud-offline-outline',color:WARN,text:'Offline · '+seen(d,now)}
-  :locked?{icon:'lock-closed',color:PAUSED,text:'Apps locked · '+seen(d,now)}
-  :{icon:'checkmark-circle',color:OK,text:'Available · '+seen(d,now)};
+  :!ready?{icon:'alert-circle',color:WARN,text:d.auth_status==='approved'?tr('familyDevices.chooseAppsToPause'):tr('familyDevices.finishScreenTimeSetup')}
+  :st.label===tr('familyDevices.deviceUnavailable')?{icon:'cloud-offline-outline',color:WARN,text:tr('familyDevices.offlineWithSeen', {seen: seen(d, now)})}
+  :locked?{icon:'lock-closed',color:PAUSED,text:tr('familyDevices.appsLockedWithSeen', {seen: seen(d, now)})}
+  :{icon:'checkmark-circle',color:OK,text:tr('familyDevices.availableWithSeen', {seen: seen(d, now)})};
  const pendingStart=st.pending?.type==='START_SESSION'?st.pending:undefined;
  const who=session?childName(session.child_id):'';
- const tone=session?'running':locked&&ready?'locked':!ready||d.status!=='active'||st.label==='Device unavailable'?'warn':'ok';
- const shown=session?{...status,text:who+'’s break · '+left}:locked&&ready&&!st.pending&&!sending?{...status,color:'#7A4FE0'}:status;
- const action=sending||d.status!=='active'?null:pendingStart?<View style={s.actions}><ActionBtn label="Cancel" icon="close" onPress={()=>{setSending(true);void cancelDeviceCommand(pendingStart.id).catch(e=>setError(e.message)).finally(()=>setSending(false))}}/></View>
+ const tone=session?'running':locked&&ready?'locked':!ready||d.status!=='active'||st.label===tr('familyDevices.deviceUnavailable')?'warn':'ok';
+ const shown=session?{...status,text:tr('familyDevices.childBreakStatus', {name: who, left})}:locked&&ready&&!st.pending&&!sending?{...status,color:'#7A4FE0'}:status;
+ const action=sending||d.status!=='active'?null:pendingStart?<View style={s.actions}><ActionBtn label={tr('common.cancel')} icon="close" onPress={()=>{setSending(true);void cancelDeviceCommand(pendingStart.id).catch(e=>setError(e.message)).finally(()=>setSending(false))}}/></View>
   :st.pending||!ready?null
-  :session?<LockButton mode="disabled" note={'You can lock apps once '+who+'’s break ends'}/>
-  :locked?<LockButton mode="unlock" note="The apps you picked stay locked until you tap Unlock" onPress={toggleLock}/>
-  :<LockButton mode="lock" note="Locks the apps you picked until you unlock" onPress={toggleLock}/>;
+  :session?<LockButton mode="disabled" note={tr('familyDevices.lockAppsAfterBreak', {name: who})}/>
+  :locked?<LockButton mode="unlock" note={tr('familyDevices.appsLockedNote')} onPress={toggleLock}/>
+  :<LockButton mode="lock" note={tr('familyDevices.lockAppsNote')} onPress={toggleLock}/>;
  return <View style={[{gap:10},width?{width}:null]}>
   <DeviceHero tablet={d.device_type==='ipad'} name={d.name} pill={isDefault?<DefaultPill/>:null} status={shown as any} tone={tone} onPress={onOpen}
    progress={session?Math.max(0,(Date.parse(session.deadline_at)-now)/(session.granted_seconds*1000)):undefined} initial={session?who.slice(0,1).toUpperCase():undefined}
-   a11y={d.name+(isDefault?', default':'')+', '+shown.text+'. Device settings'} action={action}/>
-  {failed&&!st.pending&&failed.type!=='LOCK_APPS'&&failed.type!=='UNLOCK_APPS'?<Text style={[s.sub,{color:PAUSED}]}>{failed.error||'The device couldn’t do that.'}</Text>:null}
+   a11y={isDefault ? tr('familyDevices.deviceDefaultSettingsA11y', {name: d.name, status: shown.text}) : tr('familyDevices.deviceSettingsA11y', {name: d.name, status: shown.text})} action={action}/>
+  {failed&&!st.pending&&failed.type!=='LOCK_APPS'&&failed.type!=='UNLOCK_APPS'?<Text style={[s.sub,{color:PAUSED}]}>{failed.error||tr('familyDevices.deviceCouldNotDoThat')}</Text>:null}
   {error?<Text style={[s.sub,{color:PAUSED}]}>{error}</Text>:null}
  </View>;
 }
@@ -293,25 +294,25 @@ function DeviceSettings({device,isDefault,now,onBack,onClose,backLabel}:{device:
  useEffect(()=>setName(device.name),[device.name]);
  const act=async(fn:()=>Promise<unknown>)=>{setBusy(true);setError('');try{await fn()}catch(e:any){setError(e.message)}finally{setBusy(false)}};
  const rename=()=>{const n=name.trim();if(!n){setName(device.name);return}if(n!==device.name)void act(()=>rpc('family_device_rename',{p_device:device.id,p_name:n}))};
- const guard=async()=>{if(!await authenticateGuardian('Remove '+device.name))throw Error('Confirm with Face ID or your passcode to remove a device.')};
- const remove=()=>Alert.alert('Remove '+device.name+'?','MoodPals pauses on it are lifted when it next connects. History is kept.',[{text:'Cancel',style:'cancel'},{text:'Remove',style:'destructive',onPress:()=>void act(async()=>{await guard();await deviceCommand(device.id,'UNLINK_DEVICE')})}]);
- const forceRemove=()=>Alert.alert('Remove now?','Use this if the device is lost or offline. Write down its recovery code first: '+device.recovery_code+'. Enter it on the device under Parent recovery to lift its pauses.',[{text:'Cancel',style:'cancel'},{text:'Remove now',style:'destructive',onPress:()=>void act(async()=>{await guard();await rpc('family_device_remove',{p_device:device.id})})}]);
- const screenTime=device.auth_status==='approved'?(device.auth_kind==='child'?'Family Sharing child':'This device'):device.auth_status==='denied'?'Not allowed':'Not set up';
+ const guard=async()=>{if(!await authenticateGuardian(tr('familyDevices.removeDeviceAuthPrompt', {name: device.name})))throw Error(tr('familyDevices.confirmAuthToRemove'))};
+ const remove=()=>Alert.alert(tr('familyDevices.removeDevicePrompt', {name: device.name}),tr('familyDevices.removeDeviceConfirmMsg'),[{text:tr('common.cancel'),style:'cancel'},{text:tr('familyDevices.remove'),style:'destructive',onPress:()=>void act(async()=>{await guard();await deviceCommand(device.id,'UNLINK_DEVICE')})}]);
+ const forceRemove=()=>Alert.alert(tr('familyDevices.forceRemoveTitle'),tr('familyDevices.forceRemoveMsg', {code: device.recovery_code}),[{text:tr('common.cancel'),style:'cancel'},{text:tr('familyDevices.removeNow'),style:'destructive',onPress:()=>void act(async()=>{await guard();await rpc('family_device_remove',{p_device:device.id})})}]);
+ const screenTime=device.auth_status==='approved'?(device.auth_kind==='child'?tr('familyDevices.familySharingChild'):tr('familyDevices.thisDevice')):device.auth_status==='denied'?tr('familyDevices.notAllowed'):tr('familyDevices.notSetUp');
  return <View style={{gap:14}}>
   {backLabel?<TouchableOpacity accessibilityRole="button" onPress={onBack} style={s.back}><Ionicons name="chevron-back" size={20} color={T.primary}/><Text style={s.backText}>{backLabel}</Text></TouchableOpacity>:null}
-  <View style={{flexDirection:'row',alignItems:'center',gap:12}}><IconTile icon={device.device_type==='ipad'?'tablet-landscape':'phone-portrait'} color="#4A8CFF" size={52}/><Text style={[s.title,{flex:1}]} accessibilityRole="header" numberOfLines={1}>{device.name}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={onClose} style={s.closeBtn}><Ionicons name="close" size={22} color={T.ink}/></TouchableOpacity></View>
+  <View style={{flexDirection:'row',alignItems:'center',gap:12}}><IconTile icon={device.device_type==='ipad'?'tablet-landscape':'phone-portrait'} color="#4A8CFF" size={52}/><Text style={[s.title,{flex:1}]} accessibilityRole="header" numberOfLines={1}>{device.name}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('common.close')} onPress={onClose} style={s.closeBtn}><Ionicons name="close" size={22} color={T.ink}/></TouchableOpacity></View>
   <View style={s.group}>
-   <SettingRow label="Name"><TextInput style={s.setInput} value={name} onChangeText={setName} onEndEditing={rename} returnKeyType="done" maxLength={60} editable={!busy} accessibilityLabel="Device name"/></SettingRow>
-   <SettingRow label="Default device" last><Switch value={isDefault} disabled={busy} trackColor={{true:T.primary}} onValueChange={v=>void act(()=>v?rpc('family_device_set_default',{p_device:device.id}):rpc('family_device_clear_default',{}))} accessibilityLabel="Default device"/></SettingRow>
+   <SettingRow label={tr('familyDevices.name')}><TextInput style={s.setInput} value={name} onChangeText={setName} onEndEditing={rename} returnKeyType="done" maxLength={60} editable={!busy} accessibilityLabel={tr('familyDevices.deviceName')}/></SettingRow>
+   <SettingRow label={tr('familyDevices.defaultDevice')} last><Switch value={isDefault} disabled={busy} trackColor={{true:T.primary}} onValueChange={v=>void act(()=>v?rpc('family_device_set_default',{p_device:device.id}):rpc('family_device_clear_default',{}))} accessibilityLabel={tr('familyDevices.defaultDevice')}/></SettingRow>
   </View>
   <View style={s.group}>
-   <SettingRow label="Screen Time" value={screenTime}/>
-   <SettingRow label="Apps to pause" value={device.selection_count?String(device.selection_count):'None chosen'}/>
-   <SettingRow label="Connection" value={lastSeen(device,now)} last><TouchableOpacity accessibilityRole="button" disabled={busy} onPress={()=>void act(()=>deviceCommand(device.id,'REQUEST_STATUS'))} style={s.textBtn}><Text style={s.link}>Check</Text></TouchableOpacity></SettingRow>
+   <SettingRow label={tr('familyDevices.screenTime')} value={screenTime}/>
+   <SettingRow label={tr('familyDevices.appsToPause')} value={device.selection_count?String(device.selection_count):tr('familyDevices.noneChosen')}/>
+   <SettingRow label={tr('familyDevices.connection')} value={lastSeen(device,now)} last><TouchableOpacity accessibilityRole="button" disabled={busy} onPress={()=>void act(()=>deviceCommand(device.id,'REQUEST_STATUS'))} style={s.textBtn}><Text style={s.link}>{tr('familyDevices.check')}</Text></TouchableOpacity></SettingRow>
   </View>
-  <View style={s.group}><SettingRow label="Recovery code" value={device.recovery_code} last/></View>
-  <Text style={s.groupNote}>For the device's Parent recovery.</Text>
-  <View style={s.group}>{device.status==='unlinking'?<SettingRow label="Remove now" danger last onPress={busy?undefined:forceRemove}/>:<SettingRow label="Remove device" danger last onPress={busy?undefined:remove}/>}</View>
+  <View style={s.group}><SettingRow label={tr('familyDevices.recoveryCode')} value={device.recovery_code} last/></View>
+  <Text style={s.groupNote}>{tr('familyDevices.recoveryCodeNote')}</Text>
+  <View style={s.group}>{device.status==='unlinking'?<SettingRow label={tr('familyDevices.removeNow')} danger last onPress={busy?undefined:forceRemove}/>:<SettingRow label={tr('familyDevices.removeDevice')} danger last onPress={busy?undefined:remove}/>}</View>
   {busy?<ActivityIndicator color={T.primary}/>:null}
   {error?<Text style={[s.sub,{color:PAUSED}]}>{error}</Text>:null}
  </View>;
@@ -324,27 +325,27 @@ function AddDevice({onDone}:{onDone:()=>void}){
   try{
    const {data,error:e}=await supabase.functions.invoke('watch-pairing',{body:{action:'approve_code',code,satellite:true}});
    let message=data?.error;
-   if(e||message){try{message=message||(await (e as any)?.context?.json())?.error}catch{}throw Error(message||'That code didn’t work. Check it and try again.')}
-   setDone(data?.deviceName||'Family device');familyDevicesChanged();
+   if(e||message){try{message=message||(await (e as any)?.context?.json())?.error}catch{}throw Error(message||tr('familyDevices.invalidCode'))}
+   setDone(data?.deviceName||tr('familyDevices.fallbackFamilyDevice'));familyDevicesChanged();
   }catch(x:any){setError(x.message)}finally{setBusy(false)}
  };
  if(done)return <View style={s.card}>
   <Text style={s.rowTitle}>Approve on {done}</Text>
-  <Text style={s.sub}>Tap Approve on the device to finish linking. It then shows up here. Next, set up Screen Time on it and choose the apps to pause.</Text>
-  <TouchableOpacity accessibilityRole="button" onPress={onDone} style={s.cta}><Text style={s.ctaText}>Done</Text></TouchableOpacity>
+  <Text style={s.sub}>{tr('familyDevices.approveInstructions')}</Text>
+  <TouchableOpacity accessibilityRole="button" onPress={onDone} style={s.cta}><Text style={s.ctaText}>{tr('common.done')}</Text></TouchableOpacity>
  </View>;
  return <View style={s.card}>
-  <Text style={s.rowTitle}>Enter the code shown on the device</Text>
-  <Text style={s.sub}>On the iPad or spare iPhone, open MoodPals and tap “Link as a Family Device.”</Text>
-  <TextInput style={s.code} value={code} onChangeText={t=>setCode(t.replace(/\D/g,'').slice(0,6))} keyboardType="number-pad" maxLength={6} placeholder="000000" placeholderTextColor="#B7C2BC" accessibilityLabel="Pairing code"/>
+  <Text style={s.rowTitle}>{tr('familyDevices.enterCodeTitle')}</Text>
+  <Text style={s.sub}>{tr('familyDevices.enterCodeSub')}</Text>
+  <TextInput style={s.code} value={code} onChangeText={t=>setCode(t.replace(/\D/g,'').slice(0,6))} keyboardType="number-pad" maxLength={6} placeholder="000000" placeholderTextColor="#B7C2BC" accessibilityLabel={tr('familyDevices.pairingCode')}/>
   {error?<Text style={[s.sub,{color:'#C2413A'}]}>{error}</Text>:null}
-  <TouchableOpacity accessibilityRole="button" disabled={busy||code.length!==6} onPress={()=>void submit()} style={[s.cta,(busy||code.length!==6)&&{opacity:.5}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={s.ctaText}>Link Device</Text>}</TouchableOpacity>
+  <TouchableOpacity accessibilityRole="button" disabled={busy||code.length!==6} onPress={()=>void submit()} style={[s.cta,(busy||code.length!==6)&&{opacity:.5}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={s.ctaText}>{tr('familyDevices.linkDevice')}</Text>}</TouchableOpacity>
  </View>;
 }
 
 /** Per-device totals for a set of session rows (recorded session time, not measured app use). */
 export function useDeviceNames(devices:FamilyDevice[]){
- return useMemo(()=>{const m=new Map<string,string>();devices.forEach(d=>m.set(d.id,d.name));return (id:string|null|undefined)=>id?m.get(id)||'Removed device':'This iPhone'},[devices]);
+ return useMemo(()=>{const m=new Map<string,string>();devices.forEach(d=>m.set(d.id,d.name));return (id:string|null|undefined)=>id?m.get(id)||tr('familyDevices.removedDevice'):tr('familyDevices.thisIphone')},[devices]);
 }
 
 const s=StyleSheet.create({

@@ -17,14 +17,14 @@ const purple='#6953CA',red='#C64F67';
 // Every mounted Family Watches list reloads when any screen adds or removes a profile.
 const listeners=new Set<()=>void>();
 export function familyProfilesChanged(){listeners.forEach(l=>l())}
-const DELETED_ITEMS=['Linked profile information','Mood history and mood events','Emoji reactions from this profile','Profile-specific notifications','Assigned Circle recipients','Watch pairing and sign-in credentials','Other data owned by this profile'];
+const DELETED_ITEMS=()=>([tr('familyWatches.deletedItemLinkedProfile'),tr('familyWatches.deletedItemMoodHistory'),tr('familyWatches.deletedItemEmojiReactions'),tr('familyWatches.deletedItemNotifications'),tr('familyWatches.deletedItemCircleRecipients'),tr('familyWatches.deletedItemWatchPairing'),tr('familyWatches.deletedItemOtherData')]);
 
 export async function familyCall(action:string,extra:Record<string,unknown>={}){
  const {data,error}=await supabase.functions.invoke('family-profiles',{body:{action,...extra}});
  if(error||data?.error){
   let message=data?.error;
   try{message=message||(await (error as any)?.context?.json())?.error}catch{}
-  throw Error(message||'Request failed. Check your connection and try again.');
+  throw Error(message||tr('familyWatches.requestFailed'));
  }
  return data;
 }
@@ -56,21 +56,22 @@ export default function FamilyWatches({reloadKey,onAdd}:{reloadKey:number;onAdd?
  useEffect(()=>{if(reloadKey)void load()},[reloadKey,load]);
  const full=profiles.length>=slots;
  return <View style={{gap:10}}>
-  <SectionHeader title="Family Watches" action="Add Family Watch" disabled={full&&(isPlus||slots>1)} onAction={()=>full?showPaywall('family'):onAdd?.()}/>
+  <SectionHeader title={tr('familyWatches.title')} action={tr('familyWatches.addFamilyWatch')} disabled={full&&(isPlus||slots>1)} onAction={()=>full?showPaywall('family'):onAdd?.()}/>
   <Text style={styles.sub}>Family Setup watches link as their own mood-only profile under your account. {profiles.length}/{slots} used.</Text>
   {notice?<Text style={[styles.sub,{color:'#2E8B57',fontWeight:'700'}]}>{notice}</Text>:null}
   {error?<Text style={[styles.sub,{color:red}]}>{error}</Text>:null}
   <View style={{gap:10}}>
    {loading&&profiles.length===0?<ActivityIndicator color={purple}/>:null}
-   {!loading&&profiles.length===0&&!error?<Text style={[styles.sub,{paddingVertical:8}]}>No family watches linked yet</Text>:null}
-   {profiles.map((p,i)=><WatchRow key={p.id} last={i===profiles.length-1} color={isWatchColor(p.watchColor)?p.watchColor:null} name={shortProfileName(p.name)} title={p.name} label={'Manage '+p.name}
-    lines={['Linked to '+shortProfileName(p.name),'Mood-only family watch',p.connected?'':'Watch not linked',isWatchColor(p.watchColor)?'':'Choose Watch Color in Manage']} onPress={()=>{setNotice('');setManaging(p)}}/>)}
+   {!loading&&profiles.length===0&&!error?<Text style={[styles.sub,{paddingVertical:8}]}>{tr('familyWatches.noWatchesLinked')}</Text>:null}
+   {profiles.map((p,i)=><WatchRow key={p.id} last={i===profiles.length-1} color={isWatchColor(p.watchColor)?p.watchColor:null} name={shortProfileName(p.name)} title={p.name} label={tr('familyWatches.manageProfileA11y', { name: p.name })}
+    lines={[tr('familyWatches.linkedToProfile', { name: shortProfileName(p.name) }),tr('familyWatches.moodOnlyFamilyWatch'),p.connected?'':tr('familyWatches.watchNotLinked'),isWatchColor(p.watchColor)?'':tr('familyWatches.chooseColorInManage')]} onPress={()=>{setNotice('');setManaging(p)}}/>)}
   </View>
-  {managing?<FamilyWatchEditor profile={managing} onClose={()=>setManaging(null)} onDeleted={async()=>{setManaging(null);await load();familyProfilesChanged();setNotice(managing.name+' was permanently removed.')}}/>:null}
+  {managing?<FamilyWatchEditor profile={managing} onClose={()=>setManaging(null)} onDeleted={async()=>{setManaging(null);await load();familyProfilesChanged();setNotice(tr('familyWatches.permanentlyRemovedNotice', { name: managing.name }))}}/>:null}
  </View>;
 }
 
 import WatchShareGroup from './WatchShareGroup';
+import {t as tr} from './i18n';
 export function ManageFamilyProfile({profile,onClose,onDeleted}:{profile:FamilyProfile;onClose:()=>void;onDeleted:()=>void|Promise<void>}){
  const [confirming,setConfirming]=useState(false),[typed,setTyped]=useState(''),[busy,setBusy]=useState(false),[error,setError]=useState('');
  const [color,setColor]=useState(isWatchColor(profile.watchColor)?profile.watchColor:null),[recoloring,setRecoloring]=useState(false);
@@ -90,47 +91,47 @@ export function ManageFamilyProfile({profile,onClose,onDeleted}:{profile:FamilyP
   setBusy(true);setError('');
   try{
    const d=await familyCall('remove',{profileId:profile.id,confirm:'DELETE'});
-   if(d?.deleted!==true)throw Error('Removal was not confirmed. Try again.');
+   if(d?.deleted!==true)throw Error(tr('familyWatches.removalNotConfirmed'));
    await onDeleted();
   }catch(e:any){setError(e.message)}
   finally{setBusy(false)}
  }
  return <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={busy?undefined:onClose}>
   <ScrollView ref={scroll} style={{backgroundColor:'#F4FAF6'}} contentContainerStyle={{padding:20,gap:12}} automaticallyAdjustKeyboardInsets keyboardShouldPersistTaps="handled">
-   <TouchableOpacity disabled={busy} onPress={onClose} accessibilityRole="button" style={{flexDirection:'row',alignItems:'center',gap:2}}><Ionicons name="chevron-back" size={22} color="#1D2B33"/><Text style={{color:'#1D2B33',fontWeight:'800',fontSize:16}}>Watches</Text></TouchableOpacity>
+   <TouchableOpacity disabled={busy} onPress={onClose} accessibilityRole="button" style={{flexDirection:'row',alignItems:'center',gap:2}}><Ionicons name="chevron-back" size={22} color="#1D2B33"/><Text style={{color:'#1D2B33',fontWeight:'800',fontSize:16}}>{tr('familyWatches.watchesBack')}</Text></TouchableOpacity>
    <View style={WATCH_HERO}><WatchImage color={color} name={shortProfileName(name)} width={130}/><Text style={styles.title}>{name}</Text></View>
    <View style={WATCH_CARD}>
-    <Text style={{color:'#6E7D86',fontSize:13}}>Profile  <Text style={{color:'#1D2B33',fontWeight:'700'}}>Family watch · mood only</Text></Text>
-    <Text style={{color:'#6E7D86',fontSize:13}}>Status  <Text style={{color:'#1D2B33',fontWeight:'700'}}>{profile.connected?'Linked':'Not linked'}{profile.lastSeenAt?' · last active '+new Date(profile.lastSeenAt).toLocaleDateString():''}</Text></Text>
-    <Text style={{color:'#6E7D86',fontSize:13}}>Latest mood  <Text style={{color:'#1D2B33',fontWeight:'700'}}>{profile.mood?moodLabel(profile.mood)+' · '+new Date(profile.moodAt||'').toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):'None yet'}</Text></Text>
-    <Text style={{color:'#6E7D86',fontSize:12,lineHeight:17}}>No heart rate, HRV, sleep, activity or other Health data is collected.</Text>
+    <Text style={{color:'#6E7D86',fontSize:13}}>{tr('familyWatches.profileLabel')}  <Text style={{color:'#1D2B33',fontWeight:'700'}}>{tr('familyWatches.familyWatchMoodOnly')}</Text></Text>
+    <Text style={{color:'#6E7D86',fontSize:13}}>{tr('familyWatches.statusLabel')}  <Text style={{color:'#1D2B33',fontWeight:'700'}}>{profile.connected?tr('familyWatches.statusLinked'):tr('familyWatches.statusNotLinked')}{profile.lastSeenAt ? ' · ' + tr('familyWatches.lastActiveDate', { date: new Date(profile.lastSeenAt).toLocaleDateString() }) : ''}</Text></Text>
+    <Text style={{color:'#6E7D86',fontSize:13}}>{tr('familyWatches.latestMoodLabel')}  <Text style={{color:'#1D2B33',fontWeight:'700'}}>{profile.mood?moodLabel(profile.mood)+' · '+new Date(profile.moodAt||'').toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'}):tr('familyWatches.noneYet')}</Text></Text>
+    <Text style={{color:'#6E7D86',fontSize:12,lineHeight:17}}>{tr('familyWatches.healthDataDisclaimer')}</Text>
    </View>
    <WatchShareGroup kind="family" id={profile.id}/>
-   {!renaming?<TouchableOpacity accessibilityRole="button" disabled={busy} onPress={()=>{setDraft(shortProfileName(name));setNameError('');setRenaming(true)}} style={WATCH_ROW}><Ionicons name="pencil-outline" size={20} color="#34B37E" style={{width:36,height:36,borderRadius:18,backgroundColor:'#E4F6EA',textAlign:'center',lineHeight:36,overflow:'hidden'}}/><Text style={{flex:1,fontWeight:'800',color:'#1D2B33'}}>Name</Text><Text style={{color:'#6E7D86'}}>{shortProfileName(name)}</Text><Ionicons name="chevron-forward" size={17} color="#6E7D86"/></TouchableOpacity>:
+   {!renaming?<TouchableOpacity accessibilityRole="button" disabled={busy} onPress={()=>{setDraft(shortProfileName(name));setNameError('');setRenaming(true)}} style={WATCH_ROW}><Ionicons name="pencil-outline" size={20} color="#34B37E" style={{width:36,height:36,borderRadius:18,backgroundColor:'#E4F6EA',textAlign:'center',lineHeight:36,overflow:'hidden'}}/><Text style={{flex:1,fontWeight:'800',color:'#1D2B33'}}>{tr('familyWatches.nameLabel')}</Text><Text style={{color:'#6E7D86'}}>{shortProfileName(name)}</Text><Ionicons name="chevron-forward" size={17} color="#6E7D86"/></TouchableOpacity>:
    <View style={styles.card} onLayout={e=>{renameY.current=e.nativeEvent.layout.y}}>
-    <Text style={[styles.sub,{fontWeight:'700'}]}>Name shown in your profile switcher and to your Circle</Text>
-    <TextInput value={draft} onChangeText={setDraft} maxLength={40} autoFocus autoCapitalize="words" returnKeyType="done" onSubmitEditing={()=>void saveName()} onFocus={()=>setTimeout(()=>scroll.current?.scrollTo({y:Math.max(0,renameY.current-16),animated:true}),300)} editable={!savingName} placeholder="Tristan" style={styles.input} accessibilityLabel="Watch name"/>
+    <Text style={[styles.sub,{fontWeight:'700'}]}>{tr('familyWatches.nameSubtext')}</Text>
+    <TextInput value={draft} onChangeText={setDraft} maxLength={40} autoFocus autoCapitalize="words" returnKeyType="done" onSubmitEditing={()=>void saveName()} onFocus={()=>setTimeout(()=>scroll.current?.scrollTo({y:Math.max(0,renameY.current-16),animated:true}),300)} editable={!savingName} placeholder={tr('familyWatches.namePlaceholder')} style={styles.input} accessibilityLabel={tr('familyWatches.watchNameA11y')}/>
     {nameError?<Text style={[styles.sub,{color:red}]}>{nameError}</Text>:null}
     <TouchableOpacity accessibilityRole="button" disabled={!draft.trim()||savingName} style={[styles.button,{opacity:draft.trim()&&!savingName?1:0.45}]} onPress={()=>void saveName()}>
-     {savingName?<ActivityIndicator color="white"/>:<Text style={styles.buttonText}>Save Name</Text>}
+     {savingName?<ActivityIndicator color="white"/>:<Text style={styles.buttonText}>{tr('familyWatches.saveName')}</Text>}
     </TouchableOpacity>
-    <TouchableOpacity disabled={savingName} onPress={()=>{setRenaming(false);setNameError('')}}><Text style={{color:purple,fontWeight:'800',textAlign:'center'}}>Cancel</Text></TouchableOpacity>
+    <TouchableOpacity disabled={savingName} onPress={()=>{setRenaming(false);setNameError('')}}><Text style={{color:purple,fontWeight:'800',textAlign:'center'}}>{tr('common.cancel')}</Text></TouchableOpacity>
    </View>}
-   {profile.connected?<TouchableOpacity accessibilityRole="button" onPress={()=>setRecoloring(true)} style={WATCH_ROW}><Ionicons name="color-palette-outline" size={20} color="#34B37E" style={{width:36,height:36,borderRadius:18,backgroundColor:'#E4F6EA',textAlign:'center',lineHeight:36,overflow:'hidden'}}/><Text style={{flex:1,fontWeight:'800',color:'#1D2B33'}}>Watch color</Text><Text style={{color:'#6E7D86'}}>{color?colorName(color):'Choose'}</Text><Ionicons name="chevron-forward" size={17} color="#6E7D86"/></TouchableOpacity>:null}
+   {profile.connected?<TouchableOpacity accessibilityRole="button" onPress={()=>setRecoloring(true)} style={WATCH_ROW}><Ionicons name="color-palette-outline" size={20} color="#34B37E" style={{width:36,height:36,borderRadius:18,backgroundColor:'#E4F6EA',textAlign:'center',lineHeight:36,overflow:'hidden'}}/><Text style={{flex:1,fontWeight:'800',color:'#1D2B33'}}>{tr('familyWatches.watchColor')}</Text><Text style={{color:'#6E7D86'}}>{color?colorName(color):tr('familyWatches.chooseColor')}</Text><Ionicons name="chevron-forward" size={17} color="#6E7D86"/></TouchableOpacity>:null}
    <WatchColorSheet visible={recoloring} name={shortProfileName(name)} initial={color} onSave={saveColor} onClose={()=>setRecoloring(false)}/>
-   {!confirming?<TouchableOpacity accessibilityRole="button" onPress={()=>setConfirming(true)} style={WATCH_DANGER}><Ionicons name="trash-outline" size={18} color={red}/><Text style={{color:red,fontWeight:'900',fontSize:15}}>Remove Family Watch</Text></TouchableOpacity>:
+   {!confirming?<TouchableOpacity accessibilityRole="button" onPress={()=>setConfirming(true)} style={WATCH_DANGER}><Ionicons name="trash-outline" size={18} color={red}/><Text style={{color:red,fontWeight:'900',fontSize:15}}>{tr('familyWatches.removeFamilyWatch')}</Text></TouchableOpacity>:
    <View style={[styles.card,{borderColor:'#F1C7D0'}]}>
     <Text style={{fontWeight:'900',color:red}}>Permanently remove {name}?</Text>
-    <Text style={styles.sub}>The watch is signed out first. Then this MoodPals data is permanently deleted:</Text>
-    {DELETED_ITEMS.map(i=><Text key={i} style={styles.sub}>• {i}</Text>)}
-    <Text style={styles.sub}>Your account, your own data, your other family watches and your Circle friends' accounts are not affected. Copies in MoodPals database backups can't be removed immediately and are erased when those backups expire. Purchases and subscriptions stay with your account.</Text>
-    <Text style={[styles.sub,{fontWeight:'700'}]}>Type DELETE to confirm.</Text>
-    <TextInput value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} placeholder="DELETE" editable={!busy} style={styles.input} accessibilityLabel="Type DELETE to confirm"/>
+    <Text style={styles.sub}>{tr('familyWatches.removeExplanation')}</Text>
+    {DELETED_ITEMS().map(i=><Text key={i} style={styles.sub}>• {i}</Text>)}
+    <Text style={styles.sub}>{tr('familyWatches.removeExplanationDetailed')}</Text>
+    <Text style={[styles.sub,{fontWeight:'700'}]}>{tr('familyWatches.typeDeleteToConfirm')}</Text>
+    <TextInput value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} placeholder="DELETE" editable={!busy} style={styles.input} accessibilityLabel={tr('familyWatches.typeDeleteToConfirmA11y')}/>
     {error?<Text style={[styles.sub,{color:red}]}>{error}</Text>:null}
     <TouchableOpacity disabled={typed!=='DELETE'||busy} style={[styles.button,{backgroundColor:red,opacity:typed==='DELETE'&&!busy?1:0.45}]} onPress={()=>void remove()}>
-     {busy?<ActivityIndicator color="white"/>:<Text style={styles.buttonText}>Permanently Remove</Text>}
+     {busy?<ActivityIndicator color="white"/>:<Text style={styles.buttonText}>{tr('familyWatches.permanentlyRemove')}</Text>}
     </TouchableOpacity>
-    <TouchableOpacity disabled={busy} onPress={()=>{setConfirming(false);setTyped('');setError('')}}><Text style={{color:purple,fontWeight:'800',textAlign:'center'}}>Cancel</Text></TouchableOpacity>
+    <TouchableOpacity disabled={busy} onPress={()=>{setConfirming(false);setTyped('');setError('')}}><Text style={{color:purple,fontWeight:'800',textAlign:'center'}}>{tr('common.cancel')}</Text></TouchableOpacity>
    </View>}
   </ScrollView>
  </Modal>;
@@ -150,8 +151,8 @@ function updatedLabel(at:string){
  const d=new Date(at),now=new Date(),time=d.toLocaleTimeString([],{hour:'numeric',minute:'2-digit'});
  const day=(x:Date)=>new Date(x.getFullYear(),x.getMonth(),x.getDate()).getTime();
  const diff=Math.round((day(now)-day(d))/86400000);
- if(diff===0)return 'Today '+time;
- if(diff===1)return 'Yesterday '+time;
+ if(diff===0)return tr('familyWatches.todayAtTime', { time });
+ if(diff===1)return tr('familyWatches.yesterdayAtTime', { time });
  return d.toLocaleDateString([],{weekday:'short',month:'short',day:'numeric'})+', '+time;
 }
 export function FamilyLocation({profileId,name,tick,requestFresh=false}:{profileId:string;name:string;tick:number;requestFresh?:boolean}){
@@ -185,7 +186,7 @@ export function FamilyLocation({profileId,name,tick,requestFresh=false}:{profile
   return()=>{live=false;if(timer)clearTimeout(timer)};
  },[profileId,requestFresh]);
  if(loc===undefined)return null;
- const note=fresh==='updating'?'Asking '+name+"'s watch for a new spot…":fresh==='done'?'Just updated from '+name+"'s watch.":'Location from '+name+"'s last mood change or when the app was opened.";
+ const note=fresh==='updating'?tr('familyWatches.askingWatchForSpot', { name }):fresh==='done'?tr('familyWatches.justUpdatedFromWatch', { name }):tr('familyWatches.locationFromLastMoodOrOpen', { name });
  const openFindMy=()=>{void Linking.openURL('findmy://').catch(()=>Linking.openURL('https://www.icloud.com/find')).catch(()=>{})};
  const openInMaps=()=>{if(loc)void Linking.openURL('https://maps.apple.com/?ll='+loc.latitude+','+loc.longitude+'&q='+encodeURIComponent(name)).catch(()=>{})};
  return <View style={[styles.card,{gap:10}]}>
@@ -196,14 +197,14 @@ export function FamilyLocation({profileId,name,tick,requestFresh=false}:{profile
     onMapClick={openInMaps} onMarkerClick={openInMaps}/>
   </View>:null}
   {loc?<Text style={[styles.sub,{fontWeight:'700',color:'#2E2A44'}]}>Last updated {updatedLabel(loc.recorded_at)}</Text>
-   :<Text style={[styles.sub,{fontWeight:'700',color:'#2E2A44'}]}>No location yet</Text>}
+   :<Text style={[styles.sub,{fontWeight:'700',color:'#2E2A44'}]}>{tr('familyWatches.noLocationYet')}</Text>}
    <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
    {fresh==='updating'?<ActivityIndicator size="small" color={purple}/>:null}
-   <Text style={[styles.sub,{flex:1}]}>{note}{loc&&Maps&&fresh!=='updating'?' Tap the map for the address and directions.':''}</Text>
+   <Text style={[styles.sub,{flex:1}]}>{note}{loc&&Maps&&fresh!=='updating'?' ' + tr('familyWatches.tapMapForDirections'):''}</Text>
   </View>
-  {fresh==='missed'?<Text accessibilityLiveRegion="polite" style={[styles.sub,{fontSize:13,color:'#9A95AE'}]}>Device offline</Text>:null}
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open Find My" onPress={openFindMy} style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,minHeight:44,borderRadius:22,backgroundColor:'#F1ECFF'}}>
-   <Ionicons name="locate" size={18} color={purple}/><Text style={{fontWeight:'900',color:purple,fontSize:15}}>Open Find My</Text>
+  {fresh==='missed'?<Text accessibilityLiveRegion="polite" style={[styles.sub,{fontSize:13,color:'#9A95AE'}]}>{tr('familyWatches.deviceOffline')}</Text>:null}
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyWatches.openFindMy')} onPress={openFindMy} style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,minHeight:44,borderRadius:22,backgroundColor:'#F1ECFF'}}>
+   <Ionicons name="locate" size={18} color={purple}/><Text style={{fontWeight:'900',color:purple,fontSize:15}}>{tr('familyWatches.openFindMy')}</Text>
   </TouchableOpacity>
  </View>;
 }
@@ -211,12 +212,12 @@ export function FamilyLocation({profileId,name,tick,requestFresh=false}:{profile
 /** "2 h ago" style time for a kid's latest mood. */
 export function moodAgo(at:string){
  const m=Math.max(0,Math.round((Date.now()-Date.parse(at))/60000));
- if(m<1)return 'Just now';
- if(m<60)return m+' min ago';
+ if(m<1)return tr('familyWatches.justNow');
+ if(m<60)return tr('familyWatches.minutesAgo', { count: m });
  const h=Math.round(m/60);
- if(h<24)return h+' h ago';
+ if(h<24)return tr('familyWatches.hoursAgo', { count: h });
  const d=Math.round(h/24);
- return d===1?'Yesterday':d+' days ago';
+ return d===1?tr('familyWatches.yesterday'):tr('familyWatches.daysAgo', { count: d });
 }
 
 // Kids' moods the parent hasn't looked at yet show a red dot (moods older than a day never do).
@@ -270,11 +271,11 @@ export function FamilyFaces({onOpen}:{onOpen:(childId:string)=>void}){
  },[]);
  if(!kids.length)return null;
  return <View style={[styles.card,{paddingVertical:14,gap:10}]}>
-  <Text style={{fontSize:17,fontWeight:'900',color:'#1D2B33'}} accessibilityRole="header">Family</Text>
+  <Text style={{fontSize:17,fontWeight:'900',color:'#1D2B33'}} accessibilityRole="header">{tr('familyWatches.familySection')}</Text>
   <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={{gap:14,paddingRight:4}}>
    {kids.map((k,i)=>{
     const p=profiles.find(x=>x.id===k.profile_user_id),fresh=isNew(p?.id,p?.moodAt),t=i%FACE_TINTS.length;
-    return <TouchableOpacity key={k.id} accessibilityRole="button" accessibilityLabel={k.name+(p?.mood?', feels '+moodLabel(p.mood)+(p.moodAt?', '+moodAgo(p.moodAt):''):'')+(fresh?', new mood':'')} accessibilityHint="Opens in Family" onPress={()=>onOpen(k.id)} style={{alignItems:'center',gap:5,width:64}}>
+    return <TouchableOpacity key={k.id} accessibilityRole="button" accessibilityLabel={tr('familyWatches.kidAvatarA11y', { name: k.name, mood: p?.mood ? tr('familyWatches.kidFeelsMood', { mood: moodLabel(p.mood), time: p.moodAt ? tr('familyWatches.commaTime', { time: moodAgo(p.moodAt) }) : '' }) : '', fresh: fresh ? tr('familyWatches.newMoodTag') : '' })} accessibilityHint={tr('familyWatches.opensInFamilyHint')} onPress={()=>onOpen(k.id)} style={{alignItems:'center',gap:5,width:64}}>
      <View style={{width:56,height:56,borderRadius:28,backgroundColor:FACE_TINTS[t],alignItems:'center',justifyContent:'center'}}>
       {p?.mood?<PalFace mood={p.mood} size={46}/>:<Text style={{fontSize:22,fontWeight:'900',color:FACE_INK[t]}}>{k.name.slice(0,1).toUpperCase()}</Text>}
       {fresh?<View style={{position:'absolute',right:1,top:1,width:14,height:14,borderRadius:7,backgroundColor:'#E5484D',borderWidth:2,borderColor:'#fff'}}/>:null}
@@ -299,7 +300,7 @@ export function KidMoodCard({profileId,name,onSignal,onChat,onScreenBreak,onLoca
   });
   return()=>{live=false};
  },[profileId,tick]);
- const action=(icon:any,label:string,color:string,tint:string,fn?:()=>void)=>fn?<TouchableOpacity key={label} accessibilityRole="button" accessibilityLabel={label+' for '+name} onPress={fn} style={{flex:1,height:42,borderRadius:21,backgroundColor:tint,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6}}>
+ const action=(icon:any,label:string,color:string,tint:string,fn?:()=>void)=>fn?<TouchableOpacity key={label} accessibilityRole="button" accessibilityLabel={tr('familyWatches.actionForNameA11y', { label, name })} onPress={fn} style={{flex:1,height:42,borderRadius:21,backgroundColor:tint,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6}}>
   <Ionicons name={icon} size={16} color={color}/>
   <Text style={{fontSize:13,fontWeight:'800',color}} numberOfLines={1}>{label}</Text>
  </TouchableOpacity>:null;
@@ -310,15 +311,15 @@ export function KidMoodCard({profileId,name,onSignal,onChat,onScreenBreak,onLoca
    </View>
    <View style={{flex:1,gap:3}}>
     <Text style={{fontSize:12,fontWeight:'800',color:'#7A6FA8'}}>{name} feels</Text>
-    <Text style={{fontSize:22,fontWeight:'900',color:'#271C49'}} numberOfLines={1}>{latest?moodLabel(latest.mood):latest===null?'No mood yet':' '}</Text>
+    <Text style={{fontSize:22,fontWeight:'900',color:'#271C49'}} numberOfLines={1}>{latest?moodLabel(latest.mood):latest===null?tr('familyWatches.noMoodYet'):' '}</Text>
     {latest?<Text style={styles.sub}>{moodAgo(latest.occurred_at)}</Text>:null}
    </View>
   </View>
   <View style={{flexDirection:'row',gap:8}}>
-   {action('heart','Signal','#E0567B','#FDE8EE',onSignal)}
-   {action('chatbubble-ellipses','Chat','#6953CA','#F1EEFB',onChat)}
-   {action('timer','Screen Break','#2E9A6B','#E4F6EA',onScreenBreak)}
-   {action('location','Location','#5B8DEF','#EAF1FF',onLocation)}
+   {action('heart',tr('familyWatches.signal'),'#E0567B','#FDE8EE',onSignal)}
+   {action('chatbubble-ellipses',tr('familyWatches.chat'),'#6953CA','#F1EEFB',onChat)}
+   {action('timer',tr('familyWatches.screenBreak'),'#2E9A6B','#E4F6EA',onScreenBreak)}
+   {action('location',tr('familyWatches.location'),'#5B8DEF','#EAF1FF',onLocation)}
   </View>
  </View>;
 }

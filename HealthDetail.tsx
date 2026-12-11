@@ -11,6 +11,7 @@ import {FREE_HEALTH_DAYS,PLUS_HEALTH_DAYS,usePlus} from './PlusStore';
 import {PlusBadge} from './TodayUpsell';
 import {PlusPaywallSheet} from './PlusPaywall';
 import {median,noiseLabel,sameDay,sleepQuality} from './StressEngine';
+import {t as tr} from './i18n';
 
 export type HealthKind='sleep'|'fitness'|'daylight'|'steps'|'mindfulness'|'noise';
 export type GoalKey='sleep'|'move'|'exercise'|'stand'|'daylight'|'steps'|'mindfulness';
@@ -22,13 +23,13 @@ const fmtNum=(v:number)=>Math.round(v).toLocaleString();
 
 export const GOAL_DEFAULTS:Record<GoalKey,number>={sleep:420,move:500,exercise:30,stand:12,daylight:20,steps:10000,mindfulness:10};
 const GOAL_INFO:Record<GoalKey,{label:string;step:number;min:number;max:number;fmt:(v:number)=>string}>={
- sleep:{label:'Sleep goal',step:30,min:240,max:720,fmt:hm},
- move:{label:'Move goal',step:10,min:50,max:2000,fmt:v=>v+' cal'},
- exercise:{label:'Exercise goal',step:5,min:5,max:240,fmt:v=>v+'m'},
- stand:{label:'Stand goal',step:1,min:1,max:24,fmt:v=>v+'h'},
- daylight:{label:'Daily goal',step:5,min:5,max:240,fmt:v=>v+'m'},
- steps:{label:'Daily goal',step:500,min:1000,max:50000,fmt:fmtNum},
- mindfulness:{label:'Daily goal',step:5,min:5,max:120,fmt:v=>v+'m'},
+ sleep:{label:tr('healthDetail.sleepGoal'),step:30,min:240,max:720,fmt:hm},
+ move:{label:tr('healthDetail.moveGoal'),step:10,min:50,max:2000,fmt:v=>v+tr('healthDetail.unitCal')},
+ exercise:{label:tr('healthDetail.exerciseGoal'),step:5,min:5,max:240,fmt:v=>v+'m'},
+ stand:{label:tr('healthDetail.standGoal'),step:1,min:1,max:24,fmt:v=>v+'h'},
+ daylight:{label:tr('healthDetail.dailyGoal'),step:5,min:5,max:240,fmt:v=>v+'m'},
+ steps:{label:tr('healthDetail.dailyGoal'),step:500,min:1000,max:50000,fmt:fmtNum},
+ mindfulness:{label:tr('healthDetail.dailyGoal'),step:5,min:5,max:120,fmt:v=>v+'m'},
 };
 
 const GOALS_KEY='moodpals-health-goals';
@@ -70,24 +71,24 @@ export const addDays=(d:Date,n:number)=>{const x=new Date(d);x.setDate(x.getDate
 export function dayValue(readings:Reading[],metric:Metric,day:Date){return readings.find(r=>r.metric===metric&&sameDay(new Date(r.recorded_at),day))?.value??null}
 
 const KIND:Record<HealthKind,{title:string;icon:React.ComponentProps<typeof Ionicons>['name'];color:string;tint:string;metric:Metric;goals:GoalKey[];fmt:(v:number)=>string}>={
- sleep:{title:'Sleep',icon:'moon',color:'#6C63E0',tint:'#E4E1FB',metric:'sleep_minutes',goals:['sleep'],fmt:hm},
- fitness:{title:'Fitness',icon:'flame',color:'#F2685A',tint:'#FCE3DF',metric:'active_energy_kcal',goals:['move','exercise','stand'],fmt:v=>fmtNum(v)+' cal'},
- daylight:{title:'Daylight',icon:'sunny',color:'#F4A83A',tint:'#FDF0D6',metric:'daylight_minutes',goals:['daylight'],fmt:v=>Math.round(v)+'m'},
- steps:{title:'Steps',icon:'footsteps',color:'#34B37E',tint:'#D9F2E2',metric:'steps',goals:['steps'],fmt:fmtNum},
- mindfulness:{title:'Mindfulness',icon:'flower',color:'#4FA9E8',tint:'#DDEEFB',metric:'mindfulness_minutes',goals:['mindfulness'],fmt:v=>Math.round(v)+'m'},
- noise:{title:'Noise Levels',icon:'ear',color:'#E58A6C',tint:'#FBE6DE',metric:'noise_db',goals:[],fmt:v=>Math.round(v)+' dB'},
+ sleep:{title:tr('healthDetail.sleep'),icon:'moon',color:'#6C63E0',tint:'#E4E1FB',metric:'sleep_minutes',goals:['sleep'],fmt:hm},
+ fitness:{title:tr('healthDetail.fitness'),icon:'flame',color:'#F2685A',tint:'#FCE3DF',metric:'active_energy_kcal',goals:['move','exercise','stand'],fmt:v=>fmtNum(v)+tr('healthDetail.unitCal')},
+ daylight:{title:tr('healthDetail.daylight'),icon:'sunny',color:'#F4A83A',tint:'#FDF0D6',metric:'daylight_minutes',goals:['daylight'],fmt:v=>Math.round(v)+'m'},
+ steps:{title:tr('healthDetail.steps'),icon:'footsteps',color:'#34B37E',tint:'#D9F2E2',metric:'steps',goals:['steps'],fmt:fmtNum},
+ mindfulness:{title:tr('healthDetail.mindfulness'),icon:'flower',color:'#4FA9E8',tint:'#DDEEFB',metric:'mindfulness_minutes',goals:['mindfulness'],fmt:v=>Math.round(v)+'m'},
+ noise:{title:tr('healthDetail.noiseLevels'),icon:'ear',color:'#E58A6C',tint:'#FBE6DE',metric:'noise_db',goals:[],fmt:v=>Math.round(v)+tr('healthDetail.unitDb')},
 };
-const FIT:{metric:Metric;goal:GoalKey;label:string;color:string;icon:React.ComponentProps<typeof Ionicons>['name'];unit:string}[]=[
- {metric:'active_energy_kcal',goal:'move',label:'Move',color:'#F2685A',icon:'arrow-forward',unit:'cal'},
- {metric:'exercise_minutes',goal:'exercise',label:'Exercise',color:'#5CC15A',icon:'play-forward',unit:'m'},
- {metric:'stand_hours',goal:'stand',label:'Stand',color:'#3BB5D8',icon:'arrow-up',unit:'h'},
-];
-const STAGES:{metric:Metric;label:string;color:string}[]=[
- {metric:'sleep_awake_minutes',label:'Awake',color:'#F7A072'},
+const FIT=():{metric:Metric;goal:GoalKey;label:string;color:string;icon:React.ComponentProps<typeof Ionicons>['name'];unit:string}[]=>([
+ {metric:'active_energy_kcal',goal:'move',label:tr('healthDetail.move'),color:'#F2685A',icon:'arrow-forward',unit:'cal'},
+ {metric:'exercise_minutes',goal:'exercise',label:tr('healthDetail.exercise'),color:'#5CC15A',icon:'play-forward',unit:'m'},
+ {metric:'stand_hours',goal:'stand',label:tr('healthDetail.stand'),color:'#3BB5D8',icon:'arrow-up',unit:'h'},
+]);
+const STAGES=():{metric:Metric;label:string;color:string}[]=>([
+ {metric:'sleep_awake_minutes',label:tr('healthDetail.awake'),color:'#F7A072'},
  {metric:'sleep_rem_minutes',label:'REM',color:'#7FD3F7'},
- {metric:'sleep_core_minutes',label:'Core',color:'#7B83F2'},
- {metric:'sleep_deep_minutes',label:'Deep',color:'#4A3FB8'},
-];
+ {metric:'sleep_core_minutes',label:tr('healthDetail.core'),color:'#7B83F2'},
+ {metric:'sleep_deep_minutes',label:tr('healthDetail.deep'),color:'#4A3FB8'},
+]);
 const avg=(vals:(number|null)[])=>{const v=vals.filter((x):x is number=>x!==null);return v.length?v.reduce((a,b)=>a+b,0)/v.length:null};
 
 export default function HealthDetail({kind,initialDay,readings,onClose,onAskAI,onBreathing}:{kind:HealthKind|null;initialDay:Date;readings:Reading[];onClose:()=>void;onAskAI:()=>void;onBreathing?:()=>void}){
@@ -126,45 +127,45 @@ function DetailBody({kind,initialDay,readings,onClose,onAskAI,onBreathing}:{kind
  const ask=()=>{if(!isPlus){showPaywall('reflections');return}onClose();onAskAI()};
 
  if(page==='goals')return <View style={{flex:1,backgroundColor:BG,paddingTop:insets.top+8}}>
-  <View style={st.goalHead}><TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" onPress={()=>setPage('main')} style={st.round}><Ionicons name="arrow-back" size={22} color={k.color}/></TouchableOpacity><Text style={st.goalTitle}>{k.title}</Text><View style={{width:46}}/></View>
+  <View style={st.goalHead}><TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('common.back')} onPress={()=>setPage('main')} style={st.round}><Ionicons name="arrow-back" size={22} color={k.color}/></TouchableOpacity><Text style={st.goalTitle}>{k.title}</Text><View style={{width:46}}/></View>
   <View style={[st.card,{marginHorizontal:18,paddingVertical:6}]}>
    {k.goals.map((g,i)=>{const info=GOAL_INFO[g],v=goals[g];return <View key={g} style={[st.goalRow,i>0&&{borderTopWidth:1,borderTopColor:LINE}]}>
-    <Ionicons name="radio-button-on" size={20} color={kind==='fitness'?FIT[i].color:k.color}/>
+    <Ionicons name="radio-button-on" size={20} color={kind==='fitness'?FIT()[i].color:k.color}/>
     <Text style={{flex:1,fontSize:15,color:INK}}>{info.label}</Text>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Lower '+info.label} disabled={v<=info.min} onPress={()=>setGoal(g,Math.max(info.min,v-info.step))} style={st.step}><Ionicons name="remove" size={18} color={v<=info.min?'#C3CBCF':INK}/></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('healthDetail.lowerGoal', { goal: info.label })} disabled={v<=info.min} onPress={()=>setGoal(g,Math.max(info.min,v-info.step))} style={st.step}><Ionicons name="remove" size={18} color={v<=info.min?'#C3CBCF':INK}/></TouchableOpacity>
     <Text style={{fontSize:15,fontWeight:'700',color:INK,minWidth:70,textAlign:'center'}}>{info.fmt(v)}</Text>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Raise '+info.label} disabled={v>=info.max} onPress={()=>setGoal(g,Math.min(info.max,v+info.step))} style={st.step}><Ionicons name="add" size={18} color={v>=info.max?'#C3CBCF':INK}/></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('healthDetail.raiseGoal', { goal: info.label })} disabled={v>=info.max} onPress={()=>setGoal(g,Math.min(info.max,v+info.step))} style={st.step}><Ionicons name="add" size={18} color={v>=info.max?'#C3CBCF':INK}/></TouchableOpacity>
    </View>})}
   </View>
-  <Text style={[st.muted,{marginHorizontal:24,marginTop:12}]}>Goals are only used inside MoodPals to fill your rings. They don't change your Apple Health or Activity goals.</Text>
+  <Text style={[st.muted,{marginHorizontal:24,marginTop:12}]}>{tr('healthDetail.goalsDisclaimer')}</Text>
  </View>;
 
  // Ring, status line and insight for the chosen day or period.
- const fit=FIT.map(f=>({...f,key:f.goal,value:value(f.metric),goal:goals[f.goal]}));
+ const fit=FIT().map(f=>({...f,key:f.goal,value:value(f.metric),goal:goals[f.goal]}));
  const closed=fit.filter(f=>f.value!==null&&f.value>=f.goal).length;
  const awake=value('sleep_awake_minutes')||0;
  const noData=kind==='fitness'?fit.every(f=>f.value===null):main===null;
- const status=noData?'No Data':kind==='sleep'?sleepQuality(main!,awake):kind==='fitness'?`${closed} of 3 rings closed`:kind==='noise'?noiseLabel(main!):goal&&main!>=goal?'Goal reached':`${Math.round(100*main!/goal!)}% of goal`;
+ const status=noData?tr('healthDetail.noData'):kind==='sleep'?sleepQuality(main!,awake):kind==='fitness'?tr('healthDetail.ringsClosed', { count: closed }):kind==='noise'?noiseLabel(main!):goal&&main!>=goal?tr('healthDetail.goalReached'):tr('healthDetail.percentOfGoal', { percent: Math.round(100*main!/goal!) });
  const insight=insightFor(kind,period,main,goal,fit,awake);
  const mascot=noData?'calm':kind==='noise'?(main!<70?'calm':'anxious'):kind==='fitness'?(closed>=2?'joy':'calm'):goal&&main!>=goal?'joy':kind==='sleep'&&main!<360?'tired':'calm';
 
  return <View style={{flex:1,backgroundColor:BG}}>
   <Svg width="100%" height={560} style={StyleSheet.absoluteFill as any}><Defs><LinearGradient id="bg" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={k.tint}/><Stop offset="1" stopColor={BG}/></LinearGradient></Defs><Rect x="0" y="0" width="100%" height={560} fill="url(#bg)"/></Svg>
   <View style={[st.top,{paddingTop:insets.top+6}]}>
-   <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Close '+k.title} onPress={onClose} style={st.round}><Ionicons name="close" size={24} color={k.color}/></TouchableOpacity>
-   <View style={st.periods}>{(['D','W','M'] as Period[]).map(p=>{const locked=!isPlus&&p!=='D';return <TouchableOpacity key={p} accessibilityRole="button" accessibilityState={{selected:period===p}} accessibilityLabel={(p==='D'?'Day':p==='W'?'Week':'Month')+(locked?', MoodPals Plus':'')} onPress={()=>choosePeriod(p)} style={[st.period,period===p&&{backgroundColor:k.tint}]}>
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('healthDetail.closeSection', { title: k.title })} onPress={onClose} style={st.round}><Ionicons name="close" size={24} color={k.color}/></TouchableOpacity>
+   <View style={st.periods}>{(['D','W','M'] as Period[]).map(p=>{const locked=!isPlus&&p!=='D';return <TouchableOpacity key={p} accessibilityRole="button" accessibilityState={{selected:period===p}} accessibilityLabel={(p==='D'?tr('healthDetail.day'):p==='W'?tr('healthDetail.week'):tr('healthDetail.month'))+(locked?tr('healthDetail.plusSuffix'):'')} onPress={()=>choosePeriod(p)} style={[st.period,period===p&&{backgroundColor:k.tint}]}>
     <Text style={[st.periodText,period===p&&{color:INK}]}>{p}</Text>{locked?<Ionicons name="lock-closed" size={11} color={MUTED}/>:null}</TouchableOpacity>})}</View>
-   {k.goals.length?<TouchableOpacity accessibilityRole="button" accessibilityLabel={k.title+' goals'} onPress={()=>setPage('goals')} style={st.round}><Ionicons name="options-outline" size={22} color={k.color}/></TouchableOpacity>:<View style={{width:46}}/>}
+   {k.goals.length?<TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('healthDetail.titleGoals', { title: k.title })} onPress={()=>setPage('goals')} style={st.round}><Ionicons name="options-outline" size={22} color={k.color}/></TouchableOpacity>:<View style={{width:46}}/>}
   </View>
   <ScrollView contentContainerStyle={{padding:18,paddingTop:6,gap:16,paddingBottom:insets.bottom+40}} showsVerticalScrollIndicator={false}>
    <View style={st.dateRow}>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Previous" onPress={back} style={[st.arrow,{backgroundColor:k.color+'22',opacity:canBack||!isPlus?1:0.35}]}><Ionicons name="chevron-back" size={18} color={k.color}/></TouchableOpacity>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Choose day, '+dateLabel} onPress={()=>setPicker(p=>!p)} style={{flexDirection:'row',alignItems:'center',gap:4}}><Text style={[st.date,{color:k.color}]}>{dateLabel}</Text><Ionicons name={picker?'chevron-up':'chevron-down'} size={16} color={k.color}/></TouchableOpacity>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Next" disabled={!canForward} onPress={forward} style={[st.arrow,{backgroundColor:k.color+'22',opacity:canForward?1:0}]}><Ionicons name="chevron-forward" size={18} color={k.color}/></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('healthDetail.previous')} onPress={back} style={[st.arrow,{backgroundColor:k.color+'22',opacity:canBack||!isPlus?1:0.35}]}><Ionicons name="chevron-back" size={18} color={k.color}/></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('healthDetail.chooseDayDate', { date: dateLabel })} onPress={()=>setPicker(p=>!p)} style={{flexDirection:'row',alignItems:'center',gap:4}}><Text style={[st.date,{color:k.color}]}>{dateLabel}</Text><Ionicons name={picker?'chevron-up':'chevron-down'} size={16} color={k.color}/></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('healthDetail.next')} disabled={!canForward} onPress={forward} style={[st.arrow,{backgroundColor:k.color+'22',opacity:canForward?1:0}]}><Ionicons name="chevron-forward" size={18} color={k.color}/></TouchableOpacity>
    </View>
    {picker?<View style={[st.card,{gap:10}]}>
     <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{Array.from({length:limit},(_,i)=>addDays(today,-i)).map(d=>{const on=sameDay(d,day);return <TouchableOpacity key={d.toDateString()} accessibilityRole="button" accessibilityLabel={d.toDateString()} onPress={()=>{setDay(d);setPicker(false)}} style={[st.chip,on&&{backgroundColor:k.color}]}>
-     <Text style={{fontSize:11,fontWeight:'700',color:on?'#fff':MUTED}}>{['Su','Mo','Tu','We','Th','Fr','Sa'][d.getDay()]}</Text><Text style={{fontSize:15,fontWeight:'800',color:on?'#fff':INK}}>{d.getDate()}</Text></TouchableOpacity>})}</View>
+     <Text style={{fontSize:11,fontWeight:'700',color:on?'#fff':MUTED}}>{[tr('healthDetail.sunShort'),tr('healthDetail.monShort'),tr('healthDetail.tueShort'),tr('healthDetail.wedShort'),tr('healthDetail.thuShort'),tr('healthDetail.friShort'),tr('healthDetail.satShort')][d.getDay()]}</Text><Text style={{fontSize:15,fontWeight:'800',color:on?'#fff':INK}}>{d.getDate()}</Text></TouchableOpacity>})}</View>
     {isPlus?null:<TouchableOpacity accessibilityRole="button" onPress={()=>showPaywall('health')} style={{flexDirection:'row',alignItems:'center',gap:6}}><Ionicons name="lock-closed" size={12} color={k.color}/><Text style={{color:k.color,fontWeight:'800',fontSize:12}}>Free shows the last {FREE_HEALTH_DAYS} days. See {PLUS_HEALTH_DAYS} days with MoodPals Plus</Text></TouchableOpacity>}
    </View>:null}
 
@@ -184,79 +185,79 @@ function DetailBody({kind,initialDay,readings,onClose,onAskAI,onBreathing}:{kind
      <View style={{flexDirection:'row',alignItems:'center',gap:4}}><Ionicons name={f.icon} size={13} color={f.color}/><Text style={{fontSize:13,fontWeight:'700',color:f.color}}>{f.label}</Text></View>
      <Text style={st.stat}>{f.value===null?'--':fmtNum(f.value)}</Text><Text style={st.muted}>/{GOAL_INFO[f.key].fmt(f.goal)}</Text></View>)}</View>:null}
     {kind==='sleep'?<View style={{flexDirection:'row'}}>
-     <View style={{flex:1,gap:2}}><Text style={{fontSize:13,fontWeight:'700',color:k.color}}>Duration</Text><Text style={[st.stat,main===null&&st.none]}>{main===null?'No Data':hm(main)}</Text><Text style={st.muted}>/{hm(goal!)}</Text></View>
-     <View style={{flex:1,gap:2}}><Text style={{fontSize:13,fontWeight:'700',color:'#8F86FF'}}>Quality</Text><Text style={[st.stat,main===null&&st.none]}>{main===null?'No Data':sleepQuality(main,awake)}</Text></View>
+     <View style={{flex:1,gap:2}}><Text style={{fontSize:13,fontWeight:'700',color:k.color}}>{tr('healthDetail.duration')}</Text><Text style={[st.stat,main===null&&st.none]}>{main===null?tr('healthDetail.noData'):hm(main)}</Text><Text style={st.muted}>/{hm(goal!)}</Text></View>
+     <View style={{flex:1,gap:2}}><Text style={{fontSize:13,fontWeight:'700',color:'#8F86FF'}}>{tr('healthDetail.quality')}</Text><Text style={[st.stat,main===null&&st.none]}>{main===null?tr('healthDetail.noData'):sleepQuality(main,awake)}</Text></View>
     </View>:null}
     <View style={{flexDirection:'row',gap:10,alignItems:'flex-start'}}><SuperdotMascot id={mascot} size={34} animate={false}/><Text style={[st.body,{flex:1}]}>{insight}</Text></View>
     <View style={{height:1,backgroundColor:LINE}}/>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Ask AI about your '+k.title.toLowerCase()} onPress={ask} style={{flexDirection:'row',justifyContent:'center',alignItems:'center',gap:6,paddingVertical:4}}><Text style={{color:k.color,fontWeight:'700',fontSize:15}}>Ask AI</Text>{isPlus?null:<PlusBadge/>}</TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('healthDetail.askAiAbout', { topic: k.title.toLowerCase() })} onPress={ask} style={{flexDirection:'row',justifyContent:'center',alignItems:'center',gap:6,paddingVertical:4}}><Text style={{color:k.color,fontWeight:'700',fontSize:15}}>{tr('healthDetail.askAi')}</Text>{isPlus?null:<PlusBadge/>}</TouchableOpacity>
    </View>
 
-   {kind==='mindfulness'&&onBreathing?<TouchableOpacity accessibilityRole="button" onPress={()=>{onClose();onBreathing()}} style={[st.cta,{backgroundColor:k.color}]}><Ionicons name="leaf" size={18} color="#fff"/><Text style={{color:'#fff',fontWeight:'800',fontSize:15}}>Start a breathing break</Text></TouchableOpacity>:null}
+   {kind==='mindfulness'&&onBreathing?<TouchableOpacity accessibilityRole="button" onPress={()=>{onClose();onBreathing()}} style={[st.cta,{backgroundColor:k.color}]}><Ionicons name="leaf" size={18} color="#fff"/><Text style={{color:'#fff',fontWeight:'800',fontSize:15}}>{tr('healthDetail.startBreathingBreak')}</Text></TouchableOpacity>:null}
 
    {period==='D'?<DayCards kind={kind} day={day} val={val} readings={readings} goal={goal} color={k.color}/>:
-    <TrendCard title={kind==='fitness'?'Daily Move':'Daily Trend'} days={days} values={series(k.metric)} goal={kind==='fitness'?goals.move:goal} color={k.color} fmt={kind==='fitness'?(v:number)=>fmtNum(v)+' cal':k.fmt} lowerIsBetter={kind==='noise'}/>}
-   <Text style={[st.muted,{textAlign:'center'}]}>From Apple Health{kind==='mindfulness'?' and MoodPals breathing breaks':''}. Not a medical measurement.</Text>
+    <TrendCard title={kind==='fitness'?tr('healthDetail.dailyMove'):tr('healthDetail.dailyTrend')} days={days} values={series(k.metric)} goal={kind==='fitness'?goals.move:goal} color={k.color} fmt={kind==='fitness'?(v:number)=>fmtNum(v)+tr('healthDetail.unitCal'):k.fmt} lowerIsBetter={kind==='noise'}/>}
+   <Text style={[st.muted,{textAlign:'center'}]}>From Apple Health{kind==='mindfulness'?tr('healthDetail.andMoodPalsBreaks'):''}. Not a medical measurement.</Text>
   </ScrollView>
  </View>;
 }
 
 function insightFor(kind:HealthKind,period:Period,v:number|null,goal:number|null,fit:{label:string;value:number|null;goal:number}[],awake:number){
- const when=period==='D'?'':` on average over the last ${period==='W'?'week':'month'}`;
+ const when=period==='D'?'':period==='W'?tr('healthDetail.whenWeek'):tr('healthDetail.whenMonth');
  if(kind==='fitness'){
-  if(fit.every(f=>f.value===null))return 'No activity recorded yet. Wear your Apple Watch during the day to fill your rings.';
+  if(fit.every(f=>f.value===null))return tr('healthDetail.noActivityYet');
   const open=fit.filter(f=>(f.value||0)<f.goal).map(f=>f.label);
-  if(!open.length)return 'All three rings are closed. Movement like this helps your body handle stress.';
-  if(open.length===3)return 'Your rings are still open. A short walk or stretch can help release tension from the day.';
-  return `The ${fit.filter(f=>!open.includes(f.label)).map(f=>f.label).join(' and ')} ring${3-open.length>1?'s are':' is'} closed. Depending on your schedule, you may consider finishing the ${open.join(' and ')} ring${open.length>1?'s':''}.`;
+  if(!open.length)return tr('healthDetail.allRingsClosed');
+  if(open.length===3)return tr('healthDetail.ringsStillOpen');
+  return `The ${fit.filter(f=>!open.includes(f.label)).map(f=>f.label).join(tr('healthDetail.andJoiner'))} ring${3-open.length>1?'s are':' is'} closed. Depending on your schedule, you may consider finishing the ${open.join(tr('healthDetail.andJoiner'))} ring${open.length>1?'s':''}.`;
  }
- if(v===null)return kind==='sleep'?'No sleep data recorded for this night. Wear your Apple Watch to bed for a more complete picture of your health.':kind==='noise'?'No noise readings yet. Apple Watch measures sound levels around you when the Noise app is on.':kind==='daylight'?'No daylight recorded. Time outside with your Apple Watch on helps your body keep a steady rhythm.':kind==='steps'?'No steps recorded yet. Carry your iPhone or wear your Apple Watch to count them.':'No mindful minutes yet. A one-minute breathing break can calm your body.';
- if(kind==='sleep'){if(v>=goal!)return `You slept ${hm(v)}${when}, reaching your goal. Rested nights help your body handle stress.`;return `You slept ${hm(v)}${when}, ${hm(goal!-v)} short of your goal.${awake>=30&&period==='D'?` You were awake for ${hm(awake)} during the night.`:''} An earlier wind-down may help.`}
- if(kind==='noise')return v<70?`Your surroundings averaged ${Math.round(v)} dB${when}, a comfortable level.`:`Your surroundings averaged ${Math.round(v)} dB${when}. Long exposure to loud sound can add to stress; quieter breaks help.`;
- if(kind==='steps')return v>=goal!?`${fmtNum(v)} steps${when}. You reached your goal; gentle activity like this helps release tension.`:v<goal!/2?'Your walking time is limited. Gentle activity may help release tension from the day.':`${fmtNum(goal!-v)} steps to go to reach your goal${when}.`;
- if(kind==='daylight')return v>=goal!?`You spent ${Math.round(v)} minutes in daylight${when}. Natural light helps steady your sleep and mood.`:'More natural light exposure can help reduce stress, stabilize circadian rhythm, and support better sleep.';
- return v>=goal!?`${Math.round(v)} mindful minutes${when}. Nice work taking time to slow down.`:'A few minutes of slow breathing can lower your heart rate and calm your mind.';
+ if(v===null)return kind==='sleep'?tr('healthDetail.noSleepData'):kind==='noise'?tr('healthDetail.noNoiseReadings'):kind==='daylight'?tr('healthDetail.noDaylightRecorded'):kind==='steps'?tr('healthDetail.noStepsRecorded'):tr('healthDetail.noMindfulMinutes');
+ if(kind==='sleep'){if(v>=goal!)return tr('healthDetail.sleepGoalReachedInsight', { duration: hm(v), when });return tr('healthDetail.sleepGoalShortInsight', { duration: hm(v), when, short: hm(goal!-v), awake: awake>=30&&period==='D'?tr('healthDetail.awakeDuringNight', { duration: hm(awake) }):'' })}
+ if(kind==='noise')return v<70?tr('healthDetail.noiseComfortableInsight', { level: Math.round(v), when }):tr('healthDetail.noiseLoudInsight', { level: Math.round(v), when });
+ if(kind==='steps')return v>=goal!?tr('healthDetail.stepsGoalReachedInsight', { steps: fmtNum(v), when }):v<goal!/2?tr('healthDetail.stepsLimited'):tr('healthDetail.stepsRemainingInsight', { steps: fmtNum(goal!-v), when });
+ if(kind==='daylight')return v>=goal!?tr('healthDetail.daylightGoalReachedInsight', { minutes: Math.round(v), when }):tr('healthDetail.moreDaylightTip');
+ return v>=goal!?tr('healthDetail.mindfulMinutesGoalReachedInsight', { minutes: Math.round(v), when }):tr('healthDetail.breathingTip');
 }
 
 function DayCards({kind,day,val,readings,goal,color}:{kind:HealthKind;day:Date;val:(m:Metric,d:Date)=>number|null;readings:Reading[];goal:number|null;color:string}){
  if(kind==='sleep'){
-  const total=val('sleep_minutes',day),stages=STAGES.map(x=>({...x,value:val(x.metric,day)??0}));
+  const total=val('sleep_minutes',day),stages=STAGES().map(x=>({...x,value:val(x.metric,day)??0}));
   const stageTotal=stages.reduce((t,x)=>t+x.value,0),awake=stages[0].value,restorative=stages[1].value+stages[3].value,hr=val('sleep_heart_rate',day);
   const share=total?restorative/total:0;
   return <>
-   <View style={st.card}><Text style={st.cardTitle}>Sleep Stages</Text>
+   <View style={st.card}><Text style={st.cardTitle}>{tr('healthDetail.sleepStages')}</Text>
     {stageTotal?<><View style={{flexDirection:'row',height:14,borderRadius:7,overflow:'hidden'}}>{stages.filter(x=>x.value).map(x=><View key={x.metric} style={{flex:x.value,backgroundColor:x.color}}/>)}</View>
      {stages.map(x=><View key={x.metric} style={{flexDirection:'row',alignItems:'center',gap:10}}><View style={[st.dot,{backgroundColor:x.color}]}/><Text style={{flex:1,fontWeight:'600',color:INK}}>{x.label}</Text><Text style={[st.muted,{width:40,textAlign:'right'}]}>{Math.round(100*x.value/stageTotal)}%</Text><Text style={{width:70,textAlign:'right',fontWeight:'700',color:INK}}>{hm(x.value)}</Text></View>)}</>
-    :<Text style={st.muted}>No Data. Sleep stages need an Apple Watch on watchOS 9 or later.</Text>}
+    :<Text style={st.muted}>{tr('healthDetail.sleepStagesWatchOS')}</Text>}
    </View>
-   <View style={st.card}><Text style={st.cardTitle}>Sleep Quality Contributors</Text>
-    <Contributor icon="moon-outline" color={color} title="Total Sleep" value={total===null?'No Data':hm(total)} progress={total===null?null:total/goal!}/>
-    <Contributor icon="leaf-outline" color={color} title="Restorative Sleep" detail="Deep and REM" value={stageTotal?`${Math.round(share*100)}% · ${hm(restorative)}`:'No Data'} progress={stageTotal?share/0.45:null}/>
-    <Contributor icon="eye-outline" color={color} title="Time Awake" value={stageTotal?hm(awake):'No Data'} progress={stageTotal?1-Math.min(1,awake/60):null}/>
-    <Contributor icon="heart-outline" color={color} title="Sleeping Heart Rate" value={hr===null?'No Data':Math.round(hr)+' bpm'} progress={null}/>
+   <View style={st.card}><Text style={st.cardTitle}>{tr('healthDetail.sleepQualityContributors')}</Text>
+    <Contributor icon="moon-outline" color={color} title={tr('healthDetail.totalSleep')} value={total===null?tr('healthDetail.noData'):hm(total)} progress={total===null?null:total/goal!}/>
+    <Contributor icon="leaf-outline" color={color} title={tr('healthDetail.restorativeSleep')} detail={tr('healthDetail.deepAndRem')} value={stageTotal?`${Math.round(share*100)}% · ${hm(restorative)}`:tr('healthDetail.noData')} progress={stageTotal?share/0.45:null}/>
+    <Contributor icon="eye-outline" color={color} title={tr('healthDetail.timeAwake')} value={stageTotal?hm(awake):tr('healthDetail.noData')} progress={stageTotal?1-Math.min(1,awake/60):null}/>
+    <Contributor icon="heart-outline" color={color} title={tr('healthDetail.sleepingHeartRate')} value={hr===null?tr('healthDetail.noData'):Math.round(hr)+tr('healthDetail.unitBpm')} progress={null}/>
    </View>
   </>;
  }
  if(kind==='fitness'){
   const hours=Array.from({length:24},(_,h)=>readings.find(r=>r.metric==='heart_rate'&&sameDay(new Date(r.recorded_at),day)&&new Date(r.recorded_at).getHours()===h)?.value??null);
   const vals=hours.filter((v):v is number=>v!==null);
-  return <View style={st.card}><Text style={st.cardTitle}>Heart Rate</Text>
-   {vals.length?<><View style={{flexDirection:'row',gap:22}}><MiniStat label="Average" value={Math.round(median(vals)!)+' bpm'}/><MiniStat label="Range" value={`${Math.round(Math.min(...vals))}–${Math.round(Math.max(...vals))} bpm`}/></View>
+  return <View style={st.card}><Text style={st.cardTitle}>{tr('healthDetail.heartRate')}</Text>
+   {vals.length?<><View style={{flexDirection:'row',gap:22}}><MiniStat label={tr('healthDetail.average')} value={Math.round(median(vals)!)+tr('healthDetail.unitBpm')}/><MiniStat label={tr('healthDetail.range')} value={`${Math.round(Math.min(...vals))}–${Math.round(Math.max(...vals))}${tr('healthDetail.unitBpm')}`}/></View>
     <Bars values={hours} color="#EE6F86" labels={hours.map((_,i)=>i%6===0?['12a','6a','12p','6p'][i/6]:'')} min={Math.min(40,...vals)}/></>
-   :<Text style={[st.muted,{textAlign:'center',paddingVertical:30}]}>No Data</Text>}
+   :<Text style={[st.muted,{textAlign:'center',paddingVertical:30}]}>{tr('healthDetail.noData')}</Text>}
   </View>;
  }
  const metric=KIND[kind].metric,fmt=KIND[kind].fmt;
  const cur=val(metric,day),prev=val(metric,addDays(day,-1));
  const diff=cur!==null&&prev!==null?cur-prev:null;
- return <View style={st.card}><Text style={st.cardTitle}>Compared with the day before</Text>
+ return <View style={st.card}><Text style={st.cardTitle}>{tr('healthDetail.comparedWithDayBefore')}</Text>
   <View style={{flexDirection:'row'}}>
-   <MiniStat label={sameDay(day,new Date())?'Today':day.toLocaleDateString(undefined,{weekday:'long'})} value={cur===null?'--':fmt(cur)}/>
+   <MiniStat label={sameDay(day,new Date())?tr('healthDetail.today'):day.toLocaleDateString(undefined,{weekday:'long'})} value={cur===null?'--':fmt(cur)}/>
    <MiniStat label={addDays(day,-1).toLocaleDateString(undefined,{weekday:'long'})} value={prev===null?'--':fmt(prev)}/>
   </View>
   <View style={{flexDirection:'row',alignItems:'center',gap:6}}>
    <Ionicons name={diff===null||Math.abs(diff)<0.5?'remove':diff>0?'arrow-up':'arrow-down'} size={14} color={MUTED}/>
-   <Text style={st.muted}>{diff===null?'Not enough data to compare':Math.abs(diff)<0.5?'Same as the previous day':`${fmt(Math.abs(diff))} ${diff>0?'more':'less'} than the previous day`}</Text>
+   <Text style={st.muted}>{diff===null?tr('healthDetail.notEnoughDataToCompare'):Math.abs(diff)<0.5?tr('healthDetail.sameAsPreviousDay'):diff>0?tr('healthDetail.moreThanPreviousDay', { amount: fmt(Math.abs(diff)) }):tr('healthDetail.lessThanPreviousDay', { amount: fmt(Math.abs(diff)) })}</Text>
   </View>
   {goal!==null&&cur!==null?<View style={{gap:6}}><Text style={st.muted}>Goal {GOAL_INFO[KIND[kind].goals[0]].fmt(goal)}</Text><Progress value={cur/goal} color={color}/></View>:null}
  </View>;
@@ -268,8 +269,8 @@ export function TrendCard({title,days,values,goal,color,fmt,lowerIsBetter=false}
  const met=goal!==null?have.filter(v=>lowerIsBetter?v<=goal:v>=goal).length:null;
  const labels=days.map((d,i)=>days.length<=7?['S','M','T','W','T','F','S'][d.getDay()]:i%5===0?String(d.getDate()):'');
  return <View style={st.card}><Text style={st.cardTitle}>{title}</Text>
-  {have.length?<><View style={{flexDirection:'row'}}><MiniStat label="Average" value={fmt(avg(values)!)}/><MiniStat label={lowerIsBetter?'Quietest day':'Best day'} value={fmt(best!)}/>{met!==null?<MiniStat label="Goal met" value={`${met} of ${have.length}`}/>:null}</View>
-   <Bars values={values} color={color} labels={labels} goal={goal}/></>:<Text style={[st.muted,{textAlign:'center',paddingVertical:30}]}>No Data</Text>}
+  {have.length?<><View style={{flexDirection:'row'}}><MiniStat label={tr('healthDetail.average')} value={fmt(avg(values)!)}/><MiniStat label={lowerIsBetter?tr('healthDetail.quietestDay'):tr('healthDetail.bestDay')} value={fmt(best!)}/>{met!==null?<MiniStat label={tr('healthDetail.goalMet')} value={tr('healthDetail.goalMetCount', { met, total: have.length })}/>:null}</View>
+   <Bars values={values} color={color} labels={labels} goal={goal}/></>:<Text style={[st.muted,{textAlign:'center',paddingVertical:30}]}>{tr('healthDetail.noData')}</Text>}
  </View>;
 }
 

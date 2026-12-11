@@ -3,38 +3,38 @@ import React from 'react';
 import {View,Text,TouchableOpacity,ScrollView,StyleSheet,Alert,Linking} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import SuperdotMascot from './SuperdotMascot';
-import {t,useLang,getLangSetting,setLangSetting,deviceLang,LANGUAGES,type LangSetting} from './i18n';
+import {t as tr,t,useLang,getLangSetting,setLangSetting,deviceLang,LANGUAGES,type LangSetting} from './i18n';
 
-export const COMPANIONS=[
- {id:'bloop',name:'Bloop',theme:'grape',color:'#7139E9',tint:'#EEE5FF',personality:'Curious and cuddly'},
- {id:'poppy',name:'Poppy',theme:'coral',color:'#E76B8A',tint:'#FFE7EE',personality:'Warm and cheerful'},
- {id:'mochi',name:'Mochi',theme:'sky',color:'#488CD9',tint:'#E2F1FF',personality:'Calm and cozy'},
- {id:'zuzu',name:'Zuzu',theme:'sunny',color:'#E3A426',tint:'#FFF4CE',personality:'Bright and bubbly'},
- {id:'nori',name:'Nori',theme:'mint',color:'#3BA986',tint:'#E1F8ED',personality:'Soft and peaceful'}
-] as const;
+export const COMPANIONS=()=>([
+ {id:'bloop',name:'Bloop',theme:'grape',color:'#7139E9',tint:'#EEE5FF',personality:tr('settingsComponents.personalityBloop')},
+ {id:'poppy',name:'Poppy',theme:'coral',color:'#E76B8A',tint:'#FFE7EE',personality:tr('settingsComponents.personalityPoppy')},
+ {id:'mochi',name:'Mochi',theme:'sky',color:'#488CD9',tint:'#E2F1FF',personality:tr('settingsComponents.personalityMochi')},
+ {id:'zuzu',name:'Zuzu',theme:'sunny',color:'#E3A426',tint:'#FFF4CE',personality:tr('settingsComponents.personalityZuzu')},
+ {id:'nori',name:'Nori',theme:'mint',color:'#3BA986',tint:'#E1F8ED',personality:tr('settingsComponents.personalityNori')}
+] as const);
 
 export function PromoBanner({companion}:{companion:string}){
  return <View style={s.promo}>
   <View style={s.promoCircle}/>
-  <View style={{flex:1,zIndex:1,gap:9}}><Text style={s.promoTitle}>A little more care, every day.</Text><Text style={s.promoSubtitle}>Explore what's coming to MoodPals Pro.</Text><TouchableOpacity onPress={()=>Alert.alert('MoodPals Pro','Plans and trials are not available yet. No purchase will be started.')} style={s.promoButton}><Text style={s.promoButtonText}>Coming soon  →</Text></TouchableOpacity></View>
-  <View style={{zIndex:1}}><SuperdotMascot id={companion} color={COMPANIONS.find(c=>c.id===companion)?.color||'#7139E9'} size={106}/></View>
+  <View style={{flex:1,zIndex:1,gap:9}}><Text style={s.promoTitle}>{tr('settingsComponents.promoTitle')}</Text><Text style={s.promoSubtitle}>{tr('settingsComponents.promoSubtitle')}</Text><TouchableOpacity onPress={()=>Alert.alert(tr('settingsComponents.moodPalsPro'),tr('settingsComponents.plansNotAvailable'))} style={s.promoButton}><Text style={s.promoButtonText}>{tr('settingsComponents.comingSoon')}</Text></TouchableOpacity></View>
+  <View style={{zIndex:1}}><SuperdotMascot id={companion} color={COMPANIONS().find(c=>c.id===companion)?.color||'#7139E9'} size={106}/></View>
  </View>;
 }
 export function ThemeCard({selected,onOpen}:{selected:string;onOpen:()=>void}){
- const current=COMPANIONS.find(c=>c.id===selected)||COMPANIONS[0];
+ const current=COMPANIONS().find(c=>c.id===selected)||COMPANIONS()[0];
  return <TouchableOpacity accessibilityRole="button" onPress={onOpen} style={s.themeCard}>
-  <View style={{flex:1,gap:4}}><Text style={s.title}>Choose your MoodPal theme</Text><Text style={[s.micro,{color:current.color}]}>Current: {current.name}</Text></View>
+  <View style={{flex:1,gap:4}}><Text style={s.title}>{tr('settingsComponents.chooseTheme')}</Text><Text style={[s.micro,{color:current.color}]}>Current: {current.name}</Text></View>
   <View style={{alignItems:'center',gap:5}}><SuperdotMascot id={selected} color={current.color} size={53}/><Ionicons name="chevron-forward" size={15} color="#9E98A8"/></View>
  </TouchableOpacity>;
 }
 export function ThemeGallery({selected,onSelect,saving}:{selected:string;onSelect:(id:string,theme:string)=>void;saving:boolean}){
- return <View style={{gap:15}}><Text style={s.subtitle}>Pick a pal. It sets your app colors.</Text>
- <View style={s.gallery}>{COMPANIONS.map(c=><TouchableOpacity key={c.id} disabled={saving} onPress={()=>onSelect(c.id,c.theme)} accessibilityRole="radio" accessibilityState={{checked:selected===c.id}} style={[s.character,{backgroundColor:selected===c.id?c.tint:'#FFFFFF',borderColor:selected===c.id?c.color:'#E9E9EF'}]}><SuperdotMascot id={c.id} color={c.color} size={96}/><Text style={s.characterName}>{c.name}</Text><Text style={s.characterDescription}>{c.personality}</Text>{selected===c.id?<Text style={[s.selected,{color:c.color}]}>✓ Selected</Text>:null}</TouchableOpacity>)}</View>
+ return <View style={{gap:15}}><Text style={s.subtitle}>{tr('settingsComponents.pickPalSub')}</Text>
+ <View style={s.gallery}>{COMPANIONS().map(c=><TouchableOpacity key={c.id} disabled={saving} onPress={()=>onSelect(c.id,c.theme)} accessibilityRole="radio" accessibilityState={{checked:selected===c.id}} style={[s.character,{backgroundColor:selected===c.id?c.tint:'#FFFFFF',borderColor:selected===c.id?c.color:'#E9E9EF'}]}><SuperdotMascot id={c.id} color={c.color} size={96}/><Text style={s.characterName}>{c.name}</Text><Text style={s.characterDescription}>{c.personality}</Text>{selected===c.id?<Text style={[s.selected,{color:c.color}]}>{tr('settingsComponents.selected')}</Text>:null}</TouchableOpacity>)}</View>
  </View>;
 }
 export function WatchThemesCard({onOpen}:{onOpen:()=>void}){
  return <View style={s.watchCard}>
-  <TouchableOpacity onPress={onOpen} style={s.watchTop}><View style={s.iconBadge}><Ionicons name="watch-outline" size={25} color="#6C6680"/></View><View style={{flex:1,gap:4}}><Text style={s.title}>Apple Watch Faces & Widgets</Text><Text style={s.subtitle}>Companions, complications and widgets</Text></View><View style={s.watchMock}><Ionicons name="watch" size={32} color="#5A448C"/><Text style={{fontSize:10,color:'#6D5992'}}>♥</Text></View><Ionicons name="chevron-forward" size={17} color="#9E98A8"/></TouchableOpacity>
+  <TouchableOpacity onPress={onOpen} style={s.watchTop}><View style={s.iconBadge}><Ionicons name="watch-outline" size={25} color="#6C6680"/></View><View style={{flex:1,gap:4}}><Text style={s.title}>{tr('settingsComponents.appleWatchFaces')}</Text><Text style={s.subtitle}>{tr('settingsComponents.appleWatchSub')}</Text></View><View style={s.watchMock}><Ionicons name="watch" size={32} color="#5A448C"/><Text style={{fontSize:10,color:'#6D5992'}}>♥</Text></View><Ionicons name="chevron-forward" size={17} color="#9E98A8"/></TouchableOpacity>
  </View>;
 }
 type SettingIcon='globe-outline'|'heart-outline'|'notifications-outline'|'shield-checkmark-outline'|'help-circle-outline'|'git-network-outline'|'person-circle-outline'|'people-outline'|'watch-outline'|'sparkles-outline'|'logo-apple'|'timer-outline';

@@ -22,6 +22,7 @@ import {configureSocialTrack,getSocialState} from './modules/watch-link/socialTr
 import {DeviceCard,DeviceDock,DeviceSelect,FamilyDevicesScreen,PHONE,cancelDeviceCommand,deviceCommand,deviceStatus,useDeviceNames,useFamilyDevices,type DeviceCommand,type FamilyDevice,type RemoteSession} from './FamilyDevices';
 import {BreakMedals,DeviceArt,SetupPath,WatchArt} from './ScreenBreakPath';
 import {comparison,formatDuration,observations,periodRange,periodStats,type BreakPeriod,type Bucket,type SessionRow} from './ScreenBreakInsights';
+import {t as tr} from './i18n';
 
 export type FamilyChild={id:string;name:string;profile_user_id:string|null;watch_only?:boolean};
 export type Entitlement={has_plus:boolean;trial_started_at:string|null;trial_ends_at:string|null;trial_available:boolean;allowed:boolean};
@@ -129,18 +130,18 @@ function HeaderLock(){
   const reply=sendBreakCommand('unlock');
   setBusy(false);
   if(reply.state)setState(reply.state);
-  if(!reply.ok)Alert.alert('Unable to unlock',reply.error||'Please try again.');
+  if(!reply.ok)Alert.alert(tr('familyScreenBreak.unableToUnlock'),reply.error||tr('common.pleaseTryAgain'));
  }
  const icon=<Ionicons name={locked?'lock-closed':'lock-open'} size={22} color={locked?red:T.primary}/>;
- return locked?<TouchableOpacity accessibilityRole="button" accessibilityLabel={ended?`Apps locked: ${ended.childName}'s time is up. Unlock`:'Apps locked. Unlock'} disabled={busy} onPress={tap} hitSlop={12} style={[st.headerLock,{backgroundColor:'#FBE7EC'}]}>{busy?<ActivityIndicator color={red}/>:icon}</TouchableOpacity>
-  :<View accessible accessibilityLabel="Apps unlocked" style={[st.headerLock,{backgroundColor:T.primarySoft}]}>{icon}</View>;
+ return locked?<TouchableOpacity accessibilityRole="button" accessibilityLabel={ended?tr('familyScreenBreak.appsLockedChildTimeUp',{name:ended.childName}):tr('familyScreenBreak.appsLockedUnlock')} disabled={busy} onPress={tap} hitSlop={12} style={[st.headerLock,{backgroundColor:'#FBE7EC'}]}>{busy?<ActivityIndicator color={red}/>:icon}</TouchableOpacity>
+  :<View accessible accessibilityLabel={tr('familyScreenBreak.appsUnlocked')} style={[st.headerLock,{backgroundColor:T.primarySoft}]}>{icon}</View>;
 }
 
 // ---------- Screens ----------
 
 type Route={name:'list'}|{name:'child';id:string}|{name:'insights';id:string}|{name:'devices';id?:string};
 
-export default function FamilyScreenBreak({onBack,backLabel='Settings',target,onAddWatch,embedded,footer,onDock,onTimerStart,onCreateAccount,onChat,onSignal,onScrollTo,focused=true}:{focused?:boolean;onChat?:(profileId:string)=>void;onSignal?:(profileId:string)=>void;onScrollTo?:(windowY:number)=>void;onCreateAccount?:()=>void;onDock?:(node:React.ReactNode)=>void;onTimerStart?:()=>void;onBack?:()=>void;backLabel?:string;target?:{childId?:string;profileId?:string;add?:boolean;start?:boolean;at:number}|null;onAddWatch?:()=>void;embedded?:boolean;footer?:React.ReactNode}){
+export default function FamilyScreenBreak({onBack,backLabel=tr('familyScreenBreak.settings'),target,onAddWatch,embedded,footer,onDock,onTimerStart,onCreateAccount,onChat,onSignal,onScrollTo,focused=true}:{focused?:boolean;onChat?:(profileId:string)=>void;onSignal?:(profileId:string)=>void;onScrollTo?:(windowY:number)=>void;onCreateAccount?:()=>void;onDock?:(node:React.ReactNode)=>void;onTimerStart?:()=>void;onBack?:()=>void;backLabel?:string;target?:{childId?:string;profileId?:string;add?:boolean;start?:boolean;at:number}|null;onAddWatch?:()=>void;embedded?:boolean;footer?:React.ReactNode}){
  const guest=useIsGuest();
  const [children,setChildren]=useState<FamilyChild[]>([]),[loading,setLoading]=useState(true),[error,setError]=useState('');
  const {width:screenW}=useWindowDimensions();
@@ -151,7 +152,7 @@ export default function FamilyScreenBreak({onBack,backLabel='Settings',target,on
  const dashNow=useNow(route.name==='list'&&family.devices.length>0);
  const load=useCallback(async()=>{
   try{const list=await loadChildren();setChildren(list);setError('');if(screenBreakSupported)setBreakChildren(list.filter(c=>!c.watch_only).map(c=>({id:c.id,name:c.name})))}
-  catch{setError('Unable to load your family members. Check your connection.')}
+  catch{setError(tr('familyScreenBreak.unableToLoadFamilyMembersCheckConnection'))}
   finally{setLoading(false)}
  },[]);
  useEffect(()=>{if(guest){setLoading(false);return}void load();listeners.add(load);return()=>{listeners.delete(load)}},[load,guest]);
@@ -169,7 +170,7 @@ export default function FamilyScreenBreak({onBack,backLabel='Settings',target,on
   if(members.length<memberCap){setAdding(a=>open||!a);return}
   setAdding(false);
   if(!isPlus)showPaywall('family');
-  else Alert.alert('Family is full','Plus includes up to 4 family members.');
+  else Alert.alert(tr('familyScreenBreak.familyIsFull'),tr('familyScreenBreak.plusIncludesFamilyMembers'));
  };
  const [section,setSection]=useState<'family'|'devices'>('family'),[insightsId,setInsightsId]=useState<string|null>(null);
  const current=members.find(c=>c.id===selected)||members[0];
@@ -206,19 +207,19 @@ export default function FamilyScreenBreak({onBack,backLabel='Settings',target,on
  const activeKey=activeIds.join(),seenActive=useRef<string[]|null>(null);
  useEffect(()=>{const prev=seenActive.current;seenActive.current=activeIds;if(prev&&activeIds.some(id=>!prev.includes(id)))onTimerStart?.()},[activeKey]);
  if(route.name==='devices')return <>
-  <FamilyDevicesScreen childName={id=>children.find(c=>c.id===id)?.name||'Someone'} onStart={members.length?setStartOn:undefined}/>
+  <FamilyDevicesScreen childName={id=>children.find(c=>c.id===id)?.name||tr('familyScreenBreak.someoneFallback')} onStart={members.length?setStartOn:undefined}/>
   <StartTimerSheet device={startOn} members={members} onClose={()=>setStartOn(null)}/>
  </>;
  if(route.name==='insights'&&child)return <InsightsScreen child={child} onBack={()=>select(child.id)}/>;
  if(route.name==='child'&&child)return <ChildScreen child={child} children={children} onBack={()=>setRoute({name:'list'})} onInsights={()=>setRoute({name:'insights',id:child.id})} onChanged={()=>{void load();familyChildrenChanged()}} onRemoved={()=>{setRoute({name:'list'});void load()}} onAddWatch={onAddWatch} onOpen={id=>setRoute({name:'child',id})}/>;
  return <View style={{gap:14}}>
   {!embedded&&onBack?<Back label={backLabel} onPress={onBack}/>:null}
-  <View style={[st.row,{paddingVertical:0}]}><Text style={st.title} accessibilityRole="header">Family</Text>{screenBreakSupported&&!guest?<HeaderLock/>:null}</View>
-  {guest?<AccountRequired accent={T.primary} icon="people" title="Family needs an account" body="Add your children, link family devices and set screen time from your iPhone or Apple Watch. Create a free account to get started." onCreate={()=>onCreateAccount?.()}/>:<>
+  <View style={[st.row,{paddingVertical:0}]}><Text style={st.title} accessibilityRole="header">{tr('familyScreenBreak.familyTitle')}</Text>{screenBreakSupported&&!guest?<HeaderLock/>:null}</View>
+  {guest?<AccountRequired accent={T.primary} icon="people" title={tr('familyScreenBreak.familyNeedsAnAccount')} body={tr('familyScreenBreak.familyAccountPitch')} onCreate={()=>onCreateAccount?.()}/>:<>
    {error?<Text style={[st.sub,{color:red}]}>{error}</Text>:null}
    {loading?<ActivityIndicator color={T.primary}/>:null}
    {!loading&&!error?<TrialBanner/>:null}
-   {section==='devices'&&!loading&&!error?<FamilyDevicesScreen childName={id=>children.find(c=>c.id===id)?.name||'Someone'} onStart={members.length?setStartOn:undefined} selectedId={devSel} adding={addingDevice} onAddDone={()=>setAddingDevice(false)}/>:<>
+   {section==='devices'&&!loading&&!error?<FamilyDevicesScreen childName={id=>children.find(c=>c.id===id)?.name||tr('familyScreenBreak.someoneFallback')} onStart={members.length?setStartOn:undefined} selectedId={devSel} adding={addingDevice} onAddDone={()=>setAddingDevice(false)}/>:<>
     {!loading&&!error&&members.length?dockRow:null}
     {adding||(!loading&&!error&&!members.length)?<AddChild onAdded={id=>{setAdding(false);void load().then(()=>{if(id)setSelected(id)});familyChildrenChanged()}}/>:null}
     {current&&!adding?<ChartScrubContext.Provider value={scrubCtx}><Animated.View style={{opacity:fade,transform:[{translateY:fade.interpolate({inputRange:[0,1],outputRange:[10,0]})}]}}><ScrollView ref={pager} horizontal pagingEnabled scrollEnabled={!scrub} showsHorizontalScrollIndicator={false} contentOffset={{x:index*screenW,y:0}} onMomentumScrollEnd={e=>{const c=members[Math.round(e.nativeEvent.contentOffset.x/screenW)];if(c&&c.id!==current.id){void Haptics.selectionAsync();setSelected(c.id)}}} style={{marginHorizontal:-20}}>
@@ -226,24 +227,24 @@ export default function FamilyScreenBreak({onBack,backLabel='Settings',target,on
     </ScrollView></Animated.View></ChartScrubContext.Provider>:null}
    </>}
   </>}
-  {footer&&section==='devices'?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Apple Watches" accessibilityHint="Opens your linked watches" activeOpacity={.85} onPress={()=>{void Haptics.selectionAsync();setWatchesOpen(true)}} style={st.watchBtn}>
+  {footer&&section==='devices'?<TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.appleWatches')} accessibilityHint={tr('familyScreenBreak.opensYourLinkedWatches')} activeOpacity={.85} onPress={()=>{void Haptics.selectionAsync();setWatchesOpen(true)}} style={st.watchBtn}>
    <View style={{width:54,height:54,borderRadius:27,backgroundColor:'#F1EAFF',borderWidth:3,borderColor:'#8A5BE0',alignItems:'center',justifyContent:'center'}}><WatchArt height={36}/></View>
-   <View style={{flex:1,gap:2}}><Text style={[st.rowTitle,{fontSize:17,fontWeight:'900'}]}>Apple Watches</Text><Text style={{fontSize:12,fontWeight:'700',color:'#7A4FE0'}}>See and link watches</Text></View>
+   <View style={{flex:1,gap:2}}><Text style={[st.rowTitle,{fontSize:17,fontWeight:'900'}]}>{tr('familyScreenBreak.appleWatches')}</Text><Text style={{fontSize:12,fontWeight:'700',color:'#7A4FE0'}}>{tr('familyScreenBreak.seeAndLinkWatches')}</Text></View>
    <View style={{width:34,height:34,borderRadius:17,backgroundColor:'#8A5BE0',alignItems:'center',justifyContent:'center'}}><Ionicons name="chevron-up" size={18} color="#fff"/></View>
   </TouchableOpacity>:null}
   <Modal visible={watchesOpen&&!!footer} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setWatchesOpen(false)}>
    <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{flex:1,backgroundColor:T.background}} contentContainerStyle={{padding:20,paddingBottom:48,gap:14}} showsVerticalScrollIndicator={false}>
     <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6',alignSelf:'center'}}/>
-    <View style={{flexDirection:'row',alignItems:'center',gap:12}}><Text style={[st.title,{flex:1}]} accessibilityRole="header">Apple Watches</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={()=>setWatchesOpen(false)} style={st.sheetClose}><Ionicons name="close" size={22} color={T.ink}/></TouchableOpacity></View>
+    <View style={{flexDirection:'row',alignItems:'center',gap:12}}><Text style={[st.title,{flex:1}]} accessibilityRole="header">{tr('familyScreenBreak.appleWatches')}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('common.close')} onPress={()=>setWatchesOpen(false)} style={st.sheetClose}><Ionicons name="close" size={22} color={T.ink}/></TouchableOpacity></View>
     {footer}
    </ScrollView>
   </Modal>
   <Modal visible={devicesOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>{setDevicesOpen(false);setAddingDevice(false)}}>
    <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets style={{flex:1,backgroundColor:T.background}} contentContainerStyle={{padding:20,paddingBottom:48,gap:14}} showsVerticalScrollIndicator={false}>
     <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6',alignSelf:'center'}}/>
-    <View style={{flexDirection:'row',alignItems:'center',gap:12}}><Text style={[st.title,{flex:1}]} accessibilityRole="header">Devices</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={()=>{setDevicesOpen(false);setAddingDevice(false)}} style={st.sheetClose}><Ionicons name="close" size={22} color={T.ink}/></TouchableOpacity></View>
+    <View style={{flexDirection:'row',alignItems:'center',gap:12}}><Text style={[st.title,{flex:1}]} accessibilityRole="header">{tr('familyScreenBreak.devices')}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('common.close')} onPress={()=>{setDevicesOpen(false);setAddingDevice(false)}} style={st.sheetClose}><Ionicons name="close" size={22} color={T.ink}/></TouchableOpacity></View>
     <DeviceDock devices={family.devices} defaultId={family.defaultId} sessions={family.sessions} selected={devSel} adding={addingDevice} onSelect={id=>{void Haptics.selectionAsync();setAddingDevice(false);setDevSel(id)}} onAdd={()=>setAddingDevice(a=>!a)}/>
-    <FamilyDevicesScreen childName={id=>children.find(c=>c.id===id)?.name||'Someone'} onStart={members.length?d=>{setDevicesOpen(false);setTimeout(()=>setStartOn(d),350)}:undefined} selectedId={devSel} adding={addingDevice} onAddDone={()=>setAddingDevice(false)}/>
+    <FamilyDevicesScreen childName={id=>children.find(c=>c.id===id)?.name||tr('familyScreenBreak.someoneFallback')} onStart={members.length?d=>{setDevicesOpen(false);setTimeout(()=>setStartOn(d),350)}:undefined} selectedId={devSel} adding={addingDevice} onAddDone={()=>setAddingDevice(false)}/>
     {footer?<View style={{marginTop:8}}>{footer}</View>:null}
    </ScrollView>
   </Modal>
@@ -269,18 +270,18 @@ export function HabitBreakCard({onOpenKid,onAddKid}:{onOpenKid:(childId:string,s
  const [devicesOpen,setDevicesOpen]=useState(false);
  const [busy,setBusy]=useState<string|null>(null);
  const now=useNow(true);
- const nameOf=(id:string)=>kids?.find(k=>k.id===id)?.name||'Someone';
+ const nameOf=(id:string)=>kids?.find(k=>k.id===id)?.name||tr('familyScreenBreak.someoneFallback');
  type Row={key:string;childId:string;name:string;device:string;deadline:number;granted:number;add:()=>void;end:()=>void};
  const rows:Row[]=[];
  if(local&&local.deadline*1000>now){
   const step=state?.addTimeOptions?.includes(5)?5:(state?.addTimeOptions?.[0]||5);
   const run=(a:BreakAction)=>{setBusy('phone');try{const r=sendBreakCommand(a,{childId:local.childId,minutes:a==='addTime'?step:undefined,session:local});if(r.state)setState(r.state);
-   if(!r.ok){if(r.code==='plus')showPaywall('screenBreak');else Alert.alert('Screen break',r.error||'Something went wrong. Please try again.')}else void syncScreenBreak(isPlus)}finally{setBusy(null)}};
-  rows.push({key:'phone',childId:local.childId,name:local.childName,device:'This iPhone',deadline:local.deadline*1000,granted:local.grantedSeconds,add:()=>run('addTime'),end:()=>run('cancel')});
+   if(!r.ok){if(r.code==='plus')showPaywall('screenBreak');else Alert.alert(tr('familyScreenBreak.screenBreakTitle'),r.error||tr('familyScreenBreak.somethingWentWrongTryAgain'))}else void syncScreenBreak(isPlus)}finally{setBusy(null)}};
+  rows.push({key:'phone',childId:local.childId,name:local.childName,device:tr('familyScreenBreak.thisIPhone'),deadline:local.deadline*1000,granted:local.grantedSeconds,add:()=>run('addTime'),end:()=>run('cancel')});
  }
  family.sessions.forEach(x=>{const dl=Date.parse(x.deadline_at);if(dl<=now)return;const d=family.devices.find(v=>v.id===x.family_device_id);if(!d)return;
   const cmd=async(type:string,opts:{minutes?:number}={})=>{setBusy(x.id);try{await deviceCommand(d.id,type,opts);void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(()=>{})}
-   catch(e:any){if(/trial|Plus/i.test(e.message))showPaywall('screenBreak');else Alert.alert('Screen break',e.message)}finally{setBusy(null)}};
+   catch(e:any){if(/trial|Plus/i.test(e.message))showPaywall('screenBreak');else Alert.alert(tr('familyScreenBreak.screenBreakTitle'),e.message)}finally{setBusy(null)}};
   rows.push({key:x.id,childId:x.child_id,name:nameOf(x.child_id),device:d.name,deadline:dl,granted:x.granted_seconds,add:()=>void cmd('EXTEND_SESSION',{minutes:5}),end:()=>void cmd('END_SESSION')});
  });
  rows.sort((a,b)=>a.deadline-b.deadline);
@@ -290,11 +291,11 @@ export function HabitBreakCard({onOpenKid,onAddKid}:{onOpenKid:(childId:string,s
  return <View style={{backgroundColor:'#fff',borderRadius:22,padding:14,gap:12,...CARD_EDGE}}>
   {rows.length||kids.length?null:<View style={{flexDirection:'row',alignItems:'center',gap:12}}>
    <View style={{width:40,height:40,borderRadius:12,backgroundColor:SB+'1F',alignItems:'center',justifyContent:'center'}}><Ionicons name="timer" size={21} color={SB}/></View>
-   <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'900',color:T.ink}}>Screen break</Text><Text style={{fontSize:12,color:T.muted}}>Pause a child's apps for a set time</Text></View>
+   <View style={{flex:1}}><Text style={{fontSize:16,fontWeight:'900',color:T.ink}}>{tr('familyScreenBreak.screenBreakTitle')}</Text><Text style={{fontSize:12,color:T.muted}}>{tr('familyScreenBreak.pauseChildAppsDesc')}</Text></View>
   </View>}
   {rows.map(r=>{const ms=r.deadline-now,frac=Math.max(0,Math.min(1,ms/1000/Math.max(1,r.granted))),color=heroColor(frac,ms),b=busy===r.key;
    return <View key={r.key} style={{flexDirection:'row',alignItems:'center',gap:10}}>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${r.name} on ${r.device}, ${countdown(ms)} left. Open in Family.`} onPress={()=>onOpenKid(r.childId)} style={{flex:1,flexDirection:'row',alignItems:'center',gap:10}}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.remoteCardA11y',{name:r.name,device:r.device,time:countdown(ms)})} onPress={()=>onOpenKid(r.childId)} style={{flex:1,flexDirection:'row',alignItems:'center',gap:10}}>
      <View style={{width:46,height:46,alignItems:'center',justifyContent:'center'}}>
       <Svg width={46} height={46} style={{position:'absolute'}}><Circle cx={23} cy={23} r={R} stroke="#ECEAF2" strokeWidth={4} fill="none"/><Circle cx={23} cy={23} r={R} stroke={color} strokeWidth={4} fill="none" strokeLinecap="round" strokeDasharray={`${C*frac} ${C}`} transform="rotate(-90 23 23)"/></Svg>
       <Text style={{fontSize:16,fontWeight:'900',color}}>{r.name.slice(0,1).toUpperCase()}</Text>
@@ -304,23 +305,23 @@ export function HabitBreakCard({onOpenKid,onAddKid}:{onOpenKid:(childId:string,s
       <Text style={{fontSize:12,color:T.muted}} accessibilityRole="timer" numberOfLines={1}><Text style={{fontWeight:'800',color}}>{countdown(ms)}</Text> left · ends {clock(r.deadline/1000)}</Text>
      </View>
     </TouchableOpacity>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`Add 5 minutes for ${r.name}`} disabled={b} onPress={r.add} style={[round,{width:58,flexDirection:'row',gap:2,backgroundColor:SB+'1F'}]}><Ionicons name="add" size={15} color={SB}/><Text style={{fontSize:13,fontWeight:'800',color:SB}}>5</Text></TouchableOpacity>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={`End ${r.name}'s screen break now`} disabled={b} onPress={r.end} style={[round,{backgroundColor:SB}]}>{b?<ActivityIndicator size="small" color="#fff"/>:<Ionicons name="stop" size={14} color="#fff"/>}</TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.addFiveMinutesFor',{name:r.name})} disabled={b} onPress={r.add} style={[round,{width:58,flexDirection:'row',gap:2,backgroundColor:SB+'1F'}]}><Ionicons name="add" size={15} color={SB}/><Text style={{fontSize:13,fontWeight:'800',color:SB}}>5</Text></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.endScreenBreakNowFor',{name:r.name})} disabled={b} onPress={r.end} style={[round,{backgroundColor:SB}]}>{b?<ActivityIndicator size="small" color="#fff"/>:<Ionicons name="stop" size={14} color="#fff"/>}</TouchableOpacity>
    </View>;})}
-  {idle.map(k=><TouchableOpacity key={k.id} accessibilityRole="button" accessibilityLabel={'Start a screen break for '+k.name} onPress={()=>onOpenKid(k.id,true)} style={{flexDirection:'row',alignItems:'center',gap:10}}>
+  {idle.map(k=><TouchableOpacity key={k.id} accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.startScreenBreakFor',{name:k.name})} onPress={()=>onOpenKid(k.id,true)} style={{flexDirection:'row',alignItems:'center',gap:10}}>
    <View style={{width:46,height:46,borderRadius:23,borderWidth:4,borderColor:'#ECEAF2',alignItems:'center',justifyContent:'center'}}><Text style={{fontSize:16,fontWeight:'900',color:SB}}>{k.name.slice(0,1).toUpperCase()}</Text></View>
-   <View style={{flex:1}}><Text style={{fontSize:15,fontWeight:'900',color:T.ink}} numberOfLines={1}>{k.name}</Text><Text style={{fontSize:12,color:T.muted}}>No timer</Text></View>
-   <View style={{height:40,paddingHorizontal:16,borderRadius:20,backgroundColor:SB+'1F',flexDirection:'row',alignItems:'center',gap:5}}><Ionicons name="play" size={13} color={SB}/><Text style={{fontSize:13,fontWeight:'800',color:SB}}>Start</Text></View>
+   <View style={{flex:1}}><Text style={{fontSize:15,fontWeight:'900',color:T.ink}} numberOfLines={1}>{k.name}</Text><Text style={{fontSize:12,color:T.muted}}>{tr('familyScreenBreak.noTimer')}</Text></View>
+   <View style={{height:40,paddingHorizontal:16,borderRadius:20,backgroundColor:SB+'1F',flexDirection:'row',alignItems:'center',gap:5}}><Ionicons name="play" size={13} color={SB}/><Text style={{fontSize:13,fontWeight:'800',color:SB}}>{tr('familyScreenBreak.start')}</Text></View>
   </TouchableOpacity>)}
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Devices: lock or unlock" onPress={()=>{void Haptics.selectionAsync();setDevicesOpen(true)}} style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,height:40,borderRadius:20,backgroundColor:SB+'1F'}}><Ionicons name="phone-portrait" size={14} color={SB}/><Text style={{fontSize:13,fontWeight:'800',color:SB}}>Devices</Text></TouchableOpacity>
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.devicesLockOrUnlock')} onPress={()=>{void Haptics.selectionAsync();setDevicesOpen(true)}} style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,height:40,borderRadius:20,backgroundColor:SB+'1F'}}><Ionicons name="phone-portrait" size={14} color={SB}/><Text style={{fontSize:13,fontWeight:'800',color:SB}}>{tr('familyScreenBreak.devices')}</Text></TouchableOpacity>
   <DevicesSheet open={devicesOpen} onClose={()=>setDevicesOpen(false)} family={family} state={state} setState={setState} now={now}/>
-  {kids.length?null:<TouchableOpacity accessibilityRole="button" accessibilityLabel="Add a child" onPress={onAddKid} style={{alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:6,height:36,paddingHorizontal:12,borderRadius:18,backgroundColor:SB+'1F'}}><Ionicons name="person-add" size={14} color={SB}/><Text style={{fontSize:13,fontWeight:'800',color:SB}}>Add a child</Text></TouchableOpacity>}
+  {kids.length?null:<TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.addChild')} onPress={onAddKid} style={{alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:6,height:36,paddingHorizontal:12,borderRadius:18,backgroundColor:SB+'1F'}}><Ionicons name="person-add" size={14} color={SB}/><Text style={{fontSize:13,fontWeight:'800',color:SB}}>{tr('familyScreenBreak.addChild')}</Text></TouchableOpacity>}
  </View>;
 }
 
 // Lock or unlock a device's paused apps right away, without a timer.
 async function toggleLock(id:string,lock:boolean,setState:(s:BreakState)=>void){
- if(id===PHONE){const r=sendBreakCommand(lock?'lock':'unlock');if(r.state)setState(r.state);if(!r.ok)throw Object.assign(new Error(r.error||'Something went wrong. Please try again.'),{plus:r.code==='plus'})}
+ if(id===PHONE){const r=sendBreakCommand(lock?'lock':'unlock');if(r.state)setState(r.state);if(!r.ok)throw Object.assign(new Error(r.error||tr('familyScreenBreak.somethingWentWrongTryAgain')),{plus:r.code==='plus'})}
  else await deviceCommand(id,lock?'LOCK_APPS':'UNLOCK_APPS');
  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});
 }
@@ -331,33 +332,33 @@ function DevicesSheet({open,onClose,family,state,setState,now}:{open:boolean;onC
  const [sending,setSending]=useState(false),[idx,setIdx]=useState(0);
  const {width:winW}=useWindowDimensions();const CARD_W=184,GAP=12,SIDE=(winW-CARD_W)/2;
  const ref=useRef<ScrollView>(null);
- const devs=[{id:PHONE,name:'This iPhone',tablet:false,locked:!!state?.manualLock,timer:state?.session?.status==='active'&&state.session.deadline*1000>now,ready:!!state?.authorized&&(state?.selectionCount||0)>0,pending:false,offline:false},
+ const devs=[{id:PHONE,name:tr('familyScreenBreak.thisIPhone'),tablet:false,locked:!!state?.manualLock,timer:state?.session?.status==='active'&&state.session.deadline*1000>now,ready:!!state?.authorized&&(state?.selectionCount||0)>0,pending:false,offline:false},
   ...family.devices.filter(d=>d.status==='active').map(d=>({id:d.id,name:d.name,tablet:d.device_type==='ipad',locked:d.restricted,timer:family.sessions.some(x=>x.family_device_id===d.id&&Date.parse(x.deadline_at)>now),ready:d.auth_status==='approved'&&d.selection_count>0,offline:family.offline.includes(d.id),pending:family.commands.some(c=>c.device_id===d.id&&(c.type==='LOCK_APPS'||c.type==='UNLOCK_APPS')&&(c.status==='pending'||c.status==='delivered'))}))];
  const i=Math.min(idx,devs.length-1),sel=devs[i],lock=!sel.locked;
- const why=sel.pending?'Updating…':lock&&sel.timer?'Timer running':lock&&!sel.ready?'Finish setup':'';
+ const why=sel.pending?tr('familyScreenBreak.updating'):lock&&sel.timer?tr('familyScreenBreak.timerRunning'):lock&&!sel.ready?tr('familyScreenBreak.finishSetup'):'';
  const go=async()=>{setSending(true);try{await toggleLock(sel.id,lock,setState)}catch(e:any){if(e.plus||/trial|Plus/i.test(e.message))showPaywall('screenBreak');else Alert.alert(sel.name,e.message)}finally{setSending(false)}};
  return <Modal visible={open} transparent animationType="slide" onRequestClose={onClose}>
   <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'}}>
-   <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close"/>
+   <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={tr('common.close')}/>
    <SwipeSheet onClose={onClose}><View style={st.sheet}>
     <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6',alignSelf:'center'}}/>
-    <Text style={[st.sheetTitle,{textAlign:'center'}]} accessibilityRole="header">Devices</Text>
+    <Text style={[st.sheetTitle,{textAlign:'center'}]} accessibilityRole="header">{tr('familyScreenBreak.devices')}</Text>
     <ScrollView ref={ref} horizontal showsHorizontalScrollIndicator={false} decelerationRate="fast" snapToOffsets={devs.map((_,j)=>j*(CARD_W+GAP))}
      onMomentumScrollEnd={e=>{const j=Math.min(devs.length-1,Math.round(e.nativeEvent.contentOffset.x/(CARD_W+GAP)));if(j!==i){void Haptics.selectionAsync();setIdx(j)}}}
      style={{marginHorizontal:-22}} contentContainerStyle={{paddingHorizontal:SIDE,paddingVertical:6}}>
-     {devs.map((d,j)=>{const on=j===i,note=d.offline?'Device offline':d.pending?'Updating…':d.locked?'Locked':d.timer?'Timer running':!d.ready?'Finish setup':'Open';
+     {devs.map((d,j)=>{const on=j===i,note=d.offline?tr('familyScreenBreak.deviceOffline'):d.pending?tr('familyScreenBreak.updating'):d.locked?tr('familyScreenBreak.locked'):d.timer?tr('familyScreenBreak.timerRunning'):!d.ready?tr('familyScreenBreak.finishSetup'):tr('familyScreenBreak.openStatus');
       return <TouchableOpacity key={d.id} activeOpacity={.9} onPress={()=>{ref.current?.scrollTo({x:j*(CARD_W+GAP)});setIdx(j)}} accessibilityRole="button" accessibilityState={{selected:on}} accessibilityLabel={d.name+', '+note}
        style={{width:CARD_W,height:168,marginRight:j<devs.length-1?GAP:0,borderRadius:22,backgroundColor:'#fff',borderWidth:on?3:1.5,borderColor:on?SB:'#ECEAF2',alignItems:'center',justifyContent:'center',gap:4,padding:10,opacity:on?1:.55}}>
-       {d.locked?<View style={{position:'absolute',top:8,right:8,flexDirection:'row',alignItems:'center',gap:3,backgroundColor:'#8A63D2',borderRadius:10,paddingHorizontal:7,paddingVertical:3}}><Ionicons name="lock-closed" size={11} color="#fff"/><Text style={{color:'#fff',fontSize:12,fontWeight:'900'}}>Locked</Text></View>:null}
+       {d.locked?<View style={{position:'absolute',top:8,right:8,flexDirection:'row',alignItems:'center',gap:3,backgroundColor:'#8A63D2',borderRadius:10,paddingHorizontal:7,paddingVertical:3}}><Ionicons name="lock-closed" size={11} color="#fff"/><Text style={{color:'#fff',fontSize:12,fontWeight:'900'}}>{tr('familyScreenBreak.locked')}</Text></View>:null}
        <DeviceArt tablet={d.tablet} height={58}/>
        <Text style={{fontSize:16,fontWeight:'900',color:T.ink}} numberOfLines={1}>{d.name}</Text>
-       <Text style={{fontSize:12,fontWeight:'700',color:d.offline?'#E5484D':d.locked?'#8A63D2':note==='Open'?T.muted:'#B7791F'}} numberOfLines={1}>{note}</Text>
+       <Text style={{fontSize:12,fontWeight:'700',color:d.offline?'#E5484D':d.locked?'#8A63D2':note===tr('familyScreenBreak.openStatus')?T.muted:'#B7791F'}} numberOfLines={1}>{note}</Text>
       </TouchableOpacity>})}
     </ScrollView>
     {devs.length>1?<View style={{flexDirection:'row',justifyContent:'center',gap:6,marginTop:-6}}>{devs.map((d,j)=><View key={d.id} style={{width:j===i?18:7,height:7,borderRadius:4,backgroundColor:j===i?SB:'#DCD8E6'}}/>)}</View>:null}
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={(lock?'Lock ':'Unlock ')+sel.name} disabled={!!why||sending} onPress={()=>void go()}
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={lock?tr('familyScreenBreak.lockDeviceAction',{name:sel.name}):tr('familyScreenBreak.unlockDeviceAction',{name:sel.name})} disabled={!!why||sending} onPress={()=>void go()}
      style={[st.cta,{backgroundColor:why?'#E6E3EC':lock?'#8A63D2':'#34B37E',flexDirection:'row',gap:8}]}>
-     {sending?<ActivityIndicator color="#fff"/>:<><Ionicons name={lock?'lock-closed':'lock-open'} size={17} color={why?'#9A95A8':'#fff'}/><Text style={[st.ctaText,!!why&&{color:'#9A95A8'}]}>{why||(lock?'Lock':'Unlock')}</Text></>}
+     {sending?<ActivityIndicator color="#fff"/>:<><Ionicons name={lock?'lock-closed':'lock-open'} size={17} color={why?'#9A95A8':'#fff'}/><Text style={[st.ctaText,!!why&&{color:'#9A95A8'}]}>{why||(lock?tr('familyScreenBreak.lock'):tr('familyScreenBreak.unlock'))}</Text></>}
     </TouchableOpacity>
    </View></SwipeSheet>
   </View>
@@ -373,8 +374,8 @@ function TimerHero({remainingMs,grantedSec,endsAt,name,device,disabled,onAdd,onE
     <Text style={st.heroSub}>Ends {clock(endsAt)}</Text>
    </View>
    <View style={{flexDirection:'row',alignItems:'center',gap:24,marginTop:10}}>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Add time" disabled={disabled} onPress={onAdd} style={[st.heroRound,disabled&&{opacity:.5}]}><Ionicons name="add" size={24} color={T.primary}/></TouchableOpacity>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="End timer" disabled={disabled} onPress={onEnd} style={[st.heroMain,{backgroundColor:color,shadowColor:color},disabled&&{opacity:.5}]}><Ionicons name="stop" size={26} color="#fff"/></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.addTime')} disabled={disabled} onPress={onAdd} style={[st.heroRound,disabled&&{opacity:.5}]}><Ionicons name="add" size={24} color={T.primary}/></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.endTimer')} disabled={disabled} onPress={onEnd} style={[st.heroMain,{backgroundColor:color,shadowColor:color},disabled&&{opacity:.5}]}><Ionicons name="stop" size={26} color="#fff"/></TouchableOpacity>
    </View>
   </View>
   <View style={st.heroInfo}>
@@ -389,13 +390,13 @@ function TimerHero({remainingMs,grantedSec,endsAt,name,device,disabled,onAdd,onE
 /** Devices as a swipeable carousel, one card at a time. */
 function DevicesArea({family,now,width,childName,onOpen,onAll,onStart}:{family:ReturnType<typeof useFamilyDevices>;now:number;width:number;childName:(id:string)=>string;onOpen:(id:string)=>void;onAll:()=>void;onStart?:(d:FamilyDevice)=>void}){
  const [page,setPage]=useState(0);
- if(!family.devices.length)return <TouchableOpacity accessibilityRole="button" onPress={onAll} style={st.linkRow}><IconTile icon="add" color={TINT_INK[1]}/><Text style={[st.rowTitle,{flex:1}]}>Add a family device</Text><Ionicons name="chevron-forward" size={18} color={T.muted}/></TouchableOpacity>;
+ if(!family.devices.length)return <TouchableOpacity accessibilityRole="button" onPress={onAll} style={st.linkRow}><IconTile icon="add" color={TINT_INK[1]}/><Text style={[st.rowTitle,{flex:1}]}>{tr('familyScreenBreak.addFamilyDevice')}</Text><Ionicons name="chevron-forward" size={18} color={T.muted}/></TouchableOpacity>;
  return <View style={{gap:12}}>
   <ScrollView horizontal pagingEnabled showsHorizontalScrollIndicator={false} style={{marginHorizontal:-20}} scrollEventThrottle={32} onScroll={e=>setPage(Math.round(e.nativeEvent.contentOffset.x/width))}>
    {family.devices.map(d=><View key={d.id} style={{width,paddingHorizontal:20}}><DeviceCard device={d} isDefault={family.defaultId===d.id} commands={family.commands} sessions={family.sessions} now={now} childName={childName} onOpen={()=>onOpen(d.id)} onStart={onStart}/></View>)}
   </ScrollView>
-  {family.devices.length>1?<View style={{flexDirection:'row',justifyContent:'center',gap:7}} accessibilityLabel={'Device '+(page+1)+' of '+family.devices.length}>{family.devices.map((d,i)=><View key={d.id} style={{width:8,height:8,borderRadius:4,backgroundColor:i===page?T.primary:'#CFD8D3'}}/>)}</View>:null}
-  <TouchableOpacity accessibilityRole="button" onPress={onAll} style={{alignSelf:'center',minHeight:44,justifyContent:'center'}}><Text style={st.link}>Manage devices</Text></TouchableOpacity>
+  {family.devices.length>1?<View style={{flexDirection:'row',justifyContent:'center',gap:7}} accessibilityLabel={tr('familyScreenBreak.devicePageA11y',{current:page+1,total:family.devices.length})}>{family.devices.map((d,i)=><View key={d.id} style={{width:8,height:8,borderRadius:4,backgroundColor:i===page?T.primary:'#CFD8D3'}}/>)}</View>:null}
+  <TouchableOpacity accessibilityRole="button" onPress={onAll} style={{alignSelf:'center',minHeight:44,justifyContent:'center'}}><Text style={st.link}>{tr('familyScreenBreak.manageDevices')}</Text></TouchableOpacity>
  </View>;
 }
 
@@ -409,9 +410,9 @@ function ChildApps({childId,start,end}:{childId:string;start:number;end:number})
  if(!rows.length)return null;
  const top=Math.max(1,...rows.map(r=>r.minutes));
  return <View style={st.card}>
-  <Text style={st.kicker}>Apps</Text>
-  {!rows.length?<Text style={st.sub}>No tracked app time yet.</Text>:rows.map((r,i)=>{const c=SERIES_COLORS[i%SERIES_COLORS.length];return <View key={r.app} style={{gap:6}}>
-   <View style={{flexDirection:'row',alignItems:'center',gap:10}}>{SocialAppLabel?<SocialAppLabel app={r.app} style={{height:26,flex:1}}/>:<Text style={[st.rowTitle,{flex:1}]}>{r.app<0?'Other apps & sites':'App '+(r.app+1)}</Text>}<Text style={[st.rowTitle,{color:c}]}>{formatDuration(r.minutes*60)}</Text></View>
+  <Text style={st.kicker}>{tr('familyScreenBreak.apps')}</Text>
+  {!rows.length?<Text style={st.sub}>{tr('familyScreenBreak.noTrackedAppTimeYet')}</Text>:rows.map((r,i)=>{const c=SERIES_COLORS[i%SERIES_COLORS.length];return <View key={r.app} style={{gap:6}}>
+   <View style={{flexDirection:'row',alignItems:'center',gap:10}}>{SocialAppLabel?<SocialAppLabel app={r.app} style={{height:26,flex:1}}/>:<Text style={[st.rowTitle,{flex:1}]}>{r.app<0?tr('familyScreenBreak.otherAppsAndSites'):tr('familyScreenBreak.appNumber',{number:r.app+1})}</Text>}<Text style={[st.rowTitle,{color:c}]}>{formatDuration(r.minutes*60)}</Text></View>
    <View style={st.barTrack}><View style={[st.barFill,{width:`${Math.max(4,r.minutes/top*100)}%`,backgroundColor:c}]}/></View>
   </View>})}
  </View>;
@@ -429,15 +430,15 @@ function ProfileRow({members,selected,adding,onSelect,onAdd,sessions,profiles=[]
  useNow(members.some(c=>left(c.id)!==null));
  return <ScrollView horizontal showsHorizontalScrollIndicator={false} style={{marginTop:4}} contentContainerStyle={{gap:10,paddingVertical:4,paddingHorizontal:2}}>
   {members.map((c,i)=>{const p=profiles.find(x=>x.id===c.profile_user_id);return <ProfileCard key={c.id} name={c.name} index={i} on={!adding&&c.id===selected} frac={left(c.id)} mood={p?.mood} fresh={!!isNew?.(p?.id,p?.moodAt)&&c.id!==selected} onPress={()=>{if(c.id!==selected||adding){void Haptics.selectionAsync();onSelect(c.id)}}}/>})}
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel={adding?'Close add member':'Add family member'} onPress={onAdd} style={st.bubble}>
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel={adding?tr('familyScreenBreak.closeAddMember'):tr('familyScreenBreak.addFamilyMember')} onPress={onAdd} style={st.bubble}>
    <View style={{width:66,height:66,alignItems:'center',justifyContent:'center'}}><View style={{width:58,height:58,borderRadius:29,borderWidth:2,borderStyle:'dashed',borderColor:adding?T.primary:'#B9CCC2',backgroundColor:'#F3FAF6',alignItems:'center',justifyContent:'center'}}><Ionicons name={adding?'close':'add'} size={28} color={T.primary}/></View></View>
-   <Text style={[st.profileName,{color:T.ink}]}>{adding?'Close':'Add'}</Text>
+   <Text style={[st.profileName,{color:T.ink}]}>{adding?tr('common.close'):tr('familyScreenBreak.addShort')}</Text>
   </TouchableOpacity>
  </ScrollView>;
 }
 function ProfileCard({name,index,on,frac,mood,fresh,onPress}:{name:string;index:number;on:boolean;frac:number|null;mood?:string|null;fresh?:boolean;onPress:()=>void}){
  const k=index%TINTS.length,r=31,cc=2*Math.PI*r,color=frac===null?T.primary:heroColor(frac,Infinity);
- return <TouchableOpacity accessibilityRole="button" accessibilityLabel={name+(mood?', feels '+(mood.toLowerCase()==='angry'?'Stressed':mood):'')+(frac!==null?', timer running':'')+(fresh?', new mood':'')} accessibilityState={{selected:on}} onPress={onPress} style={st.bubble}>
+ return <TouchableOpacity accessibilityRole="button" accessibilityLabel={name+(mood?tr('familyScreenBreak.commaFeelsMood',{mood:mood.toLowerCase()==='angry'?tr('familyScreenBreak.stressedMood'):mood}):'')+(frac!==null?tr('familyScreenBreak.commaTimerRunning'):'')+(fresh?tr('familyScreenBreak.commaNewMood'):'')} accessibilityState={{selected:on}} onPress={onPress} style={st.bubble}>
   <View style={{width:66,height:66,alignItems:'center',justifyContent:'center'}}>
    <Svg width={66} height={66} style={StyleSheet.absoluteFill}>
     {frac!==null?<><Circle cx={33} cy={33} r={r} stroke={color+'33'} strokeWidth={4} fill="none"/><Circle cx={33} cy={33} r={r} stroke={color} strokeWidth={4} fill="none" strokeLinecap="round" strokeDasharray={cc+' '+cc} strokeDashoffset={cc*(1-frac)} transform="rotate(-90 33 33)"/></>
@@ -469,14 +470,14 @@ function StartTimerSheet({device,members,onClose,inline=false,onChangeDevice}:{d
  const session=onPhone?(phoneRun?{child_id:phoneRun.childId,deadline_at:new Date(phoneRun.deadline).toISOString()}:undefined):family.sessions.find(x=>x.family_device_id===device.id&&Date.parse(x.deadline_at)>now);
  const busyElsewhere=(id:string)=>id===phone||!!deviceInUse(id,family,now);
  const sel=child&&!busyElsewhere(child)?child:members.find(c=>!busyElsewhere(c.id))?.id;
- const who=(id:string)=>members.find(c=>c.id===id)?.name||'Someone';
+ const who=(id:string)=>members.find(c=>c.id===id)?.name||tr('familyScreenBreak.someoneFallback');
  const start=async()=>{
   if(!sel||busy)return;
   setBusy(true);setError('');
   try{
    if(onPhone){
     const reply=sendBreakCommand('start',{childId:sel,minutes,replace:!!session});
-    if(!reply.ok){if(reply.code==='plus')showPaywall('screenBreak');throw new Error(reply.error||'Something went wrong. Please try again.')}
+    if(!reply.ok){if(reply.code==='plus')showPaywall('screenBreak');throw new Error(reply.error||tr('familyScreenBreak.somethingWentWrongTryAgain'))}
     void syncScreenBreak(isPlus);
    }else await deviceCommand(device.id,'START_SESSION',{minutes,child:sel,replace:!!session});
    void AsyncStorage.setItem(LAST_MINUTES_KEY,String(minutes));
@@ -487,7 +488,7 @@ function StartTimerSheet({device,members,onClose,inline=false,onChangeDevice}:{d
  };
  const content=<>
     <Text style={st.sheetTitle} numberOfLines={1}>Start timer on {device.name}</Text>
-    {inline&&onChangeDevice?<TouchableOpacity accessibilityRole="button" disabled={busy} onPress={onChangeDevice} style={{padding:8}}><Text style={{color:T.primary,fontWeight:'800'}}>Change device</Text></TouchableOpacity>:null}
+    {inline&&onChangeDevice?<TouchableOpacity accessibilityRole="button" disabled={busy} onPress={onChangeDevice} style={{padding:8}}><Text style={{color:T.primary,fontWeight:'800'}}>{tr('familyScreenBreak.changeDevice')}</Text></TouchableOpacity>:null}
     <View style={st.chips}>{members.map(c=><Chip key={c.id} label={c.name} on={c.id===sel} disabled={busyElsewhere(c.id)} onPress={()=>setChild(c.id)}/>)}</View>
     {session?<ReplaceNote name={who(session.child_id)} ms={Date.parse(session.deadline_at)-now}/>:null}
     <DurationRing minutes={minutes} onChange={setMinutes} min={5} max={180}/>
@@ -497,7 +498,7 @@ function StartTimerSheet({device,members,onClose,inline=false,onChangeDevice}:{d
  if(inline)return <View style={{alignItems:'center',gap:14,padding:8}}>{content}</View>;
  return <Modal visible transparent animationType="slide" onRequestClose={onClose}>
   <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'}}>
-   <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close"/>
+   <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={tr('common.close')}/>
    <SwipeSheet onClose={onClose}><View style={[st.sheet,{alignItems:'center'}]}>
     <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6'}}/>
     {content}
@@ -515,23 +516,23 @@ export function QuickFamilyBreak({onDone,onSetup}:{onDone:()=>void;onSetup:()=>v
  const family=useFamilyDevices(screenBreakSupported);
  const [state]=useBreakState();
  const guest=useIsGuest();
- useEffect(()=>{if(guest||!screenBreakSupported)return;let live=true;void loadChildren().then(list=>{if(live){const m=list.filter(c=>!c.watch_only);setMembers(m);setBreakChildren(m.map(c=>({id:c.id,name:c.name})))}}).catch(()=>{if(live)setError('Unable to load family members.')});return()=>{live=false}},[guest]);
- const phone:FamilyDevice={id:PHONE,name:'This iPhone',device_type:'iphone',status:'active',auth_status:state?.authorized?'approved':'unknown',auth_kind:null,selection_count:state?.selectionCount||0,restricted:!!state?.manualLock,last_sync_at:null,recovery_code:'',created_at:''};
+ useEffect(()=>{if(guest||!screenBreakSupported)return;let live=true;void loadChildren().then(list=>{if(live){const m=list.filter(c=>!c.watch_only);setMembers(m);setBreakChildren(m.map(c=>({id:c.id,name:c.name})))}}).catch(()=>{if(live)setError(tr('familyScreenBreak.unableToLoadFamilyMembers'))});return()=>{live=false}},[guest]);
+ const phone:FamilyDevice={id:PHONE,name:tr('familyScreenBreak.thisIPhone'),device_type:'iphone',status:'active',auth_status:state?.authorized?'approved':'unknown',auth_kind:null,selection_count:state?.selectionCount||0,restricted:!!state?.manualLock,last_sync_at:null,recovery_code:'',created_at:''};
  const devices=[phone,...family.devices.filter(d=>d.status==='active')];
  const ready=(d:FamilyDevice)=>d.auth_status==='approved'&&d.selection_count>0&&!family.offline.includes(d.id);
  const device=devices.find(d=>d.id===selected&&ready(d));
- const setup=(detail:string)=><View style={{gap:14,padding:10}}><Text style={st.body}>{detail}</Text><TouchableOpacity accessibilityRole="button" onPress={onSetup} style={st.cta}><Text style={st.ctaText}>Open Family</Text></TouchableOpacity></View>;
- if(guest)return setup('Create an account to set family screen breaks.');
- if(!screenBreakSupported)return setup('Screen Break needs the latest MoodPals build on this iPhone.');
+ const setup=(detail:string)=><View style={{gap:14,padding:10}}><Text style={st.body}>{detail}</Text><TouchableOpacity accessibilityRole="button" onPress={onSetup} style={st.cta}><Text style={st.ctaText}>{tr('familyScreenBreak.openFamily')}</Text></TouchableOpacity></View>;
+ if(guest)return setup(tr('familyScreenBreak.createAccountScreenBreaksPitch'));
+ if(!screenBreakSupported)return setup(tr('familyScreenBreak.needsLatestBuild'));
  if(error)return setup(error);
  if(!members||!family.loaded)return <ActivityIndicator color={T.primary} style={{padding:30}}/>;
- if(!members.length)return setup('Add a family member before starting a screen break.');
+ if(!members.length)return setup(tr('familyScreenBreak.addMemberBeforeBreak'));
  if(device)return <StartTimerSheet key={device.id} device={device} members={members} inline onChangeDevice={()=>setSelected(null)} onClose={onDone}/>;
  return <View style={{gap:10}}>
-  <Text style={st.body}>Choose a device, then set a screen break.</Text>
-  {[...devices].sort((a,b)=>Number(b.id===family.defaultId)-Number(a.id===family.defaultId)).map(d=><TouchableOpacity key={d.id} accessibilityRole="button" accessibilityLabel={d.name+(ready(d)?'':', setup needed')} onPress={()=>ready(d)?setSelected(d.id):onSetup()} style={[st.card,{flexDirection:'row',alignItems:'center',gap:12}]}>
+  <Text style={st.body}>{tr('familyScreenBreak.chooseDeviceThenBreak')}</Text>
+  {[...devices].sort((a,b)=>Number(b.id===family.defaultId)-Number(a.id===family.defaultId)).map(d=><TouchableOpacity key={d.id} accessibilityRole="button" accessibilityLabel={d.name+(ready(d)?'':tr('familyScreenBreak.commaSetupNeeded'))} onPress={()=>ready(d)?setSelected(d.id):onSetup()} style={[st.card,{flexDirection:'row',alignItems:'center',gap:12}]}>
    <View style={{width:42,height:42,borderRadius:14,backgroundColor:T.primarySoft,alignItems:'center',justifyContent:'center'}}><Ionicons name={d.device_type==='ipad'?'tablet-portrait-outline':'phone-portrait-outline'} size={23} color={T.primary}/></View>
-   <View style={{flex:1,gap:3}}><Text style={st.rowTitle}>{d.name}</Text><Text style={st.sub}>{ready(d)?d.id===family.defaultId?'Default device':'Ready':'Finish setup in Family'}</Text></View>
+   <View style={{flex:1,gap:3}}><Text style={st.rowTitle}>{d.name}</Text><Text style={st.sub}>{ready(d)?d.id===family.defaultId?tr('familyScreenBreak.defaultDevice'):tr('familyScreenBreak.readyStatus'):tr('familyScreenBreak.finishSetupInFamily')}</Text></View>
    <Ionicons name="chevron-forward" size={18} color={T.muted}/>
   </TouchableOpacity>)}
  </View>;
@@ -543,12 +544,12 @@ function deviceInUse(childId:string,family:{sessions:RemoteSession[];commands:De
   ||family.commands.find(c=>c.type==='START_SESSION'&&(c.status==='pending'||c.status==='delivered')&&c.child_id===childId)?.device_id;
 }
 
-const minLeft=(ms:number)=>Math.max(1,Math.ceil(ms/60000))+' min left';
+const minLeft=(ms:number)=>tr('familyScreenBreak.minLeft',{count:Math.max(1,Math.ceil(ms/60000))});
 /** Shown above Start when another member's timer runs on the chosen device: starting ends it. */
 function ReplaceNote({name,ms}:{name:string;ms:number}){
- return <View style={st.replaceNote} accessible accessibilityLabel={name+"'s timer is running, "+minLeft(ms)+'. Starting ends it.'}>
+ return <View style={st.replaceNote} accessible accessibilityLabel={tr('familyScreenBreak.timerRunningStartingEndsItA11y',{name,time:minLeft(ms)})}>
   <Ionicons name="timer-outline" size={22} color="#B7791F"/>
-  <View style={{flex:1}}><Text style={st.rowTitle}>{name}'s timer is running</Text><Text style={st.sub}>{minLeft(ms)} · Starting ends it.</Text></View>
+  <View style={{flex:1}}><Text style={st.rowTitle}>{tr('familyScreenBreak.timerIsRunningTitle',{name})}</Text><Text style={st.sub}>{tr('familyScreenBreak.minLeftStartingEndsIt',{time:minLeft(ms)})}</Text></View>
  </View>;
 }
 
@@ -560,7 +561,7 @@ function ActiveBadge({childId,remote}:{childId:string;remote?:RemoteSession}){
  const deadline=local?s!.deadline*1000:remote?Date.parse(remote.deadline_at):0;
  if(deadline<=now)return null;
  const left=Math.max(1,Math.ceil((deadline-now)/60000));
- return <View style={st.badge}><Text style={st.badgeText}>{left+' min left'}</Text></View>;
+ return <View style={st.badge}><Text style={st.badgeText}>{tr('familyScreenBreak.minLeft',{count:left})}</Text></View>;
 }
 
 function AddChild({onAdded}:{onAdded:(id?:string)=>void}){
@@ -571,7 +572,7 @@ function AddChild({onAdded}:{onAdded:(id?:string)=>void}){
   setBusy(true);setError('');
   const {data,error:e}=await supabase.rpc('family_add_child',{p_name:clean});
   setBusy(false);
-  if(e){setError(e.code==='P0001'?e.message:'Unable to add. Check your connection and try again.');return}
+  if(e){setError(e.code==='P0001'?e.message:tr('familyScreenBreak.unableToAddCheckConnection'));return}
   setName('');onAdded((data as {id?:string}|null)?.id);
  }
  const first=name.trim().slice(0,1).toUpperCase(),k=(first.charCodeAt(0)||0)%TINTS.length,ok=!!name.trim()&&!busy;
@@ -580,15 +581,15 @@ function AddChild({onAdded}:{onAdded:(id?:string)=>void}){
    <View style={{width:96,height:96,borderRadius:48,borderWidth:5,borderColor:first?TINT_INK[k]:T.primary,backgroundColor:first?TINTS[k]:'#fff',alignItems:'center',justifyContent:'center',shadowColor:first?TINT_INK[k]:'#1F7E5A',shadowOpacity:.45,shadowRadius:0,shadowOffset:{width:0,height:6}}}>
     {first?<Text style={{fontSize:40,fontWeight:'900',color:TINT_INK[k]}}>{first}</Text>:<Ionicons name="person-add" size={38} color={T.primary}/>}
    </View>
-   <Text accessibilityRole="header" style={{fontSize:22,fontWeight:'900',color:'#0F4D3A'}}>Add a family member</Text>
-   <Text style={{fontSize:13,fontWeight:'700',color:'#3B6B58',textAlign:'center'}}>Just a name. You can add a watch later.</Text>
+   <Text accessibilityRole="header" style={{fontSize:22,fontWeight:'900',color:'#0F4D3A'}}>{tr('familyScreenBreak.addFamilyMemberX')}</Text>
+   <Text style={{fontSize:13,fontWeight:'700',color:'#3B6B58',textAlign:'center'}}>{tr('familyScreenBreak.justNameAddWatchLater')}</Text>
   </View>
-  <TextInput value={name} onChangeText={setName} placeholder="Their name" placeholderTextColor="#9DB3A8" maxLength={40} autoCapitalize="words" returnKeyType="done" onSubmitEditing={()=>void add()} editable={!busy} accessibilityLabel="Member's name"
+  <TextInput value={name} onChangeText={setName} placeholder={tr('familyScreenBreak.theirNamePlaceholder')} placeholderTextColor="#9DB3A8" maxLength={40} autoCapitalize="words" returnKeyType="done" onSubmitEditing={()=>void add()} editable={!busy} accessibilityLabel={tr('familyScreenBreak.memberNameLabel')}
    style={{minHeight:58,borderRadius:18,borderWidth:2,borderColor:name.trim()?T.primary:'#CFE3D8',backgroundColor:'#fff',paddingHorizontal:18,fontSize:19,fontWeight:'800',color:T.ink}}/>
   {error?<Text style={[st.sub,{color:red,fontWeight:'700'}]}>{error}</Text>:null}
   <TouchableOpacity accessibilityRole="button" accessibilityState={{disabled:!ok}} disabled={!ok} onPress={()=>{void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);void add()}}
    style={{minHeight:58,borderRadius:20,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,backgroundColor:ok?T.primary:'#BFDCCD',shadowColor:ok?'#1F7E5A':'#A9C9B8',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:5}}}>
-   {busy?<ActivityIndicator color="#fff"/>:<><Ionicons name="add-circle" size={22} color="#fff"/><Text style={{color:'#fff',fontSize:18,fontWeight:'900'}}>Add member</Text></>}
+   {busy?<ActivityIndicator color="#fff"/>:<><Ionicons name="add-circle" size={22} color="#fff"/><Text style={{color:'#fff',fontSize:18,fontWeight:'900'}}>{tr('familyScreenBreak.addMemberBtn')}</Text></>}
   </TouchableOpacity>
  </View>;
 }
@@ -620,10 +621,10 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
  const usable=(id:string)=>id===PHONE||family.devices.some(d=>d.id===id&&d.status==='active');
  const target=inUse||(picked&&usable(picked)?picked:usable(family.defaultId)?family.defaultId:PHONE);
  const remote=target!==PHONE?family.devices.find(d=>d.id===target):undefined;
- const t=Date.now(),nameOf=(id:string)=>children.find(c=>c.id===id)?.name||'Someone';
- const deviceOptions=[{id:PHONE,name:'This iPhone',busy:other?other.childName+' · '+minLeft(other.deadline*1000-t):undefined},
+ const t=Date.now(),nameOf=(id:string)=>children.find(c=>c.id===id)?.name||tr('familyScreenBreak.someoneFallback');
+ const deviceOptions=[{id:PHONE,name:tr('familyScreenBreak.thisIPhone'),busy:other?other.childName+' · '+minLeft(other.deadline*1000-t):undefined},
   ...family.devices.filter(d=>d.status==='active').map(d=>{const x=family.sessions.find(y=>y.family_device_id===d.id&&Date.parse(y.deadline_at)>t);
-   return {id:d.id,name:d.name,tablet:d.device_type==='ipad',busy:x?nameOf(x.child_id)+' · '+minLeft(Date.parse(x.deadline_at)-t):undefined,note:d.auth_status!=='approved'||!d.selection_count?'Finish setup on the device':undefined}})];
+   return {id:d.id,name:d.name,tablet:d.device_type==='ipad',busy:x?nameOf(x.child_id)+' · '+minLeft(Date.parse(x.deadline_at)-t):undefined,note:d.auth_status!=='approved'||!d.selection_count?tr('familyScreenBreak.finishSetupOnDevice'):undefined}})];
  const lock=useRef(false);
  const refresh=()=>setState(getBreakState());
  useEffect(()=>{void syncScreenBreak(isPlus).then(refresh)},[child.id]);
@@ -637,22 +638,22 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
    if(!reply.ok){
     if(reply.code==='plus')showPaywall('screenBreak');
     else if(reply.code==='entitlement')void syncScreenBreak(isPlus).then(refresh);
-    setError(reply.error||'Something went wrong. Please try again.');
+    setError(reply.error||tr('familyScreenBreak.somethingWentWrongTryAgain'));
    }else void syncScreenBreak(isPlus);
   }finally{lock.current=false;setBusy(null)}
  }
  async function authorize(){
   setBusy('auth');setError('');
-  try{await requestScreenTimeAccess()}catch(e:any){setError(e?.message?.includes('cancel')?'':'Screen Time access was not allowed. You can try again.')}
+  try{await requestScreenTimeAccess()}catch(e:any){setError(e?.message?.includes('cancel')?'':tr('familyScreenBreak.screenTimeAccessNotAllowed'))}
   setBusy(null);refresh();
  }
- async function pick(){setBusy('pick');try{await pickBreakApps()}catch{setError('Unable to open the app picker.')}setBusy(null);refresh()}
+ async function pick(){setBusy('pick');try{await pickBreakApps()}catch{setError(tr('familyScreenBreak.unableToOpenAppPicker'))}setBusy(null);refresh()}
  useEffect(()=>{if(startAt&&!inUse)setStartOpen(true)},[startAt]);
  const {width:winW}=useWindowDimensions();
  const CARD_W=184,GAP=12,SIDE=(winW-CARD_W)/2;
  const carRef=useRef<ScrollView>(null);
  type DevCard={id:string;name:string;tablet:boolean;busyName?:string;busyMs?:number;stop?:()=>void;setup?:boolean;apps:number;locked:boolean;pending?:boolean;offline?:boolean};
- const devCards:DevCard[]=[{id:PHONE,name:'This iPhone',tablet:false,apps:state?.selectionCount||0,locked:!!state?.manualLock,setup:!state?.authorized||!state?.selectionCount,...(other?{busyName:other.childName,busyMs:other.deadline*1000-t,stop:()=>{const r=sendBreakCommand('cancel',{childId:other.childId,session:other});if(r.state)setState(r.state);if(!r.ok)setError(r.error||'Something went wrong. Please try again.');else void syncScreenBreak(isPlus)}}:{})},
+ const devCards:DevCard[]=[{id:PHONE,name:tr('familyScreenBreak.thisIPhone'),tablet:false,apps:state?.selectionCount||0,locked:!!state?.manualLock,setup:!state?.authorized||!state?.selectionCount,...(other?{busyName:other.childName,busyMs:other.deadline*1000-t,stop:()=>{const r=sendBreakCommand('cancel',{childId:other.childId,session:other});if(r.state)setState(r.state);if(!r.ok)setError(r.error||tr('familyScreenBreak.somethingWentWrongTryAgain'));else void syncScreenBreak(isPlus)}}:{})},
   ...family.devices.filter(d=>d.status==='active').map(d=>{const x=family.sessions.find(y=>y.family_device_id===d.id&&Date.parse(y.deadline_at)>t);
    return {id:d.id,name:d.name,tablet:d.device_type==='ipad',apps:d.selection_count||0,setup:d.auth_status!=='approved'||!d.selection_count,locked:d.restricted,offline:family.offline.includes(d.id),pending:family.commands.some(c=>c.device_id===d.id&&(c.type==='LOCK_APPS'||c.type==='UNLOCK_APPS')&&(c.status==='pending'||c.status==='delivered')),
     ...(x&&x.child_id!==child.id?{busyName:nameOf(x.child_id),busyMs:Date.parse(x.deadline_at)-t,stop:()=>{void deviceCommand(d.id,'END_SESSION').catch((e:any)=>setError(e.message))}}:{})}})];
@@ -675,34 +676,34 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
  const ready=!!state?.authorized&&(state?.selectionCount||0)>0;
  const trialDaysLeft=state?.trialEndsAt?Math.max(0,Math.ceil((state.trialEndsAt*1000-Date.now())/864e5)):null;
 
- const startRow=<TouchableOpacity accessibilityRole="button" accessibilityLabel={'Start screen break for '+child.name} accessibilityHint="Pick how long and which device" onPress={()=>{void Haptics.selectionAsync();setStartOpen(true)}} style={{flexDirection:'row',alignItems:'center',gap:12}}>
+ const startRow=<TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.startScreenBreakFor',{name:child.name})} accessibilityHint={tr('familyScreenBreak.pickDurationAndDeviceHint')} onPress={()=>{void Haptics.selectionAsync();setStartOpen(true)}} style={{flexDirection:'row',alignItems:'center',gap:12}}>
   <View style={{width:40,height:40,borderRadius:12,backgroundColor:SB+'1F',alignItems:'center',justifyContent:'center'}}><Ionicons name="timer" size={21} color={SB}/></View>
-  <View style={{flex:1}}><Text style={{fontSize:15,fontWeight:'900',color:T.ink}}>Screen break</Text><Text style={{fontSize:12,color:T.muted}} numberOfLines={1}>{formatDuration(minutes*60)} · {deviceOptions.find(d=>d.id===target)?.name||'This iPhone'}</Text></View>
-  <View style={{height:40,paddingHorizontal:16,borderRadius:20,backgroundColor:SB+'1F',flexDirection:'row',alignItems:'center',gap:5}}><Ionicons name="play" size={13} color={SB}/><Text style={{fontSize:13,fontWeight:'800',color:SB}}>Start</Text></View>
+  <View style={{flex:1}}><Text style={{fontSize:15,fontWeight:'900',color:T.ink}}>{tr('familyScreenBreak.screenBreakTitle')}</Text><Text style={{fontSize:12,color:T.muted}} numberOfLines={1}>{formatDuration(minutes*60)} · {deviceOptions.find(d=>d.id===target)?.name||tr('familyScreenBreak.thisIPhone')}</Text></View>
+  <View style={{height:40,paddingHorizontal:16,borderRadius:20,backgroundColor:SB+'1F',flexDirection:'row',alignItems:'center',gap:5}}><Ionicons name="play" size={13} color={SB}/><Text style={{fontSize:13,fontWeight:'800',color:SB}}>{tr('familyScreenBreak.start')}</Text></View>
  </TouchableOpacity>;
  return <View style={{gap:14}}>
-  {inline?null:<Back label="Family" onPress={onBack}/>}
+  {inline?null:<Back label={tr('familyScreenBreak.familyTitle')} onPress={onBack}/>}
   {inline?<View style={{alignItems:'center',gap:8,paddingTop:0}}>
    <View style={{flexDirection:'row',alignItems:'center',alignSelf:'stretch'}}>
     <View style={{width:44}}/>
     <Text style={[st.heroTitle,{flex:1,textAlign:'center',fontSize:26,lineHeight:32,color:T.ink}]} numberOfLines={1} accessibilityRole="header">{child.name}</Text>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={'More for '+child.name} onPress={()=>{void Haptics.selectionAsync();
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.moreForChild',{name:child.name})} onPress={()=>{void Haptics.selectionAsync();
      setMenuOpen(true)}} style={st.roundBtn}><Ionicons name="ellipsis-horizontal" size={20} color={T.primary}/></TouchableOpacity>
    </View>
   </View>:<View style={{flexDirection:'row',alignItems:'center',gap:12}}>
    <View style={[st.avatar,{width:52,height:52,borderRadius:26}]}><Text style={[st.avatarText,{fontSize:22}]}>{child.name.slice(0,1).toUpperCase()}</Text></View>
    <Text style={[st.title,{flex:1}]} numberOfLines={1}>{child.name}</Text>
-   <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Edit '+child.name} onPress={()=>setEditing(true)} style={st.editBtn}><Text style={st.editBtnText}>Edit</Text></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.editChildA11y',{name:child.name})} onPress={()=>setEditing(true)} style={st.editBtn}><Text style={st.editBtnText}>{tr('common.edit')}</Text></TouchableOpacity>
   </View>}
   <EditMemberSheet visible={editing} child={child} children={children} onClose={()=>setEditing(false)} onChanged={onChanged} onRemoved={()=>{setEditing(false);onRemoved()}}/>
    {inline&&child.profile_user_id?<KidMoodCard profileId={child.profile_user_id} name={shortProfileName(child.name)}
     onSignal={onSignal?()=>onSignal(child.profile_user_id!):undefined} onChat={onChat?()=>onChat(child.profile_user_id!):undefined} onLocation={()=>setLocOpen(true)}/>:null}
    <View ref={breakRef} collapsable={false}/>
-  {!screenBreakSupported?<View style={st.card}><Text style={st.body}>Screen Break needs the latest MoodPals build on this iPhone.</Text></View>:inUse?(remote?<RemoteTimer hideRing={!inUse} child={child} children={children} device={remote} family={family} minutes={minutes} setMinutes={setMinutes} onOpen={onOpen} onPlan={()=>showPaywall('screenBreak')}/>:mine?<View>
-    <TimerHero remainingMs={mine.deadline*1000-now} grantedSec={mine.grantedSeconds} endsAt={mine.deadline} name={child.name} device="This iPhone" disabled={!!busy} onAdd={()=>{setExtra(15);setAdding(true)}} onEnd={()=>run('cancel')}/>
+  {!screenBreakSupported?<View style={st.card}><Text style={st.body}>{tr('familyScreenBreak.needsLatestBuild')}</Text></View>:inUse?(remote?<RemoteTimer hideRing={!inUse} child={child} children={children} device={remote} family={family} minutes={minutes} setMinutes={setMinutes} onOpen={onOpen} onPlan={()=>showPaywall('screenBreak')}/>:mine?<View>
+    <TimerHero remainingMs={mine.deadline*1000-now} grantedSec={mine.grantedSeconds} endsAt={mine.deadline} name={child.name} device={tr('familyScreenBreak.thisIPhone')} disabled={!!busy} onAdd={()=>{setExtra(15);setAdding(true)}} onEnd={()=>run('cancel')}/>
     <Modal visible={adding} transparent animationType="slide" onRequestClose={()=>setAdding(false)}>
      <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'}}>
-      <TouchableOpacity style={StyleSheet.absoluteFill} onPress={()=>setAdding(false)} accessibilityLabel="Close"/>
+      <TouchableOpacity style={StyleSheet.absoluteFill} onPress={()=>setAdding(false)} accessibilityLabel={tr('common.close')}/>
       <SwipeSheet onClose={()=>setAdding(false)}><View style={[st.sheet,{alignItems:'center'}]}>
        <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6'}}/>
        <Text style={st.sheetTitle}>Add time for {child.name}</Text>
@@ -715,7 +716,7 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
    {inline?null:startRow}
    <Modal visible={startOpen} transparent animationType="slide" onRequestClose={()=>setStartOpen(false)}>
     <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'}}>
-     <TouchableOpacity style={StyleSheet.absoluteFill} onPress={()=>setStartOpen(false)} accessibilityLabel="Close"/>
+     <TouchableOpacity style={StyleSheet.absoluteFill} onPress={()=>setStartOpen(false)} accessibilityLabel={tr('common.close')}/>
      <SwipeSheet onClose={()=>setStartOpen(false)}><View style={st.sheet}>
       <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6',alignSelf:'center'}}/>
       <Text style={[st.sheetTitle,{textAlign:'center'}]} accessibilityRole="header">{child.name}</Text>
@@ -726,21 +727,21 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
        style={{marginHorizontal:-22}} contentContainerStyle={{paddingLeft:SIDE,paddingRight:onAddDevice?Math.max(0,SIDE-GAP-64):SIDE,paddingVertical:6}}>
        {devCards.map((c,i)=>{const on=i===selIdx,busy=!!c.busyName;
         return <TouchableOpacity key={c.id} activeOpacity={.9} onPress={()=>{carRef.current?.scrollTo({x:i*(CARD_W+GAP)});setPicked(c.id)}} accessibilityRole="button" accessibilityState={{selected:on}}
-         accessibilityLabel={c.name+(busy?', in use by '+c.busyName+', '+minLeft(c.busyMs!):c.locked?', locked':c.setup?', finish setup':'')}
+         accessibilityLabel={c.name+(busy?tr('familyScreenBreak.commaInUseByWithTime',{name:c.busyName??'',time:minLeft(c.busyMs!)}):c.locked?tr('familyScreenBreak.commaLocked'):c.setup?tr('familyScreenBreak.commaFinishSetup'):'')}
          style={{width:CARD_W,height:168,marginRight:i<devCards.length-1||onAddDevice?GAP:0,borderRadius:22,backgroundColor:busy?'#F4F3F7':'#fff',borderWidth:on?3:1.5,borderColor:busy?'#C9C5D3':on?SB:'#ECEAF2',alignItems:'center',justifyContent:'center',gap:4,padding:10,opacity:on?1:.55}}>
          <View style={{opacity:busy?.45:1}}><DeviceArt tablet={c.tablet} height={58}/></View>
          {busy?<>
           <View style={{position:'absolute',top:8,right:8,flexDirection:'row',alignItems:'center',gap:3,backgroundColor:'#E5484D',borderRadius:10,paddingHorizontal:7,paddingVertical:3}}><Ionicons name="timer" size={12} color="#fff"/><Text style={{color:'#fff',fontSize:12,fontWeight:'900'}}>{Math.max(1,Math.ceil(c.busyMs!/60000))}m</Text></View>
           <View style={{position:'absolute',top:8,left:8,maxWidth:CARD_W/2-14,backgroundColor:'#fff',borderRadius:10,paddingHorizontal:8,paddingVertical:3,borderWidth:1,borderColor:'#DCD8E6'}}><Text style={{fontSize:12,fontWeight:'900',color:T.ink}} numberOfLines={1}>{shortProfileName(c.busyName!)}</Text></View>
           <Text style={{fontSize:16,fontWeight:'900',color:T.muted}} numberOfLines={1}>{c.name}</Text>
-          <Text style={{fontSize:12,fontWeight:'700',color:T.muted}} numberOfLines={1}>In use</Text>
-          <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Stop the timer on '+c.name} onPress={c.stop} style={{marginTop:4,flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#FDECF1',borderRadius:12,paddingHorizontal:12,paddingVertical:7}}><Ionicons name="stop" size={12} color="#D6456A"/><Text style={{fontSize:13,fontWeight:'900',color:'#D6456A'}}>Stop timer</Text></TouchableOpacity>
+          <Text style={{fontSize:12,fontWeight:'700',color:T.muted}} numberOfLines={1}>{tr('familyScreenBreak.inUseStatus')}</Text>
+          <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.stopTimerOnDeviceA11y',{device:c.name})} onPress={c.stop} style={{marginTop:4,flexDirection:'row',alignItems:'center',gap:6,backgroundColor:'#FDECF1',borderRadius:12,paddingHorizontal:12,paddingVertical:7}}><Ionicons name="stop" size={12} color="#D6456A"/><Text style={{fontSize:13,fontWeight:'900',color:'#D6456A'}}>{tr('familyScreenBreak.stopTimerBtn')}</Text></TouchableOpacity>
          </>:<>
           <Text style={{fontSize:16,fontWeight:'900',color:T.ink}} numberOfLines={1}>{c.name}</Text>
-          <Text style={{fontSize:12,fontWeight:'700',color:c.offline?'#E5484D':c.locked?'#8A63D2':c.setup?'#B7791F':T.muted}} numberOfLines={1}>{c.offline?'Device offline':c.locked?'Locked':c.setup?(c.id===PHONE?'Choose apps to pause':'Finish setup on the device'):'Ready'}</Text>
+          <Text style={{fontSize:12,fontWeight:'700',color:c.offline?'#E5484D':c.locked?'#8A63D2':c.setup?'#B7791F':T.muted}} numberOfLines={1}>{c.offline?tr('familyScreenBreak.deviceOffline'):c.locked?tr('familyScreenBreak.locked'):c.setup?(c.id===PHONE?tr('familyScreenBreak.chooseAppsToPause'):tr('familyScreenBreak.finishSetupOnDevice')):tr('familyScreenBreak.readyStatus')}</Text>
          </>}
         </TouchableOpacity>})}
-       {onAddDevice?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Add device" onPress={()=>{setStartOpen(false);setTimeout(onAddDevice,350)}}
+       {onAddDevice?<TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.addDeviceLabel')} onPress={()=>{setStartOpen(false);setTimeout(onAddDevice,350)}}
         style={{width:64,height:168,borderRadius:22,borderWidth:2,borderStyle:'dashed',borderColor:'#A9BDF0',backgroundColor:'#F5F8FF',justifyContent:'center',alignItems:'center'}}>
         <View style={{width:34,height:34,borderRadius:17,backgroundColor:'#E8EFFD',alignItems:'center',justifyContent:'center'}}><Ionicons name="add" size={22} color={SB}/></View>
        </TouchableOpacity>:null}
@@ -749,37 +750,37 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
       <View style={{flexDirection:'row',alignItems:'center',gap:8,backgroundColor:'#F7F6FB',borderRadius:16,paddingVertical:9,paddingHorizontal:12}}>
       {sel.id===PHONE?<TouchableOpacity accessibilityRole="button" disabled={busy==='pick'||busy==='auth'} onPress={()=>void(state?.authorized?pick():authorize())} style={{flex:1,flexDirection:'row',alignItems:'center',gap:10}}>
         <IconTile icon={state?.authorized?'pause':'shield-checkmark'} color="#8A63D2" size={32}/>
-        <Text style={{flex:1,fontSize:15,fontWeight:'900',color:T.ink}}>{state?.authorized?'Apps to pause':'Allow Screen Time access'}</Text>
-        {busy==='pick'||busy==='auth'?<ActivityIndicator color={T.muted}/>:<Text style={{fontSize:14,fontWeight:'800',color:T.muted}}>{state?.authorized?(sel.apps?sel.apps+' apps':'Choose')+' ›':'›'}</Text>}
+        <Text style={{flex:1,fontSize:15,fontWeight:'900',color:T.ink}}>{state?.authorized?tr('familyScreenBreak.appsToPause'):tr('familyScreenBreak.allowScreenTimeAccess')}</Text>
+        {busy==='pick'||busy==='auth'?<ActivityIndicator color={T.muted}/>:<Text style={{fontSize:14,fontWeight:'800',color:T.muted}}>{state?.authorized?(sel.apps?(sel.apps===1?tr('familyScreenBreak.oneApp'):tr('familyScreenBreak.numApps',{count:sel.apps})):tr('familyScreenBreak.chooseOption'))+' ›':'›'}</Text>}
        </TouchableOpacity>
        :<View accessible style={{flex:1,flexDirection:'row',alignItems:'center',gap:10}}>
         <IconTile icon="pause" color="#8A63D2" size={32}/>
-        <Text style={{flex:1,fontSize:15,fontWeight:'900',color:T.ink}}>Apps to pause</Text>
-        <Text style={{fontSize:14,fontWeight:'800',color:T.muted}}>{sel.setup?'Set up on '+sel.name:sel.apps+' apps'}</Text>
+        <Text style={{flex:1,fontSize:15,fontWeight:'900',color:T.ink}}>{tr('familyScreenBreak.appsToPause')}</Text>
+        <Text style={{fontSize:14,fontWeight:'800',color:T.muted}}>{sel.setup?tr('familyScreenBreak.setUpOnDevice',{device:sel.name}):(sel.apps===1?tr('familyScreenBreak.oneApp'):tr('familyScreenBreak.numApps',{count:sel.apps}))}</Text>
        </View>}
       </View>
       <TouchableOpacity accessibilityRole="button" disabled={!!sel.busyName||(sel.id!==PHONE&&!!sel.setup)||!validMinutes||!!busy} onPress={startNow}
        style={[st.cta,{backgroundColor:sel.busyName||(sel.id!==PHONE&&sel.setup)?'#E6E3EC':SB},!!busy&&{opacity:.6}]}>
-       {busy==='remote'||busy==='start'?<ActivityIndicator color="#fff"/>:<Text style={[st.ctaText,(sel.busyName||(sel.id!==PHONE&&sel.setup))&&{color:'#9A95A8'}]}>{sel.busyName?sel.name+' is in use':'Start'}</Text>}
+       {busy==='remote'||busy==='start'?<ActivityIndicator color="#fff"/>:<Text style={[st.ctaText,(sel.busyName||(sel.id!==PHONE&&sel.setup))&&{color:'#9A95A8'}]}>{sel.busyName?tr('familyScreenBreak.deviceIsInUse',{device:sel.name}):tr('familyScreenBreak.start')}</Text>}
       </TouchableOpacity>
-      {sel.busyName?<Text style={[st.sub,{textAlign:'center',marginTop:-6}]}>Stop the timer or swipe to another device</Text>:null}
-      {sel.id===PHONE&&state?.entitlementKnown&&!state.allowed&&!state.hasPlus&&!isPlus?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Free trial ended. See MoodPals Plus" onPress={()=>showPaywall('screenBreak')} style={st.gate}>
-       <View style={st.gatePill}><Ionicons name="lock-closed" size={16} color="#fff"/><Text style={st.ctaText}>Get MoodPals Plus</Text></View>
+      {sel.busyName?<Text style={[st.sub,{textAlign:'center',marginTop:-6}]}>{tr('familyScreenBreak.stopTimerOrSwipePrompt')}</Text>:null}
+      {sel.id===PHONE&&state?.entitlementKnown&&!state.allowed&&!state.hasPlus&&!isPlus?<TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.freeTrialEndedSeePlus')} onPress={()=>showPaywall('screenBreak')} style={st.gate}>
+       <View style={st.gatePill}><Ionicons name="lock-closed" size={16} color="#fff"/><Text style={st.ctaText}>{tr('familyScreenBreak.getMoodPalsPlus')}</Text></View>
       </TouchableOpacity>:null}
       {error?<Text style={[st.sub,{color:red,textAlign:'center'}]}>{error}</Text>:null}
       {remote?null:<>
-   {state&&!state.authorized&&mine?<Text style={[st.sub,{color:red}]}>Screen Time access was turned off, so apps can't be paused. Allow access again to restore the break.</Text>:null}</>}
+   {state&&!state.authorized&&mine?<Text style={[st.sub,{color:red}]}>{tr('familyScreenBreak.screenTimeTurnedOffNotice')}</Text>:null}</>}
      </View></SwipeSheet>
     </View>
    </Modal>
   </>}
   {screenBreakSupported&&!inline?<ChildMedals child={child} devices={family.devices}/>:null}
   {inline?<Modal visible={menuOpen} transparent animationType="slide" onRequestClose={()=>setMenuOpen(false)}>
-   <TouchableOpacity activeOpacity={1} accessibilityLabel="Close" onPress={()=>setMenuOpen(false)} style={{flex:1,backgroundColor:'rgba(20,14,40,0.35)',justifyContent:'flex-end'}}>
+   <TouchableOpacity activeOpacity={1} accessibilityLabel={tr('common.close')} onPress={()=>setMenuOpen(false)} style={{flex:1,backgroundColor:'rgba(20,14,40,0.35)',justifyContent:'flex-end'}}>
     <SwipeSheet onClose={()=>setMenuOpen(false)}><TouchableOpacity activeOpacity={1} style={{backgroundColor:'#fff',borderTopLeftRadius:28,borderTopRightRadius:28,paddingHorizontal:18,paddingTop:10,paddingBottom:38}}>
      <View style={{alignSelf:'center',width:40,height:5,borderRadius:3,backgroundColor:'#E2DFEA',marginBottom:8}}/>
      <Text style={[st.sheetTitle,{marginBottom:4}]} accessibilityRole="header">{child.name}</Text>
-     {([['bar-chart','#4A8CFF','Insights',onInsights],['trophy','#F2A93B','History',()=>setHistoryOpen(true)],...(state?.selectionCount?[['apps','#5B8DEF','Apps to pause',()=>void pick()]]:[]),['watch','#8A63D2','Apple Watch',()=>setWatchOpen(true)],['create','#2E9A6B','Edit '+child.name,()=>setEditing(true)],...(onDevices?[['tablet-portrait','#5B8DEF','Devices',onDevices]]:[])] as [any,string,string,()=>void][]).map(([icon,color,label,fn],i)=>
+     {([['bar-chart','#4A8CFF',tr('familyScreenBreak.insightsMenu'),onInsights],['trophy','#F2A93B',tr('familyScreenBreak.historyMenu'),()=>setHistoryOpen(true)],...(state?.selectionCount?[['apps','#5B8DEF',tr('familyScreenBreak.appsToPause'),()=>void pick()]]:[]),['watch','#8A63D2',tr('familyScreenBreak.appleWatch'),()=>setWatchOpen(true)],['create','#2E9A6B',tr('familyScreenBreak.editChild',{name:child.name}),()=>setEditing(true)],...(onDevices?[['tablet-portrait','#5B8DEF',tr('familyScreenBreak.devices'),onDevices]]:[])] as [any,string,string,()=>void][]).map(([icon,color,label,fn],i)=>
       <TouchableOpacity key={label} accessibilityRole="button" onPress={()=>{setMenuOpen(false);setTimeout(fn,350)}} style={{flexDirection:'row',alignItems:'center',gap:14,paddingVertical:12,borderTopWidth:i?1:0,borderTopColor:'#F1EFF6'}}>
        <IconTile icon={icon} color={color} size={38}/><Text style={{flex:1,fontSize:17,fontWeight:'700',color:T.ink}}>{label}</Text><Ionicons name="chevron-forward" size={18} color={T.muted}/>
       </TouchableOpacity>)}
@@ -788,23 +789,23 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
   </Modal>:null}
   {inline?<Modal visible={historyOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setHistoryOpen(false)}>
    <ScrollView contentContainerStyle={{padding:20,gap:14}}>
-    <TouchableOpacity accessibilityRole="button" onPress={()=>setHistoryOpen(false)} style={{alignSelf:'flex-end',minHeight:44,justifyContent:'center'}}><Text style={st.link}>Done</Text></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" onPress={()=>setHistoryOpen(false)} style={{alignSelf:'flex-end',minHeight:44,justifyContent:'center'}}><Text style={st.link}>{tr('common.done')}</Text></TouchableOpacity>
     <ChildMedals child={child} devices={family.devices}/>
    </ScrollView>
   </Modal>:null}
   {inline&&child.profile_user_id?<Modal visible={locOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setLocOpen(false)}>
    <ScrollView contentContainerStyle={{padding:20,gap:14}}>
-    <View style={{flexDirection:'row',alignItems:'center'}}><Text style={[st.sheetTitle,{flex:1}]} accessibilityRole="header">Where's {shortProfileName(child.name)}?</Text><TouchableOpacity accessibilityRole="button" onPress={()=>setLocOpen(false)} style={{minHeight:44,justifyContent:'center'}}><Text style={st.link}>Done</Text></TouchableOpacity></View>
+    <View style={{flexDirection:'row',alignItems:'center'}}><Text style={[st.sheetTitle,{flex:1}]} accessibilityRole="header">Where's {shortProfileName(child.name)}?</Text><TouchableOpacity accessibilityRole="button" onPress={()=>setLocOpen(false)} style={{minHeight:44,justifyContent:'center'}}><Text style={st.link}>{tr('common.done')}</Text></TouchableOpacity></View>
     {locOpen?<FamilyLocation profileId={child.profile_user_id} name={shortProfileName(child.name)} tick={0} requestFresh/>:null}
    </ScrollView>
   </Modal>:null}
   {inline?<Modal visible={watchOpen} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setWatchOpen(false)}>
    <ScrollView keyboardShouldPersistTaps="handled" automaticallyAdjustKeyboardInsets contentContainerStyle={{padding:20,gap:14}}>
-    <TouchableOpacity accessibilityRole="button" onPress={()=>setWatchOpen(false)} style={{alignSelf:'flex-end',minHeight:44,justifyContent:'center'}}><Text style={st.link}>Done</Text></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" onPress={()=>setWatchOpen(false)} style={{alignSelf:'flex-end',minHeight:44,justifyContent:'center'}}><Text style={st.link}>{tr('common.done')}</Text></TouchableOpacity>
     <MemberWatch child={child} children={children} onChanged={onChanged} onRemoved={onRemoved}/>
    </ScrollView>
   </Modal>:<>
-  <TouchableOpacity accessibilityRole="button" onPress={onInsights} style={st.linkRow}><IconTile icon="bar-chart" color={TINT_INK[2]}/><Text style={[st.rowTitle,{flex:1}]}>Screen Time Insights</Text><Ionicons name="chevron-forward" size={18} color={T.muted}/></TouchableOpacity>
+  <TouchableOpacity accessibilityRole="button" onPress={onInsights} style={st.linkRow}><IconTile icon="bar-chart" color={TINT_INK[2]}/><Text style={[st.rowTitle,{flex:1}]}>{tr('familyScreenBreak.screenTimeInsightsRow')}</Text><Ionicons name="chevron-forward" size={18} color={T.muted}/></TouchableOpacity>
   <MemberWatch child={child} children={children} onChanged={onChanged} onRemoved={onRemoved}/>
   </>}
   {inline?<ChildStats child={child} onPress={onInsights} footer={screenBreakSupported&&!inUse?startRow:undefined}/>:null}
@@ -813,10 +814,10 @@ function ChildScreen({child,children,onBack,onInsights,onChanged,onRemoved,onAdd
 
 /** Start / History switch that keeps Screen Break to one card on the kid page. */
 function BreakTabs({tab,running,onTab}:{tab:'start'|'history';running:boolean;onTab:(t:'start'|'history')=>void}){
- const opts:[('start'|'history'),any,string][]=[['start','timer',running?'Timer':'Start'],['history','trophy','History']];
+ const opts:[('start'|'history'),any,string][]=[['start','timer',running?tr('familyScreenBreak.timerTab'):tr('familyScreenBreak.start')],['history','trophy',tr('familyScreenBreak.historyMenu')]];
  return <View accessibilityRole="tablist" style={{flexDirection:'row',backgroundColor:'#E4F6EA',borderRadius:24,padding:4,gap:4}}>
   {opts.map(([id,icon,label])=>{const on=tab===id;
-   return <TouchableOpacity key={id} accessibilityRole="tab" accessibilityState={{selected:on}} accessibilityLabel={'Screen Break '+label} onPress={()=>{if(!on){void Haptics.selectionAsync();onTab(id)}}}
+   return <TouchableOpacity key={id} accessibilityRole="tab" accessibilityState={{selected:on}} accessibilityLabel={tr('familyScreenBreak.screenBreakTabA11y',{tab:label})} onPress={()=>{if(!on){void Haptics.selectionAsync();onTab(id)}}}
     style={{flex:1,minHeight:44,borderRadius:20,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:7,backgroundColor:on?'#fff':'transparent',...(on?{shadowColor:'#BFDCCB',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}}:null)}}>
     <Ionicons name={icon} size={18} color={on?'#2E9A6B':'#5E8A75'}/>
     <Text style={{fontSize:15,fontWeight:'900',color:on?'#1F6E4D':'#5E8A75'}}>{label}</Text>
@@ -832,7 +833,7 @@ function RemoteTimer({child,children,device,family,minutes,setMinutes,onOpen,onP
  const session=family.sessions.find(x=>x.family_device_id===device.id&&Date.parse(x.deadline_at)>now);
  const status=deviceStatus(device,family.commands,family.sessions,now);
  const failed=family.commands.find(c=>c.device_id===device.id&&(c.status==='rejected'||c.status==='expired')&&now-Date.parse(c.updated_at||c.created_at)<120000);
- const who=(id:string)=>children.find(c=>c.id===id)?.name||'Someone';
+ const who=(id:string)=>children.find(c=>c.id===id)?.name||tr('familyScreenBreak.someoneFallback');
  const act=async(type:string,opts:{minutes?:number;child?:string;replace?:boolean}={})=>{
   setBusy(true);setError('');
   try{await deviceCommand(device.id,type,opts);void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(()=>{})}
@@ -841,7 +842,7 @@ function RemoteTimer({child,children,device,family,minutes,setMinutes,onOpen,onP
  };
  const extendSheet=session?<Modal visible={adding} transparent animationType="slide" onRequestClose={()=>setAdding(false)}>
   <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'}}>
-   <TouchableOpacity style={StyleSheet.absoluteFill} onPress={()=>setAdding(false)} accessibilityLabel="Close"/>
+   <TouchableOpacity style={StyleSheet.absoluteFill} onPress={()=>setAdding(false)} accessibilityLabel={tr('common.close')}/>
    <SwipeSheet onClose={()=>setAdding(false)}><View style={[st.sheet,{alignItems:'center'}]}>
     <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6'}}/>
     <Text style={st.sheetTitle}>Add time for {who(session.child_id)}</Text>
@@ -854,22 +855,22 @@ function RemoteTimer({child,children,device,family,minutes,setMinutes,onOpen,onP
  return <View style={[st.card,{alignItems:'stretch'}]}>
   <View style={{flexDirection:'row',alignItems:'center',gap:8}}>
    <Text style={[st.heading,{flex:1}]} numberOfLines={1}>{device.name}</Text>
-   <Text style={[st.sub,{color:family.offline.includes(device.id)?'#E5484D':status.tone==='warn'?'#B7791F':T.primary,fontWeight:'800'}]}>{family.offline.includes(device.id)?'Device offline':status.label}</Text>
+   <Text style={[st.sub,{color:family.offline.includes(device.id)?'#E5484D':status.tone==='warn'?'#B7791F':T.primary,fontWeight:'800'}]}>{family.offline.includes(device.id)?tr('familyScreenBreak.deviceOffline'):status.label}</Text>
   </View>
   {session&&session.child_id===child.id?<>
    <TimerHero remainingMs={Date.parse(session.deadline_at)-now} grantedSec={session.granted_seconds} endsAt={Date.parse(session.deadline_at)/1000} name={child.name} device={device.name} disabled={busy||!!status.pending} onAdd={()=>{setExtra(15);setAdding(true)}} onEnd={()=>void act('END_SESSION')}/>
    {extendSheet}
   </>:pendingStart?<View style={{alignItems:'center',gap:10}}>
    <ActivityIndicator color={T.primary}/>
-   <Text style={[st.body,{textAlign:'center'}]}>{status.label==='Waiting for device connection'?'Waiting for '+device.name+' to connect…':'Starting '+(pendingStart.minutes||0)+' min for '+who(pendingStart.child_id||'')+'…'}</Text>
-   <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={()=>{setBusy(true);void cancelDeviceCommand(pendingStart.id).catch(e=>setError(e.message)).finally(()=>setBusy(false))}} style={[st.ghost,{alignSelf:'stretch'}]}><Text style={st.ghostText}>Cancel</Text></TouchableOpacity>
-  </View>:device.auth_status!=='approved'||!device.selection_count?<Text style={st.body}>Finish setup on {device.name}: allow Screen Time and choose the apps to pause.</Text>:<>
+   <Text style={[st.body,{textAlign:'center'}]}>{status.label===tr('familyScreenBreak.waitingForDeviceConnectionStatus')?tr('familyScreenBreak.waitingForDeviceToConnect',{device:device.name}):tr('familyScreenBreak.startingMinForChild',{minutes:pendingStart.minutes||0,name:who(pendingStart.child_id||'')})}</Text>
+   <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={()=>{setBusy(true);void cancelDeviceCommand(pendingStart.id).catch(e=>setError(e.message)).finally(()=>setBusy(false))}} style={[st.ghost,{alignSelf:'stretch'}]}><Text style={st.ghostText}>{tr('common.cancel')}</Text></TouchableOpacity>
+  </View>:device.auth_status!=='approved'||!device.selection_count?<Text style={st.body}>{tr('familyScreenBreak.finishSetupOnDeviceDesc',{device:device.name})}</Text>:<>
    {session?<ReplaceNote name={who(session.child_id)} ms={Date.parse(session.deadline_at)-now}/>:null}
    {hideRing?null:<DurationRing minutes={minutes} onChange={setMinutes} min={5} max={180}/>}
-   <TouchableOpacity accessibilityRole="button" disabled={busy||!!status.pending} onPress={()=>{void AsyncStorage.setItem(LAST_MINUTES_KEY,String(minutes));void act('START_SESSION',{minutes,child:child.id,replace:!!session})}} style={[st.cta,(busy||!!status.pending)&&{opacity:.5}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={st.ctaText}>Start</Text>}</TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" disabled={busy||!!status.pending} onPress={()=>{void AsyncStorage.setItem(LAST_MINUTES_KEY,String(minutes));void act('START_SESSION',{minutes,child:child.id,replace:!!session})}} style={[st.cta,(busy||!!status.pending)&&{opacity:.5}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={st.ctaText}>{tr('familyScreenBreak.start')}</Text>}</TouchableOpacity>
   </>}
   {status.pending&&!pendingStart?<Text style={[st.sub,{textAlign:'center'}]}>{status.label}…</Text>:null}
-  {failed?<Text style={[st.sub,{color:red,textAlign:'center'}]}>{failed.error||'The device couldn’t do that.'}</Text>:null}
+  {failed?<Text style={[st.sub,{color:red,textAlign:'center'}]}>{failed.error||tr('familyScreenBreak.deviceCouldNotDoThat')}</Text>:null}
   {error?<Text style={[st.sub,{color:red,textAlign:'center'}]}>{error}</Text>:null}
  </View>;
 }
@@ -915,7 +916,7 @@ export function DurationRing({minutes,onChange,min,max,step=5,prefix=''}:{minute
  const ring=timeColor(minutes),angle=frac*2*Math.PI,kx=C+R*Math.sin(angle),ky=C-R*Math.cos(angle);
  const h=Math.floor(minutes/60),m=minutes%60;
  return <View style={{alignSelf:'stretch',alignItems:'center',gap:12}}><View style={{width:SIZE,height:SIZE,alignSelf:'center',marginVertical:6}} {...pan.panHandlers}
-  accessible accessibilityRole="adjustable" accessibilityLabel="Duration" accessibilityValue={{text:prefix+formatDuration(minutes*60)}}
+  accessible accessibilityRole="adjustable" accessibilityLabel={tr('familyScreenBreak.durationLabel')} accessibilityValue={{text:prefix+formatDuration(minutes*60)}}
   accessibilityActions={[{name:'increment'},{name:'decrement'}]} onAccessibilityAction={e=>set(minutes+(e.nativeEvent.actionName==='increment'?step:-step))}>
   <Svg width={SIZE} height={SIZE} pointerEvents="none">
    <Circle cx={C} cy={C} r={R} stroke={ring+'2E'} strokeWidth={LINE} fill="none"/>
@@ -939,8 +940,8 @@ function TrialBanner(){
  const [state]=useBreakState(),{isPlus,showPaywall}=usePlus();
  if(!state?.entitlementKnown||state.hasPlus||isPlus)return null;
  const days=state.trialEndsAt?Math.max(0,Math.ceil((state.trialEndsAt*1000-Date.now())/864e5)):null;
- const [title,sub]=state.trialAvailable?['7 days free','Starts with your first timer']:state.allowed&&days!==null?[days+' day'+(days===1?'':'s')+' left','Free trial']:['Free trial ended','Timers can still be stopped'];
- return <TouchableOpacity accessibilityRole="button" accessibilityLabel={title+'. '+sub+'. Upgrade to MoodPals Plus'} activeOpacity={0.85} onPress={()=>showPaywall('screenBreak')} style={st.trialBanner}>
+ const [title,sub]=state.trialAvailable?[tr('familyScreenBreak.sevenDaysFree'),tr('familyScreenBreak.startsWithYourFirstTimer')]:state.allowed&&days!==null?[days===1?tr('familyScreenBreak.oneDayLeft'):tr('familyScreenBreak.daysLeft',{count:days}),tr('familyScreenBreak.freeTrial')]:[tr('familyScreenBreak.freeTrialEnded'),tr('familyScreenBreak.timersCanStillBeStopped')];
+ return <TouchableOpacity accessibilityRole="button" accessibilityLabel={title+'. '+sub+tr('familyScreenBreak.upgradeToMoodPalsPlusHint')} activeOpacity={0.85} onPress={()=>showPaywall('screenBreak')} style={st.trialBanner}>
   <Ionicons name="sparkles" size={18} color="#7B5CE6"/>
   <Text style={{flex:1,fontSize:14,color:'#6B5AA6',fontWeight:'600'}} numberOfLines={1}><Text style={st.trialTitle}>{title}</Text>{'  ·  '+sub}</Text>
   <UpgradePill compact/>
@@ -978,25 +979,25 @@ function DurationWheel({values,value,onChange,format,label}:{values:number[];val
 
 const WHEEL_HOURS=Array.from({length:13},(_,i)=>i),WHEEL_MINUTES=[0,15,30,45];
 
-export function CustomDurationSheet({visible,initialMinutes,onClose,onChoose,title='Set Custom Duration',onOff}:{visible:boolean;initialMinutes:number;onClose:()=>void;onChoose:(n:number)=>void;title?:string;onOff?:()=>void}){
+export function CustomDurationSheet({visible,initialMinutes,onClose,onChoose,title=tr('familyScreenBreak.setCustomDurationTitle'),onOff}:{visible:boolean;initialMinutes:number;onClose:()=>void;onChoose:(n:number)=>void;title?:string;onOff?:()=>void}){
  const snap=(m:number)=>({h:Math.min(12,Math.floor(m/60)),m:Math.min(45,Math.round((m%60)/15)*15)});
  const [hours,setHours]=useState(snap(initialMinutes).h),[mins,setMins]=useState(snap(initialMinutes).m);
  useEffect(()=>{if(visible){const x=snap(initialMinutes);setHours(x.h);setMins(x.m)}},[visible,initialMinutes]);
  const total=hours*60+mins,valid=total>=1&&total<=720;
- const fmt=(h:number,m:number)=>[h?h+' hr':'',m?m+' min':''].filter(Boolean).join(' ')||'0 min';
+ const fmt=(h:number,m:number)=>[h?h+' hr':'',m?m+' min':''].filter(Boolean).join(' ')||tr('familyScreenBreak.zeroMin');
  return <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
   <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.25)'}}>
-   <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel="Close custom time" accessibilityRole="button"/>
+   <TouchableOpacity style={StyleSheet.absoluteFill} onPress={onClose} accessibilityLabel={tr('familyScreenBreak.closeCustomTime')} accessibilityRole="button"/>
    <SwipeSheet onClose={onClose}><View style={st.durationSheet}>
     <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6',alignSelf:'center'}}/>
     <Text style={[st.heading,{textAlign:'center'}]}>{title}</Text>
     <View style={{flexDirection:'row',gap:12}}>
-     <View style={{flex:1,gap:6}}><Text style={st.wheelLabel}>Hours</Text>{visible?<DurationWheel label="Hours" values={WHEEL_HOURS} value={hours} onChange={setHours} format={n=>n+' hr'}/>:null}</View>
-     <View style={{flex:1,gap:6}}><Text style={st.wheelLabel}>Minutes</Text>{visible?<DurationWheel label="Minutes" values={WHEEL_MINUTES} value={mins} onChange={setMins} format={n=>n+' min'}/>:null}</View>
+     <View style={{flex:1,gap:6}}><Text style={st.wheelLabel}>{tr('familyScreenBreak.hours')}</Text>{visible?<DurationWheel label={tr('familyScreenBreak.hours')} values={WHEEL_HOURS} value={hours} onChange={setHours} format={n=>n+' hr'}/>:null}</View>
+     <View style={{flex:1,gap:6}}><Text style={st.wheelLabel}>{tr('familyScreenBreak.minutes')}</Text>{visible?<DurationWheel label={tr('familyScreenBreak.minutes')} values={WHEEL_MINUTES} value={mins} onChange={setMins} format={n=>n+' min'}/>:null}</View>
     </View>
-    {hours===12&&mins>0?<Text style={[st.sub,{textAlign:'center',color:red}]}>Up to 12 hours.</Text>:null}
-    <TouchableOpacity accessibilityRole="button" disabled={!valid} onPress={()=>onChoose(total)} style={[st.cta,!valid&&{opacity:0.5}]}><Text style={st.ctaText}>{valid?'Use '+fmt(hours,mins):'Choose a time'}</Text></TouchableOpacity>
-    {onOff?<TouchableOpacity accessibilityRole="button" onPress={onOff} style={st.ghost}><Text style={st.ghostText}>Turn Off</Text></TouchableOpacity>:null}
+    {hours===12&&mins>0?<Text style={[st.sub,{textAlign:'center',color:red}]}>{tr('familyScreenBreak.upToTwelveHours')}</Text>:null}
+    <TouchableOpacity accessibilityRole="button" disabled={!valid} onPress={()=>onChoose(total)} style={[st.cta,!valid&&{opacity:0.5}]}><Text style={st.ctaText}>{valid?tr('familyScreenBreak.useFormattedDuration',{duration:fmt(hours,mins)}):tr('familyScreenBreak.chooseATime')}</Text></TouchableOpacity>
+    {onOff?<TouchableOpacity accessibilityRole="button" onPress={onOff} style={st.ghost}><Text style={st.ghostText}>{tr('familyScreenBreak.turnOffBtn')}</Text></TouchableOpacity>:null}
    </View></SwipeSheet>
   </View>
  </Modal>;
@@ -1014,7 +1015,7 @@ function Chip({label,on,onPress,disabled}:{label:string;on?:boolean;onPress:()=>
 
 async function linkWatch(child:FamilyChild,profile:string){
  const {error:e}=await supabase.rpc('family_link_child_watch',{p_child:child.id,p_profile:profile});
- if(e)throw Error(e.code==='P0001'?e.message:'Unable to assign the watch.');
+ if(e)throw Error(e.code==='P0001'?e.message:tr('familyScreenBreak.unableToAssignWatch'));
 }
 
 // Watch card for one member, used on Today; loads the member by id, or by the family watch profile id.
@@ -1037,13 +1038,13 @@ function MemberWatch({child,children,onChanged,onRemoved}:{child:FamilyChild;chi
  return <View style={[st.card,{gap:12}]}>
   {child.profile_user_id?<View style={{flexDirection:'row',alignItems:'center',gap:14}}>
    <WatchImage color={color} name={shortProfileName(child.name)} width={64}/>
-   <View style={{flex:1,gap:2}}><Text style={st.rowTitle}>{child.name}'s Apple Watch</Text><Text style={st.sub}>Mood-only watch{watch?(watch.connected?' · Linked':' · Not linked'):''}</Text></View>
+   <View style={{flex:1,gap:2}}><Text style={st.rowTitle}>{child.name}'s Apple Watch</Text><Text style={st.sub}>Mood-only watch{watch?(watch.connected?' · Linked':tr('familyScreenBreak.dotNotLinked')):''}</Text></View>
   </View>:<View style={{flexDirection:'row',alignItems:'center',gap:12}}>
    <Ionicons name="watch-outline" size={26} color={T.primary}/>
-   <View style={{flex:1}}><Text style={st.rowTitle}>Apple Watch</Text><Text style={st.sub}>Optional. {child.name} can pick moods from their own watch.</Text></View>
+   <View style={{flex:1}}><Text style={st.rowTitle}>{tr('familyScreenBreak.appleWatch')}</Text><Text style={st.sub}>Optional. {child.name} can pick moods from their own watch.</Text></View>
   </View>}
-  {child.profile_user_id?<TouchableOpacity accessibilityRole="button" accessibilityLabel={'Edit '+child.name+' and their watch'} onPress={()=>setEditing(true)} style={st.ghost}><Text style={st.ghostText}>Edit</Text></TouchableOpacity>
-   :<TouchableOpacity accessibilityRole="button" onPress={()=>setAssigning(true)} style={st.ghost}><Text style={st.ghostText}>Assign a Watch</Text></TouchableOpacity>}
+  {child.profile_user_id?<TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.editChildAndWatchA11y',{name:child.name})} onPress={()=>setEditing(true)} style={st.ghost}><Text style={st.ghostText}>{tr('common.edit')}</Text></TouchableOpacity>
+   :<TouchableOpacity accessibilityRole="button" onPress={()=>setAssigning(true)} style={st.ghost}><Text style={st.ghostText}>{tr('familyScreenBreak.assignWatchBtn')}</Text></TouchableOpacity>}
   <EditMemberSheet visible={editing} child={child} children={children} onClose={()=>setEditing(false)} onChanged={onChanged} onRemoved={()=>{setEditing(false);onRemoved()}}/>
   <AssignWatchSheet visible={assigning} child={child} spare={spare} link={p=>linkWatch(child,p)} onClose={()=>setAssigning(false)} onAssigned={()=>{familyProfilesChanged();onChanged()}}/>
  </View>;
@@ -1084,31 +1085,31 @@ function EditMemberSheet({visible,child,children,onClose,onChanged,onRemoved}:{v
   try{
    // A watch's name is the member's name (the server copies it to the member).
    if(child.profile_user_id){await familyCall('rename',{profileId:child.profile_user_id,name});familyProfilesChanged()}
-   else{const {error:e}=await supabase.from('family_children').update({name,updated_at:new Date().toISOString()}).eq('id',child.id);if(e)throw Error('Unable to save the name.')}
+   else{const {error:e}=await supabase.from('family_children').update({name,updated_at:new Date().toISOString()}).eq('id',child.id);if(e)throw Error(tr('familyScreenBreak.unableToSaveName'))}
    onChanged();
-  }catch(e:any){setError(e?.message||'Unable to save the name.')}
+  }catch(e:any){setError(e?.message||tr('familyScreenBreak.unableToSaveName'))}
   finally{setBusy('')}
  }
  function unassign(){
-  Alert.alert('Unassign this watch?',child.name+' stays in Family. The watch keeps working and can be assigned to another member.',[{text:'Keep'},{text:'Unassign',style:'destructive',onPress:async()=>{
+  Alert.alert(tr('familyScreenBreak.unassignWatchPrompt'),tr('familyScreenBreak.unassignWatchMessage',{name:child.name}),[{text:tr('familyScreenBreak.keepBtn')},{text:tr('familyScreenBreak.unassignBtn'),style:'destructive',onPress:async()=>{
    setBusy('unassign');setError('');
    const {error:e}=await supabase.rpc('family_unassign_child_watch',{p_child:child.id});
    setBusy('');
-   if(e)setError('Unable to unassign the watch. Try again.');else{familyProfilesChanged();onChanged()}
+   if(e)setError(tr('familyScreenBreak.unableToUnassignWatchTryAgain'));else{familyProfilesChanged();onChanged()}
   }}]);
  }
  function remove(){
-  Alert.alert('Remove '+child.name+'?',child.profile_user_id?'Their Screen Break history is deleted too. Their watch stays in Family and can be assigned to someone else.':'Their Screen Break history is deleted too.',[{text:'Keep'},{text:'Remove',style:'destructive',onPress:async()=>{
+  Alert.alert(tr('familyScreenBreak.removeChildTitle',{name:child.name}),child.profile_user_id?tr('familyScreenBreak.removeChildWithWatchExplanation'):tr('familyScreenBreak.removeChildHistoryDeletedNotice'),[{text:tr('familyScreenBreak.keepBtn')},{text:tr('familyScreenBreak.removeBtn'),style:'destructive',onPress:async()=>{
    setBusy('remove');setError('');
    // Park the watch first, so it can still be assigned to another member.
    if(child.profile_user_id){
     const {error:ue}=await supabase.rpc('family_unassign_child_watch',{p_child:child.id});
-    if(ue){setBusy('');setError('Unable to remove. Try again.');return}
+    if(ue){setBusy('');setError(tr('familyScreenBreak.unableToRemoveTryAgain'));return}
     familyProfilesChanged();
    }
    const {error:e}=await supabase.from('family_children').delete().eq('id',child.id);
    setBusy('');
-   if(e)setError('Unable to remove.');else onRemoved();
+   if(e)setError(tr('familyScreenBreak.unableToRemove'));else onRemoved();
   }}]);
  }
  const row=(icon:keyof typeof Ionicons.glyphMap,label:string,value:string,onPress:()=>void)=><TouchableOpacity accessibilityRole="button" accessibilityLabel={label+', '+value} onPress={onPress} style={st.option}>
@@ -1117,29 +1118,29 @@ function EditMemberSheet({visible,child,children,onClose,onChanged,onRemoved}:{v
  return <>
   <Modal visible={visible&&stage==='edit'&&!leaving} transparent animationType="slide" onRequestClose={busy?undefined:onClose} onDismiss={()=>{if(leaving){setStage(leaving);setLeaving(null)}}}>
    <KeyboardAvoidingView behavior="padding" style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'}}>
-    <TouchableOpacity style={StyleSheet.absoluteFill} disabled={!!busy} onPress={onClose} accessibilityLabel="Close"/>
+    <TouchableOpacity style={StyleSheet.absoluteFill} disabled={!!busy} onPress={onClose} accessibilityLabel={tr('common.close')}/>
     <SwipeSheet onClose={busy?undefined:onClose} style={{maxHeight:'88%'}}><ScrollView automaticallyAdjustKeyboardInsets style={{flexGrow:0}} contentContainerStyle={st.sheet} keyboardShouldPersistTaps="handled">
      <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6',alignSelf:'center'}}/>
-     <Text style={st.sheetTitle}>Edit {child.name}</Text>
-     <Text style={st.kicker}>Name</Text>
-     <TextInput value={draft} onChangeText={setDraft} maxLength={40} autoCapitalize="words" returnKeyType="done" editable={busy!=='name'} style={st.input} accessibilityLabel="Member's name" onSubmitEditing={()=>void save()}/>
+     <Text style={st.sheetTitle}>{tr('familyScreenBreak.editChild',{name:child.name})}</Text>
+     <Text style={st.kicker}>{tr('familyScreenBreak.nameKicker')}</Text>
+     <TextInput value={draft} onChangeText={setDraft} maxLength={40} autoCapitalize="words" returnKeyType="done" editable={busy!=='name'} style={st.input} accessibilityLabel={tr('familyScreenBreak.memberNameLabel')} onSubmitEditing={()=>void save()}/>
      {child.profile_user_id?<Text style={st.sub}>Also renames {child.name}'s watch, and what your Circle sees.</Text>:null}
-     <TouchableOpacity accessibilityRole="button" disabled={!name||name===child.name||!!busy} onPress={()=>void save()} style={[st.cta,(!name||name===child.name||!!busy)&&{opacity:0.5}]}>{busy==='name'?<ActivityIndicator color="#fff"/>:<Text style={st.ctaText}>Save</Text>}</TouchableOpacity>
-     <Text style={[st.kicker,{marginTop:6}]}>Apple Watch</Text>
+     <TouchableOpacity accessibilityRole="button" disabled={!name||name===child.name||!!busy} onPress={()=>void save()} style={[st.cta,(!name||name===child.name||!!busy)&&{opacity:0.5}]}>{busy==='name'?<ActivityIndicator color="#fff"/>:<Text style={st.ctaText}>{tr('familyScreenBreak.saveBtn')}</Text>}</TouchableOpacity>
+     <Text style={[st.kicker,{marginTop:6}]}>{tr('familyScreenBreak.appleWatch')}</Text>
      {child.profile_user_id?<>
       <View style={{flexDirection:'row',alignItems:'center',gap:14}}>
        <WatchImage color={color} name={shortProfileName(child.name)} width={56}/>
-       <View style={{flex:1,gap:2}}><Text style={st.rowTitle}>{child.name}'s Apple Watch</Text><Text style={st.sub}>Mood-only watch{watch?(watch.connected?' · Linked':' · Not linked'):''}</Text></View>
+       <View style={{flex:1,gap:2}}><Text style={st.rowTitle}>{child.name}'s Apple Watch</Text><Text style={st.sub}>Mood-only watch{watch?(watch.connected?' · Linked':tr('familyScreenBreak.dotNotLinked')):''}</Text></View>
        {!watch?<ActivityIndicator color={T.primary}/>:null}
       </View>
-      {watch?row('color-palette-outline','Watch colour',color?colorName(color):'Choose',()=>open('color')):null}
-      {watch?row('options-outline','More watch options','Sharing, remove',()=>open('manage')):null}
-      <TouchableOpacity accessibilityRole="button" disabled={!!busy} onPress={unassign} style={{alignItems:'center',justifyContent:'center',minHeight:44}}>{busy==='unassign'?<ActivityIndicator color={T.primary}/>:<Text style={[st.link,{color:red}]}>Unassign Watch</Text>}</TouchableOpacity>
+      {watch?row('color-palette-outline',tr('familyScreenBreak.watchColor'),color?colorName(color):tr('familyScreenBreak.chooseOption'),()=>open('color')):null}
+      {watch?row('options-outline',tr('familyScreenBreak.moreWatchOptions'),tr('familyScreenBreak.sharingRemoveSubtext'),()=>open('manage')):null}
+      <TouchableOpacity accessibilityRole="button" disabled={!!busy} onPress={unassign} style={{alignItems:'center',justifyContent:'center',minHeight:44}}>{busy==='unassign'?<ActivityIndicator color={T.primary}/>:<Text style={[st.link,{color:red}]}>{tr('familyScreenBreak.unassignWatchAction')}</Text>}</TouchableOpacity>
      </>:<>
       <Text style={st.sub}>Optional. {child.name} can pick moods from their own watch.</Text>
-      <TouchableOpacity accessibilityRole="button" disabled={!!busy} onPress={()=>open('assign')} style={st.ghost}><Text style={st.ghostText}>Assign a Watch</Text></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" disabled={!!busy} onPress={()=>open('assign')} style={st.ghost}><Text style={st.ghostText}>{tr('familyScreenBreak.assignWatchBtn')}</Text></TouchableOpacity>
      </>}
-     <TouchableOpacity accessibilityRole="button" disabled={locked||!!busy} onPress={remove} style={[st.ghost,{marginTop:6},(locked||!!busy)&&{opacity:0.5}]}><Text style={[st.ghostText,{color:red}]}>Remove Member</Text></TouchableOpacity>
+     <TouchableOpacity accessibilityRole="button" disabled={locked||!!busy} onPress={remove} style={[st.ghost,{marginTop:6},(locked||!!busy)&&{opacity:0.5}]}><Text style={[st.ghostText,{color:red}]}>{tr('familyScreenBreak.removeMemberAction')}</Text></TouchableOpacity>
      {locked?<Text style={[st.sub,{textAlign:'center'}]}>Stop {child.name}'s timer before removing them.</Text>:null}
      {error?<Text style={[st.sub,{color:red,textAlign:'center'}]}>{error}</Text>:null}
     </ScrollView></SwipeSheet>
@@ -1164,13 +1165,13 @@ function AssignWatchSheet({visible,child,spare,link,onClose,onAssigned}:{visible
    const {data,error:e}=await supabase.functions.invoke('watch-pairing',{body:{action:'approve_code',code,color,family:true}});
    let msg:string|undefined=data?.error;
    if(e&&!msg&&'context' in e){try{msg=(await (e as any).context.json())?.error}catch{}}
-   if(e||msg||!data?.profileId)throw Error(msg||'Unable to set up the watch. Check the code and try again.');
+   if(e||msg||!data?.profileId)throw Error(msg||tr('familyScreenBreak.unableToSetUpWatchCheckCode'));
    const {error:le}=await supabase.rpc('family_link_child_watch',{p_child:child.id,p_profile:data.profileId});
-   if(le)throw Error(le.code==='P0001'?le.message:'The watch was added but could not be assigned. Try Assign again.');
+   if(le)throw Error(le.code==='P0001'?le.message:tr('familyScreenBreak.watchAddedCouldNotAssign'));
    onAssigned();setStep('done');
   }catch(err:any){
-   const m=err?.message||'Something went wrong.';
-   if(/Family watch limit/.test(m)&&!isPlus){setError("MoodPals Free includes 1 family watch. Upgrade to Plus for up to 4.");showPaywall('family')}
+   const m=err?.message||tr('familyScreenBreak.somethingWentWrong');
+   if(/Family watch limit/.test(m)&&!isPlus){setError(tr('familyScreenBreak.freeIncludesOneWatchPitch'));showPaywall('family')}
    else{setError(m);if(/code/i.test(m))setStep('code')}
   }finally{setBusy(false)}
  }
@@ -1178,39 +1179,39 @@ function AssignWatchSheet({visible,child,spare,link,onClose,onAssigned}:{visible
   setBusy(true);setError('');
   const {error:e}=await supabase.rpc('family_link_child_watch',{p_child:child.id,p_profile:profile});
   setBusy(false);
-  if(e){setError(e.code==='P0001'?e.message:'Unable to assign the watch.');return}
+  if(e){setError(e.code==='P0001'?e.message:tr('familyScreenBreak.unableToAssignWatch'));return}
   onAssigned();setStep('done');
  }
  const digits=code.replace(/\D/g,'');
  return <Modal visible={visible} transparent animationType="slide" onRequestClose={busy?undefined:onClose}>
   <KeyboardAvoidingView behavior="padding" style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(29,43,51,0.3)'}}>
-   <TouchableOpacity style={StyleSheet.absoluteFill} disabled={busy} onPress={onClose} accessibilityLabel="Close"/>
+   <TouchableOpacity style={StyleSheet.absoluteFill} disabled={busy} onPress={onClose} accessibilityLabel={tr('common.close')}/>
    <SwipeSheet onClose={busy?undefined:onClose} style={{maxHeight:'88%'}}><ScrollView automaticallyAdjustKeyboardInsets style={{flexGrow:0}} contentContainerStyle={st.sheet} keyboardShouldPersistTaps="handled">
     <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6',alignSelf:'center'}}/>
     {step==='start'?<>
      <Text style={st.sheetTitle}>Assign a watch to {name}</Text>
-     <Text style={st.sub}>Use a watch that isn't assigned to anyone, or set up a new one.</Text>
+     <Text style={st.sub}>{tr('familyScreenBreak.useUnassignedOrSetUpNewWatch')}</Text>
      {spare.map(w=><TouchableOpacity key={w.id} accessibilityRole="button" disabled={busy} onPress={()=>void useExisting(w.profile_user_id!)} style={st.option}><Ionicons name="watch" size={22} color={T.primary}/><Text style={[st.rowTitle,{flex:1}]}>{w.name}</Text><Ionicons name="chevron-forward" size={18} color={T.muted}/></TouchableOpacity>)}
-     <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={()=>setStep('code')} style={st.cta}><Text style={st.ctaText}>Set Up a New Watch</Text></TouchableOpacity>
+     <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={()=>setStep('code')} style={st.cta}><Text style={st.ctaText}>{tr('familyScreenBreak.setUpNewWatchBtn')}</Text></TouchableOpacity>
     </>:step==='code'?<>
-     <Text style={st.kicker}>Step 1 of 2</Text>
-     <Text style={st.sheetTitle}>Enter the watch code</Text>
+     <Text style={st.kicker}>{tr('familyScreenBreak.stepOneOfTwo')}</Text>
+     <Text style={st.sheetTitle}>{tr('familyScreenBreak.enterWatchCode')}</Text>
      <Text style={st.body}>On {name}'s Apple Watch, open MoodPals. It shows a 6-digit code.</Text>
-     <TextInput value={code} onChangeText={t=>setCode(t.replace(/\D/g,'').slice(0,6))} placeholder="000000" placeholderTextColor="#C3CDC8" keyboardType="number-pad" textContentType="oneTimeCode" maxLength={6} autoFocus accessibilityLabel="Watch code" style={st.codeInput} onSubmitEditing={()=>{if(digits.length===6)setStep('color')}}/>
-     <TouchableOpacity accessibilityRole="button" disabled={digits.length!==6} onPress={()=>{setError('');setStep('color')}} style={[st.cta,digits.length!==6&&{opacity:0.5}]}><Text style={st.ctaText}>Next</Text></TouchableOpacity>
+     <TextInput value={code} onChangeText={t=>setCode(t.replace(/\D/g,'').slice(0,6))} placeholder="000000" placeholderTextColor="#C3CDC8" keyboardType="number-pad" textContentType="oneTimeCode" maxLength={6} autoFocus accessibilityLabel={tr('familyScreenBreak.watchCodeLabel')} style={st.codeInput} onSubmitEditing={()=>{if(digits.length===6)setStep('color')}}/>
+     <TouchableOpacity accessibilityRole="button" disabled={digits.length!==6} onPress={()=>{setError('');setStep('color')}} style={[st.cta,digits.length!==6&&{opacity:0.5}]}><Text style={st.ctaText}>{tr('familyScreenBreak.nextBtn')}</Text></TouchableOpacity>
     </>:step==='color'?<>
-     <Text style={st.kicker}>Step 2 of 2</Text>
-     <Text style={st.sheetTitle}>Choose a watch colour</Text>
+     <Text style={st.kicker}>{tr('familyScreenBreak.stepTwoOfTwo')}</Text>
+     <Text style={st.sheetTitle}>{tr('familyScreenBreak.chooseWatchColorTitle')}</Text>
      <Text style={st.sub}>So you can tell {name}'s watch apart in MoodPals.</Text>
      <View style={{alignItems:'center'}}><WatchImage color={color} name={shortProfileName(name)} width={100}/></View>
      <WatchColorGrid value={color} onChange={setColor} name={shortProfileName(name)}/>
-     <TouchableOpacity accessibilityRole="button" disabled={!color||busy} onPress={()=>void finish()} style={[st.cta,(!color||busy)&&{opacity:0.5}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={st.ctaText}>{color?'Assign Watch':'Choose a colour'}</Text>}</TouchableOpacity>
-     <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={()=>setStep('code')} style={{alignItems:'center',minHeight:44,justifyContent:'center'}}><Text style={st.link}>Back</Text></TouchableOpacity>
+     <TouchableOpacity accessibilityRole="button" disabled={!color||busy} onPress={()=>void finish()} style={[st.cta,(!color||busy)&&{opacity:0.5}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={st.ctaText}>{color?tr('familyScreenBreak.assignWatchAction'):tr('familyScreenBreak.chooseAColour')}</Text>}</TouchableOpacity>
+     <TouchableOpacity accessibilityRole="button" disabled={busy} onPress={()=>setStep('code')} style={{alignItems:'center',minHeight:44,justifyContent:'center'}}><Text style={st.link}>{tr('common.back')}</Text></TouchableOpacity>
     </>:<View style={{alignItems:'center',gap:10}}>
      <Ionicons name="checkmark-circle" size={64} color={T.primary}/>
      <Text style={[st.sheetTitle,{textAlign:'center'}]}>{name}'s watch is set up</Text>
      <Text style={[st.body,{textAlign:'center'}]}>{name} can pick moods on the watch. You'll see them on Today.</Text>
-     <TouchableOpacity accessibilityRole="button" onPress={onClose} style={[st.cta,{alignSelf:'stretch'}]}><Text style={st.ctaText}>Done</Text></TouchableOpacity>
+     <TouchableOpacity accessibilityRole="button" onPress={onClose} style={[st.cta,{alignSelf:'stretch'}]}><Text style={st.ctaText}>{tr('common.done')}</Text></TouchableOpacity>
     </View>}
     {error?<Text style={[st.sub,{color:red,textAlign:'center'}]}>{error}</Text>:null}
    </ScrollView></SwipeSheet>
@@ -1220,7 +1221,7 @@ function AssignWatchSheet({visible,child,spare,link,onClose,onAssigned}:{visible
 
 // ---------- Insights ----------
 
-const PERIODS:{key:BreakPeriod;label:string}[]=[{key:'day',label:'Day'},{key:'week',label:'Week'},{key:'month',label:'Month'},{key:'year',label:'Year'}];
+const PERIODS=():{key:BreakPeriod;label:string}[]=>([{key:'day',label:tr('familyScreenBreak.periodDay')},{key:'week',label:tr('familyScreenBreak.periodWeek')},{key:'month',label:tr('familyScreenBreak.periodMonth')},{key:'year',label:tr('familyScreenBreak.periodYear')}]);
 const shift=(period:BreakPeriod,anchor:Date,n:number)=>periodRange(period,anchor,n).start;
 
 function periodTitle(period:BreakPeriod,anchor:Date){
@@ -1261,7 +1262,7 @@ function InsightsScreen({child,onBack,sheet}:{child:FamilyChild;onBack:()=>void;
   let live=true;setLoading(true);setError('');
   void supabase.from('screen_break_sessions').select('id,child_id,family_device_id,started_at,deadline_at,ended_at,granted_seconds,status,version')
    .eq('child_id',child.id).lt('started_at',range.end.toISOString()).gte('deadline_at',previous.start.toISOString()).order('started_at').limit(2000)
-   .then(({data,error:e})=>{if(!live)return;setLoading(false);if(e)setError('Unable to load session history. Showing sessions saved on this iPhone.');setRows((data as SessionRow[])||[])});
+   .then(({data,error:e})=>{if(!live)return;setLoading(false);if(e)setError(tr('familyScreenBreak.unableToLoadHistoryShowingLocal'));setRows((data as SessionRow[])||[])});
   return()=>{live=false};
  },[child.id,period,range.start.getTime(),state?.session?.version]);
  // Sessions recorded on this iPhone that haven't reached the server yet count too (each id once, newest version).
@@ -1278,7 +1279,7 @@ function InsightsScreen({child,onBack,sheet}:{child:FamilyChild;onBack:()=>void;
  const stats=useMemo(()=>periodStats(shown,period,anchor,new Date(now)),[shown,period,anchor,Math.floor(now/60000)]);
  const byDevice=useMemo(()=>{
   const keys=[...new Set(all.map(deviceKey))];
-  return keys.map(k=>{const p=periodStats(all.filter(r=>deviceKey(r)===k),period,anchor,new Date(now));return {key:k,name:k===PHONE?'This iPhone':deviceName(k),seconds:p.seconds,sessions:p.sessions,buckets:p.buckets}}).filter(x=>x.seconds>0||x.sessions>0).sort((a,b)=>b.seconds-a.seconds);
+  return keys.map(k=>{const p=periodStats(all.filter(r=>deviceKey(r)===k),period,anchor,new Date(now));return {key:k,name:k===PHONE?tr('familyScreenBreak.thisIPhone'):deviceName(k),seconds:p.seconds,sessions:p.sessions,buckets:p.buckets}}).filter(x=>x.seconds>0||x.sessions>0).sort((a,b)=>b.seconds-a.seconds);
  },[all,period,anchor,deviceName,Math.floor(now/60000)]);
  const deviceTotal=useMemo(()=>byDevice.reduce((t,d)=>({seconds:t.seconds+d.seconds,sessions:t.sessions+d.sessions}),{seconds:0,sessions:0}),[byDevice]);
  const compare=comparison(stats);
@@ -1288,47 +1289,47 @@ function InsightsScreen({child,onBack,sheet}:{child:FamilyChild;onBack:()=>void;
   {sheet?<View style={{gap:10}}>
    <View style={{width:38,height:5,borderRadius:3,backgroundColor:'#D2DAD6',alignSelf:'center'}}/>
    <View style={{flexDirection:'row',alignItems:'center',gap:12}}><IconTile icon="bar-chart" color={TINT_INK[2]}/><Text style={[st.title,{flex:1}]} numberOfLines={1}>{child.name}</Text>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Close" onPress={onBack} style={st.moreBtn}><Ionicons name="close" size={22} color={T.ink}/></TouchableOpacity></View>
-  </View>:<><Back label={child.name} onPress={onBack}/><Text style={st.title}>Screen Time Insights</Text></>}
-  <View style={st.segment}>{PERIODS.map(p=><TouchableOpacity key={p.key} accessibilityRole="tab" accessibilityState={{selected:period===p.key}} onPress={()=>{setPeriod(p.key);setAnchor(new Date())}} style={[st.segBtn,period===p.key&&st.segOn]}><Text style={[st.segText,period===p.key&&{color:'#fff'}]}>{p.label}</Text></TouchableOpacity>)}</View>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('common.close')} onPress={onBack} style={st.moreBtn}><Ionicons name="close" size={22} color={T.ink}/></TouchableOpacity></View>
+  </View>:<><Back label={child.name} onPress={onBack}/><Text style={st.title}>{tr('familyScreenBreak.screenTimeInsightsRow')}</Text></>}
+  <View style={st.segment}>{PERIODS().map(p=><TouchableOpacity key={p.key} accessibilityRole="tab" accessibilityState={{selected:period===p.key}} onPress={()=>{setPeriod(p.key);setAnchor(new Date())}} style={[st.segBtn,period===p.key&&st.segOn]}><Text style={[st.segText,period===p.key&&{color:'#fff'}]}>{p.label}</Text></TouchableOpacity>)}</View>
   <PeriodPicker period={period} anchor={anchor} onPick={setAnchor}/>
-  {family.devices.length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{[{id:'all',name:'All devices'},{id:PHONE,name:'This iPhone'},...family.devices.map(d=>({id:d.id,name:d.name}))].map(o=><Chip key={o.id} label={o.name} on={device===o.id} onPress={()=>setDevice(o.id)}/>)}</View>:null}
+  {family.devices.length?<View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>{[{id:'all',name:'All devices'},{id:PHONE,name:tr('familyScreenBreak.thisIPhone')},...family.devices.map(d=>({id:d.id,name:d.name}))].map(o=><Chip key={o.id} label={o.name} on={device===o.id} onPress={()=>setDevice(o.id)}/>)}</View>:null}
   {error?<Text style={[st.sub,{color:red}]}>{error}</Text>:null}
   {loading?<ActivityIndicator color={T.primary}/>:null}
   <ChildApps childId={child.id} start={range.start.getTime()} end={range.end.getTime()}/>
   <View style={st.grid}>
-   <Stat label="Screen Break Time" value={formatDuration(stats.seconds)} sub={'Recorded sessions for '+child.name}/>
-   <Stat label="Daily Average" value={formatDuration(stats.dailyAverage)} sub={'Over '+stats.days+' day'+(stats.days===1?'':'s')}/>
-   <Stat label="Sessions" value={String(stats.sessions)} sub={stats.completed+' completed'}/>
-   <Stat label="Time Granted" value={formatDuration(stats.grantedSeconds)} sub="Allowed by you, not usage"/>
+   <Stat label={tr('familyScreenBreak.screenBreakTimeStat')} value={formatDuration(stats.seconds)} sub={tr('familyScreenBreak.recordedSessionsForChild',{name:child.name})}/>
+   <Stat label={tr('familyScreenBreak.dailyAverageStat')} value={formatDuration(stats.dailyAverage)} sub={stats.days===1?tr('familyScreenBreak.overOneDay'):tr('familyScreenBreak.overDaysCount',{count:stats.days})}/>
+   <Stat label={tr('familyScreenBreak.sessionsStat')} value={String(stats.sessions)} sub={tr('familyScreenBreak.completedSessions',{count:stats.completed})}/>
+   <Stat label={tr('familyScreenBreak.timeGrantedStat')} value={formatDuration(stats.grantedSeconds)} sub={tr('familyScreenBreak.allowedByYouSub')}/>
   </View>
   {active&&period==='day'&&isCurrent?<View style={st.note}><Ionicons name="time-outline" size={18} color={T.primary}/><Text style={[st.sub,{color:T.ink,flex:1}]}>Active now: {countdown(active.deadline*1000-now)} left, ends {clock(active.deadline)}</Text></View>:null}
   <View style={st.card}>
-   <Text style={st.kicker}>Compared to {({day:'previous day',week:'previous week',month:'previous month',year:'previous year'} as const)[period]}</Text>
-   {allowed?<Text style={st.body}>{compare?compare.text+' Screen Break time':'Not enough history to compare yet.'}</Text>:<Text style={st.body}>Comparisons are part of Screen Break with MoodPals Plus.</Text>}
+   <Text style={st.kicker}>Compared to {({day:tr('familyScreenBreak.previousDay'),week:tr('familyScreenBreak.previousWeek'),month:tr('familyScreenBreak.previousMonth'),year:tr('familyScreenBreak.previousYear')} as const)[period]}</Text>
+   {allowed?<Text style={st.body}>{compare?tr('familyScreenBreak.compareScreenBreakTime',{comparison:compare.text}):tr('familyScreenBreak.notEnoughHistoryToCompare')}</Text>:<Text style={st.body}>{tr('familyScreenBreak.comparisonsPlusPitch')}</Text>}
   </View>
   <View style={st.card}>
-   <Text style={st.kicker}>{({day:'Sessions by hour',week:'Sessions by day',month:'Sessions by week',year:'Sessions by month'} as const)[period]}</Text>
-   {stats.hasData?<StackedBars period={period} series={device==='all'&&byDevice.length>1?byDevice:[{key:'one',name:child.name,buckets:stats.buckets}]}/>:<Text style={st.body}>No Screen Break sessions for {child.name} in this period.</Text>}
-   {stats.highest&&period!=='day'?<Text style={st.sub}>Longest: {period==='week'?stats.highest.start.toLocaleDateString(undefined,{weekday:'long'}):period==='month'?'Week '+stats.highest.label.replace('Wk ',''):stats.highest.start.toLocaleDateString(undefined,{month:'long'})} · {formatDuration(stats.highest.seconds)}</Text>:null}
+   <Text style={st.kicker}>{({day:tr('familyScreenBreak.sessionsByHour'),week:tr('familyScreenBreak.sessionsByDay'),month:tr('familyScreenBreak.sessionsByWeek'),year:tr('familyScreenBreak.sessionsByMonth')} as const)[period]}</Text>
+   {stats.hasData?<StackedBars period={period} series={device==='all'&&byDevice.length>1?byDevice:[{key:'one',name:child.name,buckets:stats.buckets}]}/>:<Text style={st.body}>{tr('familyScreenBreak.noScreenBreakSessionsInPeriod',{name:child.name})}</Text>}
+   {stats.highest&&period!=='day'?<Text style={st.sub}>{tr('familyScreenBreak.longestSession',{period:period==='week'?stats.highest.start.toLocaleDateString(undefined,{weekday:'long'}):period==='month'?tr('familyScreenBreak.weekNumberLabel',{number:stats.highest.label.replace('Wk ','')}):stats.highest.start.toLocaleDateString(undefined,{month:'long'}),duration:formatDuration(stats.highest.seconds)})}</Text>:null}
   </View>
   {device==='all'&&(family.devices.length>0||byDevice.some(d=>d.key!==PHONE))&&byDevice.length>0?<View style={st.card}>
-   <Text style={st.kicker}>By device</Text>
-   {[...byDevice,{key:'total',name:'Total',seconds:deviceTotal.seconds,sessions:deviceTotal.sessions}].map(d=><View key={d.key} style={[{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},d.key==='total'?{borderTopWidth:1,borderTopColor:T.border,paddingTop:8}:null]}>
+   <Text style={st.kicker}>{tr('familyScreenBreak.byDeviceHeader')}</Text>
+   {[...byDevice,{key:'total',name:tr('familyScreenBreak.totalLabel'),seconds:deviceTotal.seconds,sessions:deviceTotal.sessions}].map(d=><View key={d.key} style={[{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},d.key==='total'?{borderTopWidth:1,borderTopColor:T.border,paddingTop:8}:null]}>
     <View style={{flex:1}}><Text style={[st.body,d.key==='total'?{fontWeight:'800'}:null]}>{d.name}</Text><Text style={st.sub}>{d.sessions} session{d.sessions===1?'':'s'}</Text></View>
     <Text style={[st.body,{fontWeight:'800'}]}>{formatDuration(d.seconds)}</Text>
    </View>)}
-   {deviceTotal.seconds>stats.seconds?<Text style={st.sub}>Sessions that ran on two devices at once count once in Screen Break Time.</Text>:null}
+   {deviceTotal.seconds>stats.seconds?<Text style={st.sub}>{tr('familyScreenBreak.overlappingSessionsNote')}</Text>:null}
   </View>:null}
   {allowed&&notes.length?<View style={st.card}>{notes.map(n=><Text key={n} style={st.body}>• {n}</Text>)}</View>:null}
-  <Text style={st.sub}>Screen Break Time is the time inside {child.name}'s sessions, from start until the session ended, was canceled or reached its time. Time Granted is what you allowed. Neither is measured phone use.</Text>
+  <Text style={st.sub}>{tr('familyScreenBreak.screenBreakTimeExplanation',{name:child.name})}</Text>
  </View>;
 }
 
 function bucketName(period:BreakPeriod,b:Bucket){
  if(period==='day')return b.start.toLocaleTimeString(undefined,{hour:'numeric'});
  if(period==='week')return b.start.toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'});
- if(period==='month')return b.label.replace('Wk','Week')+' · from '+b.start.toLocaleDateString(undefined,{month:'short',day:'numeric'});
+ if(period==='month')return tr('familyScreenBreak.weekStartingFrom',{week:b.label.replace('Wk',tr('familyScreenBreak.periodWeek')),date:b.start.toLocaleDateString(undefined,{month:'short',day:'numeric'})});
  return b.start.toLocaleDateString(undefined,{month:'long'});
 }
 
@@ -1348,11 +1349,11 @@ function ChildStats({child,onPress,footer}:{child:FamilyChild;onPress:()=>void;f
  const val=(label:string,value:string,color:string)=><View style={{gap:2}}><Text style={{fontSize:12,fontWeight:'800',color}}>{label}</Text><Text style={st.statNum}>{value}</Text></View>;
  const head=(icon:any,color:string,title:string)=><View style={{flexDirection:'row',alignItems:'center',gap:7}}><Ionicons name={icon} size={18} color={color}/><Text style={st.statHead}>{title}</Text></View>;
  return <View style={[st.statBox,{flexDirection:'column',alignItems:'stretch',gap:12}]}>
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open screen time history" onPress={onPress} activeOpacity={0.7} style={{flexDirection:'row',alignItems:'center',gap:10}}>
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.openScreenTimeHistoryLabel')} onPress={onPress} activeOpacity={0.7} style={{flexDirection:'row',alignItems:'center',gap:10}}>
    <View style={{flex:1,gap:10}}>
-    {head('calendar','#4A8CFF','Screen time')}
-    <View style={{flexDirection:'row',gap:18}}>{val('Today',formatDuration(day.seconds),'#F2A93B')}{val('This week',formatDuration(wk.seconds),T.primary)}{val('Daily avg',formatDuration(wk.dailyAverage),'#4A8CFF')}</View>
-    {top?<View style={{flexDirection:'row',alignItems:'center',gap:8}}><Text style={{fontSize:12,fontWeight:'800',color:'#9B7BC8'}}>Top app</Text><View style={{height:22,flex:1}}>{SocialAppLabel?<SocialAppLabel app={top[0]} style={{height:22,flex:1}}/>:null}</View><Text style={{fontSize:13,fontWeight:'900',color:T.ink}}>{formatDuration(top[1]*60)}</Text></View>:null}
+    {head('calendar','#4A8CFF',tr('familyScreenBreak.screenTimeHeader'))}
+    <View style={{flexDirection:'row',gap:18}}>{val(tr('familyScreenBreak.todayStat'),formatDuration(day.seconds),'#F2A93B')}{val(tr('familyScreenBreak.thisWeekStat'),formatDuration(wk.seconds),T.primary)}{val(tr('familyScreenBreak.dailyAvgStat'),formatDuration(wk.dailyAverage),'#4A8CFF')}</View>
+    {top?<View style={{flexDirection:'row',alignItems:'center',gap:8}}><Text style={{fontSize:12,fontWeight:'800',color:'#9B7BC8'}}>{tr('familyScreenBreak.topAppLabel')}</Text><View style={{height:22,flex:1}}>{SocialAppLabel?<SocialAppLabel app={top[0]} style={{height:22,flex:1}}/>:null}</View><Text style={{fontSize:13,fontWeight:'900',color:T.ink}}>{formatDuration(top[1]*60)}</Text></View>:null}
    </View>
    <View style={{flexDirection:'row',alignItems:'flex-end',gap:4,height:56}} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">{wk.buckets.map((b,i)=><View key={i} style={{width:7,height:Math.max(5,56*b.seconds/peak),borderRadius:4,backgroundColor:b.seconds?T.primary:'#E3EEE8'}}/>)}</View>
   </TouchableOpacity>
@@ -1370,7 +1371,7 @@ function StackedBars({period,series}:{period:BreakPeriod;series:{key:string;name
  return <View style={{gap:10}}>
   <View>
    <Text style={st.statValue}>{formatDuration(sel!==null?totals[sel]:total)}</Text>
-   <Text style={st.sub}>{sel!==null?bucketName(period,series[0].buckets[sel]):'Total'}</Text>
+   <Text style={st.sub}>{sel!==null?bucketName(period,series[0].buckets[sel]):tr('familyScreenBreak.totalLabel')}</Text>
   </View>
   <View onLayout={e=>setWidth(e.nativeEvent.layout.width)} style={{height:H,flexDirection:'row',alignItems:'flex-end',gap}}>
    {width?totals.map((t,i)=><TouchableOpacity key={i} accessibilityRole="button" accessibilityLabel={bucketName(period,series[0].buckets[i])+', '+formatDuration(t)} onPress={()=>{void Haptics.selectionAsync();setPicked(p=>p===i?null:i)}} style={{width:bw,height:H,justifyContent:'flex-end'}}>
@@ -1410,12 +1411,12 @@ function SessionLineChart({period,buckets}:{period:BreakPeriod;buckets:Bucket[]}
   <View style={{flexDirection:'row',justifyContent:'space-between',alignItems:'flex-end',minHeight:38}}>
    <View>
     <Text style={st.statValue}>{formatDuration(sel?sel.seconds:total)}</Text>
-    <Text style={st.sub}>{sel?bucketName(period,sel):'Total · press and drag the line'}</Text>
+    <Text style={st.sub}>{sel?bucketName(period,sel):tr('familyScreenBreak.totalDragPrompt')}</Text>
    </View>
    <Text style={st.axis}>max {formatDuration(peak)}</Text>
   </View>
-  <View onLayout={e=>setWidth(e.nativeEvent.layout.width)} style={{height:H}} {...pan.panHandlers} accessible accessibilityRole="adjustable" accessibilityLabel={'Screen Break time chart, total '+formatDuration(total)}
-   accessibilityValue={{text:sel?bucketName(period,sel)+', '+formatDuration(sel.seconds):'Total '+formatDuration(total)}}
+  <View onLayout={e=>setWidth(e.nativeEvent.layout.width)} style={{height:H}} {...pan.panHandlers} accessible accessibilityRole="adjustable" accessibilityLabel={tr('familyScreenBreak.screenBreakChartA11y',{total:formatDuration(total)})}
+   accessibilityValue={{text:sel?tr('familyScreenBreak.chartSelectedValueA11y',{bucket:bucketName(period,sel),duration:formatDuration(sel.seconds)}):tr('familyScreenBreak.totalFormatted',{total:formatDuration(total)})}}
    accessibilityActions={[{name:'increment'},{name:'decrement'}]} onAccessibilityAction={e=>setPicked(p=>Math.max(0,Math.min(n-1,(p??-1)+(e.nativeEvent.actionName==='increment'?1:-1))))}>
    {width?<Svg width={width} height={H}>
     <Defs><LinearGradient id="sbArea" x1="0" y1="0" x2="0" y2="1"><Stop offset="0" stopColor={T.primary} stopOpacity={0.28}/><Stop offset="1" stopColor={T.primary} stopOpacity={0.02}/></LinearGradient></Defs>
@@ -1443,17 +1444,17 @@ function PeriodPicker({period,anchor,onPick}:{period:BreakPeriod;anchor:Date;onP
  const count=period==='day'?14:period==='week'?8:period==='month'?12:4;
  for(let i=0;i<count;i++){
   const d=periodRange(period,today,-i).start;
-  const top=period==='day'?['Su','Mo','Tu','We','Th','Fr','Sa'][d.getDay()]:period==='week'?d.toLocaleDateString(undefined,{month:'short'}):period==='month'?String(d.getFullYear()).slice(2):'Year';
+  const top=period==='day'?[tr('familyScreenBreak.shortSun'),tr('familyScreenBreak.shortMon'),tr('familyScreenBreak.shortTue'),tr('familyScreenBreak.shortWed'),tr('familyScreenBreak.shortThu'),tr('familyScreenBreak.shortFri'),tr('familyScreenBreak.shortSat')][d.getDay()]:period==='week'?d.toLocaleDateString(undefined,{month:'short'}):period==='month'?String(d.getFullYear()).slice(2):tr('familyScreenBreak.periodYear');
   const bottom=period==='day'||period==='week'?String(d.getDate()):period==='month'?d.toLocaleDateString(undefined,{month:'short'}):String(d.getFullYear());
   tiles.push({key:period+i,top,bottom,date:d});
  }
  return <View style={{gap:12}}>
   <View style={st.dateRow}>
-   <TouchableOpacity accessibilityRole="button" accessibilityLabel="Previous" onPress={()=>onPick(periodRange(period,anchor,-1).start)} style={st.arrow}><Ionicons name="chevron-back" size={18} color={T.primary}/></TouchableOpacity>
-   <TouchableOpacity accessibilityRole="button" accessibilityLabel={'Choose '+period+', '+periodTitle(period,anchor)} onPress={()=>setOpen(o=>!o)} style={{flexDirection:'row',alignItems:'center',gap:4}}>
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.previousLabel')} onPress={()=>onPick(periodRange(period,anchor,-1).start)} style={st.arrow}><Ionicons name="chevron-back" size={18} color={T.primary}/></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.choosePeriodA11y',{period,title:periodTitle(period,anchor)})} onPress={()=>setOpen(o=>!o)} style={{flexDirection:'row',alignItems:'center',gap:4}}>
     <Text style={st.dateText}>{periodTitle(period,anchor)}</Text><Ionicons name={open?'chevron-up':'chevron-down'} size={16} color={T.primary}/>
    </TouchableOpacity>
-   <TouchableOpacity accessibilityRole="button" accessibilityLabel="Next" disabled={!canForward} onPress={()=>onPick(periodRange(period,anchor,1).start)} style={[st.arrow,{opacity:canForward?1:0}]}><Ionicons name="chevron-forward" size={18} color={T.primary}/></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('familyScreenBreak.nextBtn')} disabled={!canForward} onPress={()=>onPick(periodRange(period,anchor,1).start)} style={[st.arrow,{opacity:canForward?1:0}]}><Ionicons name="chevron-forward" size={18} color={T.primary}/></TouchableOpacity>
   </View>
   {open?<View style={[st.card,{gap:10}]}>
    <View style={{flexDirection:'row',flexWrap:'wrap',gap:6}}>{tiles.map(t=>{const on=periodRange(period,t.date).start.getTime()===current.start.getTime();return <TouchableOpacity key={t.key} accessibilityRole="button" accessibilityState={{selected:on}} accessibilityLabel={periodTitle(period,t.date)} onPress={()=>{onPick(t.date);setOpen(false)}} style={[st.dateChip,period==='year'&&{width:64},on&&{backgroundColor:T.primary}]}>

@@ -53,7 +53,7 @@ import {useStress,ChartScrubContext} from './StressDashboard';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {displayMood,manualMoodActive,MANUAL_MOOD_HOLD_MS} from './StressEngine';
 import {SocialHrvScreen,SocialHrvTodayCard} from './SocialHrv';
-import {t,locale,useLang,getLangSetting,LANGUAGES,type StringKey} from './i18n';
+import {t as tr,t,locale,useLang,getLangSetting,LANGUAGES,type StringKey} from './i18n';
 import Svg, { Circle, Line, Path, Rect, Defs, LinearGradient, Stop, Polygon } from 'react-native-svg';
 
 type Tab = 'Today' | 'Circle' | 'Watches' | 'Actions' | 'Trends' | 'Health' | 'Settings' | 'People' | 'Pal';
@@ -69,14 +69,14 @@ const TAB_META:Record<string,{label:StringKey;icon:string}>={Today:{label:'tab.t
 // Floating bar: four tabs around a quick-log button. My Pal opens from the chat bar above it.
 const NAV:(Tab|'+')[]=['Today','Health','+','Actions','People'];
 const GLOW:Record<string,string>={Today:'#FFE6A3',Health:'#DCD3FF',Actions:'#CDEFD9',People:'#FFD9E2',Pal:'#E9D9FF',Settings:'#E3E6EE'};
-const MORE_ITEMS:MoreItem[]=[
- {key:'Settings',title:'Settings',detail:'Account, notifications, health data and more',icon:'settings'},
- {key:'Health',title:'Health',detail:'Heart, sleep and activity readings',icon:'heart'},
- {key:'Trends',title:'Trends',detail:'Mood and stress history',icon:'bar-chart'},
- {key:'plus',title:'Subscription',detail:'MoodPals Plus and Free plans',icon:'star'},
- {key:'help',title:'Help & Support',detail:'FAQs and troubleshooting',icon:'help-circle'},
- {key:'privacy',title:'Privacy',detail:'Privacy & Data',icon:'shield-checkmark'},
-];
+const MORE_ITEMS=():MoreItem[]=>([
+ {key:'Settings',title:tr('mainApp.menuSettingsTitle'),detail:tr('mainApp.menuSettingsDetail'),icon:'settings'},
+ {key:'Health',title:tr('mainApp.menuHealthTitle'),detail:tr('mainApp.menuHealthDetail'),icon:'heart'},
+ {key:'Trends',title:tr('mainApp.menuTrendsTitle'),detail:tr('mainApp.menuTrendsDetail'),icon:'bar-chart'},
+ {key:'plus',title:tr('mainApp.menuSubscriptionTitle'),detail:tr('mainApp.menuSubscriptionDetail'),icon:'star'},
+ {key:'help',title:tr('mainApp.menuHelpTitle'),detail:tr('mainApp.menuHelpDetail'),icon:'help-circle'},
+ {key:'privacy',title:tr('mainApp.menuPrivacyTitle'),detail:tr('mainApp.menuPrivacyDetail'),icon:'shield-checkmark'},
+]);
 
 function whenLabel(iso:string){const d=new Date(iso),now=new Date(),y=new Date();y.setDate(now.getDate()-1);const time=d.toLocaleTimeString(locale(),{hour:'numeric',minute:'2-digit'});
  if(d.toDateString()===now.toDateString())return t('date.todayAt',{time});if(d.toDateString()===y.toDateString())return t('date.yesterday');
@@ -95,9 +95,9 @@ function PalHome({active,onCall,onChat,onJournal}:{active:boolean;onCall:()=>voi
    supabase.from('voice_calls').select('id,started_at,ended_at,duration_seconds').eq('user_id',user.id).gt('duration_seconds',0).order('started_at',{ascending:false}).limit(40)]);
   if(!live)return;
   const chat:PalItem[]=[];const byDay:Record<string,number>={};
-  for(const r of (m.data||[]) as any[]){const k=new Date(r.created_at).toDateString();if(byDay[k]==null){byDay[k]=chat.length;chat.push({key:'c'+k,text:r.content,at:r.created_at,meta:'1 message',ref:k})}else{const it=chat[byDay[k]];it.meta=(parseInt(it.meta||'1')+1)+' messages'}}
+  for(const r of (m.data||[]) as any[]){const k=new Date(r.created_at).toDateString();if(byDay[k]==null){byDay[k]=chat.length;chat.push({key:'c'+k,text:r.content,at:r.created_at,meta:tr('mainApp.oneMessage'),ref:k})}else{const it=chat[byDay[k]];it.meta=tr('mainApp.messagesCount',{count:parseInt(it.meta||'1')+1})}}
   const diaryRows=((j.data||[]) as any[]).map(r=>({id:r.id,text:String(r.body).replace(/^From Ask MoodPal: /,''),at:r.occurred_at as string}));const used=new Set<string>();
-  const call:PalItem[]=((v.data||[]) as any[]).flatMap(c=>{const s0=Date.parse(c.started_at),s1=Date.parse(c.ended_at||c.started_at)+5*60e3;const d=diaryRows.find(r=>!used.has(r.id)&&Date.parse(r.at)>=s0&&Date.parse(r.at)<=s1);if(!d)return [];used.add(d.id);const min=Math.max(1,Math.round(c.duration_seconds/60));return [{key:'v'+c.id,text:d.text,at:c.started_at,meta:min+' min',ref:d.id}]});
+  const call:PalItem[]=((v.data||[]) as any[]).flatMap(c=>{const s0=Date.parse(c.started_at),s1=Date.parse(c.ended_at||c.started_at)+5*60e3;const d=diaryRows.find(r=>!used.has(r.id)&&Date.parse(r.at)>=s0&&Date.parse(r.at)<=s1);if(!d)return [];used.add(d.id);const min=Math.max(1,Math.round(c.duration_seconds/60));return [{key:'v'+c.id,text:d.text,at:c.started_at,meta:tr('mainApp.callMinutes',{min}),ref:d.id}]});
   const diary=diaryRows.filter(r=>!used.has(r.id)).map(r=>({key:'d'+r.id,text:r.text,at:r.at,ref:r.id}));
   setLists({chat,call,diary});setWeek(diary.filter(r=>Date.parse(r.at)>=since.getTime()).length);
  })();return()=>{live=false}},[active,rev]);
@@ -301,7 +301,7 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
  useEffect(()=>{void loadDrinks();const sub=AppState.addEventListener('change',st=>{if(st==='active')void loadDrinks()});return()=>sub.remove()},[]);
  useEffect(()=>{if(tab==='Today'||tab==='Actions')void loadDrinks()},[tab]);
  const {goals:drinkGoals}=useDrinkGoals(isPlus);
- useEffect(()=>{if(water>0&&water>=drinkGoals.water)void cheer('water','Water goal reached 💧',`${drinkGoals.water} oz today. Your body thanks you!`)},[water,drinkGoals.water]);
+ useEffect(()=>{if(water>0&&water>=drinkGoals.water)void cheer('water',tr('mainApp.waterGoalReached'),tr('mainApp.waterGoalCheer',{amount:drinkGoals.water}))},[water,drinkGoals.water]);
  // Each open pushes the "come back" reminders out, so they only arrive on days MoodPals wasn't opened.
  useEffect(()=>{
   const run=()=>void supabase.auth.getUser().then(({data:{user}})=>{if(user)void refreshNudges(user.id).catch(()=>{})});
@@ -335,7 +335,7 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
   setQuickAdding(v=>({...v,[habit]:true}));
   try{
    const {data:{user},error:authError}=await supabase.auth.getUser();
-   if(authError||!user)throw Error('Please sign in to log your habits.');
+   if(authError||!user)throw Error(tr('mainApp.signInToLogHabits'));
    const start=new Date();start.setHours(0,0,0,0);
    const {data:latest,error:loadError}=await supabase.from('habit_entries')
     .select('habit,amount,unit').eq('user_id',user.id).eq('habit',habit)
@@ -351,7 +351,7 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
    if(habit==='water')setWater(next);else setCoffee(next);
    return true;
   }catch(e:any){
-   Alert.alert('Could not save',e?.message||'Please try again.');
+   Alert.alert(tr('common.couldNotSave'),e?.message||tr('common.pleaseTryAgain'));
    return false;
   }finally{
    quickAddLocks.current[habit]=false;
@@ -474,19 +474,19 @@ function DayCalendar({offset,onPick}:{offset:number;onPick:(o:number)=>void}){
  const cells:(Date|null)[]=[...Array(new Date(y,m,1).getDay()).fill(null),...Array.from({length:new Date(y,m+1,0).getDate()},(_,i)=>new Date(y,m,i+1))];
  return <View style={{gap:12}}>
   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-   <Pressable accessibilityRole="button" accessibilityLabel="Previous" hitSlop={8} onPress={()=>shift(-1)} style={s.calNav}><Ionicons name="chevron-back" size={18} color={NAV_TEAL_DARK}/></Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel={tr('mainApp.calPrevious')} hitSlop={8} onPress={()=>shift(-1)} style={s.calNav}><Ionicons name="chevron-back" size={18} color={NAV_TEAL_DARK}/></Pressable>
    <View style={{flexDirection:'row',gap:6}}>
     <Pressable accessibilityRole="button" accessibilityLabel={t('cal.chooseMonth',{month:monthName(m)})} onPress={()=>setMode(mode==='months'?'days':'months')} style={[s.calHead,mode==='months'&&s.calHeadOn]}><Text style={[s.calHeadText,mode==='months'&&{color:'#fff'}]}>{monthName(m)}</Text></Pressable>
     <Pressable accessibilityRole="button" accessibilityLabel={t('cal.chooseYear',{year:y})} onPress={()=>setMode(mode==='years'?'days':'years')} style={[s.calHead,mode==='years'&&s.calHeadOn]}><Text style={[s.calHeadText,mode==='years'&&{color:'#fff'}]}>{y}</Text></Pressable>
    </View>
-   <Pressable accessibilityRole="button" accessibilityLabel="Next" disabled={nextOff} hitSlop={8} onPress={()=>shift(1)} style={[s.calNav,nextOff&&{opacity:.3}]}><Ionicons name="chevron-forward" size={18} color={NAV_TEAL_DARK}/></Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel={tr('mainApp.calNext')} disabled={nextOff} hitSlop={8} onPress={()=>shift(1)} style={[s.calNav,nextOff&&{opacity:.3}]}><Ionicons name="chevron-forward" size={18} color={NAV_TEAL_DARK}/></Pressable>
   </View>
   {mode==='days'?<>
    <View style={{flexDirection:'row'}}>{t('cal.weekLetters').split(',').map((w,i)=><Text key={i} style={s.calW}>{w}</Text>)}</View>
-   <View style={{flexDirection:'row',flexWrap:'wrap'}}>{cells.map((d,i)=>{if(!d)return <View key={i} style={s.calCell}/>;const future=d>now,on=d.getTime()===sel.getTime(),isToday=d.getTime()===now.getTime();return <View key={i} style={s.calCell}><Pressable disabled={future} accessibilityRole="button" accessibilityState={{selected:on,disabled:future}} accessibilityLabel={d.toDateString()+(moodOf[d.getDate()]?', '+moodToEmotion(moodOf[d.getDate()])+' mood':'')} onPress={()=>pick(d)} style={[s.calDay,on&&s.calDayOn]}>{moodOf[d.getDate()]?<MoodMascot mood={moodOf[d.getDate()]} size={24}/>:null}<Text style={[s.calDayText,moodOf[d.getDate()]?{fontSize:11}:null,future&&{color:'#C9C6D3'},isToday&&!on&&{color:'#7A5AF8'},on&&{color:'#fff'}]}>{d.getDate()}</Text></Pressable></View>})}</View>
+   <View style={{flexDirection:'row',flexWrap:'wrap'}}>{cells.map((d,i)=>{if(!d)return <View key={i} style={s.calCell}/>;const future=d>now,on=d.getTime()===sel.getTime(),isToday=d.getTime()===now.getTime();return <View key={i} style={s.calCell}><Pressable disabled={future} accessibilityRole="button" accessibilityState={{selected:on,disabled:future}} accessibilityLabel={moodOf[d.getDate()]?tr('mainApp.calDayWithMood',{date:d.toDateString(),mood:moodToEmotion(moodOf[d.getDate()])}):d.toDateString()} onPress={()=>pick(d)} style={[s.calDay,on&&s.calDayOn]}>{moodOf[d.getDate()]?<MoodMascot mood={moodOf[d.getDate()]} size={24}/>:null}<Text style={[s.calDayText,moodOf[d.getDate()]?{fontSize:11}:null,future&&{color:'#C9C6D3'},isToday&&!on&&{color:'#7A5AF8'},on&&{color:'#fff'}]}>{d.getDate()}</Text></Pressable></View>})}</View>
   </>:mode==='months'?<View style={{flexDirection:'row',flexWrap:'wrap',rowGap:8}}>{Array.from({length:12},(_,i)=>monthName(i)).map((n,i)=>{const future=new Date(y,i,1)>now,on=i===m;return <View key={n} style={{width:'33.33%',paddingHorizontal:4}}><Pressable disabled={future} accessibilityRole="button" accessibilityLabel={n} onPress={()=>{setView(new Date(y,i,1));setMode('days')}} style={[s.calPick,on&&s.calDayOn,future&&{opacity:.35}]}><Text style={[s.calDayText,on&&{color:'#fff'}]}>{n.slice(0,3)}</Text></Pressable></View>})}</View>
   :<View style={{flexDirection:'row',flexWrap:'wrap',rowGap:8}}>{Array.from({length:12},(_,i)=>y-11+i).map(yr=>{const future=yr>now.getFullYear(),on=yr===y;return <View key={yr} style={{width:'33.33%',paddingHorizontal:4}}><Pressable disabled={future} accessibilityRole="button" accessibilityLabel={String(yr)} onPress={()=>{setView(new Date(yr,Math.min(m,yr===now.getFullYear()?now.getMonth():11),1));setMode('months')}} style={[s.calPick,on&&s.calDayOn,future&&{opacity:.35}]}><Text style={[s.calDayText,on&&{color:'#fff'}]}>{yr}</Text></Pressable></View>})}</View>}
-  <Pressable accessibilityRole="button" accessibilityLabel="Go to today" onPress={()=>onPick(0)} style={s.calToday}><Text style={s.calTodayText}>Today</Text></Pressable>
+  <Pressable accessibilityRole="button" accessibilityLabel={tr('mainApp.goToToday')} onPress={()=>onPick(0)} style={s.calToday}><Text style={s.calTodayText}>{tr('mainApp.calToday')}</Text></Pressable>
  </View>;
 }
 function ChatBar({onChat,onCall}:{onChat:()=>void;onCall:()=>void}){
@@ -509,7 +509,7 @@ function QuickDrinkAction({kind,value,goal,adding,onAdd}:{kind:'water'|'caffeine
   <View style={{width:82,height:82,borderRadius:41,backgroundColor:color+'20',alignItems:'center',justifyContent:'center'}}><MiniCup kind={kind} progress={goal?Math.min(1,value/goal):0} size={53}/></View>
   <Text style={{fontSize:15,fontWeight:'800',color:C.ink}}>{t('quick.chooseAmount')}</Text>
   <View style={{alignSelf:'stretch',flexDirection:'row',flexWrap:'wrap',gap:8}}>
-   {DRINK_CHOICES[kind].map(o=><Pressable key={o.label} accessibilityRole="button" accessibilityLabel={t('quick.add',{label:o.label})+(kind==='caffeine'?', '+t('quick.mg',{n:o.n}):'')} accessibilityState={{disabled:adding}} disabled={adding} onPress={()=>void onAdd(o.n)} style={({pressed})=>({width:'48%',minHeight:56,borderRadius:16,backgroundColor:color+'18',alignItems:'center',justifyContent:'center',opacity:adding||pressed ? .6 : 1,padding:8})}><Text style={{fontSize:15,fontWeight:'800',color:C.ink}}>{o.label}</Text>{kind==='caffeine'?<Text style={{fontSize:12,color:C.muted}}>{o.n} mg</Text>:null}</Pressable>)}
+   {DRINK_CHOICES()[kind].map(o=><Pressable key={o.label} accessibilityRole="button" accessibilityLabel={t('quick.add',{label:o.label})+(kind==='caffeine'?', '+t('quick.mg',{n:o.n}):'')} accessibilityState={{disabled:adding}} disabled={adding} onPress={()=>void onAdd(o.n)} style={({pressed})=>({width:'48%',minHeight:56,borderRadius:16,backgroundColor:color+'18',alignItems:'center',justifyContent:'center',opacity:adding||pressed ? .6 : 1,padding:8})}><Text style={{fontSize:15,fontWeight:'800',color:C.ink}}>{o.label}</Text>{kind==='caffeine'?<Text style={{fontSize:12,color:C.muted}}>{o.n} mg</Text>:null}</Pressable>)}
   </View>
   {adding?<Text accessibilityLiveRegion="polite" style={{fontSize:13,color:C.muted}}>{t('common.saving')}</Text>:null}
  </View>;

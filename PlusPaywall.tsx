@@ -5,27 +5,28 @@ import {APP_THEME as T,CARD_EDGE} from './MoodMascot';
 import Svg,{Defs,LinearGradient,Rect,Stop} from 'react-native-svg';
 import {Plans} from './Intro';
 import {FEATURE_COPY,PLAN_FEATURES,PLUS_MOCKUP,PlusFeature,PlusPlan,usePlus} from './PlusStore';
+import {t as tr} from './i18n';
 
 const TERMS_URL='https://moodpals.com/terms',PRIVACY_URL='https://moodpals.com/privacy';
-const BENEFITS:{icon:React.ComponentProps<typeof Ionicons>['name'];text:string}[]=[
- {icon:'call',text:'15 minutes of talk time with your pal every month'},
- {icon:'stats-chart',text:'Advanced wellness trends and 30-day history'},
- {icon:'color-palette',text:'Extra customization for app and watch'},
- {icon:'people',text:'Expanded private circles'},
- {icon:'phone-portrait',text:'Screen Time & Stress: your social media time next to your stress, with daily limits'},
- {icon:'timer',text:'Family Screen Break: control your child\'s screen time from your Apple Watch'},
- {icon:'bar-chart',text:'Screen Time Insights: understand screen-time patterns by day, week, month, and year'},
- {icon:'gift',text:'7 days free: try Screen Time & Stress and Screen Break before subscribing'},
- {icon:'watch',text:'Up to 4 family watches'},
- {icon:'water',text:'Hydration goal and water reminders'},
- {icon:'sparkles',text:'Up to 100 AI reflections each month'},
-];
+const BENEFITS=():{icon:React.ComponentProps<typeof Ionicons>['name'];text:string}[]=>([
+ {icon:'call',text:tr('plusPaywall.talkTime')},
+ {icon:'stats-chart',text:tr('plusPaywall.wellnessTrends')},
+ {icon:'color-palette',text:tr('plusPaywall.extraCustomization')},
+ {icon:'people',text:tr('plusPaywall.expandedCircles')},
+ {icon:'phone-portrait',text:tr('plusPaywall.screenTimeStress')},
+ {icon:'timer',text:tr('plusPaywall.familyScreenBreak')},
+ {icon:'bar-chart',text:tr('plusPaywall.screenTimeInsights')},
+ {icon:'gift',text:tr('plusPaywall.trialOffer')},
+ {icon:'watch',text:tr('plusPaywall.familyWatches')},
+ {icon:'water',text:tr('plusPaywall.hydrationReminders')},
+ {icon:'sparkles',text:tr('plusPaywall.aiReflections')},
+]);
 const TERMS='Payment is charged to your Apple Account when you confirm. The subscription renews automatically unless cancelled at least 24 hours before the end of the current period. Manage or cancel any time in your Apple Account settings.';
 
 // iOS can't present a second modal from the root while a sheet (e.g. Circle) is up, so open sheets mount a nested copy that takes over.
 /** The MoodPals wordmark centered, with a smaller "Plus" tucked under its right end. */
 function PlusLogo(){
- return <View style={s.plusLogo} accessible accessibilityRole="image" accessibilityLabel="MoodPals Plus">
+ return <View style={s.plusLogo} accessible accessibilityRole="image" accessibilityLabel={tr('plusPaywall.moodPalsPlus')}>
   <Image source={require('./assets/branding/moodpals-wordmark.png')} style={{width:206,height:45}} resizeMode="contain" accessibilityIgnoresInvertColors/>
   <Text style={s.plusWord} maxFontSizeMultiplier={1.3}>Plus</Text>
  </View>;
@@ -41,35 +42,35 @@ export function PlusPaywallSheet({nested=false}:{nested?:boolean}){
  </Modal>;
 }
 
-const TRY:{feature:PlusFeature;label:string;icon:React.ComponentProps<typeof Ionicons>['name']}[]=[
- {feature:'trends',label:'Open 30-day trends',icon:'stats-chart-outline'},
- {feature:'customization',label:'Pick an extra watch colour',icon:'color-palette-outline'},
- {feature:'circles',label:'Create a second group',icon:'people-outline'},
- {feature:'reflections',label:'Get an AI reflection',icon:'sparkles-outline'},
-];
+const TRY=():{feature:PlusFeature;label:string;icon:React.ComponentProps<typeof Ionicons>['name']}[]=>([
+ {feature:'trends',label:tr('plusPaywall.openTrends'),icon:'stats-chart-outline'},
+ {feature:'customization',label:tr('plusPaywall.pickWatchColor'),icon:'color-palette-outline'},
+ {feature:'circles',label:tr('plusPaywall.createSecondGroup'),icon:'people-outline'},
+ {feature:'reflections',label:tr('plusPaywall.getAiReflection'),icon:'sparkles-outline'},
+]);
 
 // Apple's own subscription management page; MoodPals never cancels billing itself.
-export function openManageSubscriptions(){void Linking.openURL('https://apps.apple.com/account/subscriptions').catch(()=>Alert.alert('Manage Subscription','Open Settings → your name → Subscriptions on this iPhone.'))}
+export function openManageSubscriptions(){void Linking.openURL('https://apps.apple.com/account/subscriptions').catch(()=>Alert.alert(tr('plusPaywall.manageSubscription'),tr('plusPaywall.manageSubscriptionInstructions')))}
 
 export function PlusSettingsScreen({onBack,accent}:{onBack:()=>void;accent:string}){
  const {isPlus,plan,prices,showPaywall,restore,resetToFree}=usePlus();
  return <View style={{gap:14}}>
-  <View style={[s.card,{alignItems:'center',gap:10,paddingVertical:22}]} accessible accessibilityLabel={(isPlus?'MoodPals Plus':'MoodPals Free')+'. '+(isPlus&&plan?prices[plan].label+' plan':'Free plan')}>
+  <View style={[s.card,{alignItems:'center',gap:10,paddingVertical:22}]} accessible accessibilityLabel={(isPlus?tr('plusPaywall.moodPalsPlus'):tr('plusPaywall.moodPalsFree'))+'. '+(isPlus&&plan?tr('plusPaywall.namedPlan', {plan: prices[plan].label}):tr('plusPaywall.freePlan'))}>
    <PlusLogo/>
-   <View style={[s.planChip,isPlus&&{backgroundColor:'#3AA9A1'}]}><Text style={[s.planChipText,isPlus&&{color:'#fff'}]}>{isPlus?(plan?`${prices[plan].label} plan`:'Plus active'):'Free plan'}</Text></View>
+   <View style={[s.planChip,isPlus&&{backgroundColor:'#3AA9A1'}]}><Text style={[s.planChipText,isPlus&&{color:'#fff'}]}>{isPlus?(plan?tr('plusPaywall.namedPlan', {plan: prices[plan].label}):tr('plusPaywall.plusActive')):tr('plusPaywall.freePlan')}</Text></View>
   </View>
   <View style={s.card}>
-   <View style={s.row}><Text style={[s.cell,{flex:1.6}]}/><Text style={s.head}>Free</Text><Text style={[s.head,{color:T.primary}]}>Plus</Text></View>
-   {PLAN_FEATURES.map(f=><View key={f.label} style={s.row}><Text style={[s.cell,{flex:1.6}]}>{f.label}</Text><Cell v={f.free}/><Cell v={f.plus} plus/></View>)}
+   <View style={s.row}><Text style={[s.cell,{flex:1.6}]}/><Text style={s.head}>{tr('plusPaywall.free')}</Text><Text style={[s.head,{color:T.primary}]}>Plus</Text></View>
+   {PLAN_FEATURES().map(f=><View key={f.label} style={s.row}><Text style={[s.cell,{flex:1.6}]}>{f.label}</Text><Cell v={f.free}/><Cell v={f.plus} plus/></View>)}
   </View>
-  {isPlus?<TouchableOpacity accessibilityRole="button" onPress={openManageSubscriptions} style={s.cta}><Text style={s.ctaText}>Manage Subscription</Text></TouchableOpacity>:<TouchableOpacity accessibilityRole="button" onPress={()=>showPaywall('general')} style={s.cta}><Text style={s.ctaText}>Upgrade to Plus</Text></TouchableOpacity>}
-  <TouchableOpacity accessibilityRole="button" onPress={()=>void restore().then(ok=>Alert.alert(ok?'Purchases restored':'Nothing to restore',ok?'MoodPals Plus is active.':'We couldn\'t find a MoodPals Plus subscription for this Apple Account.'))}><Text style={s.restore}>Restore Purchases</Text></TouchableOpacity>
-  <Text style={s.terms}>Subscribing needs a free MoodPals account, so Plus stays with you on every device.</Text>
+  {isPlus?<TouchableOpacity accessibilityRole="button" onPress={openManageSubscriptions} style={s.cta}><Text style={s.ctaText}>{tr('plusPaywall.manageSubscription')}</Text></TouchableOpacity>:<TouchableOpacity accessibilityRole="button" onPress={()=>showPaywall('general')} style={s.cta}><Text style={s.ctaText}>{tr('plusPaywall.upgradeToPlus')}</Text></TouchableOpacity>}
+  <TouchableOpacity accessibilityRole="button" onPress={()=>void restore().then(ok=>Alert.alert(ok?tr('plusPaywall.purchasesRestored'):tr('plusPaywall.nothingToRestore'),ok?tr('plusPaywall.plusIsActive'):tr('plusPaywall.noSubscriptionFound')))}><Text style={s.restore}>{tr('plusPaywall.restorePurchases')}</Text></TouchableOpacity>
+  <Text style={s.terms}>{tr('plusPaywall.accountRequirement')}</Text>
   {PLUS_MOCKUP?<View style={[s.card,{gap:4}]}>
-   <Text style={s.planLabel}>Preview premium moments</Text>
-   <Text style={s.planSub}>Each opens the Plus sheet the way a Free user would see it.</Text>
-   {TRY.map(t=><TouchableOpacity key={t.feature} onPress={()=>showPaywall(t.feature)} style={s.tryRow}><Ionicons name={t.icon} size={19} color={accent}/><Text style={[s.cell,{flex:1}]}>{t.label}</Text><Ionicons name="lock-closed" size={14} color={T.muted}/></TouchableOpacity>)}
-   {isPlus?<TouchableOpacity onPress={resetToFree} style={s.tryRow}><Ionicons name="refresh" size={19} color="#D65B79"/><Text style={[s.cell,{color:'#D65B79'}]}>Switch back to Free (preview)</Text></TouchableOpacity>:null}
+   <Text style={s.planLabel}>{tr('plusPaywall.previewPremiumMoments')}</Text>
+   <Text style={s.planSub}>{tr('plusPaywall.previewDescription')}</Text>
+   {TRY().map(t=><TouchableOpacity key={t.feature} onPress={()=>showPaywall(t.feature)} style={s.tryRow}><Ionicons name={t.icon} size={19} color={accent}/><Text style={[s.cell,{flex:1}]}>{t.label}</Text><Ionicons name="lock-closed" size={14} color={T.muted}/></TouchableOpacity>)}
+   {isPlus?<TouchableOpacity onPress={resetToFree} style={s.tryRow}><Ionicons name="refresh" size={19} color="#D65B79"/><Text style={[s.cell,{color:'#D65B79'}]}>{tr('plusPaywall.switchBackToFree')}</Text></TouchableOpacity>:null}
   </View>:null}
  </View>;
 }

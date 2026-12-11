@@ -1,7 +1,8 @@
 import React from 'react';
 import Svg,{Defs,LinearGradient,Stop,Ellipse,Path,G,Circle} from 'react-native-svg';
+import {t as tr} from './i18n';
 export default function MoodPalsWelcomeArt({width=340}:{width?:number}){
- return <Svg width={width} height={width*0.76} viewBox="0 0 360 274" accessibilityLabel="Purple and mint MoodPals smiling together">
+ return <Svg width={width} height={width*0.76} viewBox="0 0 360 274" accessibilityLabel={tr('moodPalsWelcomeArt.artAccessibilityLabel')}>
   <Defs>
    <LinearGradient id="purple" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#F0D8FF"/><Stop offset=".57" stopColor="#B58BFA"/><Stop offset="1" stopColor="#7956DD"/></LinearGradient>
    <LinearGradient id="mint" x1="0" y1="0" x2="1" y2="1"><Stop offset="0" stopColor="#D0FFE8"/><Stop offset=".55" stopColor="#72E9C8"/><Stop offset="1" stopColor="#25BDB9"/></LinearGradient>

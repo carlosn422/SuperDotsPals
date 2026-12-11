@@ -4,6 +4,7 @@ import {CARD_EDGE} from './MoodMascot';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {CIRCLE_MOODS,CircleMood,MOOD_TINTS,moodLabel} from './LittleSignalsData';
 import {MoodPalThumb} from './CircleComponents';
+import {t as tr} from './i18n';
 
 export type TimelineMood={mood:string;occurred_at:string;source?:'manual'|'hrv';stress_level?:string;stress_score?:number};
 export type TimelineReaction={share_id?:string;id:string;mood:string;shared_at:string;reactor_name:string;emoji:string;reacted_at:string};
@@ -43,7 +44,7 @@ export function reactionBubbles(reactions:Reaction[]):Bubble[]{
 }
 
 function ReactionSummary({reactions}:{reactions:Reaction[]}){
- const bubbles=reactionBubbles(reactions);if(!bubbles.length)return <Text style={st.sub}>No reactions</Text>;
+ const bubbles=reactionBubbles(reactions);if(!bubbles.length)return <Text style={st.sub}>{tr('familyTimeline.noReactions')}</Text>;
  const shown=bubbles.slice(0,3),more=bubbles.slice(3).reduce((n,b)=>n+b.count,0);
  return <View style={{flexDirection:'row',gap:6,flexWrap:'wrap'}}>
   {shown.map(b=><View key={b.emoji} style={st.chip}><Text style={{fontSize:15}}>{b.emoji}</Text><Text style={st.chipText}>{b.count}</Text></View>)}
@@ -56,18 +57,18 @@ function MoodReactionDetails({event,onBack}:{event:MoodEvent;onBack:()=>void}){
  return <View style={{gap:14}}>
   <View style={{alignItems:'center',gap:4}}>
    <MoodPalThumb mood={event.mood} size={120} animate/>
-   <Text style={[st.title,{fontSize:24}]}>{moodLabel(event.mood)} {event.source==='hrv'?'· HRV Mood':'Reactions'}</Text>
+   <Text style={[st.title,{fontSize:24}]}>{moodLabel(event.mood)} {event.source==='hrv'?tr('familyTimeline.bulletHrvMood'):tr('familyTimeline.reactionsTitle')}</Text>
    <Text style={st.sub}>{date.toLocaleDateString(undefined,{month:'short',day:'numeric',year:'numeric'})} · {time(event.at)}</Text>
   </View>
   {event.source==='hrv'?<View style={st.card}>
-   <Text style={{fontWeight:'800',color:ink}}>HRV Mood</Text>
-   <Text style={st.sub}>Estimated from heart-rate variability and your personal stress baseline. This is a body-signal estimate, not a measured emotion or a mood you selected.</Text>
+   <Text style={{fontWeight:'800',color:ink}}>{tr('familyTimeline.hrvMood')}</Text>
+   <Text style={st.sub}>{tr('familyTimeline.hrvMoodDescription')}</Text>
    {typeof event.stress_score==='number'?<Text style={st.sub}>Stress score: {event.stress_score}/100</Text>:null}
-   <Text style={st.sub}>Private to your timeline · Not shared with Circle</Text>
+   <Text style={st.sub}>{tr('familyTimeline.privateNotice')}</Text>
   </View>:<View style={st.card}>
    <View style={[st.chip,{alignSelf:'flex-start',backgroundColor:t.tint}]}><Text style={[st.chipText,{color:t.color}]}>{event.reactions.length} total reaction{event.reactions.length===1?'':'s'}</Text></View>
    {bubbles.length?<View style={{flexDirection:'row',flexWrap:'wrap',marginHorizontal:-4}}>
-    {bubbles.map(b=><View key={b.emoji} accessible accessibilityLabel={b.emoji+' '+b.count+' from '+b.name+' at '+time(b.at)} style={{width:'33.333%',padding:4}}>
+    {bubbles.map(b=><View key={b.emoji} accessible accessibilityLabel={tr('familyTimeline.reactionBubbleA11y',{emoji:b.emoji,count:b.count,name:b.name,time:time(b.at)})} style={{width:'33.333%',padding:4}}>
      <View style={st.bubbleCell}>
       <View style={[st.bubble,{backgroundColor:t.tint}]}><Text style={{fontSize:34}}>{b.emoji}</Text></View>
       <Text style={[st.chipText,{color:t.color}]}>{b.count}</Text>
@@ -75,7 +76,7 @@ function MoodReactionDetails({event,onBack}:{event:MoodEvent;onBack:()=>void}){
       <Text style={st.sub}>{time(b.at)}</Text>
      </View>
     </View>)}
-   </View>:<Text style={st.sub}>No reactions to this mood.</Text>}
+   </View>:<Text style={st.sub}>{tr('familyTimeline.noReactionsToMood')}</Text>}
   </View>}
  </View>;
 }
@@ -97,15 +98,15 @@ export default function FamilyTimeline({name,moods,reactions,onDay,openKey,onOpe
       <View style={[st.dot,{backgroundColor:MOOD_TINTS[e.mood].color}]}/>
       {i<dayEvents.length-1?<View style={[st.line,{backgroundColor:MOOD_TINTS[e.mood].color}]}/>:null}
      </View>
-     <TouchableOpacity accessibilityRole="button" accessibilityLabel={moodLabel(e.mood)+' at '+time(e.at)+(e.source==='hrv'?', HRV Mood':', '+e.reactions.length+' reactions')} onPress={()=>onOpenKey(e.key)} style={[st.card,{flex:1,marginBottom:8}]}>
+     <TouchableOpacity accessibilityRole="button" accessibilityLabel={e.source==='hrv'?tr('familyTimeline.eventA11yHrv',{mood:moodLabel(e.mood),time:time(e.at)}):e.reactions.length===1?tr('familyTimeline.eventA11yOneReaction',{mood:moodLabel(e.mood),time:time(e.at)}):tr('familyTimeline.eventA11yReactions',{mood:moodLabel(e.mood),time:time(e.at),count:e.reactions.length})} onPress={()=>onOpenKey(e.key)} style={[st.card,{flex:1,marginBottom:8}]}>
       <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
        <View style={{backgroundColor:MOOD_TINTS[e.mood].tint,borderRadius:30}}><MoodPalThumb mood={e.mood} size={52}/></View>
        <View style={{flex:1}}><Text style={{fontWeight:'800',fontSize:16,color:ink}}>{moodLabel(e.mood)}</Text><Text style={st.sub}>{time(e.at)}</Text></View>
        <Ionicons name="chevron-forward" size={18} color={muted}/>
       </View>
-      {e.source==='hrv'?<Text style={[st.sub,{color:purple,fontWeight:'800'}]}>HRV Mood</Text>:<ReactionSummary reactions={e.reactions}/>}
+      {e.source==='hrv'?<Text style={[st.sub,{color:purple,fontWeight:'800'}]}>{tr('familyTimeline.hrvMood')}</Text>:<ReactionSummary reactions={e.reactions}/>}
      </TouchableOpacity>
-    </View>):<View style={st.card}><Text style={st.sub}>No mood changes on this day.</Text></View>}
+    </View>):<View style={st.card}><Text style={st.sub}>{tr('familyTimeline.noMoodChangesDay')}</Text></View>}
    </View>;
 }
 

@@ -3,6 +3,7 @@ import {View,Text,TouchableOpacity,ActivityIndicator,AppState,StyleSheet} from '
 import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import {getWatchStatus,onWatchStatusChange,type WatchStatus} from './modules/watch-link';
+import {t as tr} from './i18n';
 
 // What WatchConnectivity can tell us about the Apple Watch paired with this iPhone. iOS reports
 // paired / app installed / reachable, but not install progress, so "installing" is a bounded wait.
@@ -55,8 +56,8 @@ export function useWatchSetup(focused:boolean){
  return {setup,status,checkAgain};
 }
 
-const INSTALL_STEPS=['Open the Watch app on your iPhone.','On the My Watch tab, scroll down to Available Apps.','Tap Install next to MoodPals.'];
-const PAIR_STEPS=['Open the Watch app on your iPhone.','Tap Pair New Watch and follow the steps.','MoodPals installs on your watch automatically.'];
+const INSTALL_STEPS=()=>([tr('watchSetupStatus.openWatchApp'),tr('watchSetupStatus.myWatchTab'),tr('watchSetupStatus.tapInstallMoodPals')]);
+const PAIR_STEPS=()=>([tr('watchSetupStatus.openWatchApp'),tr('watchSetupStatus.tapPairNewWatch'),tr('watchSetupStatus.installsAutomatically')]);
 
 function Steps({steps}:{steps:string[]}){
  return <View style={{gap:6}}>{steps.map((t,i)=><View key={t} style={{flexDirection:'row',gap:8}}>
@@ -71,36 +72,36 @@ export function WatchSetupCard({setup,linked,onLink,onCheckAgain}:{setup:WatchSe
   <View style={{flex:1,gap:3}}><Text style={st.title} accessibilityRole="header">{title}</Text><Text style={st.body}>{body}</Text></View>
   {right}
  </View>;
- const again=<TouchableOpacity accessibilityRole="button" onPress={onCheckAgain} style={st.secondary}><Text style={st.secondaryText}>Check again</Text></TouchableOpacity>;
- if(setup==='checking')return <View style={st.card}>{head('Checking your Apple Watch','One moment…',icon('watch-outline',purple,'#F0ECFA'),<ActivityIndicator color={purple}/>)}</View>;
+ const again=<TouchableOpacity accessibilityRole="button" onPress={onCheckAgain} style={st.secondary}><Text style={st.secondaryText}>{tr('watchSetupStatus.checkAgain')}</Text></TouchableOpacity>;
+ if(setup==='checking')return <View style={st.card}>{head(tr('watchSetupStatus.checkingWatch'),tr('watchSetupStatus.oneMoment'),icon('watch-outline',purple,'#F0ECFA'),<ActivityIndicator color={purple}/>)}</View>;
  if(setup==='ready')return <View style={st.card}>
-  {head('Apple Watch Ready',linked?'MoodPals is ready to use on your Apple Watch and linked to your account.':'MoodPals is ready to use on your Apple Watch.',icon('checkmark-circle',green,'#E3F5EC'))}
+  {head(tr('watchSetupStatus.appleWatchReady'),linked?tr('watchSetupStatus.readyAndLinked'):tr('watchSetupStatus.readyToUse'),icon('checkmark-circle',green,'#E3F5EC'))}
   {linked===false&&onLink?<>
-   <Text style={st.body}>Link it to your account to sync your moods, theme and Circle.</Text>
-   <TouchableOpacity accessibilityRole="button" accessibilityLabel="Link this iPhone's Apple Watch" onPress={onLink} style={st.primary}><Text style={st.primaryText}>Link my Apple Watch</Text></TouchableOpacity>
+   <Text style={st.body}>{tr('watchSetupStatus.linkToSync')}</Text>
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('watchSetupStatus.linkThisWatchA11y')} onPress={onLink} style={st.primary}><Text style={st.primaryText}>{tr('watchSetupStatus.linkMyWatch')}</Text></TouchableOpacity>
   </>:null}
  </View>;
  if(setup==='installing')return <View style={st.card}>
-  {head('Setting up MoodPals on your Apple Watch','MoodPals is being installed on your paired Apple Watch. Please wait while setup completes.',icon('watch-outline',purple,'#F0ECFA'),<ActivityIndicator color={purple} accessibilityLabel="Waiting for your Apple Watch"/>)}
-  <Text style={st.note}>Keep your Apple Watch close to your iPhone. This screen updates by itself.</Text>
+  {head(tr('watchSetupStatus.settingUpWatch'),tr('watchSetupStatus.installingOnWatch'),icon('watch-outline',purple,'#F0ECFA'),<ActivityIndicator color={purple} accessibilityLabel={tr('watchSetupStatus.waitingForWatch')}/>)}
+  <Text style={st.note}>{tr('watchSetupStatus.keepCloseNote')}</Text>
  </View>;
  if(setup==='notInstalled')return <View style={st.card}>
-  {head('Install MoodPals on your Apple Watch',"Your Apple Watch is paired, but MoodPals isn't on it yet.",icon('download-outline',purple,'#F0ECFA'))}
-  <Steps steps={INSTALL_STEPS}/>
-  <Text style={st.note}>Tip: in the Watch app, General → Automatic App Install keeps MoodPals on your watch and up to date.</Text>
+  {head(tr('watchSetupStatus.installMoodPals'),tr('watchSetupStatus.watchPairedNotInstalled'),icon('download-outline',purple,'#F0ECFA'))}
+  <Steps steps={INSTALL_STEPS()}/>
+  <Text style={st.note}>{tr('watchSetupStatus.tipAutoInstall')}</Text>
   {again}
  </View>;
  if(setup==='notPaired')return <View style={st.card}>
-  {head('Apple Watch Not Connected','Pair your Apple Watch with your iPhone to use MoodPals on your watch.',icon('watch-outline','#9A90B0','#F1EFF5'))}
-  <Steps steps={PAIR_STEPS}/>
-  <Text style={st.note}>Setting up a watch for a family member? Add it under Family Watches below.</Text>
+  {head(tr('watchSetupStatus.watchNotConnected'),tr('watchSetupStatus.pairWatchInstructions'),icon('watch-outline','#9A90B0','#F1EFF5'))}
+  <Steps steps={PAIR_STEPS()}/>
+  <Text style={st.note}>{tr('watchSetupStatus.familyWatchNote')}</Text>
   {again}
  </View>;
  if(setup==='unknown')return <View style={st.card}>
-  {head("Couldn't check your Apple Watch","Open the Watch app on your iPhone to make sure your watch is paired and MoodPals is installed.",icon('watch-outline','#9A90B0','#F1EFF5'))}
+  {head(tr('watchSetupStatus.couldNotCheck'),tr('watchSetupStatus.openWatchAppVerify'),icon('watch-outline','#9A90B0','#F1EFF5'))}
   {again}
  </View>;
- return <View style={st.card}>{head('Apple Watch needs an iPhone','Use MoodPals on the iPhone your Apple Watch is paired with. Family watches can still be added below.',icon('watch-outline','#9A90B0','#F1EFF5'))}</View>;
+ return <View style={st.card}>{head(tr('watchSetupStatus.needsIPhone'),tr('watchSetupStatus.needsIPhoneDesc'),icon('watch-outline','#9A90B0','#F1EFF5'))}</View>;
 }
 
 const st=StyleSheet.create({

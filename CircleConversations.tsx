@@ -47,8 +47,8 @@ export function personFor(store:CircleStore,id:string):Friend|undefined{return s
 export const firstName=(name:string)=>shortProfileName(name).split(' ')[0]||name;
 
 export function personName(store:CircleStore,id:string){
- const fam=store.familyNames?.[id];if(fam&&!store.friends.some(f=>f.id===id))return {name:fam.name,detail:fam.owner+"'s family"};
- return {name:store.friends.find(f=>f.id===id)?.name||store.inbox.find(n=>n.friendId===id)?.name||'Former friend',detail:undefined as string|undefined};
+ const fam=store.familyNames?.[id];if(fam&&!store.friends.some(f=>f.id===id))return {name:fam.name,detail:tr('circleConversations.familyOf', { owner: fam.owner })};
+ return {name:store.friends.find(f=>f.id===id)?.name||store.inbox.find(n=>n.friendId===id)?.name||tr('circleConversations.formerFriend'),detail:undefined as string|undefined};
 }
 
 // Every activity with one person, oldest first. Friends' moods only while they're still visible (24 h rule).
@@ -81,12 +81,12 @@ export function latestMood(store:CircleStore,id:string){return store.friendMoods
 
 function previewOf(it:ThreadItem,first:string):{text:string;color?:string;at:string}{
  switch(it.kind){
-  case 'theirMood':return it.mood.myReactionAt&&it.mood.myReaction?{text:'You reacted '+it.mood.myReaction+' to '+moodLabel(it.mood.mood),at:it.mood.myReactionAt}:{text:'Feeling '+moodLabel(it.mood.mood),color:MOOD_TINTS[it.mood.mood].color,at:it.at};
-  case 'myMood':return {text:'Reacted '+it.emoji+' to your '+moodLabel(it.mood)+' mood',at:it.at};
+  case 'theirMood':return it.mood.myReactionAt&&it.mood.myReaction?{text:tr('circleConversations.youReactedToMood', { emoji: it.mood.myReaction, mood: moodLabel(it.mood.mood) }),at:it.mood.myReactionAt}:{text:tr('circleConversations.feelingMood', { mood: moodLabel(it.mood.mood) }),color:MOOD_TINTS[it.mood.mood].color,at:it.at};
+  case 'myMood':return {text:tr('circleConversations.reactedToYourMood', { emoji: it.emoji, mood: moodLabel(it.mood) }),at:it.at};
   case 'signal':{const s=signalById(it.signal.signal);return {text:s.emoji+' '+s.label,at:it.at};}
-  case 'sentSignal':{const s=signalById(it.signal);return {text:'You sent '+s.emoji+' '+s.label,at:it.at};}
-  case 'myReactionMessage':return {text:'You reacted '+it.emoji,at:it.at};
-  case 'myShare':return {text:'You felt '+moodLabel(it.mood),color:MOOD_TINTS[it.mood].color,at:it.at};
+  case 'sentSignal':{const s=signalById(it.signal);return {text:tr('circleConversations.youSentSignal', { emoji: s.emoji, label: s.label }),at:it.at};}
+  case 'myReactionMessage':return {text:tr('circleConversations.youReactedEmoji', { emoji: it.emoji }),at:it.at};
+  case 'myShare':return {text:tr('circleConversations.youFeltMood', { mood: moodLabel(it.mood) }),color:MOOD_TINTS[it.mood].color,at:it.at};
  }
 }
 
@@ -106,8 +106,8 @@ export function conversationsFor(store:CircleStore):Conversation[]{
    if(it.at>theirs){theirs=it.at;last=it}
   });
   const p=last?previewOf(last,name):undefined;const lm=latestMood(store,id);
-  const did=mine&&mine.at>=theirs?'You sent '+mine.e+' · '+ago(mine.at):theirs?'Seen · no reply':undefined;
-  list.push({id,name,detail,friend,mood:lm?.mood,moodAt:lm?.sharedAt,lastAt:[theirs,mine?.at||''].sort().pop()||'',preview:p?.text||'Nothing new today',previewColor:p?.color,unread:unreadFor(store,id),pinnedAt:friend?.pinnedAt,did});
+  const did=mine&&mine.at>=theirs?tr('circleConversations.youSentAgo', { emoji: mine.e, time: ago(mine.at) }):theirs?tr('circleConversations.seenNoReply'):undefined;
+  list.push({id,name,detail,friend,mood:lm?.mood,moodAt:lm?.sharedAt,lastAt:[theirs,mine?.at||''].sort().pop()||'',preview:p?.text||tr('circleConversations.nothingNewToday'),previewColor:p?.color,unread:unreadFor(store,id),pinnedAt:friend?.pinnedAt,did});
  });
  return list.sort((a,b)=>{
   if(!!a.pinnedAt!==!!b.pinnedAt)return a.pinnedAt?-1:1;
@@ -129,14 +129,14 @@ export function conversationRef(store:CircleStore,ref:string):{friendId:string;f
 
 function dayLabel(iso:string){
  const d=new Date(iso),t=new Date();const y=new Date();y.setDate(t.getDate()-1);
- if(d.toDateString()===t.toDateString())return 'Today';
- if(d.toDateString()===y.toDateString())return 'Yesterday';
+ if(d.toDateString()===t.toDateString())return tr('circleConversations.today');
+ if(d.toDateString()===y.toDateString())return tr('circleConversations.yesterday');
  return d.toLocaleDateString(undefined,{weekday:'long',month:'short',day:'numeric'});
 }
 const clock=(iso:string)=>new Date(iso).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
 function rowTime(iso:string){
  if(!iso)return '';const d=new Date(iso);const days=(new Date().setHours(0,0,0,0)-new Date(iso).setHours(0,0,0,0))/864e5;
- if(days<=0)return clock(iso);if(days===1)return 'Yesterday';if(days<7)return d.toLocaleDateString(undefined,{weekday:'short'});
+ if(days<=0)return clock(iso);if(days===1)return tr('circleConversations.yesterday');if(days<7)return d.toLocaleDateString(undefined,{weekday:'short'});
  return d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
 }
 function useTick(ms:number){const [,set]=useState(0);useEffect(()=>{const t=setInterval(()=>set(x=>x+1),ms);return()=>clearInterval(t)},[ms]);}
@@ -150,25 +150,25 @@ export function PersonAvatar({store,id,size=52}:{store:CircleStore;id:string;siz
 
 function Section({title}:{title:string}){return <Text accessibilityRole="header" style={{fontSize:17,fontWeight:'900',color:CT.ink,marginTop:6,marginBottom:2,marginLeft:4}}>{title}</Text>;}
 function sectionOf(c:Conversation){
- if(c.pinnedAt)return 'Pinned';if(!c.lastAt)return 'Earlier';
+ if(c.pinnedAt)return tr('circleConversations.pinned');if(!c.lastAt)return tr('circleConversations.earlier');
  const days=(new Date().setHours(0,0,0,0)-new Date(c.lastAt).setHours(0,0,0,0))/864e5;
- return days<=0?'Today':days===1?'Yesterday':'Earlier';
+ return days<=0?tr('circleConversations.today'):days===1?tr('circleConversations.yesterday'):tr('circleConversations.earlier');
 }
 
 export function MessagesInbox({onOpen,onInvite,onSend}:{onOpen:(id:string)=>void;onInvite:()=>void;onSend:()=>void}){
  const store=useCircle();useTick(60000);
  const list=conversationsFor(store);
  if(store.loading&&!list.length)return <View style={{paddingVertical:48,alignItems:'center'}}><ActivityIndicator color={CT.ink}/></View>;
- if(!store.friends.length&&!list.length)return <EmptyState mood="Joyful" title="Your circle is empty" detail="Invite close friends or family with your personal code. When they share a mood, it shows up here." action="Invite Friends" onAction={onInvite}/>;
- if(!list.length)return <EmptyState mood="Calm" title="No messages yet" detail="When someone shares a mood or reacts to yours, their conversation appears here." action="Send a Little Signal" onAction={onSend}/>;
+ if(!store.friends.length&&!list.length)return <EmptyState mood="Joyful" title={tr('circleConversations.emptyCircleTitle')} detail={tr('circleConversations.emptyCircleDetail')} action={tr('circleConversations.inviteFriends')} onAction={onInvite}/>;
+ if(!list.length)return <EmptyState mood="Calm" title={tr('circleConversations.noMessagesTitle')} detail={tr('circleConversations.noMessagesDetail')} action={tr('circleConversations.sendLittleSignal')} onAction={onSend}/>;
  const fresh_=list.filter(c=>c.unread),read=list.filter(c=>!c.unread);
  const row=(c:Conversation)=>{const isNew=!!c.unread;return <TouchableOpacity key={c.id} onPress={()=>onOpen(c.id)} accessibilityRole="button"
-   accessibilityLabel={c.name+(c.mood?', feeling '+moodLabel(c.mood):'')+', '+(isNew?c.preview+', new':c.did||c.preview)}
+   accessibilityLabel={c.name+(c.mood?tr('circleConversations.a11yFeelingMoodSuffix', { mood: moodLabel(c.mood) }):'')+', '+(isNew?c.preview+tr('circleConversations.a11yNew'):c.did||c.preview)}
    style={[cs.card,{flexDirection:'row',alignItems:'center',gap:12,padding:14}]}>
    <View style={{opacity:isNew?1:.8}}><PersonAvatar store={store} id={c.id} size={58}/></View>
    <View style={{flex:1,gap:2}}>
     <Text numberOfLines={1} style={{fontSize:17,fontWeight:isNew?'900':'700',color:isNew?CT.ink:CT.muted}}>{firstName(c.name)}{c.detail?<Text style={{fontSize:13,fontWeight:'600'}}>{' · '+c.detail}</Text>:null}</Text>
-    {c.mood?<Text numberOfLines={1} style={{fontSize:13,fontWeight:'800',color:isNew?MOOD_TINTS[c.mood].color:CT.muted}}>{isNew?'Feeling ':'Felt '}{moodLabel(c.mood)}{c.moodAt?' · '+ago(c.moodAt):''}</Text>:null}
+    {c.mood?<Text numberOfLines={1} style={{fontSize:13,fontWeight:'800',color:isNew?MOOD_TINTS[c.mood].color:CT.muted}}>{isNew?tr('circleConversations.feelingPrefix'):tr('circleConversations.feltPrefix')}{moodLabel(c.mood)}{c.moodAt?' · '+ago(c.moodAt):''}</Text>:null}
     {isNew?<Text numberOfLines={1} style={{fontSize:13,fontWeight:'700',color:CT.ink}}>{c.preview}{c.lastAt?' · '+ago(c.lastAt):''}</Text>
      :c.did?.startsWith('You sent')?<View style={{flexDirection:'row',alignItems:'center',gap:4}}><Ionicons name="checkmark-circle" size={15} color="#2E9A6B"/><Text numberOfLines={1} style={{fontSize:13,fontWeight:'800',color:'#2E9A6B'}}>{c.did}</Text></View>
      :<Text numberOfLines={1} style={{fontSize:13,fontWeight:'600',color:CT.muted}}>{c.did||c.preview}</Text>}
@@ -182,9 +182,9 @@ export function MessagesInbox({onOpen,onInvite,onSend}:{onOpen:(id:string)=>void
   <View style={{flex:1}}/>{action}
  </View>;
  return <View style={{gap:10}}>
-  {fresh_.length?<>{head('New',fresh_.length,<TouchableOpacity accessibilityRole="button" hitSlop={10} onPress={()=>{Haptics.selectionAsync().catch(()=>{});fresh_.forEach(c=>markPersonRead(store,c.id))}}><Text style={{fontSize:14,fontWeight:'900',color:'#2E9A6B'}}>Mark all read</Text></TouchableOpacity>)}{fresh_.map(row)}</>
-   :<View style={[cs.card,{flexDirection:'row',alignItems:'center',gap:10,padding:14}]}><Ionicons name="checkmark-circle" size={22} color="#2E9A6B"/><Text style={{fontSize:15,fontWeight:'800',color:CT.ink}}>You're all caught up</Text></View>}
-  {read.length?<>{head('Read')}{read.map(row)}</>:null}
+  {fresh_.length?<>{head(tr('circleConversations.newSection'),fresh_.length,<TouchableOpacity accessibilityRole="button" hitSlop={10} onPress={()=>{Haptics.selectionAsync().catch(()=>{});fresh_.forEach(c=>markPersonRead(store,c.id))}}><Text style={{fontSize:14,fontWeight:'900',color:'#2E9A6B'}}>{tr('circleConversations.markAllRead')}</Text></TouchableOpacity>)}{fresh_.map(row)}</>
+   :<View style={[cs.card,{flexDirection:'row',alignItems:'center',gap:10,padding:14}]}><Ionicons name="checkmark-circle" size={22} color="#2E9A6B"/><Text style={{fontSize:15,fontWeight:'800',color:CT.ink}}>{tr('circleConversations.allCaughtUp')}</Text></View>}
+  {read.length?<>{head(tr('circleConversations.readSection'))}{read.map(row)}</>:null}
  </View>;
 }
 
@@ -192,13 +192,13 @@ function ConversationHeader({id,onBack,onInfo,checkin}:{id:string;onBack:()=>voi
  const store=useCircle();const m=latestMood(store,id);const {name,detail}=personName(store,id);
  const known=!!personFor(store,id);
  return <View style={{flexDirection:'row',alignItems:'center',gap:6,paddingVertical:4}}>
-  <TouchableOpacity onPress={onBack} accessibilityRole="button" accessibilityLabel="Back to Messages" hitSlop={10} style={{width:24,height:44,justifyContent:'center'}}><Ionicons name="chevron-back" size={23} color={CT.ink}/></TouchableOpacity>
+  <TouchableOpacity onPress={onBack} accessibilityRole="button" accessibilityLabel={tr('circleConversations.backToMessages')} hitSlop={10} style={{width:24,height:44,justifyContent:'center'}}><Ionicons name="chevron-back" size={23} color={CT.ink}/></TouchableOpacity>
   <PersonAvatar store={store} id={id} size={34}/>
   <View style={{flex:1}}>
    <Text accessibilityRole="header" numberOfLines={1} style={{fontSize:16,fontWeight:'900',color:CT.ink}}>{name}</Text>
-   <Text numberOfLines={1} style={{fontSize:12,color:CT.muted,fontWeight:'600'}}>{detail||(known?(m?'Feeling '+moodLabel(m.mood):'In your circle'):'No longer in your circle')}</Text>
+   <Text numberOfLines={1} style={{fontSize:12,color:CT.muted,fontWeight:'600'}}>{detail||(known?(m?tr('circleConversations.feelingMood', { mood: moodLabel(m.mood) }):tr('circleConversations.inYourCircle')):tr('circleConversations.noLongerInCircle'))}</Text>
   </View>
-  {store.friends.some(f=>f.id===id)?<TouchableOpacity onPress={onInfo} accessibilityRole="button" accessibilityLabel={'About '+name} hitSlop={10} style={{width:30,height:44,alignItems:'center',justifyContent:'center'}}><Ionicons name="information-circle-outline" size={21} color={CT.ink}/></TouchableOpacity>:null}
+  {store.friends.some(f=>f.id===id)?<TouchableOpacity onPress={onInfo} accessibilityRole="button" accessibilityLabel={tr('circleConversations.aboutPerson', { name })} hitSlop={10} style={{width:30,height:44,alignItems:'center',justifyContent:'center'}}><Ionicons name="information-circle-outline" size={21} color={CT.ink}/></TouchableOpacity>:null}
   {checkin}
  </View>;
 }
@@ -272,12 +272,12 @@ function PathStop({mood,big,isNew,selected,who,onPress,onLongPress,a11y,hint}:{m
  const t=MOOD_TINTS[mood];const s=big?60:48;
  return <TouchableOpacity activeOpacity={.85} disabled={!onPress&&!onLongPress} onPress={onPress} onLongPress={onLongPress} delayLongPress={350}
    accessibilityRole={onPress||onLongPress?'button':undefined} accessibilityLabel={a11y} accessibilityHint={hint} accessibilityState={{selected:!!selected}}
-   accessibilityActions={onLongPress?[{name:'longpress',label:'Stop sharing'}]:undefined} onAccessibilityAction={onLongPress}>
+   accessibilityActions={onLongPress?[{name:'longpress',label:tr('circleConversations.stopSharing')}]:undefined} onAccessibilityAction={onLongPress}>
   <Animated.View style={{width:s,height:s,borderRadius:s/2,borderWidth:selected?3:2,borderColor:t.color,backgroundColor:t.tint,alignItems:'center',justifyContent:'center',
     shadowColor:t.color,shadowOpacity:.22,shadowRadius:7,shadowOffset:{width:0,height:2},transform:[{scale:v.interpolate({inputRange:[0,.5,1],outputRange:[1,1.06,1]})}]}}>
    <MoodPalThumb mood={mood} size={s*.9} animate={big&&!reduce}/>
    <View style={{position:'absolute',left:-8,bottom:-6}}><Mini {...who}/></View>
-   {isNew?<View style={{position:'absolute',top:-10,right:-16,backgroundColor:'#FF5A7A',borderRadius:9,paddingHorizontal:7,paddingVertical:3,shadowColor:'#D23C5C',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}}}><Text style={{color:'#fff',fontSize:11,fontWeight:'900'}}>NEW</Text></View>:null}
+   {isNew?<View style={{position:'absolute',top:-10,right:-16,backgroundColor:'#FF5A7A',borderRadius:9,paddingHorizontal:7,paddingVertical:3,shadowColor:'#D23C5C',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:3}}}><Text style={{color:'#fff',fontSize:11,fontWeight:'900'}}>{tr('circleConversations.badgeNew')}</Text></View>:null}
   </Animated.View>
  </TouchableOpacity>;
 }
@@ -308,7 +308,7 @@ function UndoPill({draft,onUndo}:{draft:Draft;onUndo:()=>void}){
  return <View style={{alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:8,backgroundColor:'#fff',borderRadius:18,borderTopLeftRadius:6,borderWidth:1,borderColor:CT.line,paddingLeft:11,paddingRight:5,paddingVertical:5,overflow:'hidden'}}>
   <Emoji e={draft.e} style={draft.style} size={17}/>
   <Text style={{fontSize:13,fontWeight:'800',color:CT.ink}}>Sending in {Math.ceil(left/1000)}s</Text>
-  <TouchableOpacity onPress={onUndo} accessibilityRole="button" accessibilityLabel="Undo reaction" hitSlop={8} style={{width:30,height:30,borderRadius:15,backgroundColor:'#FDECEF',alignItems:'center',justifyContent:'center'}}><Ionicons name="trash-outline" size={16} color={CT.danger}/></TouchableOpacity>
+  <TouchableOpacity onPress={onUndo} accessibilityRole="button" accessibilityLabel={tr('circleConversations.undoReaction')} hitSlop={8} style={{width:30,height:30,borderRadius:15,backgroundColor:'#FDECEF',alignItems:'center',justifyContent:'center'}}><Ionicons name="trash-outline" size={16} color={CT.danger}/></TouchableOpacity>
   <View style={{position:'absolute',left:0,bottom:0,height:3,width:(left/UNDO_MS*100)+'%' as any,backgroundColor:CT.primary}}/>
  </View>;
 }
@@ -331,7 +331,7 @@ type HistoryRange={start:number;end:number};
 const localDay=(d:Date=new Date())=>new Date(d.getFullYear(),d.getMonth(),d.getDate()).getTime();
 const nextDay=(d:number)=>{const x=new Date(d);x.setDate(x.getDate()+1);return x.getTime()};
 const shortDate=(d:number)=>new Date(d).toLocaleDateString(undefined,{month:'short',day:'numeric',...(new Date(d).getFullYear()!==new Date().getFullYear()?{year:'numeric' as const}:{})});
-const rangeLabel=(r:HistoryRange|null)=>!r?'Today':r.start===r.end?(r.start===localDay()?'Today':shortDate(r.start)):shortDate(r.start)+' – '+shortDate(r.end);
+const rangeLabel=(r:HistoryRange|null)=>!r?tr('circleConversations.today'):r.start===r.end?(r.start===localDay()?tr('circleConversations.today'):shortDate(r.start)):shortDate(r.start)+' – '+shortDate(r.end);
 function HistoryCalendar({visible,value,onClose,onApply}:{visible:boolean;value:HistoryRange|null;onClose:()=>void;onApply:(r:HistoryRange|null)=>void}){
  const today=localDay();const insets=useSafeAreaInsets();
  const [mode,setMode]=useState<'day'|'range'>('day');
@@ -344,17 +344,17 @@ function HistoryCalendar({visible,value,onClose,onApply}:{visible:boolean;value:
  const pick=(day:number)=>{if(mode==='day'){setStart(day);setEnd(day);setWaiting(false)}else if(!waiting){setStart(day);setEnd(day);setWaiting(true)}else{setStart(Math.min(start,day));setEnd(Math.max(start,day));setWaiting(false)}};
  return <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
   <View style={{flex:1,backgroundColor:'#F4FAF6',paddingHorizontal:20,paddingTop:18,paddingBottom:Math.max(16,insets.bottom)}}>
-   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:14}}><Text accessibilityRole="header" style={{fontSize:23,fontWeight:'900',color:CT.ink}}>History</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel="Close calendar" onPress={onClose} hitSlop={10}><Ionicons name="close" color={CT.ink} size={26}/></TouchableOpacity></View>
+   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:14}}><Text accessibilityRole="header" style={{fontSize:23,fontWeight:'900',color:CT.ink}}>{tr('circleConversations.historyTitle')}</Text><TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('circleConversations.closeCalendar')} onPress={onClose} hitSlop={10}><Ionicons name="close" color={CT.ink} size={26}/></TouchableOpacity></View>
    <ScrollView style={{flex:1}} contentContainerStyle={{gap:16,paddingBottom:12}}>
     <View accessibilityRole="tablist" style={{flexDirection:'row',backgroundColor:'#fff',borderRadius:20,padding:4,gap:4}}>
-     {(['day','range'] as const).map(m=><TouchableOpacity key={m} accessibilityRole="tab" accessibilityState={{selected:mode===m}} onPress={()=>{setMode(m);setEnd(start);setWaiting(false)}} style={{flex:1,alignItems:'center',padding:12,borderRadius:16,backgroundColor:mode===m?CT.primary:'transparent'}}><Text style={{fontWeight:'800',color:mode===m?'#fff':CT.ink}}>{m==='day'?'Date':'Date range'}</Text></TouchableOpacity>)}
+     {(['day','range'] as const).map(m=><TouchableOpacity key={m} accessibilityRole="tab" accessibilityState={{selected:mode===m}} onPress={()=>{setMode(m);setEnd(start);setWaiting(false)}} style={{flex:1,alignItems:'center',padding:12,borderRadius:16,backgroundColor:mode===m?CT.primary:'transparent'}}><Text style={{fontWeight:'800',color:mode===m?'#fff':CT.ink}}>{m==='day'?tr('circleConversations.dateTab'):tr('circleConversations.dateRangeTab')}</Text></TouchableOpacity>)}
     </View>
-    <Text style={{color:CT.muted,fontSize:14,textAlign:'center'}}>{mode==='range'?(waiting?'Select the end date':'Select a start and end date'):'Select a date'}</Text>
+    <Text style={{color:CT.muted,fontSize:14,textAlign:'center'}}>{mode==='range'?(waiting?tr('circleConversations.selectEndDate'):tr('circleConversations.selectStartEndDate')):tr('circleConversations.selectDate')}</Text>
     <View style={[cs.card,{gap:12,padding:12}]}>
      <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Previous month" onPress={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))} style={{padding:10}}><Ionicons name="chevron-back" size={22} color={CT.ink}/></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('circleConversations.previousMonth')} onPress={()=>setMonth(new Date(month.getFullYear(),month.getMonth()-1,1))} style={{padding:10}}><Ionicons name="chevron-back" size={22} color={CT.ink}/></TouchableOpacity>
       <Text style={{fontSize:16,fontWeight:'800',color:CT.ink}}>{month.toLocaleDateString(undefined,{month:'long',year:'numeric'})}</Text>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Next month" accessibilityState={{disabled:nextMonth.getTime()>today}} disabled={nextMonth.getTime()>today} onPress={()=>setMonth(nextMonth)} style={{padding:10,opacity:nextMonth.getTime()>today ? .35 : 1}}><Ionicons name="chevron-forward" size={22} color={CT.ink}/></TouchableOpacity>
+      <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('circleConversations.nextMonth')} accessibilityState={{disabled:nextMonth.getTime()>today}} disabled={nextMonth.getTime()>today} onPress={()=>setMonth(nextMonth)} style={{padding:10,opacity:nextMonth.getTime()>today ? .35 : 1}}><Ionicons name="chevron-forward" size={22} color={CT.ink}/></TouchableOpacity>
      </View>
      <View style={{flexDirection:'row',flexWrap:'wrap'}}>
       {['S','M','T','W','T','F','S'].map((d,i)=><Text key={'w'+i} style={{width:'14.2857%',textAlign:'center',color:CT.muted,fontSize:12,fontWeight:'800',paddingBottom:8}}>{d}</Text>)}
@@ -362,10 +362,10 @@ function HistoryCalendar({visible,value,onClose,onApply}:{visible:boolean;value:
      </View>
     </View>
     <Text style={{fontSize:14,fontWeight:'700',color:CT.ink,textAlign:'center'}}>{rangeLabel({start,end})}</Text>
-    <Text style={{fontSize:13,color:CT.muted,textAlign:'center'}}>Past signals and reactions are shown when available. Shared moods expire after 24 hours.</Text>
+    <Text style={{fontSize:13,color:CT.muted,textAlign:'center'}}>{tr('circleConversations.historyDisclaimer')}</Text>
    </ScrollView>
-   <TouchableOpacity accessibilityRole="button" disabled={waiting} accessibilityState={{disabled:waiting}} onPress={()=>onApply(start===today&&end===today?null:{start,end})} style={{backgroundColor:waiting?'#DCE3E0':CT.primary,borderRadius:20,padding:15,alignItems:'center'}}><Text style={{color:'#fff',fontWeight:'900',fontSize:16}}>Show history</Text></TouchableOpacity>
-   <TouchableOpacity accessibilityRole="button" onPress={()=>onApply(null)} style={{padding:14,alignItems:'center'}}><Text style={{color:CT.primary,fontWeight:'800'}}>Back to today</Text></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" disabled={waiting} accessibilityState={{disabled:waiting}} onPress={()=>onApply(start===today&&end===today?null:{start,end})} style={{backgroundColor:waiting?'#DCE3E0':CT.primary,borderRadius:20,padding:15,alignItems:'center'}}><Text style={{color:'#fff',fontWeight:'900',fontSize:16}}>{tr('circleConversations.showHistory')}</Text></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" onPress={()=>onApply(null)} style={{padding:14,alignItems:'center'}}><Text style={{color:CT.primary,fontWeight:'800'}}>{tr('circleConversations.backToToday')}</Text></TouchableOpacity>
   </View>
  </Modal>;
 }
@@ -373,7 +373,7 @@ function HistoryCalendar({visible,value,onClose,onApply}:{visible:boolean;value:
 // Read only the selected pair's historical signals and reactions to my own moods.
 // Never fetch expired moods shared by another person or change the live store's rate-limit counters.
 async function earlierHistory(id:string,start:number,end:number):Promise<ThreadItem[]>{
- const {data,error}=await supabase.auth.getUser();if(error||!data.user)throw Error('Sign in to load history');
+ const {data,error}=await supabase.auth.getUser();if(error||!data.user)throw Error(tr('circleConversations.signInToLoadHistory'));
  const uid=data.user.id,from=new Date(start).toISOString(),to=new Date(end).toISOString();
  const out:ThreadItem[]=[];
  for(const incoming of [true,false]){
@@ -455,8 +455,8 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
  const favoriteCount=quickWidth>0?Math.max(1,Math.floor((quickWidth+3)/47)):4;
  const visibleFavorites=favorites.slice(0,favoriteCount);
  const quickSend=async(sig:SignalId)=>{if(quickLock.current||!canSignal(store,id)||(!isPlus&&isPlusSignal(sig)))return;
-  if(store.sentSignals.filter(s=>Date.parse(s.at)>=today).reduce((n,s)=>n+s.friendIds.length,0)>=20){Alert.alert('Try again tomorrow','You’ve reached today’s signal limit.');return}
-  if(store.sentSignals.filter(s=>Date.parse(s.at)>Date.now()-3600e3&&s.friendIds.includes(id)).length>=3){Alert.alert('Try again a little later','You can send '+first+' 3 signals per hour.');return}
+  if(store.sentSignals.filter(s=>Date.parse(s.at)>=today).reduce((n,s)=>n+s.friendIds.length,0)>=20){Alert.alert(tr('circleConversations.tryAgainTomorrow'),tr('circleConversations.signalLimitToday'));return}
+  if(store.sentSignals.filter(s=>Date.parse(s.at)>Date.now()-3600e3&&s.friendIds.includes(id)).length>=3){Alert.alert(tr('circleConversations.tryAgainLater'),tr('circleConversations.signalHourlyLimit', { name: first }));return}
   quickLock.current=true;setQuickSending(sig);Haptics.selectionAsync().catch(()=>{});
   try{const n=await store.sendSignal([id],sig);if(n>0){recordKindness('signal',{signal:sig});Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});}else Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(()=>{});}
   finally{quickLock.current=false;setQuickSending(null)}
@@ -491,11 +491,11 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
  let lastDay='';
  const thread=!items.length?<View style={{alignItems:'center',gap:8,paddingVertical:22,paddingHorizontal:20}}>
    <PersonAvatar store={store} id={id} size={72}/>
-   <Text style={[cs.heading,{textAlign:'center'}]}>Nothing here yet</Text>
-   <Text style={[cs.muted,{textAlign:'center',lineHeight:18}]}>{loadingHistory?'Loading history…':failedHistory?'Could not load earlier history.':'No available activity for '+rangeLabel(range).toLowerCase()+'.'}</Text>
+   <Text style={[cs.heading,{textAlign:'center'}]}>{tr('circleConversations.nothingHereYet')}</Text>
+   <Text style={[cs.muted,{textAlign:'center',lineHeight:18}]}>{loadingHistory?tr('circleConversations.loadingHistory'):failedHistory?tr('circleConversations.loadEarlierFailed'):tr('circleConversations.noActivityForRange', { range: rangeLabel(range).toLowerCase() })}</Text>
   </View>:
   <View>
-   {items.length>shown.length?<TouchableOpacity onPress={()=>{atBottom.current=false;setLimit(l=>l+40)}} accessibilityRole="button" style={{alignSelf:'center',paddingVertical:8,paddingHorizontal:14}}><Text style={{color:CT.primary,fontWeight:'800',fontSize:13}}>Show earlier</Text></TouchableOpacity>:null}
+   {items.length>shown.length?<TouchableOpacity onPress={()=>{atBottom.current=false;setLimit(l=>l+40)}} accessibilityRole="button" style={{alignSelf:'center',paddingVertical:8,paddingHorizontal:14}}><Text style={{color:CT.primary,fontWeight:'800',fontSize:13}}>{tr('circleConversations.showEarlier')}</Text></TouchableOpacity>:null}
    <View onLayout={e=>{setTw(e.nativeEvent.layout.width);setTrailHeight(e.nativeEvent.layout.height)}}>
    <JourneyTrail width={tw} height={trailHeight} rows={rows} anchors={anchors}/>
    {(()=>{
@@ -507,25 +507,25 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
     let stop:React.ReactNode,label:React.ReactNode,chips:React.ReactNode=null,message:string|undefined;let size=NODE;let inlineTitle='';
     if(it.kind==='theirMood'){const m=it.mood;const selected=target?.key===it.key;size=big?60:48;
      stop=<PathStop mood={m.mood} big={big} isNew={newKeys.has(it.key)} selected={(selected&&active.length>1)||lit} who={them} onPress={()=>{Haptics.selectionAsync().catch(()=>{});setPicked(it.key)}}
-      a11y={first+' is feeling '+moodLabel(m.mood)+', '+clock(m.sharedAt)+(m.myReaction?', you reacted '+m.myReaction:'')} hint="Choose this mood in the reaction bar"/>;
-     label=<StopLabel title={first+(big?' feels ':' felt ')} mood={m.mood} time={clock(m.sharedAt)}/>;
+      a11y={m.myReaction ? tr('circleConversations.a11yTheirMoodWithReaction', { name: first, mood: moodLabel(m.mood), time: clock(m.sharedAt), emoji: m.myReaction }) : tr('circleConversations.a11yTheirMood', { name: first, mood: moodLabel(m.mood), time: clock(m.sharedAt) })} hint={tr('circleConversations.a11yChooseMoodHint')}/>;
+     label=<StopLabel title={big ? tr('circleConversations.nameFeelsPrefix', { name: first }) : tr('circleConversations.nameFeltPrefix', { name: first })} mood={m.mood} time={clock(m.sharedAt)}/>;
      chips=drafts[m.id]?<UndoPill draft={drafts[m.id]} onUndo={()=>undo(m.id)}/>:m.myReaction&&!m.myReactionMessage?<Pop trigger={m.myReaction}><ReactionChip e={m.myReaction} style={m.myReactionStyle} who={me} pending={pending[m.id]}
-      a11y={'You reacted '+(REACTION_LABELS[m.myReaction]||m.myReaction)+' to '+first+'’s '+moodLabel(m.mood)+' mood'+(pending[m.id]?', sending':'')}/></Pop>:null;
+      a11y={tr('circleConversations.a11yYouReactedTo', { reaction: REACTION_LABELS[m.myReaction] || m.myReaction, name: first, mood: moodLabel(m.mood) })+(pending[m.id]?tr('circleConversations.a11ySendingSuffix'):'')}/></Pop>:null;
     }else if(it.kind==='myMood'){const mine=store.myMoods.find(m=>m.id===it.moodId&&m.active);size=big?60:48;
-     const stopSharing=()=>{if(!mine)return;Haptics.selectionAsync().catch(()=>{});Alert.alert('Stop sharing this '+moodLabel(it.mood)+' mood?','Friends will no longer see it or be able to react.',[{text:'Cancel',style:'cancel'},{text:'Stop sharing',style:'destructive',onPress:()=>store.stopSharing(mine.id)}])};
-     stop=<PathStop mood={it.mood} big={big} isNew={newKeys.has(it.key)} selected={lit} who={me} onLongPress={mine?stopSharing:undefined} hint={mine?'Long press to stop sharing this mood':undefined}
-      a11y={'You felt '+moodLabel(it.mood)+(it.sharedAt?', '+clock(it.sharedAt):'')+'. '+first+' reacted '+(REACTION_LABELS[it.emoji]||it.emoji)+', '+clock(it.at)}/>;
-     label=<StopLabel title="You felt " mood={it.mood} time={clock(it.sharedAt||it.at)}/>;
-     message=it.message;chips=<ReactionChip e={it.emoji} style={it.style} who={them} a11y={first+' reacted '+(REACTION_LABELS[it.emoji]||it.emoji)}/>;
+     const stopSharing=()=>{if(!mine)return;Haptics.selectionAsync().catch(()=>{});Alert.alert(tr('circleConversations.stopSharingMoodTitle', { mood: moodLabel(it.mood) }),tr('circleConversations.stopSharingMoodDetail'),[{text:tr('common.cancel'),style:'cancel'},{text:tr('circleConversations.stopSharing'),style:'destructive',onPress:()=>store.stopSharing(mine.id)}])};
+     stop=<PathStop mood={it.mood} big={big} isNew={newKeys.has(it.key)} selected={lit} who={me} onLongPress={mine?stopSharing:undefined} hint={mine?tr('circleConversations.a11yLongPressStopSharing'):undefined}
+      a11y={tr('circleConversations.a11yYouFeltShared', { mood: moodLabel(it.mood) }) + (it.sharedAt ? ', ' + clock(it.sharedAt) : '') + '. ' + tr('circleConversations.a11yPersonReactedAt', { name: first, reaction: REACTION_LABELS[it.emoji] || it.emoji, time: clock(it.at) })}/>;
+     label=<StopLabel title={tr('circleConversations.youFeltPrefix')} mood={it.mood} time={clock(it.sharedAt||it.at)}/>;
+     message=it.message;chips=<ReactionChip e={it.emoji} style={it.style} who={them} a11y={tr('circleConversations.a11yPersonReacted', { name: first, reaction: REACTION_LABELS[it.emoji] || it.emoji })}/>;
     }else if(it.kind==='signal'){const sg=signalById(it.signal.signal);
-     stop=<View accessible accessibilityLabel={first+' sent '+sg.label+', '+clock(it.at)}><SignalStop emoji={sg.emoji} lit={lit}/></View>;
+     stop=<View accessible accessibilityLabel={tr('circleConversations.a11yPersonSentSignal', { name: first, signal: sg.label, time: clock(it.at) })}><SignalStop emoji={sg.emoji} lit={lit}/></View>;
      message=it.signal.message;inlineTitle=first+' · '+sg.label;
     }else if(it.kind==='myReactionMessage'){
      stop=<View style={{width:NODE,height:NODE,borderRadius:NODE/2,backgroundColor:'#F0E9F8',borderWidth:2,borderColor:CT.primary,alignItems:'center',justifyContent:'center'}}><Emoji e={it.emoji} style={it.style} size={24}/></View>;
-     inlineTitle='You · '+reactionShortLabel(it.emoji);message=it.message;
+     inlineTitle=tr('circleConversations.youReactionShort', { reaction: reactionShortLabel(it.emoji) });message=it.message;
     }else if(it.kind==='sentSignal'){const sg=signalById(it.signal);
-     stop=<View accessible accessibilityLabel={'You sent '+sg.label+', '+clock(it.at)}><SignalStop emoji={sg.emoji} mine/></View>;
-     message=it.message;inlineTitle=it.signal==='hug'?'You sent a hug':it.signal==='sunshine'?'You sent sunshine':'You · '+sg.label;
+     stop=<View accessible accessibilityLabel={tr('circleConversations.a11yYouSentSignal', { signal: sg.label, time: clock(it.at) })}><SignalStop emoji={sg.emoji} mine/></View>;
+     message=it.message;inlineTitle=it.signal==='hug'?tr('circleConversations.youSentHug'):it.signal==='sunshine'?tr('circleConversations.youSentSunshine'):tr('circleConversations.youSignalShort', { signal: sg.label });
     }
     const centered=lane==='C',incoming=lane==='L';
     const showDay=sep&&start!==localDay(new Date(end-1));
@@ -558,22 +558,22 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
  const host=<KindnessCelebrationHost friendCount={store.friends.length}/>;
  const canReact=!!target&&!target.mood.myReaction;
  const tile={width:44,height:44,borderRadius:15,alignItems:'center' as const,justifyContent:'center' as const,backgroundColor:'#F4F5F4'};
- const signalPill=isFriend?<SignalCTA onPress={onSend} compact inline label="Send Signal"/>:null;
+ const signalPill=isFriend?<SignalCTA onPress={onSend} compact inline label={tr('circleConversations.sendSignalCTA')}/>:null;
  const bar=<View style={{backgroundColor:'#fff',borderRadius:20,padding:7,gap:5,borderWidth:1,borderColor:CT.line}}>
-  <Text style={{fontSize:12,fontWeight:'700',color:CT.muted,paddingHorizontal:3}}>{canReact&&target?'React to '+first+'’s '+moodLabel(target.mood.mood)+' mood':isFriend?'Quick signals':'You reacted to '+first+'’s mood'}</Text>
+  <Text style={{fontSize:12,fontWeight:'700',color:CT.muted,paddingHorizontal:3}}>{canReact&&target?tr('circleConversations.reactToMood', { name: first, mood: moodLabel(target.mood.mood) }):isFriend?tr('circleConversations.quickSignals'):tr('circleConversations.youReactedToPersonsMood', { name: first })}</Text>
   <View style={{flexDirection:fontScale>1.5?'column':'row',alignItems:fontScale>1.5?'stretch':'center',gap:6}}>
    {canReact&&target?<ScrollView horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled" style={fontScale>1.5?undefined:{flex:1}} contentContainerStyle={{gap:3,alignItems:'center',paddingVertical:1}}>
-    {MOOD_REACTIONS[target.mood.mood].map(e=><TouchableOpacity key={e} disabled={!!pending[target.mood.id]} onPress={()=>choose(target.mood,e)} accessibilityRole="button" accessibilityLabel={'React '+reactionShortLabel(e)} accessibilityState={{selected:drafts[target.mood.id]?.e===e,disabled:!!pending[target.mood.id]}} style={[tile,{backgroundColor:drafts[target.mood.id]?.e===e?CT.primarySoft:'#F4F5F4'}]}><Text style={{fontSize:25}}>{e}</Text></TouchableOpacity>)}
-    <TouchableOpacity disabled={!!pending[target.mood.id]} onPress={()=>setSheet(true)} accessibilityRole="button" accessibilityLabel={isPlus?'More reactions':'More reactions, Plus'} style={tile}><Ionicons name="add" size={23} color={CT.primary}/>{!isPlus?<Ionicons name="lock-closed" size={9} color={CT.muted} style={{position:'absolute',right:4,top:4}}/>:null}</TouchableOpacity>
+    {MOOD_REACTIONS[target.mood.mood].map(e=><TouchableOpacity key={e} disabled={!!pending[target.mood.id]} onPress={()=>choose(target.mood,e)} accessibilityRole="button" accessibilityLabel={tr('circleConversations.a11yReactEmoji', { reaction: reactionShortLabel(e) })} accessibilityState={{selected:drafts[target.mood.id]?.e===e,disabled:!!pending[target.mood.id]}} style={[tile,{backgroundColor:drafts[target.mood.id]?.e===e?CT.primarySoft:'#F4F5F4'}]}><Text style={{fontSize:25}}>{e}</Text></TouchableOpacity>)}
+    <TouchableOpacity disabled={!!pending[target.mood.id]} onPress={()=>setSheet(true)} accessibilityRole="button" accessibilityLabel={isPlus?tr('circleConversations.moreReactions'):tr('circleConversations.moreReactionsPlus')} style={tile}><Ionicons name="add" size={23} color={CT.primary}/>{!isPlus?<Ionicons name="lock-closed" size={9} color={CT.muted} style={{position:'absolute',right:4,top:4}}/>:null}</TouchableOpacity>
    </ScrollView>:isFriend?<View onLayout={e=>setQuickWidth(e.nativeEvent.layout.width)} style={{flex:fontScale>1.5?undefined:1,minWidth:0,flexDirection:'row',gap:3,alignItems:'center',paddingVertical:1}}>
-    {visibleFavorites.map(sig=>{const sg=signalById(sig);return <TouchableOpacity key={sig} disabled={!!quickSending} onPress={()=>void quickSend(sig)} accessibilityRole="button" accessibilityLabel={'Send '+sg.label+' to '+first} accessibilityState={{disabled:!!quickSending}} style={[tile,{width:undefined,flex:1,minWidth:0,opacity:quickSending&&quickSending!==sig ? .55 : 1}]}>{quickSending===sig?<ActivityIndicator color={CT.primary}/>:<Text style={{fontSize:25}}>{sg.emoji}</Text>}</TouchableOpacity>})}
+    {visibleFavorites.map(sig=>{const sg=signalById(sig);return <TouchableOpacity key={sig} disabled={!!quickSending} onPress={()=>void quickSend(sig)} accessibilityRole="button" accessibilityLabel={tr('circleConversations.a11ySendSignalTo', { signal: sg.label, name: first })} accessibilityState={{disabled:!!quickSending}} style={[tile,{width:undefined,flex:1,minWidth:0,opacity:quickSending&&quickSending!==sig ? .55 : 1}]}>{quickSending===sig?<ActivityIndicator color={CT.primary}/>:<Text style={{fontSize:25}}>{sg.emoji}</Text>}</TouchableOpacity>})}
    </View>:null}
    {signalPill}
   </View>
-  {target?<EmojiPickerSheet visible={sheet} mood={target.mood.mood} title={'React to '+first+'’s '+moodLabel(target.mood.mood)+' mood'} onClose={()=>setSheet(false)} onPick={(e,st)=>{setSheet(false);choose(target.mood,e,st)}}/>:null}
+  {target?<EmojiPickerSheet visible={sheet} mood={target.mood.mood} title={tr('circleConversations.reactToMood', { name: first, mood: moodLabel(target.mood.mood) })} onClose={()=>setSheet(false)} onPick={(e,st)=>{setSheet(false);choose(target.mood,e,st)}}/>:null}
  </View>;
- const dateControl=<TouchableOpacity accessibilityRole="button" accessibilityLabel={'Change history date, '+rangeLabel(range)} onPress={()=>setCalendar(true)} style={{alignSelf:'center',flexDirection:'row',alignItems:'center',gap:7,backgroundColor:'#fff',borderRadius:18,paddingHorizontal:14,minHeight:36,marginBottom:6}}><Ionicons name="calendar-outline" size={16} color={CT.primary}/><Text style={{fontSize:14,fontWeight:'900',color:CT.ink}}>{rangeLabel(range)}</Text><Ionicons name="chevron-down" size={14} color={CT.muted}/></TouchableOpacity>;
- const historyStatus=loadingHistory?<ActivityIndicator color={CT.primary}/>:failedHistory?<TouchableOpacity accessibilityRole="button" onPress={()=>setRetry(n=>n+1)} style={{padding:8,alignItems:'center'}}><Text style={{color:CT.primary,fontWeight:'800'}}>Could not load earlier history. Retry</Text></TouchableOpacity>:null;
+ const dateControl=<TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('circleConversations.a11yChangeHistoryDate', { range: rangeLabel(range) })} onPress={()=>setCalendar(true)} style={{alignSelf:'center',flexDirection:'row',alignItems:'center',gap:7,backgroundColor:'#fff',borderRadius:18,paddingHorizontal:14,minHeight:36,marginBottom:6}}><Ionicons name="calendar-outline" size={16} color={CT.primary}/><Text style={{fontSize:14,fontWeight:'900',color:CT.ink}}>{rangeLabel(range)}</Text><Ionicons name="chevron-down" size={14} color={CT.muted}/></TouchableOpacity>;
+ const historyStatus=loadingHistory?<ActivityIndicator color={CT.primary}/>:failedHistory?<TouchableOpacity accessibilityRole="button" onPress={()=>setRetry(n=>n+1)} style={{padding:8,alignItems:'center'}}><Text style={{color:CT.primary,fontWeight:'800'}}>{tr('circleConversations.loadEarlierFailedRetry')}</Text></TouchableOpacity>:null;
  const picker=<HistoryCalendar visible={calendar} value={range} onClose={()=>setCalendar(false)} onApply={applyRange}/>;
  const header=<><ConversationHeader id={id} onBack={onBack} onInfo={onInfo} checkin={checkin}/>{dateControl}</>;
  if(!fill)return <View style={{gap:12}}>{header}<OfflineBanner/>{historyStatus}{thread}{bar}{host}{picker}</View>;

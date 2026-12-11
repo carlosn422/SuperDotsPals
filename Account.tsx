@@ -10,6 +10,7 @@ import {appleAvailable,appleCredential,hasApple,linkApple} from './AppleAuth';
 import {openManageSubscriptions} from './PlusPaywall';
 import {usePlus} from './PlusStore';
 import {APP_THEME as T,CARD_EDGE} from './MoodMascot';
+import {t as tr} from './i18n';
 
 const CALM=require('./assets/mascot-animations/disgust/preview400/frame_000.png');
 
@@ -24,7 +25,7 @@ export function useIsGuest(){
  return guest;
 }
 
-// "Signed in as" card at the top of Settings: name, email, how they sign in, and their plan.
+// tr('account.signedInAs') card at the top of Settings: name, email, how they sign in, and their plan.
 export function AccountSummary({accent,onPlus}:{accent:string;onPlus:()=>void}){
  const {isPlus}=usePlus();
  const [info,setInfo]=useState<{name:string;email:string;apple:boolean}|null>(null);
@@ -42,21 +43,21 @@ export function AccountSummary({accent,onPlus}:{accent:string;onPlus:()=>void}){
   return()=>{alive=false;subscription.unsubscribe()};
  },[]);
  if(!info)return null;
- const title=info.name||info.email||'Your account';
- return <View accessible accessibilityLabel={'Signed in as '+title+(info.name&&info.email?', '+info.email:'')+', '+(isPlus?'Plus':'Free')+' plan'} style={a.card}>
+ const title=info.name||info.email||tr('account.yourAccount');
+ return <View accessible accessibilityLabel={tr('account.signedInA11y', { identity: title + (info.name && info.email ? ', ' + info.email : ''), plan: isPlus ? tr('account.planPlus') : tr('account.planFree') })} style={a.card}>
   <View style={[a.avatar,{backgroundColor:accent+'22'}]}><Text style={[a.initial,{color:accent}]}>{(title.trim()[0]||'?').toUpperCase()}</Text></View>
   <View style={{flex:1,gap:2}}>
-   <Text style={a.label}>Signed in as</Text>
+   <Text style={a.label}>{tr('account.signedInAs')}</Text>
    <Text numberOfLines={1} style={a.name}>{title}</Text>
    {info.name&&info.email?<Text numberOfLines={1} style={a.email}>{info.email}</Text>:null}
    <View style={{flexDirection:'row',alignItems:'center',gap:5,marginTop:2}}>
     <Ionicons name={info.apple?'logo-apple':'mail-outline'} size={12} color={T.muted}/>
-    <Text style={a.method}>{info.apple?'Sign in with Apple':'Email and password'}</Text>
+    <Text style={a.method}>{info.apple?tr('account.signInWithApple'):tr('account.emailAndPassword')}</Text>
    </View>
   </View>
-  <TouchableOpacity onPress={onPlus} accessibilityRole="button" accessibilityLabel={(isPlus?'Plus':'Free')+' plan. View plans'} hitSlop={8} style={[a.plan,isPlus?{backgroundColor:'#F1ECFF'}:{backgroundColor:'#F0F2F1'}]}>
+  <TouchableOpacity onPress={onPlus} accessibilityRole="button" accessibilityLabel={tr('account.planA11y', { plan: isPlus ? tr('account.planPlus') : tr('account.planFree') })} hitSlop={8} style={[a.plan,isPlus?{backgroundColor:'#F1ECFF'}:{backgroundColor:'#F0F2F1'}]}>
    {isPlus?<Ionicons name="sparkles" size={12} color="#7B5CE6"/>:null}
-   <Text style={[a.planText,{color:isPlus?'#7B5CE6':T.muted}]}>{isPlus?'Plus':'Free'}</Text>
+   <Text style={[a.planText,{color:isPlus?'#7B5CE6':T.muted}]}>{isPlus?tr('account.planPlus'):tr('account.planFree')}</Text>
   </TouchableOpacity>
  </View>;
 }
@@ -72,7 +73,7 @@ const a=StyleSheet.create({
  planText:{fontSize:13,fontWeight:'900'},
 });
 
-const DELETED_ITEMS=['Your MoodPals profile','Your linked family profiles and their family watches','Your mood history','Your stored health and wellness data','Your Circle memberships and group assignments','Your emoji reactions and notifications','Your linked Apple Watch connections','Your account preferences and other personal information'];
+const DELETED_ITEMS=()=>([tr('account.deleteItemProfile'),tr('account.deleteItemFamily'),tr('account.deleteItemMoodHistory'),tr('account.deleteItemHealthData'),tr('account.deleteItemCircle'),tr('account.deleteItemReactions'),tr('account.deleteItemAppleWatch'),tr('account.deleteItemPreferences')]);
 
 export function DeleteAccountScreen({accent,onBack}:{accent:string;onBack:()=>void}){
  const {isPlus}=usePlus();
@@ -87,40 +88,40 @@ export function DeleteAccountScreen({accent,onBack}:{accent:string;onBack:()=>vo
    // Sign in again right before deleting; the server rejects sessions older than a few minutes.
    let appleAuthorizationCode:string|null=null;
    if(!guest){
-    if(withPassword&&password){const {error}=await supabase.auth.signInWithPassword({email:user.email||'',password});if(error)throw Error('That password isn’t right.')}
+    if(withPassword&&password){const {error}=await supabase.auth.signInWithPassword({email:user.email||'',password});if(error)throw Error(tr('account.incorrectPassword'))}
     else{const c=await appleCredential();if(!c)return;const {error}=await supabase.auth.signInWithIdToken({provider:'apple',token:c.token,nonce:c.nonce});if(error)throw error;appleAuthorizationCode=c.code}
    }
    const {data,error}=await supabase.functions.invoke('delete-account',{body:{confirm:true,...(appleAuthorizationCode?{appleAuthorizationCode}:{})}});
    if(error||!data?.deleted){
     let msg=data?.error;
     if(!msg&&error&&'context' in error){try{msg=(await (error as any).context.json())?.error}catch{}}
-    throw Error(msg||'Couldn’t delete your account. Please try again, or email hello@moodpals.com.');
+    throw Error(msg||tr('account.deleteErrorContact'));
    }
    await supabase.auth.signOut({scope:'local'});
-   Alert.alert('Account deleted','Your MoodPals account and its data have been deleted.');
-  }catch(e:any){setError(e.message||'Couldn’t delete your account.')}
+   Alert.alert(tr('account.deletedTitle'),tr('account.deletedBody'));
+  }catch(e:any){setError(e.message||tr('account.deleteError'))}
   finally{setBusy(false)}
  }
  return <View style={{gap:14}}>
-  <Back label="Settings" accent={accent} onPress={onBack}/>
-  <Text style={[s.title,{textAlign:'left'}]}>Permanently delete your MoodPals account?</Text>
+  <Back label={tr('account.backToSettings')} accent={accent} onPress={onBack}/>
+  <Text style={[s.title,{textAlign:'left'}]}>{tr('account.deleteConfirmTitle')}</Text>
   <View style={s.card}>
-   <Text style={[s.body,{textAlign:'left'}]}>Deleting your account will permanently remove:</Text>
-   {DELETED_ITEMS.map(i=><Text key={i} style={[s.body,{textAlign:'left'}]}>• {i}</Text>)}
-   <Text style={[s.body,{textAlign:'left',fontWeight:'800'}]}>This action cannot be undone.</Text>
+   <Text style={[s.body,{textAlign:'left'}]}>{tr('account.deleteListHeader')}</Text>
+   {DELETED_ITEMS().map(i=><Text key={i} style={[s.body,{textAlign:'left'}]}>• {i}</Text>)}
+   <Text style={[s.body,{textAlign:'left',fontWeight:'800'}]}>{tr('account.deleteIrreversible')}</Text>
   </View>
   <View style={s.card}>
-   <Text style={[s.body,{textAlign:'left',fontWeight:'800'}]}>Deleting your MoodPals account does not automatically cancel your Apple subscription.</Text>
-   <Text style={[s.body,{textAlign:'left'}]}>{isPlus?'You have MoodPals Plus. Cancel it through Apple if you don’t want to be charged again.':'If you ever subscribed to MoodPals Plus, manage it through Apple.'}</Text>
-   <TouchableOpacity accessibilityRole="button" onPress={openManageSubscriptions}><Text style={{color:accent,fontWeight:'800'}}>Manage Subscription ›</Text></TouchableOpacity>
+   <Text style={[s.body,{textAlign:'left',fontWeight:'800'}]}>{tr('account.deleteSubscriptionNotice')}</Text>
+   <Text style={[s.body,{textAlign:'left'}]}>{isPlus?tr('account.plusCancelNotice'):tr('account.plusManageNotice')}</Text>
+   <TouchableOpacity accessibilityRole="button" onPress={openManageSubscriptions}><Text style={{color:accent,fontWeight:'800'}}>{tr('account.manageSubscription')}</Text></TouchableOpacity>
   </View>
-  {!guest&&withPassword?<TextInput value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" placeholder="Your password" placeholderTextColor="#9690AF" editable={!busy} style={s.input} accessibilityLabel="Your password"/>:null}
-  {!guest&&!withPassword&&withApple?<Text style={[s.body,{textAlign:'left'}]}>You’ll confirm with Apple when you tap Delete.</Text>:null}
-  {!guest&&withPassword&&withApple?<Text style={[s.body,{textAlign:'left'}]}>Or leave the password empty to confirm with Apple instead.</Text>:null}
-  {guest?null:<Text style={[s.body,{textAlign:'left',fontWeight:'700'}]}>Type DELETE to confirm.</Text>}
-  {guest?null:<TextInput value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} placeholder="DELETE" placeholderTextColor="#9690AF" editable={!busy} style={s.input} accessibilityLabel="Type DELETE to confirm"/>}
+  {!guest&&withPassword?<TextInput value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" placeholder={tr('account.yourPassword')} placeholderTextColor="#9690AF" editable={!busy} style={s.input} accessibilityLabel={tr('account.yourPassword')}/>:null}
+  {!guest&&!withPassword&&withApple?<Text style={[s.body,{textAlign:'left'}]}>{tr('account.confirmWithApple')}</Text>:null}
+  {!guest&&withPassword&&withApple?<Text style={[s.body,{textAlign:'left'}]}>{tr('account.confirmWithAppleOrPassword')}</Text>:null}
+  {guest?null:<Text style={[s.body,{textAlign:'left',fontWeight:'700'}]}>{tr('account.typeDeleteToConfirm')}</Text>}
+  {guest?null:<TextInput value={typed} onChangeText={setTyped} autoCapitalize="characters" autoCorrect={false} placeholder="DELETE" placeholderTextColor="#9690AF" editable={!busy} style={s.input} accessibilityLabel={tr('account.typeDeleteToConfirmA11y')}/>}
   {error?<Text style={[s.body,{color:'#D65B79'}]}>{error}</Text>:null}
-  <TouchableOpacity accessibilityRole="button" disabled={!ready} onPress={()=>guest?Alert.alert('Delete your guest data?','Your check-ins and settings on this iPhone will be erased. This can’t be undone.',[{text:'Cancel',style:'cancel'},{text:'Delete',style:'destructive',onPress:()=>void remove()}]):void remove()} style={[s.cta,{backgroundColor:'#D65B79'},!ready&&{opacity:.45}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={s.ctaText}>{guest?'Delete guest data':'Delete Account'}</Text>}</TouchableOpacity>
+  <TouchableOpacity accessibilityRole="button" disabled={!ready} onPress={()=>guest?Alert.alert(tr('account.deleteGuestTitle'),tr('account.deleteGuestBody'),[{text:tr('common.cancel'),style:'cancel'},{text:tr('common.delete'),style:'destructive',onPress:()=>void remove()}]):void remove()} style={[s.cta,{backgroundColor:'#D65B79'},!ready&&{opacity:.45}]}>{busy?<ActivityIndicator color="#fff"/>:<Text style={s.ctaText}>{guest?tr('account.deleteGuestAction'):tr('account.deleteAccountAction')}</Text>}</TouchableOpacity>
  </View>;
 }
 
@@ -129,8 +130,8 @@ export function useAppleLink(){
  const refresh=useCallback(async()=>{const {data}=await supabase.auth.getUser();setLinked(hasApple(data.user?.identities))},[]);
  useEffect(()=>{void refresh();void appleAvailable().then(setAvailable)},[refresh]);
  const link=useCallback(async()=>{
-  try{if(await linkApple()==='linked'){await refresh();Alert.alert('Apple linked','You can now sign in with Apple or with your email and password. Your MoodPals data stays the same.')}}
-  catch(e:any){Alert.alert('Couldn’t link Apple',e?.message||'Please try again.')}
+  try{if(await linkApple()==='linked'){await refresh();Alert.alert(tr('account.appleLinkedTitle'),tr('account.appleLinkedBody'))}}
+  catch(e:any){Alert.alert(tr('account.linkAppleError'),e?.message||tr('common.pleaseTryAgain'))}
  },[refresh]);
  return {linked,available,link};
 }
@@ -146,19 +147,19 @@ function AppleContinue({onDone,disabled}:{onDone?:()=>void;disabled?:boolean}){
  if(!ok)return null;
  const go=async()=>{
   if(busy||disabled)return;setBusy(true);
-  try{if(await linkApple()==='linked')onDone?.()}catch(e:any){Alert.alert('Sign in with Apple',e?.message||'Something went wrong. Please try again.')}finally{setBusy(false)}
+  try{if(await linkApple()==='linked')onDone?.()}catch(e:any){Alert.alert(tr('account.signInWithApple'),e?.message||tr('account.genericError'))}finally{setBusy(false)}
  };
  return <AppleAuthentication.AppleAuthenticationButton buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE} buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} cornerRadius={28} style={{height:54,alignSelf:'stretch',opacity:busy||disabled?.6:1}} onPress={()=>void go()}/>;
 }
 
-export function AccountRequired({accent,backLabel,onBack,onCreate,title='My Circle needs an account',body='My Circle connects you with the people you trust, so they need a way to find you. Create a free account to invite friends and share Little Signals.',icon}:{accent:string;backLabel?:string;onBack?:()=>void;onCreate:()=>void;title?:string;body?:string;icon?:React.ComponentProps<typeof Ionicons>['name']}){
+export function AccountRequired({accent,backLabel,onBack,onCreate,title=tr('account.circleNeedsAccountTitle'),body=tr('account.circleNeedsAccountBody'),icon}:{accent:string;backLabel?:string;onBack?:()=>void;onCreate:()=>void;title?:string;body?:string;icon?:React.ComponentProps<typeof Ionicons>['name']}){
  return <View style={{gap:14}}>
   {onBack&&backLabel?<Back label={backLabel} accent={accent} onPress={onBack}/>:null}
   <View style={[s.card,{alignItems:'center'}]}>
    {icon?<View style={[s.iconBubble,{backgroundColor:accent+'1F'}]}><Ionicons name={icon} size={44} color={accent}/></View>:<Image source={CALM} style={s.mascot}/>}
    <Text style={s.title}>{title}</Text>
    <Text style={s.body}>{body}</Text>
-   <Text style={s.note}>Your check-ins, settings and plan stay with you.</Text>
+   <Text style={s.note}>{tr('account.accountKeepsData')}</Text>
   </View>
   <AppleContinue/>
  </View>;
@@ -166,7 +167,7 @@ export function AccountRequired({accent,backLabel,onBack,onCreate,title='My Circ
 
 type Step='loading'|'details'|'confirm'|'password'|'done';
 
-export function CreateAccountScreen({accent,onBack,backLabel='Settings'}:{accent:string;onBack:()=>void;backLabel?:string}){
+export function CreateAccountScreen({accent,onBack,backLabel=tr('account.backToSettings')}:{accent:string;onBack:()=>void;backLabel?:string}){
  const [step,setStep]=useState<Step>('loading');
  const [name,setName]=useState(''),[email,setEmail]=useState(''),[password,setPassword]=useState('');
  const [busy,setBusy]=useState(false),[message,setMessage]=useState('');
@@ -182,7 +183,7 @@ export function CreateAccountScreen({accent,onBack,backLabel='Settings'}:{accent
   await supabase.auth.refreshSession().catch(()=>{});
   const {data:{user}}=await supabase.auth.getUser();
   if(user&&!user.is_anonymous){setMessage('');setStep('password');return;}
-  if(showMessage)setMessage('We haven’t seen your confirmation yet. Open the link in the email, then try again.');
+  if(showMessage)setMessage(tr('account.emailNotConfirmed'));
  },[]);
 
  useEffect(()=>{
@@ -193,16 +194,16 @@ export function CreateAccountScreen({accent,onBack,backLabel='Settings'}:{accent
 
  async function run(task:()=>Promise<void>){
   setBusy(true);setMessage('');
-  try{await task()}catch(e:any){setMessage(e?.message||'Something went wrong. Please try again.')}finally{setBusy(false)}
+  try{await task()}catch(e:any){setMessage(e?.message||tr('account.genericError'))}finally{setBusy(false)}
  }
 
  const sendEmail=()=>run(async()=>{
   const mail=email.trim().toLowerCase();
-  if(!mail.includes('@'))throw Error('Please enter a valid email address.');
+  if(!mail.includes('@'))throw Error(tr('account.invalidEmail'));
   const displayName=name.trim().slice(0,100);
   const {data,error}=await supabase.auth.updateUser({email:mail,...(displayName?{data:{display_name:displayName}}:{})});
   if(error){
-   if(/already|registered|exists/i.test(error.message))throw Error('This email already has a MoodPals account. Use “Sign in instead” below.');
+   if(/already|registered|exists/i.test(error.message))throw Error(tr('account.emailAlreadyExists'));
    throw error;
   }
   if(displayName&&data.user)await supabase.from('profiles').update({display_name:displayName}).eq('id',data.user.id);
@@ -211,39 +212,39 @@ export function CreateAccountScreen({accent,onBack,backLabel='Settings'}:{accent
  });
 
  const savePassword=()=>run(async()=>{
-  if(password.length<8)throw Error('Use a password with at least 8 characters.');
+  if(password.length<8)throw Error(tr('account.passwordTooShort'));
   const {error}=await supabase.auth.updateUser({password});if(error)throw error;
   setPassword('');setStep('done');
  });
 
- const signInInstead=()=>Alert.alert('Sign in to another account?','Check-ins you made as a guest stay with this guest profile and won’t move to that account.',[
-  {text:'Cancel',style:'cancel'},
-  {text:'Sign in',style:'destructive',onPress:()=>void signOutAndUnregister()},
+ const signInInstead=()=>Alert.alert(tr('account.signInAnotherTitle'),tr('account.signInAnotherBody'),[
+  {text:tr('common.cancel'),style:'cancel'},
+  {text:tr('account.signInAction'),style:'destructive',onPress:()=>void signOutAndUnregister()},
  ]);
 
  return <View style={{gap:14}}>
   <Back label={backLabel} accent={accent} onPress={onBack}/>
   <View style={[s.card,{alignItems:'center'}]}>
    <Image source={CALM} style={s.mascot}/>
-   <Text style={s.title}>{step==='done'?'You’re all set':step==='password'?'Choose a password':step==='confirm'?'Check your inbox':'Create your account'}</Text>
-   <Text style={s.body}>{step==='done'?'Your MoodPals account is ready. Everything you saved as a guest is still here.'
-    :step==='password'?'Your email is confirmed. Add a password so you can sign in on other devices.'
-    :step==='confirm'?`We sent a confirmation link to ${email}. Open it, then come back to MoodPals.`
-    :'Keep your check-ins safe, sync across devices and use My Circle. Everything you’ve saved as a guest comes with you.'}</Text>
+   <Text style={s.title}>{step==='done'?tr('account.allSet'):step==='password'?tr('account.choosePassword'):step==='confirm'?tr('account.checkInbox'):tr('account.createYourAccount')}</Text>
+   <Text style={s.body}>{step==='done'?tr('account.accountReadyBody')
+    :step==='password'?tr('account.emailConfirmedBody')
+    :step==='confirm'?tr('account.confirmationSentBody', { email })
+    :tr('account.createAccountBenefits')}</Text>
   </View>
   {step==='loading'?<ActivityIndicator color={accent}/>:null}
   {step==='details'?<>
    <AppleContinue disabled={busy} onDone={()=>setStep('done')}/>
   </>:null}
-  {step==='password'?<TextInput style={s.input} placeholder="Password (8+ characters)" placeholderTextColor="#94A39B" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" accessibilityLabel="Password"/>:null}
+  {step==='password'?<TextInput style={s.input} placeholder={tr('account.passwordPlaceholder')} placeholderTextColor="#94A39B" value={password} onChangeText={setPassword} secureTextEntry autoComplete="new-password" accessibilityLabel={tr('account.passwordLabel')}/>:null}
   {message?<Text style={s.message}>{message}</Text>:null}
   {step==='password'||step==='confirm'||step==='done'?<TouchableOpacity accessibilityRole="button" disabled={busy} onPress={step==='password'?savePassword:step==='confirm'?()=>void run(()=>checkConfirmed(true)):onBack} style={[s.cta,{backgroundColor:accent},busy&&{opacity:.65}]}>
-   {busy?<ActivityIndicator color="#fff"/>:<Text style={s.ctaText}>{step==='password'?'Save password':step==='confirm'?'I’ve confirmed my email':`Back to ${backLabel}`}</Text>}
+   {busy?<ActivityIndicator color="#fff"/>:<Text style={s.ctaText}>{step==='password'?tr('account.savePassword'):step==='confirm'?tr('account.confirmedMyEmail'):tr('account.backToTarget', { target: backLabel })}</Text>}
   </TouchableOpacity>:null}
   {step==='confirm'?<View style={{gap:4}}>
-   <TouchableOpacity disabled={busy} onPress={sendEmail}><Text style={[s.link,{color:accent}]}>Resend email</Text></TouchableOpacity>
+   <TouchableOpacity disabled={busy} onPress={sendEmail}><Text style={[s.link,{color:accent}]}>{tr('account.resendEmail')}</Text></TouchableOpacity>
   </View>:null}
-  {step==='details'?<TouchableOpacity onPress={signInInstead}><Text style={[s.link,{color:accent}]}>Already have an account? Sign in instead</Text></TouchableOpacity>:null}
+  {step==='details'?<TouchableOpacity onPress={signInInstead}><Text style={[s.link,{color:accent}]}>{tr('account.alreadyHaveAccount')}</Text></TouchableOpacity>:null}
  </View>;
 }
 
@@ -256,17 +257,17 @@ export function AppleLinkPrompt(){
  })()},1500);return()=>clearTimeout(t)},[]);
  const go=async()=>{
   if(busy)return;setBusy(true);
-  try{if(await linkApple()==='linked'){setShow(false);Alert.alert('Apple connected','Next time, just tap Sign in with Apple. Your MoodPals data stays the same.')}}
-  catch(e:any){Alert.alert('Couldn’t connect Apple',e?.message||'Please try again.')}finally{setBusy(false)}
+  try{if(await linkApple()==='linked'){setShow(false);Alert.alert(tr('account.appleConnectedTitle'),tr('account.appleConnectedBody'))}}
+  catch(e:any){Alert.alert(tr('account.connectAppleError'),e?.message||tr('common.pleaseTryAgain'))}finally{setBusy(false)}
  };
  return <Modal visible={show} transparent animationType="slide" onRequestClose={()=>setShow(false)}>
   <View style={{flex:1,justifyContent:'flex-end',backgroundColor:'rgba(20,30,25,.35)'}}>
    <SwipeSheet onClose={()=>setShow(false)}><View style={[s.card,{alignItems:'center',borderBottomLeftRadius:0,borderBottomRightRadius:0,paddingBottom:40,gap:12}]}>
     <View style={[s.iconBubble,{backgroundColor:'#E3F7EE'}]}><Ionicons name="logo-apple" size={44} color={T.ink}/></View>
-    <Text style={s.title}>Sign in with Apple from now on</Text>
-    <Text style={s.body}>Connect Apple to your MoodPals account. It's faster and more secure, and everything you've saved stays the same.</Text>
+    <Text style={s.title}>{tr('account.appleFromNowOnTitle')}</Text>
+    <Text style={s.body}>{tr('account.appleFromNowOnBody')}</Text>
     <AppleAuthentication.AppleAuthenticationButton buttonType={AppleAuthentication.AppleAuthenticationButtonType.CONTINUE} buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} cornerRadius={28} style={{height:54,alignSelf:'stretch',opacity:busy?.6:1}} onPress={()=>void go()}/>
-    <TouchableOpacity accessibilityRole="button" onPress={()=>setShow(false)}><Text style={[s.link,{color:T.muted}]}>Not now</Text></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" onPress={()=>setShow(false)}><Text style={[s.link,{color:T.muted}]}>{tr('account.notNow')}</Text></TouchableOpacity>
    </View></SwipeSheet>
   </View>
  </Modal>;
@@ -275,7 +276,7 @@ export function AppleLinkPrompt(){
 function AppleOr(){
  const [ok,setOk]=useState(false);
  useEffect(()=>{void appleAvailable().then(setOk)},[]);
- return ok?<View style={{flexDirection:'row',alignItems:'center',gap:10}}><View style={s.orLine}/><Text style={{color:T.muted,fontWeight:'700',fontSize:13}}>or use email</Text><View style={s.orLine}/></View>:null;
+ return ok?<View style={{flexDirection:'row',alignItems:'center',gap:10}}><View style={s.orLine}/><Text style={{color:T.muted,fontWeight:'700',fontSize:13}}>{tr('account.orUseEmail')}</Text><View style={s.orLine}/></View>:null;
 }
 
 const s=StyleSheet.create({

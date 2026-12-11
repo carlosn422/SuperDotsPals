@@ -2,6 +2,7 @@ import React,{createContext,useContext,useEffect,useState,useRef} from 'react';
 import {MASCOT_FRAMES,MASCOT_FPS} from './MascotAnimationAssets';
 import {MASCOT_PREVIEW_FRAMES} from './MascotPreviewAssets';
 import {Image,AppState,AccessibilityInfo,View} from 'react-native';
+import {t as tr} from './i18n';
 
 
 export type Emotion='joy'|'sadness'|'anger'|'fear'|'disgust';
@@ -113,8 +114,8 @@ export function AnimatedMascotFrames({frames,size,label,playDurationMs,startDela
 export default function MoodMascot({mood,size=102}:{mood?:string|null;size?:number}){
  const emotion=moodToEmotion(mood);
  // Small mascots (the mood calendar) are a still preview frame; animating several at once costs a lot of memory.
- if(size<=48)return <Image source={MASCOT_PREVIEW_FRAMES[emotion][0]} style={{width:size,height:size}} resizeMode="contain" accessibilityLabel={emotion+' mood mascot'}/>;
+ if(size<=48)return <Image source={MASCOT_PREVIEW_FRAMES[emotion][0]} style={{width:size,height:size}} resizeMode="contain" accessibilityLabel={tr('moodMascot.mascotAccessibilityLabel', { emotion })}/>;
  const frames=MASCOT_FRAMES[emotion]||[];
- if(frames.length)return <AnimatedMascotFrames key={emotion} frames={frames} size={size} label={emotion+' mood mascot'}/>;
- return <Image source={{uri:imageData[emotion]}} style={{width:size,height:size}} resizeMode="contain" accessibilityLabel={emotion+' mood mascot'}/>;
+ if(frames.length)return <AnimatedMascotFrames key={emotion} frames={frames} size={size} label={tr('moodMascot.mascotAccessibilityLabel', { emotion })}/>;
+ return <Image source={{uri:imageData[emotion]}} style={{width:size,height:size}} resizeMode="contain" accessibilityLabel={tr('moodMascot.mascotAccessibilityLabel', { emotion })}/>;
 }

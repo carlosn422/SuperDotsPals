@@ -4,18 +4,18 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import {IconTile} from './IconTile';
 import {APP_THEME,CARD_EDGE} from './MoodMascot';
 import {SheetGrabber} from './CircleComponents';
-import {t,type StringKey} from './i18n';
+import {t as tr,t,type StringKey} from './i18n';
 
 type Slot='round'|'corner'|'wide'|'inline';
 // Names match what the Apple Watch widget picker shows (StressComplication.swift, HealthComplications.swift, DrinkComplication.swift).
 type Widget=[name:string,icon:string,color:string,detail:StringKey,slots:Slot[]];
 const ALL:Slot[]=['round','corner','wide','inline'];
-const GROUPS:[StringKey,Widget[]][]=[
- ['ww.groupMood',[['Mood','happy-outline','#8A63D2','ww.d.mood',['round','corner','inline']],['Mood & Stress','pulse','#8A63D2','ww.d.moodStress',['round','wide','inline']],['Stress score','speedometer-outline','#8A63D2','ww.d.stress',['round','corner','inline']]]],
- ['ww.groupHealth',[['HRV','pulse','#8A63D2','ww.d.hrv',ALL],['Sleep','bed-outline','#6B5CD9','ww.d.sleep',ALL],['Resting heart','heart','#E04F5F','ww.d.rhr',ALL],['Steps','walk','#3BA986','ww.d.steps',ALL]]],
- ['ww.groupHabits',[['Water today','water','#4A9CEB','ww.d.water',ALL],['Caffeine today','cafe','#C48050','ww.d.caffeine',ALL],['Log Water','water-outline','#4A9CEB','ww.d.logWater',['round','corner']],['Log Caffeine','cafe-outline','#C48050','ww.d.logCaffeine',['round','corner']]]],
- ['ww.groupPeople',[['Circle','people','#E88787','ww.d.circle',['round','corner','inline']],['Screen time','timer-outline','#5B8DEF','ww.d.screen',['round','wide','inline']]]]
-];
+const GROUPS=():[StringKey,Widget[]][]=>([
+ ['ww.groupMood',[[tr('common.mood'),'happy-outline','#8A63D2','ww.d.mood',['round','corner','inline']],[tr('watchWidgets.moodAndStress'),'pulse','#8A63D2','ww.d.moodStress',['round','wide','inline']],[tr('watchWidgets.stressScore'),'speedometer-outline','#8A63D2','ww.d.stress',['round','corner','inline']]]],
+ ['ww.groupHealth',[['HRV','pulse','#8A63D2','ww.d.hrv',ALL],[tr('watchWidgets.sleep'),'bed-outline','#6B5CD9','ww.d.sleep',ALL],[tr('watchWidgets.restingHeart'),'heart','#E04F5F','ww.d.rhr',ALL],[tr('watchWidgets.steps'),'walk','#3BA986','ww.d.steps',ALL]]],
+ ['ww.groupHabits',[[tr('watchWidgets.waterToday'),'water','#4A9CEB','ww.d.water',ALL],[tr('watchWidgets.caffeineToday'),'cafe','#C48050','ww.d.caffeine',ALL],[tr('watchWidgets.logWater'),'water-outline','#4A9CEB','ww.d.logWater',['round','corner']],[tr('watchWidgets.logCaffeine'),'cafe-outline','#C48050','ww.d.logCaffeine',['round','corner']]]],
+ ['ww.groupPeople',[[tr('watchWidgets.circle'),'people','#E88787','ww.d.circle',['round','corner','inline']],[tr('watchWidgets.screenTime'),'timer-outline','#5B8DEF','ww.d.screen',['round','wide','inline']]]]
+]);
 const STEPS:[StringKey,string,StringKey[]][]=[
  ['ww.face','watch-outline',['ww.face1','ww.face2','ww.face3']],
  ['ww.stack','layers-outline',['ww.stack1','ww.stack2','ww.stack3']],
@@ -54,7 +54,7 @@ export function WatchWidgetsPage({onThemes}:{onThemes:()=>void}){
    <Pressable accessibilityRole="button" onPress={()=>setGuide(true)} style={({pressed})=>[w.action,{backgroundColor:APP_THEME.primary},pressed&&{opacity:.8}]}><Ionicons name="help-circle" size={18} color="#fff"/><Text style={[w.actionText,{color:'#fff'}]}>{t('ww.howTo')}</Text></Pressable>
    <Pressable accessibilityRole="button" onPress={onThemes} style={({pressed})=>[w.action,{backgroundColor:'#fff'},pressed&&{opacity:.8}]}><Ionicons name="color-palette-outline" size={18} color={APP_THEME.primary}/><Text style={[w.actionText,{color:APP_THEME.primary}]}>{t('ww.themes')}</Text></Pressable>
   </View>
-  {GROUPS.map(([group,items])=><View key={group} style={{gap:8}}>
+  {GROUPS().map(([group,items])=><View key={group} style={{gap:8}}>
    <Text style={w.group}>{t(group)}</Text>
    <View style={w.list}>{items.map(([name,icon,color,detail,slots],i)=><View key={name} accessible accessibilityLabel={name+'. '+t(detail)+'. '+slots.map(s=>t(('ww.'+s) as StringKey)).join(', ')} style={[w.row,i<items.length-1&&w.rowLine]}>
     <IconTile icon={icon} color={color} size={40}/>

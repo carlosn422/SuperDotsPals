@@ -5,17 +5,18 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import SuperdotMascot from './SuperdotMascot';
 import {SW} from './StressTheme';
 import {PlusFeature,usePlus} from './PlusStore';
+import {t as tr} from './i18n';
 
 const PLUS='#7B5CE6',PLUS_SOFT='#F1ECFF';
 
-export function PlusBadge(){return <View style={s.badge}><Text style={s.badgeText}>PLUS</Text></View>;}
+export function PlusBadge(){return <View style={s.badge}><Text style={s.badgeText}>{tr('todayUpsell.plusBadge')}</Text></View>;}
 
 // compact: smaller version that sits in the corner of the Today mascot card.
 export function UpgradePill({compact=false}:{compact?:boolean}={}){
  const {isPlus,showPaywall}=usePlus();
  if(isPlus)return null;
- return <TouchableOpacity accessibilityRole="button" accessibilityLabel="Upgrade to MoodPals Plus" onPress={()=>showPaywall('general')} hitSlop={6} style={[s.pill,compact&&{paddingHorizontal:10,minHeight:30,gap:5}]}>
-  <Ionicons name="sparkles" size={compact?13:15} color={PLUS}/><Text style={[s.pillText,compact&&{fontSize:13}]}>Upgrade</Text>
+ return <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('todayUpsell.upgradeToPlus')} onPress={()=>showPaywall('general')} hitSlop={6} style={[s.pill,compact&&{paddingHorizontal:10,minHeight:30,gap:5}]}>
+  <Ionicons name="sparkles" size={compact?13:15} color={PLUS}/><Text style={[s.pillText,compact&&{fontSize:13}]}>{tr('todayUpsell.upgrade')}</Text>
  </TouchableOpacity>;
 }
 
@@ -23,13 +24,13 @@ const BARS=[38,62,45,80,55,70,30,66,48,74,58,40,68,52];
 export function LockedPreviewCard({title,body,feature}:{title:string;body:string;feature:PlusFeature}){
  const {isPlus,showPaywall}=usePlus();
  if(isPlus)return null;
- return <TouchableOpacity accessibilityRole="button" accessibilityLabel={`${title}, MoodPals Plus feature. ${body} Opens upgrade options`} activeOpacity={0.85} onPress={()=>showPaywall(feature)} style={s.card}>
+ return <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('todayUpsell.cardA11y', { title, body })} activeOpacity={0.85} onPress={()=>showPaywall(feature)} style={s.card}>
   <View style={{flexDirection:'row',alignItems:'center',gap:8}}><Text style={[s.cardTitle,{color:SW.muted}]}>{title}</Text><PlusBadge/></View>
   <View style={s.preview}>
    <View style={s.bars}>{BARS.map((h,i)=><View key={i} style={[s.bar,{height:`${h}%`,backgroundColor:i%3===0?'#C9C3DE':i%3===1?'#D6E3DC':'#E3DDD0'}]}/>)}</View>
    <View style={s.lockOverlay}>
-    <View style={{flexDirection:'row',alignItems:'center',gap:6}}><Ionicons name="lock-closed" size={16} color={SW.muted}/><Text style={s.lockText}>Unlock Plus to view</Text></View>
-    <View style={s.lockButton}><Text style={s.lockButtonText}>See Plus</Text></View>
+    <View style={{flexDirection:'row',alignItems:'center',gap:6}}><Ionicons name="lock-closed" size={16} color={SW.muted}/><Text style={s.lockText}>{tr('todayUpsell.unlockPlusToView')}</Text></View>
+    <View style={s.lockButton}><Text style={s.lockButtonText}>{tr('todayUpsell.seePlus')}</Text></View>
    </View>
   </View>
   <Text style={s.body}>{body}</Text>
@@ -42,17 +43,17 @@ export function PlusOfferCard({onAllPlans}:{onAllPlans:()=>void}){
  return <View style={[s.card,{backgroundColor:PLUS_SOFT,gap:10}]}>
   <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
    <View style={{flex:1,gap:4}}>
-    <Text style={s.offerEyebrow}>✦ MoodPals Plus ✦</Text>
+    <Text style={s.offerEyebrow}>{tr('todayUpsell.moodpalsPlusBadge')}</Text>
     <Text style={s.offerPrice}>{prices.annual.price}<Text style={s.offerPeriod}> / {prices.annual.period}</Text></Text>
     <Text style={s.body}>{prices.annual.note?prices.annual.note+' · ':''}or {prices.monthly.price} / {prices.monthly.period}</Text>
    </View>
    <SuperdotMascot id="joy" size={76}/>
   </View>
-  <Text style={s.body}>Full trends history, AI reflections, more groups, watch colours and family watches.</Text>
+  <Text style={s.body}>{tr('todayUpsell.plusBenefitsBody')}</Text>
   <View style={s.offerActions}>
-   <TouchableOpacity accessibilityRole="button" onPress={()=>showPaywall('general')} style={s.offerAction}><Text style={s.offerActionText}>Try Plus</Text></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" onPress={()=>showPaywall('general')} style={s.offerAction}><Text style={s.offerActionText}>{tr('todayUpsell.tryPlus')}</Text></TouchableOpacity>
    <View style={{width:1,backgroundColor:'#DCD3F7'}}/>
-   <TouchableOpacity accessibilityRole="button" onPress={onAllPlans} style={s.offerAction}><Text style={s.offerActionText}>All Plans</Text></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" onPress={onAllPlans} style={s.offerAction}><Text style={s.offerActionText}>{tr('todayUpsell.allPlans')}</Text></TouchableOpacity>
   </View>
  </View>;
 }
@@ -60,7 +61,7 @@ export function PlusOfferCard({onAllPlans}:{onAllPlans:()=>void}){
 export function InviteFriendsCard({onInvite}:{onInvite:()=>void}){
  const orbit=(id:string,pos:object,size=40)=><View style={[s.orbit,pos,{width:size+8,height:size+8,borderRadius:(size+8)/2}]}><SuperdotMascot id={id} size={size} animate={false}/></View>;
  return <View style={{gap:10}}>
-  <Text style={s.section}>Share with your circle</Text>
+  <Text style={s.section}>{tr('todayUpsell.shareWithYourCircle')}</Text>
   <View style={[s.card,{alignItems:'center',paddingTop:8}]}>
    <View style={s.art}>
     <View style={[s.ring,{width:190,height:190,borderRadius:95,opacity:0.5}]}/>
@@ -71,9 +72,9 @@ export function InviteFriendsCard({onInvite}:{onInvite:()=>void}){
     {orbit('sadness',{bottom:22,left:38},32)}
     {orbit('fear',{bottom:16,right:30},36)}
    </View>
-   <Text style={s.inviteTitle}>Stay close to the ones you care about</Text>
-   <Text style={[s.body,{textAlign:'center'}]}>Invite friends and family to your private circle to share moods and send little signals.</Text>
-   <TouchableOpacity accessibilityRole="button" accessibilityLabel="Invite friends" onPress={onInvite} style={s.invite}><Ionicons name="person-add-outline" size={18} color="#fff"/><Text style={s.inviteText}>Invite</Text></TouchableOpacity>
+   <Text style={s.inviteTitle}>{tr('todayUpsell.stayCloseTitle')}</Text>
+   <Text style={[s.body,{textAlign:'center'}]}>{tr('todayUpsell.inviteFriendsBody')}</Text>
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('todayUpsell.inviteFriendsA11y')} onPress={onInvite} style={s.invite}><Ionicons name="person-add-outline" size={18} color="#fff"/><Text style={s.inviteText}>{tr('todayUpsell.inviteButton')}</Text></TouchableOpacity>
   </View>
  </View>;
 }

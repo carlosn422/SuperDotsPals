@@ -4,18 +4,19 @@ import {View,Text,TextInput,TouchableOpacity,ActivityIndicator,Alert,Switch} fro
 import {supabase} from './supabase';
 import SuperdotMascot from './SuperdotMascot';
 import CheckinComplete from './CheckinComplete';
+import {t as tr} from './i18n';
 
 const moods=['Joyful','Calm','Sad','Angry','Anxious','Tired'] as const;
 const fallback:Record<string,string[]>={
- Joyful:['What helped you feel good today?','Did someone or something brighten your day?','Would you like to remember this moment?'],
- Calm:['Did you get a chance to rest today?','Has something helped you feel grounded?','Would you like to make more time for this?'],
- Sad:['Was something disappointing or difficult today?','Have you felt disconnected from others?','Would support from someone help?'],
- Angry:['Did something feel frustrating or unfair?','Were your boundaries or expectations challenged?','Would some space or a pause help?'],
- Anxious:['Is there something upcoming you are worried about?','Have responsibilities felt overwhelming?','Could rest or reassurance help?'],
- Tired:['Did you sleep less than you wanted?','Has your day been physically or mentally demanding?','Have you had enough time to recover?']
+ Joyful:[tr('moodCheckinWizard.joyfulQ1'),tr('moodCheckinWizard.joyfulQ2'),tr('moodCheckinWizard.joyfulQ3')],
+ Calm:[tr('moodCheckinWizard.calmQ1'),tr('moodCheckinWizard.calmQ2'),tr('moodCheckinWizard.calmQ3')],
+ Sad:[tr('moodCheckinWizard.sadQ1'),tr('moodCheckinWizard.sadQ2'),tr('moodCheckinWizard.sadQ3')],
+ Angry:[tr('moodCheckinWizard.angryQ1'),tr('moodCheckinWizard.angryQ2'),tr('moodCheckinWizard.angryQ3')],
+ Anxious:[tr('moodCheckinWizard.anxiousQ1'),tr('moodCheckinWizard.anxiousQ2'),tr('moodCheckinWizard.anxiousQ3')],
+ Tired:[tr('moodCheckinWizard.tiredQ1'),tr('moodCheckinWizard.tiredQ2'),tr('moodCheckinWizard.tiredQ3')]
 };
 type MoodQuestion={question:string;choices:string[]};
-const defaultChoices=['Something specific happened','An ongoing situation','My energy or rest','I am not sure yet'];
+const defaultChoices=[tr('moodCheckinWizard.choiceSpecific'),tr('moodCheckinWizard.choiceOngoing'),tr('moodCheckinWizard.choiceEnergy'),tr('moodCheckinWizard.choiceNotSure')];
 export default function MoodCheckinWizard({color,onSaved,onExploreAI,onDone,onJournal,onInsights,onFindVerse,onNavigate,onShareWithCircle}:{onShareWithCircle?:(mood:string)=>void;color:string;onSaved:(mood:string)=>void;onExploreAI:(mood:string)=>void;onDone:()=>void;onJournal:()=>void;onInsights:()=>void;onFindVerse:(mood:string,answers:Record<string,string>)=>void;onNavigate?:()=>void}){
  const [useHistory,setUseHistory]=useState(false);
  const [loadingQuestions,setLoadingQuestions]=useState(false);
@@ -33,19 +34,19 @@ export default function MoodCheckinWizard({color,onSaved,onExploreAI,onDone,onJo
  async function save(withDetails:boolean){
   if(!mood||busy)return;
   setBusy(true);
-  try{const {data:{user},error:authError}=await supabase.auth.getUser();if(authError||!user)throw Error('Please sign in.');
+  try{const {data:{user},error:authError}=await supabase.auth.getUser();if(authError||!user)throw Error(tr('moodCheckinWizard.pleaseSignIn'));
    const {error}=await supabase.from('wellness_journal').insert({user_id:user.id,entry_type:'reflection',body:note.trim()||'Mood check-in',mood,reflection_answers:withDetails?answers:{},stress_factors:[]});
    if(error)throw error;
    const completedAnswers=withDetails?{...answers}:{};
    setSavedAnswers(completedAnswers);
    onSaved(mood);
    changeStep(3);
-  }catch(e:any){Alert.alert('Could not save your mood',e.message||'Please try again.')}finally{setBusy(false)}
+  }catch(e:any){Alert.alert(tr('moodCheckinWizard.couldNotSaveMood'),e.message||tr('common.pleaseTryAgain'))}finally{setBusy(false)}
  }
  const shownQuestions=questions.length?questions:(fallback[mood]||[]).map(question=>({question,choices:defaultChoices}));
 
 
- const currentItem=shownQuestions[questionIndex]||{question:'What might have contributed to this feeling?',choices:defaultChoices};
+ const currentItem=shownQuestions[questionIndex]||{question:tr('moodCheckinWizard.whatContributed'),choices:defaultChoices};
  const currentQuestion=currentItem.question;
  const changeStep=(n:0|1|2|3)=>{setStep(n);onNavigate?.()};
  const nextQuestion=()=>{setQuestionIndex(n=>Math.min(n+1,shownQuestions.length-1));onNavigate?.()};
@@ -59,46 +60,46 @@ export default function MoodCheckinWizard({color,onSaved,onExploreAI,onDone,onJo
    <View style={{flexDirection:'row',gap:5}}>{[0,1,2].map(i=><View key={i} style={{height:4,borderRadius:3,flex:1,backgroundColor:step>=i?color:'#E8E5F0'}}/>)}</View>
   </View>:null}
   {step===0?<View style={{gap:13}}>
-   <Text style={{fontSize:23,fontWeight:'900',color:'#251C45'}}>How are you feeling today?</Text>
-   <Text style={{color:'#817892',fontSize:12}}>Choose the mood that best fits right now.</Text>
+   <Text style={{fontSize:23,fontWeight:'900',color:'#251C45'}}>{tr('moodCheckinWizard.howAreYouFeeling')}</Text>
+   <Text style={{color:'#817892',fontSize:12}}>{tr('moodCheckinWizard.chooseMoodHint')}</Text>
    <View style={{flexDirection:'row',flexWrap:'wrap',gap:8}}>
     {moods.map(m=><TouchableOpacity key={m} accessibilityRole="radio" accessibilityState={{selected:mood===m}} onPress={()=>setMood(m)} style={{width:'48.7%',alignItems:'center',borderWidth:mood===m?1.5:1,borderColor:mood===m?color:'#EEEAF3',borderRadius:22,backgroundColor:mood===m?'#EEE8FF':'#FBF9FF',paddingVertical:13,gap:7}}>
      <SuperdotMascot id={m} size={96} preview/>
      <Text style={{fontWeight:'800',fontSize:15,color:'#26165C'}}>{moodLabel(m)}</Text>
     </TouchableOpacity>)}
    </View>
-   {mood?<View style={{flexDirection:'row',alignItems:'center',padding:9,gap:10,backgroundColor:'#F8F6FC',borderRadius:13}}><SuperdotMascot id={mood} size={44}/><View style={{flex:1}}><Text style={{fontWeight:'800',color:'#332655',fontSize:13}}>{moodLabel(mood)}</Text><Text style={{fontSize:11,color:'#817892'}}>Your MoodPal reflects how you feel.</Text></View></View>:null}
-   {primary('Save mood',()=>void save(false),!mood)}
-   {mood?secondary('Add details',()=>changeStep(1)):null}
+   {mood?<View style={{flexDirection:'row',alignItems:'center',padding:9,gap:10,backgroundColor:'#F8F6FC',borderRadius:13}}><SuperdotMascot id={mood} size={44}/><View style={{flex:1}}><Text style={{fontWeight:'800',color:'#332655',fontSize:13}}>{moodLabel(mood)}</Text><Text style={{fontSize:11,color:'#817892'}}>{tr('moodCheckinWizard.moodPalReflects')}</Text></View></View>:null}
+   {primary(tr('moodCheckinWizard.saveMood'),()=>void save(false),!mood)}
+   {mood?secondary(tr('moodCheckinWizard.addDetails'),()=>changeStep(1)):null}
   </View>:null}
   {step===1?<View style={{gap:13,alignItems:'stretch'}}>
    <View style={{alignItems:'center',paddingTop:9}}><SuperdotMascot id={mood} size={116}/></View>
-   <Text style={{fontSize:21,fontWeight:'900',color:'#251C45',textAlign:'center'}}>Would you like to share more?</Text>
-   <Text style={{color:'#817892',fontSize:13,lineHeight:20,textAlign:'center'}}>Save your mood now or answer a few optional questions to explore what may have contributed.</Text>
-   <View style={{flexDirection:'row',alignItems:'center',gap:9,backgroundColor:'#F8F6FC',padding:11,borderRadius:12}}><View style={{flex:1}}><Text style={{color:'#342B52',fontSize:12,fontWeight:'800'}}>Use my recent wellness history</Text><Text style={{color:'#817892',fontSize:11}}>Optional: share recent mood, habits and connected health readings with Gemini to personalize questions.</Text></View><Switch value={useHistory} onValueChange={setUseHistory} trackColor={{true:color}}/></View>
-   <TouchableOpacity onPress={()=>changeStep(2)} style={{padding:14,borderRadius:14,borderWidth:1,borderColor:color,backgroundColor:'#F6F3FF'}}><Text style={{color:color,fontSize:14,fontWeight:'800'}}>Yes, ask me a few questions  →</Text><Text style={{color:'#8C82A3',fontSize:11,marginTop:3}}>3 personalized questions, powered by AI when available</Text></TouchableOpacity>
-   <TouchableOpacity onPress={()=>void save(false)} disabled={busy} style={{padding:14,borderRadius:14,borderWidth:1,borderColor:'#EDEAF2'}}><Text style={{fontSize:14,fontWeight:'800',color:'#342B52'}}>Just save my mood  →</Text><Text style={{fontSize:11,color:'#8C82A3',marginTop:3}}>Skip questions and finish now</Text></TouchableOpacity>
-   {secondary('Back to moods',()=>changeStep(0))}
+   <Text style={{fontSize:21,fontWeight:'900',color:'#251C45',textAlign:'center'}}>{tr('moodCheckinWizard.shareMoreTitle')}</Text>
+   <Text style={{color:'#817892',fontSize:13,lineHeight:20,textAlign:'center'}}>{tr('moodCheckinWizard.shareMoreSubtitle')}</Text>
+   <View style={{flexDirection:'row',alignItems:'center',gap:9,backgroundColor:'#F8F6FC',padding:11,borderRadius:12}}><View style={{flex:1}}><Text style={{color:'#342B52',fontSize:12,fontWeight:'800'}}>{tr('moodCheckinWizard.useRecentHistory')}</Text><Text style={{color:'#817892',fontSize:11}}>{tr('moodCheckinWizard.useRecentHistoryDesc')}</Text></View><Switch value={useHistory} onValueChange={setUseHistory} trackColor={{true:color}}/></View>
+   <TouchableOpacity onPress={()=>changeStep(2)} style={{padding:14,borderRadius:14,borderWidth:1,borderColor:color,backgroundColor:'#F6F3FF'}}><Text style={{color:color,fontSize:14,fontWeight:'800'}}>{tr('moodCheckinWizard.askQuestions')}</Text><Text style={{color:'#8C82A3',fontSize:11,marginTop:3}}>{tr('moodCheckinWizard.askQuestionsDesc')}</Text></TouchableOpacity>
+   <TouchableOpacity onPress={()=>void save(false)} disabled={busy} style={{padding:14,borderRadius:14,borderWidth:1,borderColor:'#EDEAF2'}}><Text style={{fontSize:14,fontWeight:'800',color:'#342B52'}}>{tr('moodCheckinWizard.justSaveMood')}</Text><Text style={{fontSize:11,color:'#8C82A3',marginTop:3}}>{tr('moodCheckinWizard.skipQuestionsDesc')}</Text></TouchableOpacity>
+   {secondary(tr('moodCheckinWizard.backToMoods'),()=>changeStep(0))}
   </View>:null}
   {step===2?<View style={{gap:12}}>
-   <View style={{flexDirection:'row',alignItems:'center',gap:10}}><SuperdotMascot id={mood} size={56}/><View style={{flex:1}}><Text style={{fontWeight:'800',fontSize:14,color:'#281F49'}}>{moodLabel(mood)}</Text><Text style={{fontSize:11,color:'#8980A0'}}>Let's explore this feeling</Text></View><Text style={{fontSize:11,color:'#817892'}}>{questionIndex+1} of {shownQuestions.length}</Text></View>
+   <View style={{flexDirection:'row',alignItems:'center',gap:10}}><SuperdotMascot id={mood} size={56}/><View style={{flex:1}}><Text style={{fontWeight:'800',fontSize:14,color:'#281F49'}}>{moodLabel(mood)}</Text><Text style={{fontSize:11,color:'#8980A0'}}>{tr('moodCheckinWizard.letsExploreFeeling')}</Text></View><Text style={{fontSize:11,color:'#817892'}}>{questionIndex+1} of {shownQuestions.length}</Text></View>
    <View style={{height:4,backgroundColor:'#EDEAF4',borderRadius:3,overflow:'hidden'}}><View style={{width:`${(questionIndex+1)/Math.max(shownQuestions.length,1)*100}%` as `${number}%`,height:4,backgroundColor:color,borderRadius:3}}/></View>
    <View style={{position:'relative',gap:12}}>
    <Text style={{fontSize:17,fontWeight:'900',color:'#251C45',lineHeight:24}}>{currentQuestion}</Text>
-   <View accessibilityRole="radiogroup" style={{gap:7}}>{[...currentItem.choices,'Other / prefer not to say'].map(c=>option(c,()=>setAnswers(v=>({...v,[currentQuestion]:c})),answers[currentQuestion]===c))}</View>
-   {questionIndex===shownQuestions.length-1?<TextInput placeholder="Add a note (optional)" placeholderTextColor="#A59DB5" multiline maxLength={1000} value={note} onChangeText={setNote} style={{minHeight:63,borderWidth:1,borderColor:'#ECE8F3',borderRadius:13,padding:11,textAlignVertical:'top',color:'#30284C'}}/>:null}
+   <View accessibilityRole="radiogroup" style={{gap:7}}>{[...currentItem.choices,tr('moodCheckinWizard.preferNotToSay')].map(c=>option(c,()=>setAnswers(v=>({...v,[currentQuestion]:c})),answers[currentQuestion]===c))}</View>
+   {questionIndex===shownQuestions.length-1?<TextInput placeholder={tr('moodCheckinWizard.addNotePlaceholder')} placeholderTextColor="#A59DB5" multiline maxLength={1000} value={note} onChangeText={setNote} style={{minHeight:63,borderWidth:1,borderColor:'#ECE8F3',borderRadius:13,padding:11,textAlignVertical:'top',color:'#30284C'}}/>:null}
 
     {loadingQuestions?<View accessibilityRole="progressbar" style={{position:'absolute',top:0,bottom:0,left:0,right:0,zIndex:5,borderRadius:16,backgroundColor:'rgba(248,246,253,0.97)',justifyContent:'center',alignItems:'center',padding:18,gap:14}}>
      <ActivityIndicator size="large" color={color}/>
-     <Text style={{color:'#352653',fontWeight:'900',fontSize:15,textAlign:'center'}}>Personalizing your questions…</Text>
-     <Text style={{color:'#807694',fontSize:12,textAlign:'center'}}>Finding thoughtful questions for how you feel</Text>
+     <Text style={{color:'#352653',fontWeight:'900',fontSize:15,textAlign:'center'}}>{tr('moodCheckinWizard.personalizingQuestions')}</Text>
+     <Text style={{color:'#807694',fontSize:12,textAlign:'center'}}>{tr('moodCheckinWizard.findingQuestions')}</Text>
     </View>:null}
    </View>
    <View style={{flexDirection:'row',gap:8}}>
-    <View style={{flex:1}}>{secondary('Back',backQuestion)}</View>
-    <View style={{flex:2}}>{primary(questionIndex===shownQuestions.length-1?'Finish check-in':'Next →',()=>questionIndex===shownQuestions.length-1?void save(true):nextQuestion())}</View>
+    <View style={{flex:1}}>{secondary(tr('common.back'),backQuestion)}</View>
+    <View style={{flex:2}}>{primary(questionIndex===shownQuestions.length-1?tr('moodCheckinWizard.finishCheckin'):tr('moodCheckinWizard.next'),()=>questionIndex===shownQuestions.length-1?void save(true):nextQuestion())}</View>
    </View>
-   <TouchableOpacity onPress={()=>void save(true)} disabled={busy} style={{alignItems:'center',paddingVertical:6}}><Text style={{fontSize:12,color:'#766A95'}}>Skip remaining questions & save</Text></TouchableOpacity>
+   <TouchableOpacity onPress={()=>void save(true)} disabled={busy} style={{alignItems:'center',paddingVertical:6}}><Text style={{fontSize:12,color:'#766A95'}}>{tr('moodCheckinWizard.skipRemainingAndSave')}</Text></TouchableOpacity>
   </View>:null}
   {step===3?<CheckinComplete mood={mood} onDone={onDone} onNeedsAccount={onShareWithCircle}/>:null}
   {busy?<ActivityIndicator color={color}/>:null}

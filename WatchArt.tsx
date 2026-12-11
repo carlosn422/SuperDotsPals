@@ -1,6 +1,7 @@
 import React,{useEffect,useState} from 'react';
 import {Image,View,Text,TouchableOpacity,Modal,ScrollView,ActivityIndicator,StyleSheet} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import {t as tr} from './i18n';
 
 export const WATCH_COLORS=['charcoal','ivory','navy','rose','mint','lavender'] as const;
 export type WatchColor=typeof WATCH_COLORS[number];
@@ -58,7 +59,7 @@ export function WatchRow({color,name,title,lines,onPress,label}:{color:WatchColo
 
 export function WatchColorGrid({value,onChange,name}:{value:WatchColor|null;onChange:(c:WatchColor)=>void;name:string}){
  return <View accessibilityRole="radiogroup" style={{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:10}}>
-  {WATCH_COLORS.map(c=>{const sel=value===c;return <TouchableOpacity key={c} accessibilityRole="radio" accessibilityState={{selected:sel}} accessibilityLabel={colorName(c)+' watch'} onPress={()=>onChange(c)} style={[st.cell,sel&&st.cellOn]}>
+  {WATCH_COLORS.map(c=>{const sel=value===c;return <TouchableOpacity key={c} accessibilityRole="radio" accessibilityState={{selected:sel}} accessibilityLabel={tr('watchArt.colorWatchLabel', { color: colorName(c) })} onPress={()=>onChange(c)} style={[st.cell,sel&&st.cellOn]}>
    <WatchImage color={c} name={name} width={66}/>
    <Text style={{fontWeight:'800',color:ink,marginTop:4,fontSize:13}}>{colorName(c)}</Text>
    {sel?<Ionicons name="checkmark-circle" size={20} color={purple} style={{position:'absolute',top:5,right:5}}/>:null}
@@ -72,21 +73,21 @@ export const WATCH_CARD={backgroundColor:'#fff',borderRadius:22,padding:16,gap:8
 export const WATCH_ROW={flexDirection:'row' as const,alignItems:'center' as const,gap:12,backgroundColor:'#fff',borderRadius:20,paddingVertical:14,paddingHorizontal:16,minHeight:60,shadowColor:'#DCE8E1',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}};
 export const WATCH_DANGER={alignItems:'center' as const,justifyContent:'center' as const,flexDirection:'row' as const,gap:8,minHeight:54,borderRadius:18,borderWidth:2,borderColor:'#F1C7D0',backgroundColor:'#fff',marginTop:4,shadowColor:'#F1C7D0',shadowOpacity:1,shadowRadius:0,shadowOffset:{width:0,height:4}};
 
-export const COLOR_NOTE='This only changes the picture in MoodPals. Your Apple Watch, its pairing and its sign-in stay the same.';
+export const COLOR_NOTE=()=>(tr('watchArt.colorNote'));
 
 export function WatchColorSheet({visible,name,initial,onSave,onClose}:{visible:boolean;name:string;initial:WatchColor|null;onSave:(c:WatchColor)=>Promise<void>;onClose:()=>void}){
  const [color,setColor]=useState<WatchColor|null>(initial),[busy,setBusy]=useState(false),[error,setError]=useState('');
  useEffect(()=>{if(visible){setColor(initial);setError('')}},[visible,initial]);
- async function save(){if(!color)return;setBusy(true);setError('');try{await onSave(color);onClose()}catch(e:any){setError(e.message||'Unable to save color')}finally{setBusy(false)}}
+ async function save(){if(!color)return;setBusy(true);setError('');try{await onSave(color);onClose()}catch(e:any){setError(e.message||tr('watchArt.unableToSaveColor'))}finally{setBusy(false)}}
  return <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={busy?undefined:onClose}>
   <ScrollView contentContainerStyle={{padding:22,gap:14}}>
-   <TouchableOpacity disabled={busy} onPress={onClose}><Text style={{color:purple,fontWeight:'800'}}>‹ Back</Text></TouchableOpacity>
-   <Text style={st.title}>Watch Color</Text>
-   <Text style={st.sub}>{COLOR_NOTE}</Text>
+   <TouchableOpacity disabled={busy} onPress={onClose}><Text style={{color:purple,fontWeight:'800'}}>{tr('watchArt.back')}</Text></TouchableOpacity>
+   <Text style={st.title}>{tr('watchArt.watchColor')}</Text>
+   <Text style={st.sub}>{COLOR_NOTE()}</Text>
    <View style={{alignItems:'center'}}><WatchImage color={color} name={name} width={120}/></View>
    <WatchColorGrid value={color} onChange={setColor} name={name}/>
    {error?<Text style={[st.sub,{color:'#C64F67'}]}>{error}</Text>:null}
-   <TouchableOpacity accessibilityRole="button" disabled={!color||color===initial||busy} onPress={()=>void save()} style={[st.button,(!color||color===initial||busy)&&{opacity:.45}]}>{busy?<ActivityIndicator color="white"/>:<Text style={{color:'white',fontWeight:'900'}}>Save Color</Text>}</TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" disabled={!color||color===initial||busy} onPress={()=>void save()} style={[st.button,(!color||color===initial||busy)&&{opacity:.45}]}>{busy?<ActivityIndicator color="white"/>:<Text style={{color:'white',fontWeight:'900'}}>{tr('watchArt.saveColor')}</Text>}</TouchableOpacity>
   </ScrollView>
  </Modal>;
 }

@@ -13,6 +13,7 @@ import HealthDetail,{HealthKind,addDays,dayValue,hm,noon,useAppMindfulness,useHe
 import {stressPointsWithSaved,dailyStress,baselineStatus,levelFor,levelDistribution,median,sameDay,sleepQuality,noiseLabel,formatMinutes,energyScore,energyLabel,STRESS_LEVELS,LEVEL_ORDER,StressPoint,MIN_BASELINE_SAMPLES,MIN_BASELINE_DAYS} from './StressEngine';
 
 import {SW} from './StressTheme';
+import {t as tr} from './i18n';
 export {SW};
 const SYNC_FLAG=HEALTH_SYNCED_FLAG;
 let autoSynced=false;
@@ -28,7 +29,7 @@ export function useStress(){
 function useWidth(initial=300){const [w,setW]=useState(initial);return {width:w,onLayout:(e:any)=>setW(Math.max(160,e.nativeEvent.layout.width))}}
 const fmtTime=(iso:string)=>new Date(iso).toLocaleTimeString(undefined,{hour:'numeric',minute:'2-digit'});
 
-const TODAY_LINE:Record<string,string>={great:"You're calmer than usual today.",normal:'Your day looks steady so far.',elevated:'Your body is showing some stress today.',overload:'Today looks heavy. Go easy on yourself.'};
+const TODAY_LINE=():Record<string,string>=>({great:tr('stressDashboard.todayCalmer'),normal:tr('stressDashboard.todaySteady'),elevated:tr('stressDashboard.todayElevated'),overload:tr('stressDashboard.todayOverload')});
 export function StressHero({name,mood,onCheckin,onHealthMood,onChat,onBreathing,corner}:{name?:string;mood:string;onCheckin:()=>void;onHealthMood?:()=>void;onChat?:()=>void;onBreathing?:()=>void;corner?:React.ReactNode}){
  const [first,setFirst]=useState('');
  useEffect(()=>{if(name)return;void (async()=>{const {data:{user}}=await supabase.auth.getUser();if(!user)return;const {data}=await supabase.from('profiles').select('display_name').eq('id',user.id).maybeSingle();setFirst(String(data?.display_name||user.user_metadata?.display_name||'').trim().split(/\s+/)[0]||'')})()},[name]);
@@ -40,24 +41,24 @@ export function StressHero({name,mood,onCheckin,onHealthMood,onChat,onBreathing,
  async function sync(silent=false){
   setSyncing(true);
   try{await syncNativeHealth();await AsyncStorage.setItem(SYNC_FLAG,'1');await reload();void enableHealthBackgroundUpdates();if(!silent)onHealthMood?.()}
-  catch(e:any){if(!silent)Alert.alert('Health sync unavailable','Could not read your Health data. Please check permissions in the Health app.')}
+  catch(e:any){if(!silent)Alert.alert(tr('stressDashboard.healthSyncUnavailableTitle'),tr('stressDashboard.healthSyncUnavailableBody'))}
   finally{setSyncing(false)}
  }
  useEffect(()=>{if(autoSynced||!available)return;autoSynced=true;void AsyncStorage.getItem(SYNC_FLAG).then(flag=>{if(flag)void sync(true)})},[available]);
  const level=today?STRESS_LEVELS[today.level]:null;
  const tint=level?.tint||SW.mint;
- const title=loading?'Loading…':level?level.label:readings.length?'Calibrating':'Connect';
- const detail=level?level.summary:!readings.length?'Connect Apple Health so your MoodPal can read HRV and heart rate from your iPhone and Apple Watch.':!baseline.ready?`Building your personal baseline: ${baseline.samples}/${MIN_BASELINE_SAMPLES} HRV readings across ${baseline.days}/${MIN_BASELINE_DAYS} days.`:'No HRV reading in the last 24 hours. Wear your Apple Watch to get a fresh score.';
+ const title=loading?tr('stressDashboard.loading'):level?level.label:readings.length?tr('stressDashboard.calibrating'):tr('stressDashboard.connect');
+ const detail=level?level.summary:!readings.length?tr('stressDashboard.connectHealthDesc'):!baseline.ready?tr('stressDashboard.buildingBaseline', { samples: baseline.samples, totalSamples: MIN_BASELINE_SAMPLES, days: baseline.days, totalDays: MIN_BASELINE_DAYS }):tr('stressDashboard.noHrvLast24h');
  const now=noon(new Date());
  const {readings:saved}=useSavedHealth();
  const sleep=dayValue(saved,'sleep_minutes',now),move=dayValue(saved,'active_energy_kcal',now);
  const hour=new Date().getHours(),who=name||first;
- const greeting=(hour<12?'Good morning':hour<18?'Good afternoon':'Good evening')+(who?', '+who:'');
- const line=today?TODAY_LINE[today.level]:"Let's see how your body is doing today.";
+ const greeting=(hour<12?tr('stressDashboard.goodMorning'):hour<18?tr('stressDashboard.goodAfternoon'):tr('stressDashboard.goodEvening'))+(who?', '+who:'');
+ const line=today?TODAY_LINE()[today.level]:tr('stressDashboard.heroIntro');
  const big:[string,number,string,string,string,HealthKind|null][]=[
-  ['Stress',today?today.score/100:0,level?.color||'#C9C6D3',today?title:'—',today?`Stress ${title}, score ${today.score} of 100`:'Stress, no reading yet',null],
-  ['Sleep',(sleep||0)/goals.sleep,'#6C63E0',sleep!==null?Math.round(sleep/goals.sleep*100)+'%':'—',sleep!==null?`Sleep ${Math.round(sleep/goals.sleep*100)} percent of goal. Open details`:'Sleep, no data. Open details','sleep'],
-  ['Move',(move||0)/goals.move,'#F2685A',move!==null?Math.round(move/goals.move*100)+'%':'—',move!==null?`Move ${Math.round(move/goals.move*100)} percent of goal. Open details`:'Move, no data. Open details','fitness']];
+  ['Stress',today?today.score/100:0,level?.color||'#C9C6D3',today?title:'—',today?tr('stressDashboard.stressScoreA11y', { title, score: today.score }):tr('stressDashboard.stressNoReading'),null],
+  [tr('stressDashboard.sleep'),(sleep||0)/goals.sleep,'#6C63E0',sleep!==null?Math.round(sleep/goals.sleep*100)+'%':'—',sleep!==null?tr('stressDashboard.sleepGoalA11y', { percent: Math.round(sleep/goals.sleep*100) }):tr('stressDashboard.sleepNoDataA11y'),'sleep'],
+  [tr('stressDashboard.move'),(move||0)/goals.move,'#F2685A',move!==null?Math.round(move/goals.move*100)+'%':'—',move!==null?tr('stressDashboard.moveGoalA11y', { percent: Math.round(move/goals.move*100) }):tr('stressDashboard.moveNoDataA11y'),'fitness']];
  return <View style={{gap:12}}>
   <HealthDetail kind={open} initialDay={now} readings={saved} onClose={()=>setOpen(null)} onAskAI={()=>onChat?.()} onBreathing={onBreathing}/>
   <View style={{flexDirection:'row',alignItems:'flex-start',gap:10}}>
@@ -73,15 +74,15 @@ export function StressHero({name,mood,onCheckin,onHealthMood,onChat,onBreathing,
    </View>
    <View style={{height:1,backgroundColor:'#EFEDF3'}}/>
    <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="Log how you feel" activeOpacity={0.8} onPress={onCheckin}><SuperdotMascot id={mood||level?.mascot||'calm'} size={58}/></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('stressDashboard.logHowYouFeel')} activeOpacity={0.8} onPress={onCheckin}><SuperdotMascot id={mood||level?.mascot||'calm'} size={58}/></TouchableOpacity>
     <View style={{flex:1,gap:3}}>
      <Text style={{fontSize:14,lineHeight:19,color:SW.ink}}><Text style={{fontWeight:'900'}}>{title}. </Text>{detail}</Text>
-     {today?<Text style={st.heroUpdated}>{`Updated ${fmtTime(today.updated)} · Not a medical measurement`}</Text>:null}
+     {today?<Text style={st.heroUpdated}>{tr('stressDashboard.updatedNotMedical', { time: fmtTime(today.updated) })}</Text>:null}
     </View>
    </View>
    <View style={{flexDirection:'row',gap:10,alignSelf:'stretch'}}>
-    <TouchableOpacity accessibilityRole="button" onPress={onCheckin} style={[st.heroButton,{backgroundColor:SW.ink,flex:1}]}><Text style={st.heroButtonText}>Log how you feel</Text></TouchableOpacity>
-    {available?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Update my MoodPal from Apple Health" disabled={syncing} onPress={()=>void sync()} style={[st.heroButton,{backgroundColor:'#F3F2F7',paddingHorizontal:16}]}>{syncing?<ActivityIndicator color={SW.ink}/>:<Ionicons name="sync" size={20} color={SW.ink}/>}</TouchableOpacity>:null}
+    <TouchableOpacity accessibilityRole="button" onPress={onCheckin} style={[st.heroButton,{backgroundColor:SW.ink,flex:1}]}><Text style={st.heroButtonText}>{tr('stressDashboard.logHowYouFeel')}</Text></TouchableOpacity>
+    {available?<TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('stressDashboard.updateFromHealth')} disabled={syncing} onPress={()=>void sync()} style={[st.heroButton,{backgroundColor:'#F3F2F7',paddingHorizontal:16}]}>{syncing?<ActivityIndicator color={SW.ink}/>:<Ionicons name="sync" size={20} color={SW.ink}/>}</TouchableOpacity>:null}
    </View>
   </View>
  </View>;
@@ -93,7 +94,7 @@ function BodyBar({label,unit,icon,color,value,fill,dot,note,kind,onPress,order=0
  const H=96,p=fill!=null?Math.max(0,Math.min(1,fill)):dot!=null?Math.max(0,Math.min(1,dot)):null;
  const rise=React.useRef(new Animated.Value(0)).current;
  useEffect(()=>{if(p===null){rise.setValue(0);return}Animated.timing(rise,{toValue:34+(H-34)*p,duration:700,delay:order*80,easing:Easing.out(Easing.cubic),useNativeDriver:false}).start()},[p,order,rise]);
- const a11y=`${label} ${value} ${unit}`+(fill!=null?`, ${Math.round((fill||0)*100)} percent ${note}`:dot!=null?`, within your ${note}`:'')+(onPress?'. Open details':'');
+ const a11y=`${label} ${value} ${unit}`+(fill!=null?tr('stressDashboard.barFillA11y', { percent: Math.round((fill||0)*100), note }):dot!=null?tr('stressDashboard.barDotA11y', { note }):'')+(onPress?tr('stressDashboard.openDetailsSuffix'):'');
  return <TouchableOpacity disabled={!onPress} accessibilityRole={onPress?'button':undefined} accessibilityLabel={a11y} onPress={onPress} style={{alignItems:'center',gap:6,flex:1}}>
   <View style={{width:34,height:H,borderRadius:17,backgroundColor:color+'1C',overflow:'hidden',justifyContent:'flex-end'}}>
    {p!==null?<Animated.View style={{height:rise,borderRadius:17,backgroundColor:color+'8C',alignItems:'center',paddingTop:6}}><View style={{width:22,height:22,borderRadius:11,backgroundColor:color,borderWidth:3,borderColor:'#fff'}}/></Animated.View>:null}
@@ -128,18 +129,18 @@ export function HrvTrendCard(){
  const path=hrv.map((r,i)=>(i?'L':'M')+x(r.recorded_at).toFixed(1)+' '+y(r.value).toFixed(1)).join(' ');
  const labels=range==='day'?['0:00','6:00','12:00','18:00','24:00']:Array.from({length:7},(_,i)=>{const d=new Date(start);d.setDate(d.getDate()+i);return ['S','M','T','W','T','F','S'][d.getDay()]});
  return <Card>
-  <View style={st.cardTop}><Text style={st.cardTitle}>HRV Trend</Text>
-   {latest?<View style={st.pill}><View style={[st.dot,{backgroundColor:latestLevel?STRESS_LEVELS[latestLevel].color:SW.muted}]}/><View><Text style={[st.pillTitle,{color:latestLevel?STRESS_LEVELS[latestLevel].color:SW.muted}]}>{latestLevel?STRESS_LEVELS[latestLevel].label:'Calibrating'}</Text><Text style={st.pillSub}>HRV {Math.round(latest.value)}ms · {when(latest.recorded_at)}</Text></View></View>:null}
+  <View style={st.cardTop}><Text style={st.cardTitle}>{tr('stressDashboard.hrvTrend')}</Text>
+   {latest?<View style={st.pill}><View style={[st.dot,{backgroundColor:latestLevel?STRESS_LEVELS[latestLevel].color:SW.muted}]}/><View><Text style={[st.pillTitle,{color:latestLevel?STRESS_LEVELS[latestLevel].color:SW.muted}]}>{latestLevel?STRESS_LEVELS[latestLevel].label:tr('stressDashboard.calibrating')}</Text><Text style={st.pillSub}>HRV {Math.round(latest.value)}ms · {when(latest.recorded_at)}</Text></View></View>:null}
   </View>
-  <Segmented value={range} options={[['day','Today'],['week','7 days']]} onChange={v=>{setSel(null);setRange(v as any)}}/>
+  <Segmented value={range} options={[['day',tr('stressDashboard.rangeToday')],['week',tr('stressDashboard.range7Days')]]} onChange={v=>{setSel(null);setRange(v as any)}}/>
   <View onLayout={onLayout} style={{height:H}}>
    {hrv.length?<Svg width={width} height={H}>
     {[0,1,2,3,4].map(i=><Line key={i} x1={pad+(width-2*pad)*i/4} x2={pad+(width-2*pad)*i/4} y1={pad} y2={H-pad} stroke={SW.line} strokeDasharray="3 4"/>)}
     <Path d={path} stroke="#C9D2D6" strokeWidth={2} fill="none"/>
     {sel!==null&&latest?<Line x1={x(latest.recorded_at)} x2={x(latest.recorded_at)} y1={pad} y2={H-pad} stroke={SW.ink} strokeWidth={1.5}/>:null}
     {hrv.map((r,i)=>{const p=scoreAt.get(r.recorded_at);return <Circle key={r.recorded_at} cx={x(r.recorded_at)} cy={y(r.value)} r={i===sel?7.5:5.5} fill="#fff" stroke={p?STRESS_LEVELS[p.level].color:'#B7C2C7'} strokeWidth={3}/>})}
-   </Svg>:<View style={st.empty}><Ionicons name="pulse-outline" size={26} color={SW.muted}/><Text style={st.muted}>No HRV readings {range==='day'?'today':'this week'} yet. Apple Watch records HRV periodically and during Breathe sessions.</Text></View>}
-   {hrv.length?<View style={StyleSheet.absoluteFill} accessibilityHint="Drag across the chart to see each HRV reading" onStartShouldSetResponder={()=>true} onMoveShouldSetResponder={()=>true} onResponderTerminationRequest={()=>false} onResponderGrant={e=>{setScrubbing(true);scrub(e.nativeEvent.locationX)}} onResponderMove={e=>scrub(e.nativeEvent.locationX)} onResponderRelease={()=>{setSel(null);setScrubbing(false)}} onResponderTerminate={()=>{setSel(null);setScrubbing(false)}}/>:null}
+   </Svg>:<View style={st.empty}><Ionicons name="pulse-outline" size={26} color={SW.muted}/><Text style={st.muted}>{range==='day'?tr('stressDashboard.noHrvToday'):tr('stressDashboard.noHrvThisWeek')}</Text></View>}
+   {hrv.length?<View style={StyleSheet.absoluteFill} accessibilityHint={tr('stressDashboard.scrubHint')} onStartShouldSetResponder={()=>true} onMoveShouldSetResponder={()=>true} onResponderTerminationRequest={()=>false} onResponderGrant={e=>{setScrubbing(true);scrub(e.nativeEvent.locationX)}} onResponderMove={e=>scrub(e.nativeEvent.locationX)} onResponderRelease={()=>{setSel(null);setScrubbing(false)}} onResponderTerminate={()=>{setSel(null);setScrubbing(false)}}/>:null}
   </View>
   <View style={st.axis}>{labels.map((l,i)=><Text key={i} style={st.axisText}>{l}</Text>)}</View>
  </Card>;
@@ -155,13 +156,13 @@ export function HeartRateCard(){
  const rest=readings.find(r=>r.metric==='resting_heart_rate');
  const bw=(width-24)/24;
  return <Card>
-  <View style={st.cardTop}><Text style={st.cardTitle}>Heart Rate</Text><Text style={st.muted}>{values.length?`${Math.round(Math.min(...values))}–${Math.round(Math.max(...values))} bpm today`:'Today'}</Text></View>
+  <View style={st.cardTop}><Text style={st.cardTitle}>{tr('stressDashboard.heartRate')}</Text><Text style={st.muted}>{values.length?tr('stressDashboard.bpmTodayRange', { min: Math.round(Math.min(...values)), max: Math.round(Math.max(...values)) }):tr('stressDashboard.rangeToday')}</Text></View>
   <View style={{flexDirection:'row',gap:18}}>
-   <Stat label="Average" value={values.length?String(Math.round(median(values)!)):'—'} unit="bpm"/>
-   <Stat label="Resting" value={rest?String(Math.round(rest.value)):'—'} unit="bpm"/>
+   <Stat label={tr('stressDashboard.average')} value={values.length?String(Math.round(median(values)!)):'—'} unit="bpm"/>
+   <Stat label={tr('stressDashboard.resting')} value={rest?String(Math.round(rest.value)):'—'} unit="bpm"/>
   </View>
   <View onLayout={onLayout} style={{height:H}}>
-   {values.length?<Svg width={width} height={H}>{hours.map((v,i)=>v===null?null:<Rect key={i} x={12+i*bw+bw*0.2} width={bw*0.6} y={H-(H-8)*(v-min)/(max-min)-4} height={Math.max(4,(H-8)*(v-min)/(max-min))} rx={bw*0.3} fill={SW.hr} opacity={i===new Date().getHours()?1:0.6}/>)}</Svg>:<View style={st.empty}><Text style={st.muted}>Hourly heart rate appears after syncing Apple Health.</Text></View>}
+   {values.length?<Svg width={width} height={H}>{hours.map((v,i)=>v===null?null:<Rect key={i} x={12+i*bw+bw*0.2} width={bw*0.6} y={H-(H-8)*(v-min)/(max-min)-4} height={Math.max(4,(H-8)*(v-min)/(max-min))} rx={bw*0.3} fill={SW.hr} opacity={i===new Date().getHours()?1:0.6}/>)}</Svg>:<View style={st.empty}><Text style={st.muted}>{tr('stressDashboard.hourlyHeartRateDesc')}</Text></View>}
   </View>
   <View style={st.axis}>{['0:00','6:00','12:00','18:00','24:00'].map(l=><Text key={l} style={st.axisText}>{l}</Text>)}</View>
  </Card>;
@@ -193,33 +194,33 @@ export function HealthActionsGrid({day=0,onMindfulness,onChat}:{day?:number;onMi
  const sl=sleep!==null?formatMinutes(sleep):null;
  return <View style={{gap:11}}>
   <HealthDetail kind={open} initialDay={date} readings={readings} onClose={()=>setOpen(null)} onAskAI={()=>onChat?.()} onBreathing={onMindfulness}/>
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open sleep details" onPress={()=>setOpen('sleep')} style={[st.card,st.row]}>
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('stressDashboard.openSleepDetails')} onPress={()=>setOpen('sleep')} style={[st.card,st.row]}>
    <View style={{flex:1,gap:10}}>
-    <View style={st.tileHead}><Ionicons name="bed" size={17} color="#6C63E0"/><Text style={st.tileTitle}>Sleep</Text></View>
+    <View style={st.tileHead}><Ionicons name="bed" size={17} color="#6C63E0"/><Text style={st.tileTitle}>{tr('stressDashboard.sleep')}</Text></View>
     <View style={{flexDirection:'row',gap:16}}>
-     <View><Text style={[st.statLabel,{color:'#6C63E0'}]}>Duration</Text><Text style={st.statValue}>{sl?<>{sl.h}<Text style={st.statUnit}>h</Text>{sl.m}<Text style={st.statUnit}>m</Text></>:dash}</Text></View>
-     <Stat label="Quality" color="#6C63E0" value={sleep!==null?sleepQuality(sleep,awake):dash}/>
-     <Stat label="Avg HR" value={sleepHr!==null?String(Math.round(sleepHr)):dash} unit={sleepHr!==null?'bpm':''}/>
+     <View><Text style={[st.statLabel,{color:'#6C63E0'}]}>{tr('stressDashboard.duration')}</Text><Text style={st.statValue}>{sl?<>{sl.h}<Text style={st.statUnit}>h</Text>{sl.m}<Text style={st.statUnit}>m</Text></>:dash}</Text></View>
+     <Stat label={tr('stressDashboard.quality')} color="#6C63E0" value={sleep!==null?sleepQuality(sleep,awake):dash}/>
+     <Stat label={tr('stressDashboard.avgHr')} value={sleepHr!==null?String(Math.round(sleepHr)):dash} unit={sleepHr!==null?'bpm':''}/>
     </View>
    </View>
    <Ring progress={(sleep||0)/goals.sleep} color="#6C63E0"/>
   </TouchableOpacity>
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Open fitness details" onPress={()=>setOpen('fitness')} style={[st.card,st.row]}>
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('stressDashboard.openFitnessDetails')} onPress={()=>setOpen('fitness')} style={[st.card,st.row]}>
    <View style={{flex:1,gap:10}}>
-    <View style={st.tileHead}><Ionicons name="flame" size={17} color="#F2685A"/><Text style={st.tileTitle}>Fitness</Text></View>
+    <View style={st.tileHead}><Ionicons name="flame" size={17} color="#F2685A"/><Text style={st.tileTitle}>{tr('stressDashboard.fitness')}</Text></View>
     <View style={{flexDirection:'row',gap:16}}>
-     <Stat label="Move" color="#F2685A" value={move!==null?String(Math.round(move)):dash} unit={move!==null?'cal':''}/>
-     <Stat label="Exercise" color="#5CC15A" value={exercise!==null?String(Math.round(exercise)):dash} unit={exercise!==null?'m':''}/>
-     <Stat label="Stand" color="#3BB5D8" value={stand!==null?String(Math.round(stand)):dash} unit={stand!==null?'h':''}/>
+     <Stat label={tr('stressDashboard.move')} color="#F2685A" value={move!==null?String(Math.round(move)):dash} unit={move!==null?'cal':''}/>
+     <Stat label={tr('stressDashboard.exercise')} color="#5CC15A" value={exercise!==null?String(Math.round(exercise)):dash} unit={exercise!==null?'m':''}/>
+     <Stat label={tr('stressDashboard.stand')} color="#3BB5D8" value={stand!==null?String(Math.round(stand)):dash} unit={stand!==null?'h':''}/>
     </View>
    </View>
    <Ring progress={(move||0)/goals.move} color="#F2685A" size={70} stroke={7}><Ring progress={(exercise||0)/goals.exercise} color="#5CC15A" size={52} stroke={7}><Ring progress={(stand||0)/goals.stand} color="#3BB5D8" size={34} stroke={7}/></Ring></Ring>
   </TouchableOpacity>
   <View style={st.grid}>
-   <Tile icon="sunny" color="#F4A83A" title="Daylight" value={daylight!==null?String(Math.round(daylight)):dash} unit={daylight!==null?'m':''} note="Time outdoors in daylight" onPress={()=>setOpen('daylight')}/>
-   <Tile icon="flower" color="#4FA9E8" title="Mindfulness" value={String(Math.round(mindful))} unit="m" note="Breathing and mindful minutes" onPress={()=>setOpen('mindfulness')}/>
-   <Tile icon="footsteps" color="#34B37E" title="Steps" value={steps!==null?Math.round(steps).toLocaleString():dash} note="From iPhone & Apple Watch" onPress={()=>setOpen('steps')}/>
-   <Tile icon="ear" color="#E58A6C" title="Noise Levels" value={noise!==null?noiseLabel(noise):dash} note={noise!==null?`${Math.round(noise)} dB average`:'Environmental audio'} onPress={()=>setOpen('noise')}/>
+   <Tile icon="sunny" color="#F4A83A" title={tr('stressDashboard.daylight')} value={daylight!==null?String(Math.round(daylight)):dash} unit={daylight!==null?'m':''} note={tr('stressDashboard.daylightNote')} onPress={()=>setOpen('daylight')}/>
+   <Tile icon="flower" color="#4FA9E8" title={tr('stressDashboard.mindfulness')} value={String(Math.round(mindful))} unit="m" note={tr('stressDashboard.mindfulnessNote')} onPress={()=>setOpen('mindfulness')}/>
+   <Tile icon="footsteps" color="#34B37E" title={tr('stressDashboard.steps')} value={steps!==null?Math.round(steps).toLocaleString():dash} note={tr('stressDashboard.fromDevicesNote')} onPress={()=>setOpen('steps')}/>
+   <Tile icon="ear" color="#E58A6C" title={tr('stressDashboard.noiseLevels')} value={noise!==null?noiseLabel(noise):dash} note={noise!==null?tr('stressDashboard.dbAverage', { value: Math.round(noise) }):tr('stressDashboard.noiseAudioNote')} onPress={()=>setOpen('noise')}/>
   </View>
  </View>;
 }
@@ -237,33 +238,33 @@ export function BodyTodayCard({day=0,onMindfulness,onChat}:{day?:number;onMindfu
  const dash=loading?'…':'—';
  const sl=sleep!==null?formatMinutes(sleep):null;
  const rings:[HealthKind,any,string,string,number,string,string][]=[
-  ['sleep','bed','#6C63E0','Sleep',(sleep||0)/goals.sleep,sl?sl.h+' h '+sl.m+' m':dash,sleep!==null?Math.round(sleep/goals.sleep*100)+'% of goal':'No data'],
-  ['fitness','flame','#F2685A','Move',(move||0)/goals.move,move!==null?Math.round(move)+' cal':dash,move!==null?'Goal '+goals.move:'No data'],
-  ['steps','footsteps','#34B37E','Steps',(steps||0)/goals.steps,steps!==null?Math.round(steps).toLocaleString():dash,steps!==null?'Goal '+goals.steps.toLocaleString():'No data'],
-  ['daylight','sunny','#F4A83A','Daylight',(daylight||0)/goals.daylight,daylight!==null?Math.round(daylight)+' min':dash,daylight!==null?'Goal '+goals.daylight+' min':'No data']];
+  ['sleep','bed','#6C63E0',tr('stressDashboard.sleep'),(sleep||0)/goals.sleep,sl?sl.h+' h '+sl.m+' m':dash,sleep!==null?tr('stressDashboard.percentOfGoal', { percent: Math.round(sleep/goals.sleep*100) }):tr('stressDashboard.noData')],
+  ['fitness','flame','#F2685A',tr('stressDashboard.move'),(move||0)/goals.move,move!==null?Math.round(move)+' cal':dash,move!==null?tr('stressDashboard.goalValue', { goal: goals.move }):tr('stressDashboard.noData')],
+  ['steps','footsteps','#34B37E',tr('stressDashboard.steps'),(steps||0)/goals.steps,steps!==null?Math.round(steps).toLocaleString():dash,steps!==null?tr('stressDashboard.goalValue', { goal: goals.steps.toLocaleString() }):tr('stressDashboard.noData')],
+  ['daylight','sunny','#F4A83A',tr('stressDashboard.daylight'),(daylight||0)/goals.daylight,daylight!==null?Math.round(daylight)+' min':dash,daylight!==null?tr('stressDashboard.goalMinutes', { goal: goals.daylight }):tr('stressDashboard.noData')]];
  const hrv=latestValue(stressReadings,'hrv'),rest=latestValue(readings,'resting_heart_rate');
  const lastSleep=stressReadings.find(r=>r.metric==='sleep_minutes'&&Date.now()-new Date(r.recorded_at).getTime()<36*3600000)?.value??null;
  const energy=energyScore({sleepMinutes:lastSleep,stress:today?.score??null,activeKcal:todayValue(stressReadings,'active_energy_kcal')});
  const minis:[any,string,string,string,string][]=[
   ['pulse','#8A6FE8','HRV',hrv!==null?String(Math.round(hrv)):'—',hrv!==null?'ms':''],
-  ['heart','#EE6F86','Resting heart',rest!==null?String(Math.round(rest)):'—',rest!==null?'bpm':''],
-  ['battery-charging','#34B37E','Energy',energy!==null?String(energy):'—',energy!==null?'/ 100':'']];
+  ['heart','#EE6F86',tr('stressDashboard.restingHeart'),rest!==null?String(Math.round(rest)):'—',rest!==null?'bpm':''],
+  ['battery-charging','#34B37E',tr('stressDashboard.energy'),energy!==null?String(energy):'—',energy!==null?'/ 100':'']];
  const hrvV=day===0?hrv:dayValue(stressReadings,'hrv',date),restV=day===0?rest:dayValue(readings,'resting_heart_rate',date);
  const weekRange=(m:Metric,v:number|null)=>{if(v===null)return null;const xs=readings.filter(r=>r.metric===m&&Date.now()-Date.parse(r.recorded_at)<7*864e5).map(r=>r.value);if(xs.length<3)return null;const lo=Math.min(...xs),hi=Math.max(...xs);return hi>lo?(v-lo)/(hi-lo):0.5};
  const short=(n:number)=>n>=10000?Math.round(n/1000)+'k':n>=1000?(n/1000).toFixed(1)+'k':String(Math.round(n));
  const bars:BodyBarProps[]=[
-  {label:'HRV',unit:'ms',icon:'pulse',color:'#8A6FE8',value:hrvV!==null?String(Math.round(hrvV)):dash,dot:weekRange('hrv',hrvV),note:'past-week range'},
-  {label:'Resting heart',unit:'bpm',icon:'heart',color:'#EE6F86',value:restV!==null?String(Math.round(restV)):dash,dot:weekRange('resting_heart_rate',restV),note:'past-week range'},
-  {label:'Steps',unit:'steps',icon:'footsteps',color:'#34B37E',value:steps!==null?short(steps):dash,fill:steps!==null?steps/goals.steps:null,note:'of goal',kind:'steps'},
-  {label:'Daylight',unit:'min',icon:'sunny',color:'#F4A83A',value:daylight!==null?String(Math.round(daylight)):dash,fill:daylight!==null?daylight/goals.daylight:null,note:'of goal',kind:'daylight'},
-  {label:'Energy',unit:'energy',icon:'battery-charging',color:'#4FA9E8',value:day===0&&energy!==null?String(energy):dash,fill:day===0&&energy!==null?energy/100:null,note:'energy'}];
+  {label:'HRV',unit:'ms',icon:'pulse',color:'#8A6FE8',value:hrvV!==null?String(Math.round(hrvV)):dash,dot:weekRange('hrv',hrvV),note:tr('stressDashboard.pastWeekRange')},
+  {label:tr('stressDashboard.restingHeart'),unit:'bpm',icon:'heart',color:'#EE6F86',value:restV!==null?String(Math.round(restV)):dash,dot:weekRange('resting_heart_rate',restV),note:tr('stressDashboard.pastWeekRange')},
+  {label:tr('stressDashboard.steps'),unit:'steps',icon:'footsteps',color:'#34B37E',value:steps!==null?short(steps):dash,fill:steps!==null?steps/goals.steps:null,note:tr('stressDashboard.ofGoal'),kind:'steps'},
+  {label:tr('stressDashboard.daylight'),unit:'min',icon:'sunny',color:'#F4A83A',value:daylight!==null?String(Math.round(daylight)):dash,fill:daylight!==null?daylight/goals.daylight:null,note:tr('stressDashboard.ofGoal'),kind:'daylight'},
+  {label:tr('stressDashboard.energy'),unit:'energy',icon:'battery-charging',color:'#4FA9E8',value:day===0&&energy!==null?String(energy):dash,fill:day===0&&energy!==null?energy/100:null,note:'energy'}];
  return <View style={[st.card,{gap:14}]}>
   <HealthDetail kind={open} initialDay={date} readings={readings} onClose={()=>setOpen(null)} onAskAI={()=>onChat?.()} onBreathing={onMindfulness}/>
   <View style={{flexDirection:'row',justifyContent:'space-between'}}>
    {bars.map((b,i)=><BodyBar key={b.label} {...b} order={i} onPress={b.kind?()=>setOpen(b.kind!):undefined}/>)}
   </View>
   <View style={{flexDirection:'row',gap:8}}>
-   <TouchableOpacity accessibilityRole="button" onPress={()=>setOpen('mindfulness')} style={[st.pill,{flex:1}]}><Ionicons name="flower" size={16} color="#4FA9E8"/><Text style={[st.pillTitle,{fontSize:13,color:SW.ink}]}>Mindful {Math.round(mindful)} min</Text></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" onPress={()=>setOpen('mindfulness')} style={[st.pill,{flex:1}]}><Ionicons name="flower" size={16} color="#4FA9E8"/><Text style={[st.pillTitle,{fontSize:13,color:SW.ink}]}>{tr('stressDashboard.mindfulMinutes', { minutes: Math.round(mindful) })}</Text></TouchableOpacity>
    <TouchableOpacity accessibilityRole="button" onPress={()=>setOpen('noise')} style={[st.pill,{flex:1}]}><Ionicons name="ear" size={16} color="#E58A6C"/><Text style={[st.pillTitle,{fontSize:13,color:SW.ink}]} numberOfLines={1}>Noise {noise!==null?noiseLabel(noise):dash}</Text></TouchableOpacity>
   </View>
  </View>;
@@ -294,8 +295,8 @@ export function StressTrendCard({period}:{period:'Day'|'Week'|'Month'|'Year'}){
  const dist=levelDistribution(inRange);
  const avg=inRange.length?Math.round(median(inRange.map(p=>p.score))!):null;
  return <Card>
-  <View style={st.cardTop}><Text style={st.cardTitle}>Stress Trend</Text>{avg!==null?<Text style={[st.pillTitle,{color:STRESS_LEVELS[levelFor(avg)].color}]}>{STRESS_LEVELS[levelFor(avg)].label} · {avg}</Text>:null}</View>
-  <Text style={st.muted}>{loading?'Loading…':inRange.length?`${inRange.length} scored HRV readings. Higher bars mean more stress compared with your own baseline.`:'Stress scores appear once your baseline is ready (about 3 days of Apple Watch HRV).'}</Text>
+  <View style={st.cardTop}><Text style={st.cardTitle}>{tr('stressDashboard.stressTrend')}</Text>{avg!==null?<Text style={[st.pillTitle,{color:STRESS_LEVELS[levelFor(avg)].color}]}>{STRESS_LEVELS[levelFor(avg)].label} · {avg}</Text>:null}</View>
+  <Text style={st.muted}>{loading?tr('stressDashboard.loading'):inRange.length?inRange.length===1?tr('stressDashboard.scoredHrvReading', { count: inRange.length }):tr('stressDashboard.scoredHrvReadings', { count: inRange.length }):tr('stressDashboard.baselineNotReady')}</Text>
   <View style={{flexDirection:'row',alignItems:'flex-end',height:120,gap:4}}>{buckets.map((b,i)=><View key={i} style={{flex:1,alignItems:'center',gap:5,justifyContent:'flex-end',height:120}}>
    <View style={{width:'62%',minWidth:6,height:b.score===null?5:Math.max(8,b.score),borderRadius:8,backgroundColor:b.score===null?SW.line:STRESS_LEVELS[levelFor(b.score)].color}}/>
    <Text style={st.axisText}>{b.label}</Text></View>)}</View>
@@ -317,8 +318,8 @@ export function EnergyCard(){
   <Ring progress={(score??0)/100} color={color} size={78} stroke={9}><Ionicons name="battery-charging" size={24} color={color}/></Ring>
   <View style={{flex:1,gap:4}}>
    <Text style={st.cardTitle}>Energy {score!==null?<Text style={{color}}>{score}</Text>:null}</Text>
-   <Text style={[st.pillTitle,{color}]}>{score!==null?energyLabel(score):'Waiting for sleep or HRV'}</Text>
-   <Text style={st.muted}>Based on last night's sleep{sleep!==null?` (${hm(sleep)})`:''}, today's stress{today?` (${today.score})`:''} and active calories{kcal!==null?` (${Math.round(kcal)})`:''}.</Text>
+   <Text style={[st.pillTitle,{color}]}>{score!==null?energyLabel(score):tr('stressDashboard.waitingForSleepOrHrv')}</Text>
+   <Text style={st.muted}>{tr('stressDashboard.energyScoreDesc', { sleep: sleep!==null?` (${hm(sleep)})`:'', stress: today?` (${today.score})`:'', kcal: kcal!==null?` (${Math.round(kcal)})`:'' })}</Text>
   </View>
  </Card>;
 }
@@ -346,12 +347,12 @@ const st=StyleSheet.create({
 });
 
 type HKey='hrv'|'sleep'|'heart'|'mood';
-const HMETA:Record<HKey,{pill:string;title:string;unit:string;color:string;metric?:Metric;up:'good'|'bad'|null}>={
- hrv:{pill:'HRV',title:'Heart rate variability',unit:'ms',color:'#8A6FE8',metric:'hrv',up:'good'},
- sleep:{pill:'Sleep',title:'Sleep',unit:'',color:'#6C63E0',metric:'sleep_minutes',up:'good'},
- heart:{pill:'Heart',title:'Resting heart rate',unit:'bpm',color:'#EE6F86',metric:'resting_heart_rate',up:'bad'},
- mood:{pill:'Mood',title:'Mood check-ins',unit:'check-ins',color:'#E3A426',up:null}};
-const HRANGE:[string,7|14|30,string][]=[['W',7,'LAST WEEK'],['2W',14,'LAST 2 WEEKS'],['M',30,'LAST MONTH']];
+const HMETA=():Record<HKey,{pill:string;title:string;unit:string;color:string;metric?:Metric;up:'good'|'bad'|null}>=>({
+ hrv:{pill:'HRV',title:tr('stressDashboard.heartRateVariability'),unit:'ms',color:'#8A6FE8',metric:'hrv',up:'good'},
+ sleep:{pill:tr('stressDashboard.sleep'),title:tr('stressDashboard.sleep'),unit:'',color:'#6C63E0',metric:'sleep_minutes',up:'good'},
+ heart:{pill:tr('stressDashboard.heart'),title:tr('stressDashboard.restingHeartRate'),unit:'bpm',color:'#EE6F86',metric:'resting_heart_rate',up:'bad'},
+ mood:{pill:tr('common.mood'),title:tr('stressDashboard.moodCheckIns'),unit:tr('stressDashboard.checkInsUnit'),color:'#E3A426',up:null}});
+const HRANGE=():[string,7|14|30,string][]=>([['W',7,tr('stressDashboard.lastWeekUpper')],['2W',14,tr('stressDashboard.last2WeeksUpper')],['M',30,tr('stressDashboard.lastMonthUpper')]]);
 const INK='#25145C',MUTE='#8A7FA3';
 const shortDate=(d:Date)=>d.toLocaleDateString(undefined,{month:'short',day:'numeric'});
 // Slides an over-wide single line left to reveal its end, pauses, then slides back.
@@ -376,7 +377,7 @@ export function HealthOverview({onTrends,trendsOpen,onPermissions}:{onTrends:()=
  const [moods,setMoods]=useState<{mood:string;occurred_at:string}[]>([]);
  useEffect(()=>{let live=true;(async()=>{const {data:{user}}=await supabase.auth.getUser();if(!user)return;const since=new Date();since.setDate(since.getDate()-31);
   const {data}=await supabase.from('wellness_journal').select('mood,occurred_at').eq('user_id',user.id).not('mood','is',null).gte('occurred_at',since.toISOString()).order('occurred_at',{ascending:false});if(live)setMoods((data||[]) as any)})();return()=>{live=false}},[]);
- const m=HMETA[k],base=noon(new Date());
+ const m=HMETA()[k],base=noon(new Date());
  const valueFor=(d:Date):number|null=>{
   if(k==='mood'){const n=moods.filter(x=>sameDay(new Date(x.occurred_at),d)).length;return n||null}
   if(k==='hrv'){const xs=readings.filter(r=>r.metric==='hrv'&&sameDay(new Date(r.recorded_at),d)).map(r=>r.value);return xs.length?median(xs):null}
@@ -396,29 +397,29 @@ export function HealthOverview({onTrends,trendsOpen,onPermissions}:{onTrends:()=
  const energy=energyScore({sleepMinutes:lastSleep,stress:today?.score??null,activeKcal:todayValue(readings,'active_energy_kcal')});
  const sl=lastSleep!=null?formatMinutes(lastSleep):null;
  const rings:[string,any,string,number,string,HKey|null][]=[
-  ['Resting heart','heart','#EE6F86',rest!=null?1:0,rest!=null?Math.round(rest)+' bpm':'—','heart'],
-  ['Sleep','bed','#6C63E0',(lastSleep||0)/goals.sleep,sl?sl.h+'h '+sl.m+'m':'—','sleep'],
-  ['Energy','battery-charging','#34B37E',(energy||0)/100,energy!=null?String(energy):'—',null]];
+  [tr('stressDashboard.restingHeart'),'heart','#EE6F86',rest!=null?1:0,rest!=null?Math.round(rest)+' bpm':'—','heart'],
+  [tr('stressDashboard.sleep'),'bed','#6C63E0',(lastSleep||0)/goals.sleep,sl?sl.h+'h '+sl.m+'m':'—','sleep'],
+  [tr('stressDashboard.energy'),'battery-charging','#34B37E',(energy||0)/100,energy!=null?String(energy):'—',null]];
  const week=(()=>{const d=new Date(base);const back=(d.getDay()+6)%7;return Array.from({length:7},(_,i)=>addDays(d,i-back))})();
- async function sync(){setSyncing(true);try{await syncNativeHealth();await reload()}catch{Alert.alert('Health sync unavailable','Could not read your Health data. Please check permissions in the Health app.')}finally{setSyncing(false)}}
+ async function sync(){setSyncing(true);try{await syncNativeHealth();await reload()}catch{Alert.alert(tr('stressDashboard.healthSyncUnavailableTitle'),tr('stressDashboard.healthSyncUnavailableBody'))}finally{setSyncing(false)}}
  const pick=(x:HKey)=>{setSel(null);setK(x)};
  return <View style={{gap:14}}>
-  <View style={{flexDirection:'row',gap:8}}>{(Object.keys(HMETA) as HKey[]).map(x=>{const on=x===k;return <TouchableOpacity key={x} accessibilityRole="tab" accessibilityState={{selected:on}} onPress={()=>pick(x)} style={[ho.pill,on&&ho.pillOn]}><Text style={[ho.pillText,on&&{color:'#fff'}]}>{HMETA[x].pill}</Text></TouchableOpacity>})}</View>
+  <View style={{flexDirection:'row',gap:8}}>{(Object.keys(HMETA()) as HKey[]).map(x=>{const on=x===k;return <TouchableOpacity key={x} accessibilityRole="tab" accessibilityState={{selected:on}} onPress={()=>pick(x)} style={[ho.pill,on&&ho.pillOn]}><Text style={[ho.pillText,on&&{color:'#fff'}]}>{HMETA()[x].pill}</Text></TouchableOpacity>})}</View>
   <View style={ho.card}>
-   <Text style={ho.eyebrow}>{HRANGE.find(r=>r[1]===days)![2]} · {k==='mood'?'MOODPALS':'HEALTH'}</Text>
+   <Text style={ho.eyebrow}>{HRANGE().find(r=>r[1]===days)![2]} · {k==='mood'?'MOODPALS':'HEALTH'}</Text>
    <Text style={ho.title}>{m.title}</Text>
    <View style={{flexDirection:'row',alignItems:'center',gap:10}}>
     <Text style={ho.big}>{shownI>=0?fmt(vals[shownI]!):'—'}<Text style={ho.unit}>{shownI>=0&&m.unit?' '+m.unit:''}</Text></Text>
     {pct!=null?<View style={[ho.delta,{backgroundColor:pct===0?'#EFEDF4':good?'#E3F4EA':'#FDEBDD'}]}><Text style={[ho.deltaText,{color:pct===0?MUTE:good?'#2E9E6A':'#C2410C'}]}>{pct>0?'▲ ':pct<0?'▼ ':''}{Math.abs(pct)}% vs last week</Text></View>:null}
     <View style={{flex:1}}/>
-    <View style={ho.seg}>{HRANGE.map(([l,n])=>{const lock=n===30&&!isPlus,on=days===n;return <TouchableOpacity key={l} accessibilityLabel={l+(lock?', MoodPals Plus':'')} onPress={()=>lock?showPaywall('trends'):(setSel(null),setDays(n))} style={[ho.segItem,on&&ho.segOn]}>{lock?<Ionicons name="lock-closed" size={9} color={MUTE}/>:null}<Text style={[ho.segText,on&&{color:INK}]}>{l}</Text></TouchableOpacity>})}</View>
+    <View style={ho.seg}>{HRANGE().map(([l,n])=>{const lock=n===30&&!isPlus,on=days===n;return <TouchableOpacity key={l} accessibilityLabel={l+(lock?tr('stressDashboard.plusLockedSuffix'):'')} onPress={()=>lock?showPaywall('trends'):(setSel(null),setDays(n))} style={[ho.segItem,on&&ho.segOn]}>{lock?<Ionicons name="lock-closed" size={9} color={MUTE}/>:null}<Text style={[ho.segText,on&&{color:INK}]}>{l}</Text></TouchableOpacity>})}</View>
    </View>
    <View onLayout={onLayout} style={[ho.chart,{height:H+16}]}>
-    <View style={{flexDirection:'row',alignItems:'flex-end',height:H}}>{vals.map((v,i)=><TouchableOpacity key={i} disabled={v==null} accessibilityLabel={shortDate(dayList[i])+(v!=null?', '+fmt(v)+' '+m.unit:', no data')} onPress={()=>setSel(i===sel?null:i)} style={{flex:1,height:H,justifyContent:'flex-end',paddingHorizontal:days>14?1.5:3}}>
+    <View style={{flexDirection:'row',alignItems:'flex-end',height:H}}>{vals.map((v,i)=><TouchableOpacity key={i} disabled={v==null} accessibilityLabel={shortDate(dayList[i])+(v!=null?tr('stressDashboard.chartValueA11y', { value: fmt(v), unit: m.unit }):tr('stressDashboard.chartNoDataA11y'))} onPress={()=>setSel(i===sel?null:i)} style={{flex:1,height:H,justifyContent:'flex-end',paddingHorizontal:days>14?1.5:3}}>
      <View style={{height:v!=null?10+(H-34)*(v/max):5,borderRadius:days>14?3:6,backgroundColor:v==null?'#E9E6F1':i===shownI?m.color:m.color+'55'}}/>
     </TouchableOpacity>)}</View>
     {sel!=null&&vals[sel]!=null?<View pointerEvents="none" style={[ho.tip,{left:Math.max(0,Math.min(width-92,(sel+0.5)*bw-46)),bottom:10+(H-34)*(vals[sel]!/max)+12}]}><Text style={ho.tipValue}>{fmt(vals[sel]!)}{m.unit&&k!=='mood'?' '+m.unit:''}</Text><Text style={ho.tipDate}>{dayList[sel].toLocaleDateString(undefined,{weekday:'short',month:'short',day:'numeric'})}</Text></View>:null}
-    {lastI<0?<View pointerEvents="none" style={[StyleSheet.absoluteFill,{alignItems:'center',justifyContent:'center'}]}><Text style={ho.muted}>{k==='mood'?'No check-ins yet':'No '+m.pill+' readings yet'}</Text></View>:null}
+    {lastI<0?<View pointerEvents="none" style={[StyleSheet.absoluteFill,{alignItems:'center',justifyContent:'center'}]}><Text style={ho.muted}>{k==='mood'?tr('stressDashboard.noCheckInsYet'):tr('stressDashboard.noReadingsYet', { metric: m.pill })}</Text></View>:null}
    </View>
    <View style={{flexDirection:'row',justifyContent:'space-between'}}>{[0,Math.floor((days-1)/2),days-1].map(i=><Text key={i} style={ho.muted}>{shortDate(dayList[i])}</Text>)}</View>
   </View>
@@ -426,16 +427,16 @@ export function HealthOverview({onTrends,trendsOpen,onPermissions}:{onTrends:()=
    <Ring progress={p} color={color} size={72} stroke={8}><Ionicons name={icon} size={22} color={color}/></Ring>
    <Text style={ho.ringValue}>{value}</Text><Text style={ho.muted}>{label}</Text>
   </TouchableOpacity>)}</View>
-  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:4}}><Text style={ho.head} accessibilityRole="header">Mood this week</Text><TouchableOpacity accessibilityRole="button" hitSlop={8} onPress={onTrends}><Text style={ho.link}>{trendsOpen?'Hide trends':'Trends'}</Text></TouchableOpacity></View>
-  <View style={[ho.card,{flexDirection:'row',justifyContent:'space-between',paddingVertical:14}]}>{week.map((d,i)=>{const mood=moods.find(x=>sameDay(new Date(x.occurred_at),d))?.mood;const future=d>base;return <View key={i} style={{alignItems:'center',gap:6,flex:1}} accessible accessibilityLabel={d.toLocaleDateString(undefined,{weekday:'long'})+(mood?', '+mood:', no mood logged')}>
+  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginTop:4}}><Text style={ho.head} accessibilityRole="header">{tr('stressDashboard.moodThisWeek')}</Text><TouchableOpacity accessibilityRole="button" hitSlop={8} onPress={onTrends}><Text style={ho.link}>{trendsOpen?tr('stressDashboard.hideTrends'):tr('stressDashboard.trends')}</Text></TouchableOpacity></View>
+  <View style={[ho.card,{flexDirection:'row',justifyContent:'space-between',paddingVertical:14}]}>{week.map((d,i)=>{const mood=moods.find(x=>sameDay(new Date(x.occurred_at),d))?.mood;const future=d>base;return <View key={i} style={{alignItems:'center',gap:6,flex:1}} accessible accessibilityLabel={d.toLocaleDateString(undefined,{weekday:'long'})+(mood?tr('stressDashboard.dayMoodA11y', { mood }):tr('stressDashboard.dayNoMoodA11y'))}>
    {mood?<MoodMascot mood={mood} size={32}/>:<View style={[ho.noMood,future&&{opacity:.45}]}/>}
    <Text style={[ho.muted,{fontWeight:'800'},future&&{opacity:.5}]}>{'MTWTFSS'[i]}</Text></View>})}</View>
   <View style={[ho.card,{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:12}]}>
    <Ionicons name="heart-circle" size={36} color="#EF6491"/>
-   <View style={{flex:1,gap:2}}><Text style={ho.ringValue}>Health</Text><Text style={ho.muted} numberOfLines={1}>{readings.length?'Last reading '+shortDate(new Date(readings[0].recorded_at))+', '+fmtTime(readings[0].recorded_at):'Not connected yet'}</Text></View>
-   <TouchableOpacity accessibilityRole="button" accessibilityLabel={readings.length?'Sync health readings':'Connect health readings'} disabled={syncing||!healthKitAvailable()} onPress={()=>void sync()} style={[ho.sync,(!healthKitAvailable()||syncing)&&{opacity:.5}]}>{syncing?<ActivityIndicator color="#fff" size="small"/>:readings.length?<Ionicons name="sync" size={18} color="#fff"/>:<Text style={{color:'#fff',fontWeight:'800',fontSize:13}}>Connect</Text>}</TouchableOpacity>
+   <View style={{flex:1,gap:2}}><Text style={ho.ringValue}>{tr('stressDashboard.health')}</Text><Text style={ho.muted} numberOfLines={1}>{readings.length?tr('stressDashboard.lastReadingAt', { date: shortDate(new Date(readings[0].recorded_at)), time: fmtTime(readings[0].recorded_at) }):tr('stressDashboard.notConnectedYet')}</Text></View>
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel={readings.length?tr('stressDashboard.syncHealthReadings'):tr('stressDashboard.connectHealthReadings')} disabled={syncing||!healthKitAvailable()} onPress={()=>void sync()} style={[ho.sync,(!healthKitAvailable()||syncing)&&{opacity:.5}]}>{syncing?<ActivityIndicator color="#fff" size="small"/>:readings.length?<Ionicons name="sync" size={18} color="#fff"/>:<Text style={{color:'#fff',fontWeight:'800',fontSize:13}}>{tr('stressDashboard.connect')}</Text>}</TouchableOpacity>
   </View>
-  <Text style={[ho.muted,{textAlign:'center'}]}>Private to you. Not a medical measurement. <Text accessibilityRole="link" onPress={onPermissions} style={{color:'#8A63D2',fontWeight:'800'}}>Health permissions</Text></Text>
+  <Text style={[ho.muted,{textAlign:'center'}]}>{tr('stressDashboard.privateNotMedical')} <Text accessibilityRole="link" onPress={onPermissions} style={{color:'#8A63D2',fontWeight:'800'}}>{tr('stressDashboard.healthPermissions')}</Text></Text>
  </View>;
 }
 const ho=StyleSheet.create({

@@ -7,6 +7,7 @@ import {createClient,type SupabaseClient} from '@supabase/supabase-js';
 import {APP_THEME as T} from './MoodMascot';
 import {DurationRing} from './FamilyScreenBreak';
 import {pickBreakApps,requestSatelliteAuthorization,satelliteAccessToken,satelliteRecover,satelliteSaveCredentials,satelliteReset,satelliteState,satelliteSync,onBreakState,type SatelliteState} from './modules/watch-link/screenBreak';
+import {t as tr} from './i18n';
 
 const URL='https://hzoauxxpvrgahlavxmvp.supabase.co';
 const KEY='sb_publishable_pPPqosRo1SqwrbW-8MWURA_UxTED6Vs';
@@ -16,7 +17,7 @@ const isPad=Platform.OS==='ios'&&(Platform as any).isPad===true;
 async function pairing(body:Record<string,unknown>,token?:string){
  const res=await fetch(URL+'/functions/v1/watch-pairing',{method:'POST',headers:{'Content-Type':'application/json',apikey:KEY,Authorization:'Bearer '+(token||KEY)},body:JSON.stringify(body)});
  const json=await res.json().catch(()=>({}));
- if(!res.ok)throw new Error(json.error||'Something went wrong. Try again.');
+ if(!res.ok)throw new Error(json.error||tr('satelliteMode.genericError'));
  return json;
 }
 
@@ -46,7 +47,7 @@ function Pair({onPaired,onCancel}:{onPaired:(s:SatelliteState)=>void;onCancel:()
  const installationId=satelliteState()?.installationId||'';
  const start=useCallback(async()=>{
   setError('');setBusy(true);setConfirm(null);
-  try{setLink(await pairing({action:'start',kind:'satellite',installationId,deviceType:isPad?'ipad':'iphone',deviceName:isPad?'Family iPad':'Family iPhone'}))}
+  try{setLink(await pairing({action:'start',kind:'satellite',installationId,deviceType:isPad?'ipad':'iphone',deviceName:isPad?tr('satelliteMode.familyIPad'):tr('satelliteMode.familyIPhone')}))}
   catch(e:any){setError(e.message)}finally{setBusy(false)}
  },[installationId]);
  useEffect(()=>{void start()},[start]);
@@ -58,7 +59,7 @@ function Pair({onPaired,onCancel}:{onPaired:(s:SatelliteState)=>void;onCancel:()
     const r=await pairing({action:'poll',id:link.id,secret:link.secret,installationId});
     if(!active)return;
     if(r.status==='confirm'){
-     setConfirm({name:r.parentName||'A parent',account:r.parentAccount||null});
+     setConfirm({name:r.parentName||tr('satelliteMode.aParent'),account:r.parentAccount||null});
      if(r.expiresAt)setLink(l=>l&&l.expiresAt!==r.expiresAt?{...l,expiresAt:r.expiresAt}:l);
      return;
     }
@@ -67,7 +68,7 @@ function Pair({onPaired,onCancel}:{onPaired:(s:SatelliteState)=>void;onCancel:()
     clearInterval(t);
     const temp=createClient(URL,KEY,{auth:{persistSession:false,autoRefreshToken:false,detectSessionInUrl:false}});
     const {data,error:otp}=await temp.auth.verifyOtp({token_hash:r.tokenHash,type:'magiclink'});
-    if(otp||!data.session)throw new Error('Linking failed. Show a new code and try again.');
+    if(otp||!data.session)throw new Error(tr('satelliteMode.linkFailed'));
     satelliteSaveCredentials({access_token:data.session.access_token,refresh_token:data.session.refresh_token,expires_at:data.session.expires_at});
     await pairing({action:'complete',id:link.id,secret:link.secret},data.session.access_token).catch(()=>null);
     const next=await satelliteSync('paired');
@@ -83,23 +84,23 @@ function Pair({onPaired,onCancel}:{onPaired:(s:SatelliteState)=>void;onCancel:()
  };
  const left=link?Math.max(0,Math.round((Date.parse(link.expiresAt)-now)/1000)):0;
  return <View style={st.stack}>
-  <Text style={st.title}>Link as a Family Device</Text>
-  <Text style={st.sub}>On the parent's iPhone, open MoodPals › Family › Family Devices › Add Device and enter this code.</Text>
+  <Text style={st.title}>{tr('satelliteMode.linkTitle')}</Text>
+  <Text style={st.sub}>{tr('satelliteMode.linkInstructions')}</Text>
   {confirm&&link&&left>0?<View style={st.card}>
    <Text style={st.ready}>Link to {confirm.name}’s family?</Text>
    {confirm.account?<Text style={st.muted}>Account: {confirm.account}</Text>:null}
    <Text style={st.muted}>{confirm.name} entered this device’s code. Approve only if you know them: they will be able to start timers and pause apps on this device.</Text>
-   <TouchableOpacity accessibilityRole="button" style={st.cta} disabled={busy} onPress={()=>void answer(true)}><Text style={st.ctaText}>Approve</Text></TouchableOpacity>
-   <TouchableOpacity accessibilityRole="button" style={st.ghost} disabled={busy} onPress={()=>void answer(false)}><Text style={st.ghostText}>Decline</Text></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" style={st.cta} disabled={busy} onPress={()=>void answer(true)}><Text style={st.ctaText}>{tr('satelliteMode.approve')}</Text></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" style={st.ghost} disabled={busy} onPress={()=>void answer(false)}><Text style={st.ghostText}>{tr('satelliteMode.decline')}</Text></TouchableOpacity>
   </View>:<View style={st.card}>
    {busy&&!link?<ActivityIndicator color={T.primary}/>:link&&left>0?<>
-    <Text style={st.code} accessibilityLabel={'Code '+link.code.split('').join(' ')}>{link.code.slice(0,3)} {link.code.slice(3)}</Text>
+    <Text style={st.code} accessibilityLabel={tr('satelliteMode.codeA11y', { code: link.code.split('').join(' ') })}>{link.code.slice(0,3)} {link.code.slice(3)}</Text>
     <Text style={st.muted}>Expires in {Math.floor(left/60)}:{String(left%60).padStart(2,'0')} · Waiting for the parent…</Text>
-   </>:<Text style={st.muted}>{link?'This code expired.':'Link declined. Show a new code to try again.'}</Text>}
+   </>:<Text style={st.muted}>{link?tr('satelliteMode.codeExpired'):tr('satelliteMode.linkDeclined')}</Text>}
   </View>}
   {error?<Text style={st.error}>{error}</Text>:null}
-  {(!link||left===0||error)?<TouchableOpacity style={st.cta} onPress={()=>void start()} disabled={busy}><Text style={st.ctaText}>Show a new code</Text></TouchableOpacity>:null}
-  <TouchableOpacity style={st.ghost} onPress={onCancel}><Text style={st.ghostText}>Cancel</Text></TouchableOpacity>
+  {(!link||left===0||error)?<TouchableOpacity style={st.cta} onPress={()=>void start()} disabled={busy}><Text style={st.ctaText}>{tr('satelliteMode.showNewCode')}</Text></TouchableOpacity>:null}
+  <TouchableOpacity style={st.ghost} onPress={onCancel}><Text style={st.ghostText}>{tr('common.cancel')}</Text></TouchableOpacity>
  </View>;
 }
 
@@ -107,20 +108,20 @@ function Setup({state,onChange}:{state:SatelliteState;onChange:()=>void}){
  const [error,setError]=useState(''),[busy,setBusy]=useState(false);
  const authorize=async(kind:'child'|'individual')=>{
   setError('');setBusy(true);
-  try{if(!await requestSatelliteAuthorization(kind))setError('Screen Time access wasn’t allowed.')}
-  catch{setError(kind==='child'?'This device isn’t signed in with a child’s Apple Account in Family Sharing. Use “This device” instead.':'Screen Time access wasn’t allowed.')}
+  try{if(!await requestSatelliteAuthorization(kind))setError(tr('satelliteMode.screenTimeDenied'))}
+  catch{setError(kind==='child'?tr('satelliteMode.notChildAccount'):tr('satelliteMode.screenTimeDenied'))}
   finally{setBusy(false);onChange()}
  };
  const choose=async()=>{setError('');await pickBreakApps().catch(()=>null);onChange()};
  return <View style={st.stack}>
-  <Text style={st.title}>{state.deviceName||'Family device'} is linked</Text>
+  <Text style={st.title}>{state.deviceName||tr('satelliteMode.familyDeviceFallback')} is linked</Text>
   {!state.engine.authorized?<>
-   <Text style={st.sub}>A parent sets up Screen Time here. Family Sharing works best: the child can’t turn it off.</Text>
-   <TouchableOpacity style={st.cta} disabled={busy} onPress={()=>void authorize('child')}><Text style={st.ctaText}>Child in Family Sharing</Text></TouchableOpacity>
-   <TouchableOpacity style={st.ghost} disabled={busy} onPress={()=>void authorize('individual')}><Text style={st.ghostText}>This device</Text></TouchableOpacity>
+   <Text style={st.sub}>{tr('satelliteMode.screenTimeSetupSub')}</Text>
+   <TouchableOpacity style={st.cta} disabled={busy} onPress={()=>void authorize('child')}><Text style={st.ctaText}>{tr('satelliteMode.childInFamilySharing')}</Text></TouchableOpacity>
+   <TouchableOpacity style={st.ghost} disabled={busy} onPress={()=>void authorize('individual')}><Text style={st.ghostText}>{tr('satelliteMode.thisDevice')}</Text></TouchableOpacity>
   </>:<>
-   <Text style={st.sub}>Choose the apps MoodPals pauses on this device when screen time ends.</Text>
-   <TouchableOpacity style={st.cta} onPress={()=>void choose()}><Text style={st.ctaText}>Choose apps</Text></TouchableOpacity>
+   <Text style={st.sub}>{tr('satelliteMode.chooseAppsSub')}</Text>
+   <TouchableOpacity style={st.cta} onPress={()=>void choose()}><Text style={st.ctaText}>{tr('satelliteMode.chooseApps')}</Text></TouchableOpacity>
   </>}
   {error?<Text style={st.error}>{error}</Text>:null}
  </View>;
@@ -159,43 +160,43 @@ function Dashboard({state,refresh,onState}:{state:SatelliteState;refresh:(r:stri
  const synced=state.lastSyncAt?Math.round((now/1000-state.lastSyncAt)/60):null;
  if(recovering)return <Recovery onDone={()=>{setRecovering(false);onState(satelliteState()!)}}/>;
  return <View style={st.stack}>
-  <Text style={st.device}>{state.deviceName||'Family device'}</Text>
+  <Text style={st.device}>{state.deviceName||tr('satelliteMode.familyDeviceFallback')}</Text>
   <View style={st.row}>
-   <Status ok={state.online!==false} label={state.online===false?'Offline':'Connected'}/>
-   <Status ok={state.engine.authorized} label={state.engine.authorized?(state.authKind==='child'?'Screen Time · Family Sharing':'Screen Time on'):'Screen Time off'}/>
+   <Status ok={state.online!==false} label={state.online===false?tr('satelliteMode.offline'):tr('common.connected')}/>
+   <Status ok={state.engine.authorized} label={state.engine.authorized?(state.authKind==='child'?tr('satelliteMode.screenTimeFamilySharing'):tr('satelliteMode.screenTimeOn')):tr('satelliteMode.screenTimeOff')}/>
   </View>
-  {state.status==='unlinking'?<Text style={st.muted}>Unlinking…</Text>:null}
+  {state.status==='unlinking'?<Text style={st.muted}>{tr('satelliteMode.unlinking')}</Text>:null}
   {active&&session?<View style={st.center}>
    <Text style={st.child}>{session.childName}</Text>
    <DurationRing minutes={Math.ceil(seconds/60)} onChange={()=>{}} min={0} max={Math.max(1,Math.ceil(session.grantedSeconds/60))} prefix="" />
    <Text style={st.timer}>{Math.floor(seconds/3600)>0?Math.floor(seconds/3600)+':':''}{String(Math.floor(seconds/60)%60).padStart(Math.floor(seconds/3600)>0?2:1,'0')}:{String(seconds%60).padStart(2,'0')} left</Text>
   </View>:<View style={[st.card,st.center]}>
-   <Text style={st.ready}>{restricted?'Time for a break!':'Ready for screen time'}</Text>
-   <Text style={st.muted}>{restricted?'Chosen apps are paused until a parent starts screen time.':'A parent starts screen time from MoodPals.'}</Text>
+   <Text style={st.ready}>{restricted?tr('satelliteMode.timeForBreak'):tr('satelliteMode.readyForScreenTime')}</Text>
+   <Text style={st.muted}>{restricted?tr('satelliteMode.appsPausedMuted'):tr('satelliteMode.parentStartsMuted')}</Text>
   </View>}
-  <Text style={st.muted}>{synced===null?'Not synced yet':synced<1?'Synced just now':'Synced '+synced+' min ago'}</Text>
-  <TouchableOpacity onPress={()=>setRecovering(true)} style={st.linkBtn}><Text style={st.link}>Parent recovery</Text></TouchableOpacity>
+  <Text style={st.muted}>{synced===null?tr('satelliteMode.notSyncedYet'):synced<1?tr('satelliteMode.syncedJustNow'):tr('satelliteMode.syncedMinAgo', { count: synced })}</Text>
+  <TouchableOpacity onPress={()=>setRecovering(true)} style={st.linkBtn}><Text style={st.link}>{tr('satelliteMode.parentRecovery')}</Text></TouchableOpacity>
  </View>;
 }
 
 function Recovery({onDone}:{onDone:()=>void}){
  const [code,setCode]=useState(''),[error,setError]=useState('');
- const submit=()=>{const r=satelliteRecover(code);if(r.ok)onDone();else setError(r.error||'That code doesn’t match.')};
+ const submit=()=>{const r=satelliteRecover(code);if(r.ok)onDone();else setError(r.error||tr('satelliteMode.codeDoesNotMatch'))};
  return <View style={st.stack}>
-  <Text style={st.title}>Parent recovery</Text>
-  <Text style={st.sub}>Enter the recovery code from Family Devices on the parent's iPhone. This unlinks this device and lifts MoodPals pauses.</Text>
-  <TextInput style={st.codeInput} value={code} onChangeText={t=>setCode(t.replace(/\D/g,'').slice(0,6))} keyboardType="number-pad" maxLength={6} accessibilityLabel="Recovery code"/>
+  <Text style={st.title}>{tr('satelliteMode.parentRecovery')}</Text>
+  <Text style={st.sub}>{tr('satelliteMode.parentRecoverySub')}</Text>
+  <TextInput style={st.codeInput} value={code} onChangeText={t=>setCode(t.replace(/\D/g,'').slice(0,6))} keyboardType="number-pad" maxLength={6} accessibilityLabel={tr('satelliteMode.recoveryCode')}/>
   {error?<Text style={st.error}>{error}</Text>:null}
-  <TouchableOpacity style={[st.cta,code.length!==6&&{opacity:.5}]} disabled={code.length!==6} onPress={submit}><Text style={st.ctaText}>Unlink this device</Text></TouchableOpacity>
-  <TouchableOpacity style={st.ghost} onPress={onDone}><Text style={st.ghostText}>Cancel</Text></TouchableOpacity>
+  <TouchableOpacity style={[st.cta,code.length!==6&&{opacity:.5}]} disabled={code.length!==6} onPress={submit}><Text style={st.ctaText}>{tr('satelliteMode.unlinkThisDevice')}</Text></TouchableOpacity>
+  <TouchableOpacity style={st.ghost} onPress={onDone}><Text style={st.ghostText}>{tr('common.cancel')}</Text></TouchableOpacity>
  </View>;
 }
 
 function Unlinked({reason,onDone}:{reason?:string;onDone:()=>void}){
  return <View style={st.stack}>
-  <Text style={st.title}>{reason==='recovered'?'Device unlinked':'This device was unlinked'}</Text>
-  <Text style={st.sub}>MoodPals pauses were removed from this device.</Text>
-  <TouchableOpacity style={st.cta} onPress={onDone}><Text style={st.ctaText}>Done</Text></TouchableOpacity>
+  <Text style={st.title}>{reason==='recovered'?tr('satelliteMode.deviceUnlinked'):tr('satelliteMode.thisDeviceUnlinked')}</Text>
+  <Text style={st.sub}>{tr('satelliteMode.pausesRemoved')}</Text>
+  <TouchableOpacity style={st.cta} onPress={onDone}><Text style={st.ctaText}>{tr('common.done')}</Text></TouchableOpacity>
  </View>;
 }
 
