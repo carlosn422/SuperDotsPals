@@ -45,10 +45,9 @@ export function SideMenu({open,onClose,onPick,isGuest,appleLink,language}:{open:
   <Animated.View style={[StyleSheet.absoluteFill,{backgroundColor:'rgba(30,20,50,.32)',opacity:x}]}>
    <Pressable accessibilityRole="button" accessibilityLabel={t('menu.close')} style={StyleSheet.absoluteFill} onPress={onClose}/>
   </Animated.View>
-  <Animated.View accessibilityViewIsModal style={[m.panel,{width:panel,paddingTop:insets.top+8,transform:[{translateX:x.interpolate({inputRange:[0,1],outputRange:[-panel-20,0]})}]}]}>
+  <Animated.View accessibilityViewIsModal accessibilityLabel={t('menu.title')} style={[m.panel,{width:panel,paddingTop:insets.top+8,transform:[{translateX:x.interpolate({inputRange:[0,1],outputRange:[-panel-20,0]})}]}]}>
    <ScrollView contentContainerStyle={{paddingHorizontal:16,paddingBottom:insets.bottom+24,gap:18}} showsVerticalScrollIndicator={false}>
     <View style={m.head}>
-     <Text style={m.title} accessibilityRole="header">{t('menu.title')}</Text>
      <Pressable accessibilityRole="button" accessibilityLabel={t('menu.close')} hitSlop={8} onPress={onClose} style={m.close}><Ionicons name="close" size={19} color={APP_THEME.ink}/></Pressable>
     </View>
     {isGuest?<View style={m.card}><Row icon="person-circle-outline" color="#9B7BC8" label={t('settings.createAccount')} onPress={()=>pick('account')} last/></View>:<AccountSummary accent={APP_THEME.primary} onPlus={()=>pick('plus')}/>}
@@ -70,8 +69,7 @@ export function SideMenu({open,onClose,onPick,isGuest,appleLink,language}:{open:
 
 const m=StyleSheet.create({
  panel:{position:'absolute',left:0,top:0,bottom:0,backgroundColor:APP_THEME.background,borderTopRightRadius:28,borderBottomRightRadius:28,shadowColor:'#1E1432',shadowOpacity:.18,shadowRadius:24,shadowOffset:{width:6,height:0},elevation:12},
- head:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingTop:4},
- title:{fontSize:28,fontWeight:'900',color:APP_THEME.ink},
+ head:{flexDirection:'row',alignItems:'center',justifyContent:'flex-end',paddingTop:4},
  close:{width:36,height:36,borderRadius:18,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',...CARD_EDGE},
  section:{fontSize:15,fontWeight:'900',color:APP_THEME.ink},
  card:{backgroundColor:'#fff',borderRadius:21,paddingHorizontal:14,...CARD_EDGE},
