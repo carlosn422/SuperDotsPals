@@ -224,11 +224,26 @@ export default function Onboarding({done,editing=false,onCancel}:{done:()=>void;
  const last=i>=steps.length-1;
 
  const body=()=>{switch(step){
-  case 'welcome':return <View style={s.center}>
-   <View style={s.palStage}><SuperdotMascot id="joy" size={190}/></View>
-   <Text style={s.hero}>Little steps.{'\n'}A calmer day.</Text>
-   <Text style={[s.sub,{textAlign:'center'}]}>A few quick questions and MoodPals sets up your goals for you. It takes about a minute.</Text>
-  </View>;
+  case 'welcome':{
+   // What the next screens set up, so it's clear what this flow is before starting.
+   const items:[any,string,string,string][]=editing
+    ?[['sparkles-outline','#9B7BC8','What to work on','Stress, sleep, water, screen time…'],['water-outline','#3D9BE9','Daily targets','Water, sleep, steps and mindful minutes'],['heart-outline',SW.pink,'Apple Health','Heart, sleep and steps'],['notifications-outline','#E3A426','Reminders','A daily check-in']]
+    :[['water-outline','#3D9BE9','Water goal','How much to drink each day'],['phone-portrait-outline',SW.green,'Social media limit','Your daily Screen Time goal'],['heart-outline',SW.pink,'Apple Health','Heart, sleep and steps'],['mic-outline','#9B7BC8','Your pal','Pick a voice to talk to']];
+   return <View style={{gap:16}}>
+    <View style={s.center}>
+     <View style={[s.palStage,{width:140,height:140,borderRadius:70}]}><SuperdotMascot id="joy" size={120}/></View>
+     <Text style={s.hero} accessibilityRole="header">{editing?'Update your goals':"Let's set up your goals"}</Text>
+     <Text style={[s.sub,{textAlign:'center'}]}>{editing?'Change what you want to work on. Your answers update your daily goals.':'A few quick questions. MoodPals uses your answers to set your daily goals.'}</Text>
+    </View>
+    <View style={{gap:8}}>
+     {items.map(([icon,color,label,hint])=><View key={label} style={[s.row,{minHeight:58,paddingVertical:10}]}>
+      <View style={[s.rowIcon,{backgroundColor:color+'22'}]}><Ionicons name={icon} size={20} color={color}/></View>
+      <View style={{flex:1}}><Text style={s.rowLabel}>{label}</Text><Text style={s.hint}>{hint}</Text></View>
+     </View>)}
+    </View>
+    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6}}><Ionicons name="time-outline" size={15} color={SW.muted}/><Text style={s.hint}>About 1 minute</Text></View>
+   </View>;
+  }
   case 'goals':return <>{head('What would you like to improve?','Pick as many as you like.')}
    <View style={s.goalGrid}>{GOALS.map(g=><GoalCard key={g.id} g={g} on={has(g.id)} onPress={()=>setGoals(x=>x.includes(g.id)?x.filter(y=>y!==g.id):[...x,g.id])}/>)}</View></>;
   case 'water':return <>{head('How much water a day?','Turn the dial to set your daily goal.')}
