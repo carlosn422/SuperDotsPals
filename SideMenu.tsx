@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Animated,Modal,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,Linking} from 'react-native';
+import {Animated,Modal,Platform,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,Linking} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {IconTile} from './IconTile';
@@ -30,13 +30,16 @@ export function SideMenu({open,onClose,onPick,isGuest,canSignal,appleLink,langua
  const panel=Math.min(width*0.86,380);
  const x=useRef(new Animated.Value(0)).current;
  const [shown,setShown]=useState(open);
+ // iOS presents one modal at a time, so a pick that opens another sheet waits until this menu is gone.
+ const pending=useRef<MenuKey|null>(null);
+ const flush=()=>{const k=pending.current;pending.current=null;if(k)onPick(k)};
  useEffect(()=>{
   if(open)setShown(true);
   const anim=Animated.timing(x,{toValue:open?1:0,duration:reduce?0:240,useNativeDriver:true});
-  anim.start(({finished})=>{if(finished&&!open)setShown(false)});
+  anim.start(({finished})=>{if(finished&&!open){setShown(false);if(Platform.OS!=='ios')flush()}});
   return()=>anim.stop();
  },[open,reduce]);
- const pick=(k:MenuKey)=>{onClose();onPick(k)};
+ const pick=(k:MenuKey)=>{pending.current=k;onClose()};
  const quick=QUICK.filter(([k])=>k!=='signal'||canSignal);
  const resources:[string,string,string,string|undefined,()=>void][]=[
   ['help-circle-outline','#C98A0B',t('settings.help'),undefined,()=>pick('help')],
@@ -44,7 +47,7 @@ export function SideMenu({open,onClose,onPick,isGuest,canSignal,appleLink,langua
   ['mail-outline','#4A8CFF',t('menu.email'),undefined,()=>void Linking.openURL('mailto:hello@moodpals.com')],
   ['open-outline','#23966A','moodpals.com',undefined,()=>void Linking.openURL('https://moodpals.com')]
  ];
- return <Modal visible={shown} transparent animationType="none" onRequestClose={onClose} statusBarTranslucent>
+ return <Modal visible={shown} transparent animationType="none" onRequestClose={onClose} onDismiss={flush} statusBarTranslucent>
   <Animated.View style={[StyleSheet.absoluteFill,{backgroundColor:'rgba(30,20,50,.32)',opacity:x}]}>
    <Pressable accessibilityRole="button" accessibilityLabel={t('menu.close')} style={StyleSheet.absoluteFill} onPress={onClose}/>
   </Animated.View>
