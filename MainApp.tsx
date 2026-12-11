@@ -9,7 +9,7 @@ import SpiritualReading from './SpiritualReading';
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { BlurView } from 'expo-blur';
 const HAS_BLUR=(()=>{try{const x=(globalThis as any).expo;return !!(x?.modules?.ExpoBlur||x?.getViewConfig?.('ExpoBlur','ExpoBlurView'))}catch{return false}})();
-import { AppState, StatusBar, ScrollView, View, Text, TouchableOpacity, StyleSheet, Platform, Alert, useWindowDimensions, NativeSyntheticEvent, NativeScrollEvent, Animated, Modal, Pressable } from 'react-native';
+import { AppState, StatusBar, ScrollView, View, Text, TouchableOpacity, StyleSheet, Platform, Alert, useWindowDimensions, NativeSyntheticEvent, NativeScrollEvent, Animated, Modal, Pressable, Image } from 'react-native';
 import SwipeSheet from './SwipeSheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {supabase} from './supabase';
@@ -54,7 +54,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {displayMood,manualMoodActive,MANUAL_MOOD_HOLD_MS} from './StressEngine';
 import {SocialHrvScreen,SocialHrvTodayCard} from './SocialHrv';
 import {t,locale,useLang,getLangSetting,LANGUAGES,type StringKey} from './i18n';
-import Svg, { Circle, Ellipse, Line, Path, Rect, Defs, LinearGradient, Stop, Polygon } from 'react-native-svg';
+import Svg, { Circle, Line, Path, Rect, Defs, LinearGradient, Stop, Polygon } from 'react-native-svg';
 
 type Tab = 'Today' | 'Circle' | 'Watches' | 'Actions' | 'Trends' | 'Health' | 'Settings' | 'People' | 'Pal';
 type Period = 'Day' | 'Week' | 'Month' | 'Year';
@@ -441,16 +441,9 @@ const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.conte
 }
 // StressWatch-style Today glyph: a filled dial with one hand pointing to 12.
 // Flat purple MoodPal for mood check-in.
-function CheckinIcon({size=36}:{size?:number}){
- const body='#A27BE8',ink='#3A1F4D',cheek='#F28DB2';
- return <Svg width={size} height={size} viewBox="0 0 40 40">
-  <Ellipse cx={9.2} cy={22} rx={5.2} ry={2.7} transform="rotate(-12 9.2 22)" fill={body}/><Ellipse cx={30.8} cy={22} rx={5.2} ry={2.7} transform="rotate(12 30.8 22)" fill={body}/>
-  <Ellipse cx={16} cy={30.6} rx={2.7} ry={2.5} fill={body}/><Ellipse cx={24} cy={30.6} rx={2.7} ry={2.5} fill={body}/>
-  <Path d="M20 6C26.5 6 29.5 12 29.5 19C29.5 26 25.5 31 20 31C14.5 31 10.5 26 10.5 19C10.5 12 13.5 6 20 6Z" fill={body}/>
-  <Path d="M14.6 16.4Q16.2 14.3 17.8 16.4M22.2 16.4Q23.8 14.3 25.4 16.4" stroke={ink} strokeWidth={1.4} strokeLinecap="round" fill="none"/>
-  <Circle cx={13.7} cy={19.8} r={1.6} fill={cheek} opacity={0.85}/><Circle cx={26.3} cy={19.8} r={1.6} fill={cheek} opacity={0.85}/>
-  <Path d="M16.6 19.2H23.4C23.4 22.6 21.8 24.4 20 24.4C18.2 24.4 16.6 22.6 16.6 19.2Z" fill={ink}/><Path d="M17.9 22.7C18.7 21.7 21.3 21.7 22.1 22.7C21.5 23.9 18.5 23.9 17.9 22.7Z" fill="#F27A8A"/>
- </Svg>;
+const CHECKIN_PAL=require('./assets/icons/checkin-pal.png');
+function CheckinIcon({size=38}:{size?:number}){
+ return <Image source={CHECKIN_PAL} style={{width:size,height:size}} resizeMode="contain" accessibilityIgnoresInvertColors/>;
 }
 function TodayIcon({color}:{color:string}){
  return <View style={{width:24,height:24,alignItems:'center',justifyContent:'center'}}><View style={{width:22,height:22,borderRadius:11,backgroundColor:color,alignItems:'center'}}><View style={{width:3.4,height:8,borderRadius:2,backgroundColor:'#fff',marginTop:4}}/></View></View>;
