@@ -17,6 +17,7 @@ import {healthKitAvailable,syncNativeHealth} from './HealthDataPanel';
 import {configureSocialTrack,getSocialState,socialTrackSupported} from './modules/watch-link/socialTrack';
 import {formatMins} from './SocialHrvInsights';
 import {VoicePalGrid,saveVoicePal,type VoicePalId} from './VoiceFriend';
+import {t as tr,locale,moodLabel} from './i18n';
 export const DOTS=[
  {id:'bloop',name:'Bloop',theme:'grape',color:'#7139E9',light:'#EEE5FF',face:'●',description:'Curious & cuddly'},
  {id:'poppy',name:'Poppy',theme:'coral',color:'#E76B8A',light:'#FFE7EE',face:'✿',description:'Warm & cheerful'},
@@ -92,8 +93,8 @@ export function Dial({value,min,max,step,color,label,format,onChange,onDrag,chil
   </View>
   <Text style={s.dialValue} accessibilityElementsHidden>{format(value)}</Text>
   <View style={{flexDirection:'row',gap:14}}>
-   <TouchableOpacity accessibilityLabel={'Less '+label} onPress={()=>set(value-step)} style={s.stepBtn}><Ionicons name="remove" size={22} color={SW.ink}/></TouchableOpacity>
-   <TouchableOpacity accessibilityLabel={'More '+label} onPress={()=>set(value+step)} style={s.stepBtn}><Ionicons name="add" size={22} color={SW.ink}/></TouchableOpacity>
+   <TouchableOpacity accessibilityLabel={tr('ob.less',{label})} onPress={()=>set(value-step)} style={s.stepBtn}><Ionicons name="remove" size={22} color={SW.ink}/></TouchableOpacity>
+   <TouchableOpacity accessibilityLabel={tr('ob.more',{label})} onPress={()=>set(value+step)} style={s.stepBtn}><Ionicons name="add" size={22} color={SW.ink}/></TouchableOpacity>
   </View>
  </View>;
 }
@@ -107,8 +108,8 @@ function MoodSlider({value,onChange,onDrag}:{value:number|null;onChange:(i:numbe
  const m=value===null?null:MOODS[value];
  return <View style={{alignItems:'center',gap:14}}>
   <View style={s.palStage}>{m?<SuperdotMascot key={m.pal} id={m.pal} size={150}/>:<SuperdotMascot id="calm" size={150} animate={false}/>}</View>
-  <Text style={s.dialValue}>{m?m.mood:'Slide to choose'}</Text>
-  <View onLayout={e=>setW(e.nativeEvent.layout.width)} style={s.moodTrack} accessible accessibilityRole="adjustable" accessibilityLabel="Mood" accessibilityValue={{text:m?m.mood:'None'}} accessibilityActions={[{name:'increment'},{name:'decrement'}]} onAccessibilityAction={e=>{const n=Math.max(0,Math.min(MOODS.length-1,(value??-1)+(e.nativeEvent.actionName==='increment'?1:-1)));onChange(n)}} {...pan.panHandlers}>
+  <Text style={s.dialValue}>{m?moodLabel(m.mood):tr('ob.slide')}</Text>
+  <View onLayout={e=>setW(e.nativeEvent.layout.width)} style={s.moodTrack} accessible accessibilityRole="adjustable" accessibilityLabel={tr('common.mood')} accessibilityValue={{text:m?moodLabel(m.mood):tr('common.none')}} accessibilityActions={[{name:'increment'},{name:'decrement'}]} onAccessibilityAction={e=>{const n=Math.max(0,Math.min(MOODS.length-1,(value??-1)+(e.nativeEvent.actionName==='increment'?1:-1)));onChange(n)}} {...pan.panHandlers}>
    {MOODS.map((x,i)=><View key={x.mood} pointerEvents="none" style={[s.moodDot,value===i&&{backgroundColor:SW.mint,borderColor:SW.green}]}>
     <SuperdotMascot id={x.pal} size={36} animate={false}/>
    </View>)}
@@ -120,9 +121,9 @@ function GoalCard({g,on,onPress}:{g:typeof GOALS[number];on:boolean;onPress:()=>
  const reduce=useReduceMotion();const pop=useRef(new Animated.Value(1)).current;
  const press=()=>{onPress();void Haptics.selectionAsync().catch(()=>{});if(!reduce)Animated.sequence([Animated.timing(pop,{toValue:0.94,duration:90,useNativeDriver:true}),Animated.spring(pop,{toValue:1,friction:4,useNativeDriver:true})]).start()};
  return <Animated.View style={{width:'48%',transform:[{scale:pop}]}}>
-  <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{checked:on}} accessibilityLabel={g.label} onPress={press} style={[s.goal,on&&s.goalOn]}>
+  <TouchableOpacity accessibilityRole="checkbox" accessibilityState={{checked:on}} accessibilityLabel={tr(`ob.goal.${g.id}`)} onPress={press} style={[s.goal,on&&s.goalOn]}>
    <SuperdotMascot key={on?'on':'off'} id={g.pal} size={64} animate={on}/>
-   <Text style={s.goalText}>{g.label}</Text>
+   <Text style={s.goalText}>{tr(`ob.goal.${g.id}`)}</Text>
    <Ionicons name={on?'checkmark-circle':'ellipse-outline'} size={22} color={on?SW.green:'#C9D3D0'} style={{position:'absolute',top:10,right:10}}/>
   </TouchableOpacity>
  </Animated.View>;
@@ -138,7 +139,7 @@ export default function Onboarding({done,editing=false,onCancel}:{done:()=>void;
  const reduce=useReduceMotion();const fade=useRef(new Animated.Value(1)).current;
  useEffect(()=>{if(!editing)return;let active=true;(async()=>{
   try{
-   const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error('Not signed in');
+   const {data:{user}}=await supabase.auth.getUser();if(!user)throw new Error(tr('common.notSignedIn'));
    const [{data:p,error:pe},{data:settings,error:se}]=await Promise.all([
     supabase.from('profiles').select('health_goals,baseline_preferences').eq('id',user.id).single(),
     supabase.from('user_settings').select('daily_reminders_enabled,daily_reminder_hour').eq('user_id',user.id).single()
@@ -149,7 +150,7 @@ export default function Onboarding({done,editing=false,onCancel}:{done:()=>void;
    const g=raw.filter(isGoal),tt={...DEFAULT_TARGETS,...(p?.baseline_preferences||{})};
    setGoals(g);setT(tt);setCheckinReminder(checkin);
    setLoaded({goals:g,t:tt,checkin,hour:Number(settings?.daily_reminder_hour??9),legacy:raw.filter(x=>!isGoal(x))});
-  }catch(e:any){if(active)Alert.alert('Could not load your profile',e?.message||'Please try again.');}
+  }catch(e:any){if(active)Alert.alert(tr('ob.loadError'),e?.message||tr('common.pleaseTryAgain'));}
   finally{if(active)setFetching(false)}
  })();return()=>{active=false}},[editing]);
 
@@ -179,7 +180,7 @@ export default function Onboarding({done,editing=false,onCancel}:{done:()=>void;
  async function finish(){
   setLoading(true);
   try{
-   const {data:{user},error:authError}=await supabase.auth.getUser();if(authError||!user)throw Error('Please sign in again.');
+   const {data:{user},error:authError}=await supabase.auth.getUser();if(authError||!user)throw Error(tr('common.signInAgain'));
    const labels=GOALS.filter(g=>goals.includes(g.id)).map(g=>g.label);
    const profile=editing&&loaded
     ?{health_goals:[...goals,...loaded.legacy],baseline_preferences:t,onboarding_version:4}
@@ -196,12 +197,12 @@ export default function Onboarding({done,editing=false,onCancel}:{done:()=>void;
    await saveVoicePal(voice);
    if(!editing)void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(()=>{});
    done();
-  }catch(e:any){Alert.alert('Could not save',e?.message||'Please try again.');}
+  }catch(e:any){Alert.alert(tr('common.couldNotSave'),e?.message||tr('common.pleaseTryAgain'));}
   finally{setLoading(false);}
  }
  if(fetching)return <View style={[s.root,{justifyContent:'center'}]}><ActivityIndicator color={SW.green}/></View>;
 
- const hours=(v:number)=>v+(v===1?' hour':' hours');
+ const hours=(v:number)=>tr(v===1?'ob.hour':'ob.hours',{n:v});
  const socialPal=(m:number)=>m<=60?'calm':m<=150?'joy':'fear';
  const head=(title:string,sub?:string)=><View style={{gap:6}}><Text style={s.title} accessibilityRole="header">{title}</Text>{sub?<Text style={s.sub}>{sub}</Text>:null}</View>;
  const toggleRow=(label:string,hint:string,on:boolean,set:(v:boolean)=>void,icon:any)=><View style={s.row}>
@@ -209,16 +210,16 @@ export default function Onboarding({done,editing=false,onCancel}:{done:()=>void;
   <View style={{flex:1}}><Text style={s.rowLabel}>{label}</Text><Text style={s.hint}>{hint}</Text></View>
   <Switch value={on} onValueChange={set} trackColor={{true:SW.green,false:'#D7E0DC'}} accessibilityLabel={label}/>
  </View>;
- const planRow=(icon:any,label:string,value:string,to:Step)=><TouchableOpacity key={label} onPress={()=>jump(to)} accessibilityRole="button" accessibilityLabel={`${label}, ${value}. Edit`} style={s.row}>
+ const planRow=(icon:any,label:string,value:string,to:Step)=><TouchableOpacity key={label} onPress={()=>jump(to)} accessibilityRole="button" accessibilityLabel={`${label}, ${value}. ${tr('common.edit')}`} style={s.row}>
   <View style={s.rowIcon}><Ionicons name={icon} size={20} color={SW.green}/></View>
-  <View style={{flex:1}}><Text style={s.hint}>{label}</Text><Text style={s.rowLabel}>{value}</Text></View><Text style={s.edit}>Edit</Text>
+  <View style={{flex:1}}><Text style={s.hint}>{label}</Text><Text style={s.rowLabel}>{value}</Text></View><Text style={s.edit}>{tr('common.edit')}</Text>
  </TouchableOpacity>;
  async function toggleCheckin(on:boolean){
   if(!on){setCheckinReminder(false);return}
   setCheckinReminder(true);
   const p=await Notifications.getPermissionsAsync().catch(()=>null);
   if(p?.granted||(await Notifications.requestPermissionsAsync().catch(()=>null))?.granted)return;
-  setCheckinReminder(false);Alert.alert('Notifications are off','To get a daily check-in, allow notifications for MoodPals in iPhone Settings.');
+  setCheckinReminder(false);Alert.alert(tr('ob.notifOff'),tr('ob.notifOffBody'));
  }
  const has=(g:GoalId)=>goals.includes(g);
  const last=i>=steps.length-1;
@@ -227,13 +228,13 @@ export default function Onboarding({done,editing=false,onCancel}:{done:()=>void;
   case 'welcome':{
    // What the next screens set up, so it's clear what this flow is before starting.
    const items:[any,string,string,string][]=editing
-    ?[['sparkles-outline','#9B7BC8','What to work on','Stress, sleep, water, screen time…'],['water-outline','#3D9BE9','Daily targets','Water, sleep, steps and mindful minutes'],['heart-outline',SW.pink,'Apple Health','Heart, sleep and steps'],['notifications-outline','#E3A426','Reminders','A daily check-in']]
-    :[['water-outline','#3D9BE9','Water goal','How much to drink each day'],['phone-portrait-outline',SW.green,'Social media limit','Your daily Screen Time goal'],['heart-outline',SW.pink,'Apple Health','Heart, sleep and steps'],['mic-outline','#9B7BC8','Your pal','Pick a voice to talk to']];
+    ?[['sparkles-outline','#9B7BC8',tr('ob.w.work'),tr('ob.w.workSub')],['water-outline','#3D9BE9',tr('ob.w.targets'),tr('ob.w.targetsSub')],['heart-outline',SW.pink,tr('settings.appleHealth'),tr('ob.w.healthSub')],['notifications-outline','#E3A426',tr('ob.reminders'),tr('ob.w.remindersSub')]]
+    :[['water-outline','#3D9BE9',tr('ob.waterGoal'),tr('ob.w.waterSub')],['phone-portrait-outline',SW.green,tr('ob.w.social'),tr('ob.w.socialSub')],['heart-outline',SW.pink,tr('settings.appleHealth'),tr('ob.w.healthSub')],['mic-outline','#9B7BC8',tr('ob.w.pal'),tr('ob.w.palSub')]];
    return <View style={{gap:16}}>
     <View style={s.center}>
      <View style={[s.palStage,{width:140,height:140,borderRadius:70}]}><SuperdotMascot id="joy" size={120}/></View>
-     <Text style={s.hero} accessibilityRole="header">{editing?'Update your goals':"Let's set up your goals"}</Text>
-     <Text style={[s.sub,{textAlign:'center'}]}>{editing?'Change what you want to work on. Your answers update your daily goals.':'A few quick questions. MoodPals uses your answers to set your daily goals.'}</Text>
+     <Text style={s.hero} accessibilityRole="header">{editing?tr('ob.updateGoals'):tr('ob.setupGoals')}</Text>
+     <Text style={[s.sub,{textAlign:'center'}]}>{editing?tr('ob.updateSub'):tr('ob.setupSub')}</Text>
     </View>
     <View style={{gap:8}}>
      {items.map(([icon,color,label,hint])=><View key={label} style={[s.row,{minHeight:58,paddingVertical:10}]}>
@@ -241,71 +242,71 @@ export default function Onboarding({done,editing=false,onCancel}:{done:()=>void;
       <View style={{flex:1}}><Text style={s.rowLabel}>{label}</Text><Text style={s.hint}>{hint}</Text></View>
      </View>)}
     </View>
-    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6}}><Ionicons name="time-outline" size={15} color={SW.muted}/><Text style={s.hint}>About 1 minute</Text></View>
+    <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6}}><Ionicons name="time-outline" size={15} color={SW.muted}/><Text style={s.hint}>{tr('ob.aboutMinute')}</Text></View>
    </View>;
   }
-  case 'goals':return <>{head('What would you like to improve?','Pick as many as you like.')}
+  case 'goals':return <>{head(tr('ob.goalsQ'),tr('ob.goalsSub'))}
    <View style={s.goalGrid}>{GOALS.map(g=><GoalCard key={g.id} g={g} on={has(g.id)} onPress={()=>setGoals(x=>x.includes(g.id)?x.filter(y=>y!==g.id):[...x,g.id])}/>)}</View></>;
-  case 'water':return <>{head('How much water a day?','Turn the dial to set your daily goal.')}
-   <Dial value={t.water} min={4} max={16} step={1} color="#3D9BE9" label="Water goal" format={v=>`${v} cups · ${v*8} oz`} onChange={setTarget('water')} onDrag={setDragging}>
+  case 'water':return <>{head(tr('ob.waterQ'),tr('ob.waterSub'))}
+   <Dial value={t.water} min={4} max={16} step={1} color="#3D9BE9" label={tr('ob.waterGoal')} format={v=>tr('ob.cupsOz',{n:v,oz:v*8})} onChange={setTarget('water')} onDrag={setDragging}>
     <View style={{transform:[{scale:0.66}]}}><Fill kind="water" progress={t.water/16} color="#3D9BE9" duration={reduce?0:220}/></View>
    </Dial>
-   <Text style={[s.hint,{textAlign:'center'}]}>Your own water goal is part of MoodPals Plus. Free uses 64 oz (8 cups).</Text></>;
-  case 'socialNow':return <>{head('How much time on social media now?','A rough guess is fine.')}
-   <Dial value={t.social_now} min={15} max={480} step={15} color={SW.hr} label="Social media time now" format={v=>formatMins(v)+' a day'} onChange={setTarget('social_now')} onDrag={setDragging}>
+   <Text style={[s.hint,{textAlign:'center'}]}>{tr('ob.waterPlus')}</Text></>;
+  case 'socialNow':return <>{head(tr('ob.socialNowQ'),tr('ob.socialNowSub'))}
+   <Dial value={t.social_now} min={15} max={480} step={15} color={SW.hr} label={tr('ob.socialNowLabel')} format={v=>tr('ob.perDay',{v:formatMins(v)})} onChange={setTarget('social_now')} onDrag={setDragging}>
     <SuperdotMascot key={socialPal(t.social_now)} id={socialPal(t.social_now)} size={120}/>
    </Dial></>;
-  case 'socialGoal':return <>{head('Your daily social media goal','This becomes your Screen Time daily limit.')}
-   <Dial value={t.social_goal} min={15} max={240} step={15} color={SW.green} label="Social media goal" format={v=>formatMins(v)+' a day'} onChange={setTarget('social_goal')} onDrag={setDragging}>
+  case 'socialGoal':return <>{head(tr('ob.socialGoalQ'),tr('ob.socialGoalSub'))}
+   <Dial value={t.social_goal} min={15} max={240} step={15} color={SW.green} label={tr('ob.socialGoalLabel')} format={v=>tr('ob.perDay',{v:formatMins(v)})} onChange={setTarget('social_goal')} onDrag={setDragging}>
     <SuperdotMascot key={socialPal(t.social_goal)} id={socialPal(t.social_goal)} size={120}/>
    </Dial>
-   {t.social_goal<t.social_now?<Text style={[s.sub,{textAlign:'center'}]}>That's {formatMins(t.social_now-t.social_goal)} a day back for you.</Text>:null}</>;
-  case 'sleep':return <>{head('How much sleep do you want?','Turn the dial to set your sleep goal.')}
-   <Dial value={t.sleep} min={5} max={10} step={0.5} color="#7A6FE0" label="Sleep goal" format={hours} onChange={setTarget('sleep')} onDrag={setDragging}>
+   {t.social_goal<t.social_now?<Text style={[s.sub,{textAlign:'center'}]}>{tr('ob.backForYou',{v:formatMins(t.social_now-t.social_goal)})}</Text>:null}</>;
+  case 'sleep':return <>{head(tr('ob.sleepQ'),tr('ob.sleepSub'))}
+   <Dial value={t.sleep} min={5} max={10} step={0.5} color="#7A6FE0" label={tr('ob.sleepGoal')} format={hours} onChange={setTarget('sleep')} onDrag={setDragging}>
     <SuperdotMascot key={t.sleep>=7?'calm':'tired'} id={t.sleep>=7?'calm':'tired'} size={120}/>
    </Dial></>;
-  case 'move':return <>{head('How many steps a day?','Turn the dial to set your step goal.')}
-   <Dial value={t.steps} min={2000} max={15000} step={500} color="#F08A4B" label="Step goal" format={v=>v.toLocaleString()+' steps'} onChange={setTarget('steps')} onDrag={setDragging}>
+  case 'move':return <>{head(tr('ob.stepsQ'),tr('ob.stepsSub'))}
+   <Dial value={t.steps} min={2000} max={15000} step={500} color="#F08A4B" label={tr('ob.stepGoal')} format={v=>tr('ob.steps',{n:v.toLocaleString(locale())})} onChange={setTarget('steps')} onDrag={setDragging}>
     <SuperdotMascot id="joy" size={120}/>
    </Dial></>;
-  case 'mindful':return <>{head('Minutes to slow down each day','Breathing, meditation or a quiet moment.')}
-   <Dial value={t.mindfulness} min={5} max={30} step={5} color="#4FA9E8" label="Mindful minutes goal" format={v=>v+' min a day'} onChange={setTarget('mindfulness')} onDrag={setDragging}>
+  case 'mindful':return <>{head(tr('ob.mindfulQ'),tr('ob.mindfulSub'))}
+   <Dial value={t.mindfulness} min={5} max={30} step={5} color="#4FA9E8" label={tr('ob.mindfulLabel')} format={v=>tr('ob.minDay',{n:v})} onChange={setTarget('mindfulness')} onDrag={setDragging}>
     <SuperdotMascot id="calm" size={120}/>
    </Dial></>;
-  case 'feeling':return <>{head('How have you been feeling lately?','Slide across the pals. This is your first check-in.')}
+  case 'feeling':return <>{head(tr('ob.feelingQ'),tr('ob.feelingSub'))}
    <MoodSlider value={mood} onChange={setMood} onDrag={setDragging}/></>;
-  case 'voice':return <>{head('Pick your Pal','Talk about your day like you would with a best friend. Tap one to hear them say hi.')}
+  case 'voice':return <>{head(tr('ob.voiceQ'),tr('ob.voiceSub'))}
    <VoicePalGrid value={voice} onPick={setVoice}/>
-   <Text style={s.hint}>Calls are part of MoodPals Plus. You can change your pal any time.</Text></>;
-  case 'health':return <>{head('Connect Apple Health','MoodPals reads your HRV, sleep and steps to show how your body handles stress. Nothing is shared. Tap Continue to choose what to share.')}
+   <Text style={s.hint}>{tr('ob.voicePlus')}</Text></>;
+  case 'health':return <>{head(tr('ob.healthQ'),tr('ob.healthSub'))}
    <View style={s.center}><View style={s.palStage}><SuperdotMascot id="calm" size={150}/></View></View>
-   {healthKitAvailable()?(health==='done'?<View style={[s.secondary,{backgroundColor:SW.mint}]}><Ionicons name="checkmark-circle" size={20} color={SW.green}/><Text style={s.secondaryText}>Connected</Text></View>:null)
-    :<Text style={s.hint}>You can connect Apple Health later from the Health tab on your iPhone.</Text>}
-   <Text style={s.hint}>MoodPals isn't a medical device and doesn't diagnose stress.</Text></>;
-  case 'reminders':return <>{head('Gentle reminders','Turn on what helps. You can change these any time.')}
-   {toggleRow('Daily check-in',editing&&loaded?`A daily nudge at ${loaded.hour>12?loaded.hour-12+' PM':loaded.hour+(loaded.hour===12?' PM':' AM')} to log how you feel.`:'A nudge at 8 PM to log how you feel.',checkinReminder,v=>void toggleCheckin(v),'happy-outline')}
+   {healthKitAvailable()?(health==='done'?<View style={[s.secondary,{backgroundColor:SW.mint}]}><Ionicons name="checkmark-circle" size={20} color={SW.green}/><Text style={s.secondaryText}>{tr('common.connected')}</Text></View>:null)
+    :<Text style={s.hint}>{tr('ob.healthLater')}</Text>}
+   <Text style={s.hint}>{tr('ob.notMedical')}</Text></>;
+  case 'reminders':return <>{head(tr('ob.remindersQ'),tr('ob.remindersSub'))}
+   {toggleRow(tr('ob.dailyCheckin'),editing&&loaded?tr('ob.nudgeAt',{time:loaded.hour>12?loaded.hour-12+' PM':loaded.hour+(loaded.hour===12?' PM':' AM')}):tr('ob.nudge8'),checkinReminder,v=>void toggleCheckin(v),'happy-outline')}
 </>;
-  case 'plan':return <><View style={{flexDirection:'row',alignItems:'center',gap:12}}><View style={s.planPal}><SuperdotMascot id="joy" size={64}/></View><View style={{flex:1}}>{head(editing?'Your goals':'Your plan is ready',editing?'Tap any goal to change it.':'These are now your settings. Tap one to change it.')}</View></View>
+  case 'plan':return <><View style={{flexDirection:'row',alignItems:'center',gap:12}}><View style={s.planPal}><SuperdotMascot id="joy" size={64}/></View><View style={{flex:1}}>{head(editing?tr('ob.yourGoals'):tr('ob.planReady'),editing?tr('ob.tapGoal'):tr('ob.planSub'))}</View></View>
    <View style={{gap:8}}>
-    {has('water')?planRow('water-outline','Water goal',`${t.water} cups (${t.water*8} oz) a day`,'water'):null}
-    {has('social')?planRow('time-outline','Social media now',formatMins(t.social_now)+' a day','socialNow'):null}
-    {has('social')?planRow('phone-portrait-outline','Screen Time daily limit',formatMins(t.social_goal),'socialGoal'):null}
-    {has('sleep')?planRow('moon-outline','Sleep goal',hours(t.sleep),'sleep'):null}
-    {has('move')?planRow('walk-outline','Step goal',t.steps.toLocaleString()+' steps','move'):null}
-    {has('mindful')||has('stress')?planRow('leaf-outline','Mindful minutes',t.mindfulness+' min a day','mindful'):null}
-    {!editing&&mood!==null?planRow('happy-outline','First check-in',MOODS[mood].mood,'feeling'):null}
-    {editing?planRow('notifications-outline','Reminders',checkinReminder?'Daily check-in':'Off','reminders'):null}
-    {!goals.length?planRow('sparkles-outline','Goals','None picked yet','goals'):null}
+    {has('water')?planRow('water-outline',tr('ob.waterGoal'),tr('ob.cupsOzDay',{n:t.water,oz:t.water*8}),'water'):null}
+    {has('social')?planRow('time-outline',tr('ob.socialNow'),tr('ob.perDay',{v:formatMins(t.social_now)}),'socialNow'):null}
+    {has('social')?planRow('phone-portrait-outline',tr('ob.screenLimit'),formatMins(t.social_goal),'socialGoal'):null}
+    {has('sleep')?planRow('moon-outline',tr('ob.sleepGoal'),hours(t.sleep),'sleep'):null}
+    {has('move')?planRow('walk-outline',tr('ob.stepGoal'),tr('ob.steps',{n:t.steps.toLocaleString(locale())}),'move'):null}
+    {has('mindful')||has('stress')?planRow('leaf-outline',tr('ob.mindful'),tr('ob.minDay',{n:t.mindfulness}),'mindful'):null}
+    {!editing&&mood!==null?planRow('happy-outline',tr('ob.firstCheckin'),moodLabel(MOODS[mood].mood),'feeling'):null}
+    {editing?planRow('notifications-outline',tr('ob.reminders'),checkinReminder?tr('ob.dailyCheckin'):tr('common.off'),'reminders'):null}
+    {!goals.length?planRow('sparkles-outline',tr('ob.goals'),tr('ob.noneYet'),'goals'):null}
    </View>
-   {has('social')?<Text style={s.hint}>Your Screen Time limit starts once you choose apps in Screen Time.</Text>:null}</>;
+   {has('social')?<Text style={s.hint}>{tr('ob.screenStarts')}</Text>:null}</>;
  }};
 
  return <View style={s.root}>
   <View style={s.top}>
-   {i>0?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" hitSlop={10} onPress={()=>fromPlan&&step!=='plan'?backToPlan():go(i-1)} style={s.iconBtn}><Ionicons name="chevron-back" size={22} color={SW.ink}/></TouchableOpacity>
-    :editing?<TouchableOpacity hitSlop={10} onPress={onCancel}><Text style={s.link}>Cancel</Text></TouchableOpacity>
-    :<TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to sign in" disabled={loading} hitSlop={10} onPress={()=>{openSignInNext();void supabase.auth.signOut()}}><Text style={s.link}>‹ Log in</Text></TouchableOpacity>}
-   <View style={s.dots} accessibilityLabel={`Step ${i+1} of ${steps.length}`}>{steps.map((x,n)=><View key={x} style={[s.dot,n<=i&&{backgroundColor:SW.green},n===i&&{width:18}]}/>)}</View>
+   {i>0?<TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('common.back')} hitSlop={10} onPress={()=>fromPlan&&step!=='plan'?backToPlan():go(i-1)} style={s.iconBtn}><Ionicons name="chevron-back" size={22} color={SW.ink}/></TouchableOpacity>
+    :editing?<TouchableOpacity hitSlop={10} onPress={onCancel}><Text style={s.link}>{tr('common.cancel')}</Text></TouchableOpacity>
+    :<TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('ob.backSignIn')} disabled={loading} hitSlop={10} onPress={()=>{openSignInNext();void supabase.auth.signOut()}}><Text style={s.link}>{tr('ob.logIn')}</Text></TouchableOpacity>}
+   <View style={s.dots} accessibilityLabel={tr('ob.stepOf',{n:i+1,total:steps.length})}>{steps.map((x,n)=><View key={x} style={[s.dot,n<=i&&{backgroundColor:SW.green},n===i&&{width:18}]}/>)}</View>
    <View style={{width:44}}/>
   </View>
   <ScrollView scrollEnabled={!dragging} contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
@@ -313,9 +314,9 @@ export default function Onboarding({done,editing=false,onCancel}:{done:()=>void;
   </ScrollView>
   <View style={s.footer}>
    <TouchableOpacity accessibilityRole="button" disabled={loading||health==='busy'} onPress={()=>void next()} style={s.primary}>
-    {loading||health==='busy'?<ActivityIndicator color="#fff"/>:<Text style={s.primaryText}>{step==='welcome'?'Get started':last?(editing?'Save changes':'Start MoodPals'):fromPlan?'Done':'Continue'}</Text>}
+    {loading||health==='busy'?<ActivityIndicator color="#fff"/>:<Text style={s.primaryText}>{step==='welcome'?tr('ob.getStarted'):last?(editing?tr('common.saveChanges'):tr('ob.start')):fromPlan?tr('common.done'):tr('common.continue')}</Text>}
    </TouchableOpacity>
-   {!last&&!fromPlan&&step!=='welcome'&&step!=='health'?<TouchableOpacity onPress={()=>go(i+1)} style={{minHeight:40,justifyContent:'center'}}><Text style={s.skip}>Skip</Text></TouchableOpacity>:null}
+   {!last&&!fromPlan&&step!=='welcome'&&step!=='health'?<TouchableOpacity onPress={()=>go(i+1)} style={{minHeight:40,justifyContent:'center'}}><Text style={s.skip}>{tr('common.skip')}</Text></TouchableOpacity>:null}
   </View>
  </View>;
 }

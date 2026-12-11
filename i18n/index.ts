@@ -45,3 +45,5 @@ export function t(key:StringKey,vars?:Record<string,string|number>){
 }
 /** Locale tag for dates and numbers, e.g. toLocaleDateString(locale()). */
 export const locale=()=>lang==='es'?'es-US':'en-US';
+/** Mood names are saved in English; this shows them in the current language. */
+export function moodLabel(mood:string){const k=('mood.'+mood) as StringKey;return k in en?t(k):mood}
