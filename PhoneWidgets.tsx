@@ -92,7 +92,31 @@ function Steps({title,keys,scenes}:{title:StringKey;keys:StringKey[];scenes:(()=
  </View>;
 }
 
-function Guide({onClose}:{onClose:()=>void}){
+// Watch drawings for the Apple Watch tutorial, in the same flat style.
+function WatchScene({children,hand}:{children:React.ReactNode;hand:{left?:number;right?:number;top?:number;bottom?:number}}){
+ return <View style={[g.scene,{height:196}]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+  <View style={[g.band,{top:0}]}/><View style={[g.band,{bottom:0}]}/>
+  <View style={g.watchBody}>{children}</View>
+  <View style={[g.crown,{top:62}]}/><View style={[g.crown,{top:100,height:18,backgroundColor:OL}]}/>
+  <View style={[g.hand,hand]}><MaterialCommunityIcons name="hand-pointing-up" size={46} color={HAND} style={g.handIcon}/></View>
+ </View>;
+}
+const Time=({size=30}:{size?:number})=><Text style={[g.clock,{fontSize:size}]}>10:09</Text>;
+const PalRow=({hot=true}:{hot?:boolean})=><View style={[g.appRow,!hot&&{borderColor:'transparent'},{paddingHorizontal:6,gap:6}]}><Image source={MASCOT_PREVIEW_FRAMES.joy[40]} style={{width:20,height:20}}/><Text style={[g.appText,{fontSize:12}]} numberOfLines={1}>MoodPals</Text></View>;
+const MiniWatch=({hot}:{hot?:boolean})=><View style={[g.miniWatch,hot&&{borderColor:HAND}]}><Text style={{fontSize:9,fontWeight:'800',color:OL}}>10:09</Text></View>;
+const WATCH_SCENES:(()=>React.ReactNode)[][]=[
+ [()=><WatchScene hand={{right:62,top:112}}><Time/><View style={[g.edit,{alignSelf:'center',marginTop:14}]}><Text style={g.editText}>{t('pw.edit')}</Text></View></WatchScene>,
+  ()=><WatchScene hand={{left:84,top:96}}><Text style={g.watchLabel} numberOfLines={1}>{t('ww.compl')}</Text><View style={g.slots}>{[0,1,2].map(i=><View key={i} style={[g.slotDot,i===0&&{borderColor:HAND,borderStyle:'dashed',backgroundColor:'#fff'}]}/>)}</View><Time size={24}/></WatchScene>,
+  ()=><WatchScene hand={{right:76,top:108}}><View style={g.watchList}><PalRow/><View style={g.listBar}/><View style={[g.listBar,{width:'60%'}]}/></View></WatchScene>],
+ [()=><WatchScene hand={{right:70,bottom:8}}><Time size={24}/><View style={g.stackCard}/><View style={[g.stackCard,{marginHorizontal:10,opacity:.6,marginTop:4}]}/><Ionicons name="arrow-up" size={16} color={HAND} style={{alignSelf:'center',marginTop:4}}/></WatchScene>,
+  ()=><WatchScene hand={{left:84,top:70}}><View style={[g.stackCard,{height:62,marginTop:18}]}><View style={g.plus}><Ionicons name="add" size={14} color="#fff"/></View></View><View style={[g.stackCard,{marginHorizontal:10,opacity:.6,marginTop:4}]}/></WatchScene>,
+  ()=><WatchScene hand={{right:64,top:116}}><View style={g.watchList}><PalRow hot={false}/><View style={[g.add,{paddingVertical:6}]}><Text style={g.addText}>{t('pw.done')}</Text></View></View></WatchScene>],
+ [()=><Scene hand={{left:52,top:118}}><View style={g.sheet}><Text style={[g.editText,{fontSize:13}]}>{t('ww.myFaces')}</Text><View style={{flexDirection:'row',gap:10}}><MiniWatch hot/><MiniWatch/><MiniWatch/></View></View></Scene>,
+  ()=><Scene hand={{right:44,top:128}}><View style={g.sheet}><View style={[g.miniWatch,{alignSelf:'center',width:58,height:66}]}><View style={[g.slotDot,{width:18,height:18,borderColor:HAND,borderStyle:'dashed',backgroundColor:'#fff'}]}/><Text style={{fontSize:10,fontWeight:'800',color:OL}}>10:09</Text></View><PalRow/></View></Scene>]
+];
+
+type Section={title:StringKey;keys:StringKey[];scenes:(()=>React.ReactNode)[]};
+function Tutorial({sections,faq,onClose}:{sections:Section[];faq:StringKey[];onClose:()=>void}){
  return <View style={{flex:1,backgroundColor:'#F4F3F7'}}>
   <View style={g.head}>
    <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={8} onPress={onClose} style={({pressed})=>[g.close,pressed&&{opacity:.6}]}><Ionicons name="close" size={26} color={HAND}/></Pressable>
@@ -100,15 +124,21 @@ function Guide({onClose}:{onClose:()=>void}){
    <View style={{width:44}}/>
   </View>
   <ScrollView contentContainerStyle={{paddingHorizontal:16,gap:14,paddingBottom:40}}>
-   <Steps title="pw.homeScreen" keys={HOME} scenes={HOME_SCENES}/>
-   <Steps title="pw.lock" keys={LOCK} scenes={LOCK_SCENES}/>
+   {sections.map(sec=><Steps key={sec.title} {...sec}/>)}
    <View style={g.panel}>
     <Text style={g.title}>{t('ww.faq')}</Text>
-    {(['pw.faq1','pw.plusNote','pw.faq2','pw.faq3'] as StringKey[]).map(k=><View key={k} style={g.stepRow}><View style={[g.num,{width:8,height:8,marginTop:7}]}/><Text style={g.step}>{t(k)}</Text></View>)}
+    {faq.map(k=><View key={k} style={g.stepRow}><View style={[g.num,{width:8,height:8,marginTop:7}]}/><Text style={g.step}>{t(k)}</Text></View>)}
    </View>
   </ScrollView>
  </View>;
 }
+const Guide=({onClose}:{onClose:()=>void})=><Tutorial onClose={onClose} sections={[{title:'pw.homeScreen',keys:HOME,scenes:HOME_SCENES},{title:'pw.lock',keys:LOCK,scenes:LOCK_SCENES}]} faq={['pw.faq1','pw.plusNote','pw.faq2','pw.faq3']}/>;
+/** Apple Watch widgets › How to add: same tutorial style as the iPhone widgets page. */
+export const WatchGuide=({onClose}:{onClose:()=>void})=><Tutorial onClose={onClose} sections={[
+ {title:'ww.face',keys:['ww.face1','ww.face2','ww.face3'],scenes:WATCH_SCENES[0]},
+ {title:'ww.stack',keys:['ww.stack1','ww.stack2','ww.stack3'],scenes:WATCH_SCENES[1]},
+ {title:'ww.phone',keys:['ww.phone1','ww.phone2'],scenes:WATCH_SCENES[2]}
+]} faq={['ww.faq1','ww.faq2','ww.faq3','ww.faq4']}/>;
 
 /** Settings › iPhone widgets: what each MoodPals Home Screen widget looks like, and how to add one. */
 export function PhoneWidgetsPage(){
@@ -140,7 +170,7 @@ const p=StyleSheet.create({
  bottom:{flex:1,alignItems:'center',justifyContent:'flex-end'},
  caption:{fontSize:12,fontWeight:'600',color:'#9A93AE'},
  level:{fontSize:28,fontWeight:'800',letterSpacing:-0.5},
- bigPal:{position:'absolute',width:'76%',height:'76%',left:'12%',bottom:-14},
+ bigPal:{position:'absolute',width:'68%',height:'68%',left:'16%',bottom:6},
  cardHead:{fontSize:13,fontWeight:'700',color:'#6E6A7C'},
  stat:{flexDirection:'row',alignItems:'center',gap:5},
  statText:{fontSize:13,fontWeight:'700',color:GRAY},
@@ -192,5 +222,16 @@ const g=StyleSheet.create({
  clock:{fontSize:44,fontWeight:'800',color:'#fff',textAlign:'center',letterSpacing:-1,textShadowColor:OL,textShadowRadius:6},
  customize:{alignSelf:'center',marginTop:24,backgroundColor:'#fff',borderRadius:14,paddingHorizontal:16,paddingVertical:8},
  slot:{flexDirection:'row',justifyContent:'center',gap:10,marginTop:10,borderWidth:2,borderStyle:'dashed',borderColor:HAND,borderRadius:16,paddingVertical:8,marginHorizontal:12},
- round:{width:30,height:30,borderRadius:15,backgroundColor:'#fff',alignItems:'center',justifyContent:'center'}
+ round:{width:30,height:30,borderRadius:15,backgroundColor:'#fff',alignItems:'center',justifyContent:'center'},
+ band:{position:'absolute',left:83,width:84,height:26,borderRadius:10,backgroundColor:OL,opacity:.55},
+ watchBody:{position:'absolute',top:16,left:50,width:150,height:164,borderWidth:6,borderColor:OL,borderRadius:44,backgroundColor:FILL,padding:12,paddingTop:16,justifyContent:'center'},
+ crown:{position:'absolute',left:197,width:9,height:26,borderRadius:4,backgroundColor:PEACH},
+ watchLabel:{fontSize:10,fontWeight:'800',color:HAND,textAlign:'center'},
+ slots:{flexDirection:'row',justifyContent:'center',gap:8,marginVertical:8},
+ slotDot:{width:24,height:24,borderRadius:12,borderWidth:2,borderColor:'#fff',backgroundColor:'#fff'},
+ watchList:{backgroundColor:'#fff',borderRadius:16,padding:7,gap:7},
+ listBar:{height:8,width:'80%',borderRadius:4,backgroundColor:FILL,marginLeft:6},
+ stackCard:{height:28,borderRadius:12,backgroundColor:'#fff',marginTop:8},
+ plus:{position:'absolute',left:-6,top:-8,width:22,height:22,borderRadius:11,backgroundColor:PEACH,alignItems:'center',justifyContent:'center'},
+ miniWatch:{width:40,height:46,borderRadius:13,borderWidth:2,borderColor:OL,backgroundColor:FILL,alignItems:'center',justifyContent:'center',gap:2}
 });

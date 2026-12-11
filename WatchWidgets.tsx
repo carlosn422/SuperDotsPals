@@ -6,7 +6,7 @@ import {MASCOT_PREVIEW_FRAMES} from './MascotPreviewAssets';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {IconTile} from './IconTile';
 import {APP_THEME,CARD_EDGE} from './MoodMascot';
-import {SheetGrabber} from './CircleComponents';
+import {WatchGuide} from './PhoneWidgets';
 import {t as tr,t,type StringKey} from './i18n';
 
 type Slot='round'|'corner'|'wide'|'inline';
@@ -19,11 +19,6 @@ const GROUPS=():[StringKey,Widget[]][]=>([
  ['ww.groupHabits',[[tr('watchWidgets.waterToday'),'water','#4A9CEB','ww.d.water',ALL],[tr('watchWidgets.caffeineToday'),'cafe','#C48050','ww.d.caffeine',ALL],[tr('watchWidgets.logWater'),'water-outline','#4A9CEB','ww.d.logWater',['round','corner']],[tr('watchWidgets.logCaffeine'),'cafe-outline','#C48050','ww.d.logCaffeine',['round','corner']]]],
  ['ww.groupPeople',[[tr('watchWidgets.circle'),'people','#E88787','ww.d.circle',['round','corner','inline']],[tr('watchWidgets.screenTime'),'timer-outline','#5B8DEF','ww.d.screen',['round','wide','inline']]]]
 ]);
-const STEPS:[StringKey,string,StringKey[]][]=[
- ['ww.face','watch-outline',['ww.face1','ww.face2','ww.face3']],
- ['ww.stack','layers-outline',['ww.stack1','ww.stack2','ww.stack3']],
- ['ww.phone','phone-portrait-outline',['ww.phone1','ww.phone2']]
-];
 
 const CALM=MASCOT_PREVIEW_FRAMES.disgust[0];
 /** A small watch screen showing the widget's round style: the MoodPal for mood widgets, otherwise a ring with its icon. */
@@ -37,29 +32,6 @@ function WatchPreview({icon,color}:{icon:string;color:string}){
    </Svg>
    {icon.startsWith('cafe')?<MugIcon size={19}/>:<Ionicons name={icon as any} size={15} color={color}/>}
   </View>}
- </View>;
-}
-
-function Guide({onClose}:{onClose:()=>void}){
- return <View style={{flex:1,backgroundColor:APP_THEME.background}}>
-  <SheetGrabber/>
-  <View style={w.sheetHead}>
-   <Text style={w.sheetTitle} accessibilityRole="header">{t('ww.howTo')}</Text>
-   <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={8} onPress={onClose} style={w.close}><Ionicons name="close" size={19} color={APP_THEME.ink}/></Pressable>
-  </View>
-  <ScrollView contentContainerStyle={{padding:18,paddingTop:4,gap:14,paddingBottom:40}}>
-   {STEPS.map(([title,icon,steps])=><View key={title} style={w.card}>
-    <View style={{flexDirection:'row',alignItems:'center',gap:10}}><IconTile icon={icon} color={APP_THEME.primary} size={36}/><Text style={w.cardTitle}>{t(title)}</Text></View>
-    {steps.map((k,i)=><View key={k} style={{flexDirection:'row',gap:10,alignItems:'flex-start'}}>
-     <View style={w.num}><Text style={w.numText}>{i+1}</Text></View>
-     <Text style={w.step}>{t(k)}</Text>
-    </View>)}
-   </View>)}
-   <View style={w.card}>
-    <Text style={w.cardTitle}>{t('ww.faq')}</Text>
-    {(['ww.faq1','ww.faq2','ww.faq3','ww.faq4'] as StringKey[]).map(k=><Text key={k} style={w.faq}>• {t(k)}</Text>)}
-   </View>
-  </ScrollView>
  </View>;
 }
 
@@ -83,7 +55,7 @@ export function WatchWidgetsPage({onThemes}:{onThemes:()=>void}){
     </View>
    </View>)}</View>
   </View>)}
-  <Modal visible={guide} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setGuide(false)}><Guide onClose={()=>setGuide(false)}/></Modal>
+  <Modal visible={guide} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setGuide(false)}><WatchGuide onClose={()=>setGuide(false)}/></Modal>
  </View>;
 }
 

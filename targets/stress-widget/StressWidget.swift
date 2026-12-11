@@ -75,10 +75,10 @@ struct StressWidgetView: View {
             // Text stays at the top; the MoodPal sits below it (centered on small), so they never overlap.
             GeometryReader { geo in
                 let medium = family == .systemMedium
-                let art = geo.size.height * (medium ? 1.05 : 0.76)
+                let art = geo.size.height * (medium ? 1.05 : 0.70)
                 ZStack(alignment: .topLeading) {
                     Image(palAsset(snap.level)).resizable().scaledToFit().frame(width: art, height: art)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: medium ? .bottomTrailing : .bottom).offset(x: medium ? 14 : 0, y: 16)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: medium ? .bottomTrailing : .bottom).offset(x: medium ? 14 : 0, y: medium ? 16 : 2)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(caption(snap)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(red: 0.60, green: 0.58, blue: 0.68)).lineLimit(1).minimumScaleFactor(0.7)
