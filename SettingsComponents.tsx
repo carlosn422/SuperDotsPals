@@ -45,6 +45,17 @@ export function SettingsItem({title,subtitle,icon,onPress}:{title:string;subtitl
  const tile=ICON_TILE[icon]??[...title].reduce((n,c)=>n+c.charCodeAt(0),0)%TILE_TINTS.length;
  return <TouchableOpacity onPress={onPress} accessibilityRole="button" style={s.settingRow}><IconTile icon={icon} color={TILE_TINTS[tile][1]} size={46}/><View style={{flex:1,gap:3}}><Text style={s.title}>{title}</Text><Text style={s.subtitle}>{subtitle}</Text></View><Ionicons name="chevron-forward" size={17} color="#AAA4AF"/></TouchableOpacity>;
 }
+// Settings menu: two-column cards with the icon on top, plus full-width rows.
+export function MenuGrid({children}:{children:React.ReactNode}){
+ return <View style={s.menuGrid}>{children}</View>;
+}
+const tileFor=(icon:string,title:string)=>ICON_TILE[icon]??[...title].reduce((n,c)=>n+c.charCodeAt(0),0)%TILE_TINTS.length;
+export function MenuTile({title,icon,onPress}:{title:string;icon:SettingIcon;onPress:()=>void}){
+ return <TouchableOpacity onPress={onPress} accessibilityRole="button" style={[s.settingRow,s.menuTile]}><IconTile icon={icon} color={TILE_TINTS[tileFor(icon,title)][1]} size={38}/><Text style={[s.title,{fontSize:14}]} numberOfLines={2}>{title}</Text></TouchableOpacity>;
+}
+export function MenuRow({title,icon,value,onPress}:{title:string;icon:SettingIcon;value:string;onPress:()=>void}){
+ return <TouchableOpacity onPress={onPress} accessibilityRole="button" accessibilityLabel={title+', '+value} style={s.settingRow}><IconTile icon={icon} color={TILE_TINTS[tileFor(icon,title)][1]} size={38}/><Text style={[s.title,{flex:1,fontSize:14}]}>{title}</Text><Text style={s.subtitle} numberOfLines={1}>{value}</Text><Ionicons name="chevron-forward" size={17} color="#AAA4AF"/></TouchableOpacity>;
+}
 // Settings › Language: Automatic follows the iPhone; picking a language overrides it for the app, the pal and the Watch.
 // One tip per card, same look as the Settings rows.
 export function TipCard({icon,tint,text}:{icon:any;tint:number;text:string}){
@@ -72,5 +83,6 @@ const s=StyleSheet.create({
  gallery:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',gap:10},character:{width:'48%',minHeight:175,borderWidth:2,borderRadius:22,padding:12,alignItems:'center',justifyContent:'center',gap:5,shadowColor:'#302749',shadowOpacity:.04,shadowRadius:8,elevation:1},
  characterName:{fontSize:16,fontWeight:'900',color:'#25145C'},characterDescription:{fontSize:11,color:'#8276A5',textAlign:'center'},selected:{fontSize:11,fontWeight:'800'},
  watchCard:{backgroundColor:'#fff',borderRadius:24,padding:17,gap:13,borderWidth:0,shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5}},watchTop:{flexDirection:'row',alignItems:'center',gap:9},iconBadge:{backgroundColor:'#EDEAF1',width:44,height:44,borderRadius:15,justifyContent:'center',alignItems:'center'},watchMock:{backgroundColor:'#EDE7FD',borderRadius:11,padding:5,alignItems:'center'},separator:{height:1,backgroundColor:'#EEEFF0'},badge:{borderRadius:6,backgroundColor:'#B8C6E7',paddingVertical:3,paddingHorizontal:6},badgeText:{fontSize:11,fontWeight:'800',color:'#fff'},actionRow:{flexDirection:'row',gap:8},watchAction:{flex:1,paddingVertical:13,borderRadius:14,alignItems:'center',justifyContent:'center',flexDirection:'row',gap:5},actionText:{fontSize:11,fontWeight:'800',color:'#382C46'},
+ menuGrid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:10},menuTile:{width:'48.5%',flexDirection:'column',alignItems:'flex-start',gap:10,minHeight:100},
  settingRow:{backgroundColor:'#fff',borderRadius:21,padding:15,flexDirection:'row',alignItems:'center',gap:12,borderWidth:0,shadowColor:'#1E1432',shadowOpacity:0.07,shadowRadius:14,shadowOffset:{width:0,height:5}}
 });
