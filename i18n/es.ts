@@ -171,6 +171,17 @@ export const es:Strings={
  'settings.changeGoals':"Cambia tus metas en Ajustes → Perfil de bienestar.",
  'settings.forgot':"¿Olvidaste tu contraseña? Toca \"Olvidé mi contraseña\" en la pantalla de inicio de sesión.",
  'settings.stuck':"¿Sigues con problemas? Escribe a hello@moodpals.com",
+ // Side menu
+ 'menu.title':"Menú",
+ 'menu.open':"Abrir menú",
+ 'menu.close':"Cerrar menú",
+ 'menu.quick':"Accesos rápidos",
+ 'menu.resources':"Recursos",
+ 'menu.subscription':"Suscripción",
+ 'menu.crisis':"Línea de crisis 988",
+ 'menu.crisisSub':"Llama o escribe, 24/7",
+ 'menu.email':"Escríbenos",
+ 'menu.watchWidgets':"Widgets del reloj",
  // My Pal
  'pal.call':"Llamar",
  'pal.talkVoice':"Habla por voz",

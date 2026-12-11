@@ -31,7 +31,8 @@ import {SignalPicker,SentBubble} from './CircleSignalSheet';
 import {KindnessCelebrationHost,holdCelebrations} from './KindnessRewards';
 import type {SignalId} from './LittleSignalsData';
 import {WellnessToday,WellnessActions,WellnessTrends,WellnessHealth} from './WellnessDesignScreens';
-import {WatchThemesCard,LanguagePicker,TipCard,MenuGrid,MenuTile,MenuRow} from './SettingsComponents';
+import {WatchThemesCard,LanguagePicker,TipCard} from './SettingsComponents';
+import {SideMenu,type MenuKey} from './SideMenu';
 import {APP_THEME,MascotPlayback,CARD_EDGE} from './MoodMascot';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import MoreSheet,{type MoreItem} from './MoreSheet';
@@ -146,6 +147,7 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
  const [tab,setTab]=useState<Tab>('Today');
  const [healthTrends,setHealthTrends]=useState(false);
  const [moreScreen,setMoreScreen]=useState<MorePage|null>(null);
+ const [menuOpen,setMenuOpen]=useState(false);
  const [peopleView,setPeopleView]=useState<'circle'|'family'>('circle');
  const [palView,setPalView]=useState<'chat'|'history'|null>(null),[palVersion,setPalVersion]=useState(0);
  const palScroll=useRef<ScrollView>(null);
@@ -186,6 +188,15 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
  const circleStore=useCircle();
  const circleUnread=circleNewCount(circleStore);
  const appleLink=useAppleLink();
+ useEffect(()=>{if(moreScreen==='Settings'&&settingsPage==='main'){setMoreScreen(null);setMenuOpen(true)}},[moreScreen,settingsPage]);
+ const onMenuPick=(k:MenuKey)=>{
+  if(k==='family')go('Watches');else if(k==='health')go('Health');else if(k==='profile')onEditProfile();
+  else if(k==='apple'){if(appleLink.linked)Alert.alert(t('settings.apple'),t('settings.appleAlready'));else void appleLink.link()}
+  else if(k==='signOut')void signOutAndUnregister();
+  else if(k==='call')setMoreCall(true);else if(k==='diary')openAction('history');
+  else if(k==='checkin'||k==='breathe'||k==='screen'||k==='signal'){closeQuick();setQuickAction(k);setQuickOpen(true)}
+  else{go('Settings');setSettingsPage(k)}
+ };
  useScreenBreakSync(!isGuest);
  useWatchAutoLink(isGuest,()=>{go('Settings');setSettingsPage('account')});
  const [circleSheet,setCircleSheet]=useState<CircleRoute[]|null>(null);
@@ -351,9 +362,9 @@ function AppContent({selectedTheme,selectedCompanion,onEditProfile,onThemeChange
 const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.contentOffset.y);pageOff.current[name]=y;if(tab===name)pageY.setValue(y)};const todayHead=tab==='Today'&&!moreScreen;const topInset=Platform.OS==='ios'?insets.top:(StatusBar.currentHeight||0);const topH=topInset+44;
  return <View style={s.safe}><StatusBar barStyle="dark-content" backgroundColor={C.bg}/><TabGlow color={GLOW[moreScreen?'Settings':tab]||GLOW.Settings}/>
   {HAS_BLUR?<BlurView pointerEvents="none" intensity={24} tint="light" style={{position:'absolute',top:0,left:0,right:0,height:topInset+(showPill?58:0),zIndex:19}}/>:<View pointerEvents="none" style={{position:'absolute',top:0,left:0,right:0,height:topInset+(showPill?58:0),zIndex:19,backgroundColor:'rgba(255,255,255,0.8)'}}/>}
-  <Animated.View pointerEvents={showPill?'none':'box-none'} style={[s.top,{position:'absolute',top:topInset,left:0,right:0,zIndex:20},!moreScreen?{opacity:(todayHead?todayY:pageY).interpolate({inputRange:[0,36],outputRange:[1,0],extrapolate:'clamp'}),transform:[{translateY:(todayHead?todayY:pageY).interpolate({inputRange:[0,60],outputRange:[0,-60],extrapolate:'clamp'})}]}:null]}><View style={{flexDirection:'row',alignItems:'center',gap:10}}>{!todayHead&&!moreScreen?<Text style={s.titleText} accessibilityRole="header">{TAB_META[tab]?t(TAB_META[tab].label):''}</Text>:null}{todayHead||moreScreen?<Pressable accessibilityRole="button" accessibilityLabel={settingsSub?t('settings.title'):moreScreen?t('nav.closeSettings'):t('nav.profileSettings')} hitSlop={8} onPress={()=>settingsSub?setSettingsPage('main'):moreScreen?setMoreScreen(null):go('Settings')} style={({pressed})=>[s.profileBtn,pressed&&{opacity:.7}]}><Ionicons name={settingsSub?'chevron-back':moreScreen?'close':'person'} size={19} color={NAV_TEAL_DARK}/></Pressable>:null}</View>{todayHead?<View pointerEvents="box-none" style={{position:'absolute',left:0,right:0,top:0,bottom:0,alignItems:'center',justifyContent:'center'}}><Pressable accessibilityRole="button" accessibilityLabel={t('nav.changeDay',{day:dayLabel(todayDay)})} onPress={()=>setDayPick(true)} style={({pressed})=>[s.titlePill,pressed&&{opacity:.7}]}><Ionicons name="calendar" size={15} color={NAV_TEAL_DARK}/><Text style={s.pillDayText}>{dayLabel(todayDay)}</Text><Ionicons name="chevron-down" size={14} color={NAV_TEAL_DARK}/></Pressable></View>:null}{todayHead&&!isGuest?<Pressable accessibilityRole="button" accessibilityLabel={circleUnread?t('nav.activityNew',{n:circleUnread}):t('nav.activity')} hitSlop={6} onPress={()=>setCircleSheet([{name:'activity'}])} style={s.profileBtn}><Ionicons name="notifications" size={18} color={NAV_TEAL_DARK}/>{circleUnread?<View style={s.pillDot}/>:null}</Pressable>:null}</Animated.View>
+  <Animated.View pointerEvents={showPill?'none':'box-none'} style={[s.top,{position:'absolute',top:topInset,left:0,right:0,zIndex:20},!moreScreen?{opacity:(todayHead?todayY:pageY).interpolate({inputRange:[0,36],outputRange:[1,0],extrapolate:'clamp'}),transform:[{translateY:(todayHead?todayY:pageY).interpolate({inputRange:[0,60],outputRange:[0,-60],extrapolate:'clamp'})}]}:null]}><View style={{flexDirection:'row',alignItems:'center',gap:10}}><Pressable accessibilityRole="button" accessibilityLabel={settingsSub?t('settings.title'):moreScreen?t('nav.closeSettings'):t('menu.open')} hitSlop={8} onPress={()=>settingsSub?setSettingsPage('main'):moreScreen?setMoreScreen(null):setMenuOpen(true)} style={({pressed})=>[s.profileBtn,pressed&&{opacity:.7}]}><Ionicons name={settingsSub?'chevron-back':moreScreen?'close':'menu'} size={20} color={NAV_TEAL_DARK}/></Pressable>{!todayHead&&!moreScreen?<Text style={s.titleText} accessibilityRole="header">{TAB_META[tab]?t(TAB_META[tab].label):''}</Text>:null}</View>{todayHead?<View pointerEvents="box-none" style={{position:'absolute',left:0,right:0,top:0,bottom:0,alignItems:'center',justifyContent:'center'}}><Pressable accessibilityRole="button" accessibilityLabel={t('nav.changeDay',{day:dayLabel(todayDay)})} onPress={()=>setDayPick(true)} style={({pressed})=>[s.titlePill,pressed&&{opacity:.7}]}><Ionicons name="calendar" size={15} color={NAV_TEAL_DARK}/><Text style={s.pillDayText}>{dayLabel(todayDay)}</Text><Ionicons name="chevron-down" size={14} color={NAV_TEAL_DARK}/></Pressable></View>:null}{todayHead&&!isGuest?<Pressable accessibilityRole="button" accessibilityLabel={circleUnread?t('nav.activityNew',{n:circleUnread}):t('nav.activity')} hitSlop={6} onPress={()=>setCircleSheet([{name:'activity'}])} style={s.profileBtn}><Ionicons name="notifications" size={18} color={NAV_TEAL_DARK}/>{circleUnread?<View style={s.pillDot}/>:null}</Pressable>:null}</Animated.View>
   {tab==='Today'&&!moreScreen?<Animated.View pointerEvents={showPill?'box-none':'none'} style={[s.pillWrap,{top:topInset+4,opacity:pillAnim,transform:[{translateY:pillAnim.interpolate({inputRange:[0,1],outputRange:[-64,0]})}]}]}><View style={s.pill}>
-   <Pressable accessibilityRole="button" accessibilityLabel="Profile and settings" hitSlop={6} onPress={()=>go('Settings')} style={s.pillBtn}><Ionicons name="person" size={17} color={NAV_TEAL_DARK}/></Pressable>
+   <Pressable accessibilityRole="button" accessibilityLabel={t('menu.open')} hitSlop={6} onPress={()=>setMenuOpen(true)} style={s.pillBtn}><Ionicons name="menu" size={19} color={NAV_TEAL_DARK}/></Pressable>
    <Pressable accessibilityRole="button" accessibilityLabel={t('nav.changeDay',{day:dayLabel(todayDay)})} onPress={()=>setDayPick(true)} style={s.pillDay}><Ionicons name="calendar" size={15} color={NAV_TEAL_DARK}/><Text style={s.pillDayText}>{dayLabel(todayDay)}</Text></Pressable>
    {isGuest?null:<Pressable accessibilityRole="button" accessibilityLabel={circleUnread?t('nav.activityNew',{n:circleUnread}):t('nav.activity')} hitSlop={6} onPress={()=>setCircleSheet([{name:'activity'}])} style={s.pillBtn}><Ionicons name="notifications" size={17} color={NAV_TEAL_DARK}/>{circleUnread?<View style={s.pillDot}/>:null}</Pressable>}
   </View></Animated.View>:null}
@@ -379,25 +390,7 @@ const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.conte
   <Modal visible={chatOpen} animationType="slide" onRequestClose={()=>setChatOpen(false)}><View style={{flex:1,backgroundColor:'#FBFAFE',paddingTop:insets.top,paddingBottom:insets.bottom}}><WellnessCompanion initialView="chat" initialTyping chatOnly onClose={()=>setChatOpen(false)} companion={shownMood} color={colors.accent} onMoodSaved={saveMood} onAction={a=>{setChatOpen(false);if(a==='breathing')openAction('breathing');else if(a==='water')void quickAddHabit('water',8);else if(a==='trends'){setActionView(null);go('Trends')}else{setActionView(null);go('Settings');setSettingsPage('notifications')}}}/></View></Modal>
   <View pointerEvents={moreScreen?'auto':'none'} style={[StyleSheet.absoluteFill,{backgroundColor:C.bg,paddingTop:topH,display:moreScreen?'flex':'none'}]}>
   <View key="Settings" style={{flex:1,display:moreScreen==='Settings'?'flex':'none'}}><LazyPage mount={moreScreen==='Settings'} active={moreScreen==='Settings'}><ScrollView automaticallyAdjustKeyboardInsets ref={settingsScroll} style={{flex:1}} contentContainerStyle={s.scroll} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled">
-   {settingsPage==='main'?<>
-    <Text style={s.mainTitle}>{t('settings.title')}</Text>
-    <MenuGrid>
-     {isGuest?<MenuTile title={t('settings.createAccount')} icon="person-circle-outline" onPress={()=>setSettingsPage('account')}/>:null}
-     <MenuTile title={t('settings.plus')} icon="sparkles-outline" onPress={()=>setSettingsPage('plus')}/>
-     <MenuTile title={t('settings.family')} icon="timer-outline" onPress={()=>go('Watches')}/>
-     <MenuTile title={t('settings.health')} icon="heart-outline" onPress={()=>go('Health')}/>
-     <MenuTile title={t('settings.notifications')} icon="notifications-outline" onPress={()=>setSettingsPage('notifications')}/>
-     <MenuTile title={t('settings.circle')} icon="people-outline" onPress={()=>setSettingsPage('circle')}/>
-     <MenuTile title={t('settings.profile')} icon="person-circle-outline" onPress={onEditProfile}/>
-     <MenuTile title={t('settings.privacy')} icon="shield-checkmark-outline" onPress={()=>setSettingsPage('privacy')}/>
-     <MenuTile title={t('settings.help')} icon="help-circle-outline" onPress={()=>setSettingsPage('help')}/>
-     {!isGuest&&appleLink.available?<MenuTile title={t('settings.apple')} icon="logo-apple" onPress={()=>appleLink.linked?Alert.alert(t('settings.apple'),t('settings.appleAlready')):void appleLink.link()}/>:null}
-    </MenuGrid>
-    <MenuRow title={t('language.title')} icon="globe-outline" value={(langSetting==='auto'?t('language.auto')+' · ':'')+LANGUAGES.find(l=>l.code===lang)!.name} onPress={()=>setSettingsPage('language')}/>
-    <AccountSummary accent={colors.accent} onPlus={()=>setSettingsPage('plus')}/>
-    {isGuest?null:<TouchableOpacity accessibilityRole="button" style={s.signOutBtn} onPress={()=>void signOutAndUnregister()}><Ionicons name="log-out-outline" size={20} color="#5E5A6B"/><Text style={s.signOutText}>{t('settings.signOut')}</Text></TouchableOpacity>}
-    <TouchableOpacity accessibilityRole="button" style={{alignSelf:'center',padding:8}} onPress={()=>setSettingsPage('delete')}><Text style={{color:'#D65B79',fontWeight:'800',fontSize:13}}>{isGuest?t('settings.deleteGuest'):t('settings.deleteAccount')}</Text></TouchableOpacity>
-   </>:settingsPage==='account'?<CreateAccountScreen accent={colors.accent} onBack={()=>setSettingsPage('main')}/>:settingsPage==='delete'?<DeleteAccountScreen accent={colors.accent} onBack={()=>setSettingsPage('main')}/>:settingsPage==='family'?<FamilyScreenBreak target={familyTarget} onCreateAccount={()=>setSettingsPage('account')} onBack={()=>setSettingsPage('main')} onAddWatch={()=>go('Watches')}/>:settingsPage==='plus'?<PlusSettingsScreen accent={colors.accent} onBack={()=>setSettingsPage('main')}/>:settingsPage==='watchThemes'?<WatchThemesScreen onBack={()=>setSettingsPage('main')}/>:settingsPage==='circle'?(isGuest?<AccountRequired accent={colors.accent} backLabel={t('settings.title')} onBack={()=>setSettingsPage('main')} onCreate={()=>setSettingsPage('account')}/>:<CircleNavigator onExit={()=>setSettingsPage('main')} mood={mood} onRouteChange={()=>settingsScroll.current?.scrollTo({y:0,animated:false})}/>):<>
+   {settingsPage==='main'?null:settingsPage==='account'?<CreateAccountScreen accent={colors.accent} onBack={()=>setSettingsPage('main')}/>:settingsPage==='delete'?<DeleteAccountScreen accent={colors.accent} onBack={()=>setSettingsPage('main')}/>:settingsPage==='family'?<FamilyScreenBreak target={familyTarget} onCreateAccount={()=>setSettingsPage('account')} onBack={()=>setSettingsPage('main')} onAddWatch={()=>go('Watches')}/>:settingsPage==='plus'?<PlusSettingsScreen accent={colors.accent} onBack={()=>setSettingsPage('main')}/>:settingsPage==='watchThemes'?<WatchThemesScreen onBack={()=>setSettingsPage('main')}/>:settingsPage==='circle'?(isGuest?<AccountRequired accent={colors.accent} backLabel={t('settings.title')} onBack={()=>setSettingsPage('main')} onCreate={()=>setSettingsPage('account')}/>:<CircleNavigator onExit={()=>setSettingsPage('main')} mood={mood} onRouteChange={()=>settingsScroll.current?.scrollTo({y:0,animated:false})}/>):<>
     <Text style={s.mainTitle}>{t(({watch:'settings.watchWidgets',devices:'settings.devices',health:'settings.appleHealth',notifications:'settings.notifications',privacy:'settings.privacy',help:'settings.help',language:'language.title'} as const)[settingsPage])}</Text>
     {settingsPage==='devices'?<ConnectedDevices/>:null}
     {settingsPage==='watch'?<TipCard icon="watch-outline" tint={1} text={t('settings.watchLink')}/>:null}
@@ -418,7 +411,7 @@ const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.conte
     if(name==='+')return <View key="+" style={s.tab}><Pressable accessibilityRole="button" accessibilityLabel={t('nav.quickActions')} accessibilityState={{expanded:quickOpen}} onPress={()=>{if(quickOpen){closeQuick();return}setQuickAction(null);setQuickOpen(true);void loadDrinks()}} style={({pressed})=>[s.plusBtn,pressed&&{opacity:.8}]}><Animated.View style={{transform:[{rotate:quickRotation.interpolate({inputRange:[0,1],outputRange:['0deg','45deg']})}]}}><Ionicons name="add" size={30} color="#fff"/></Animated.View></Pressable></View>;
     const active=!moreScreen&&tab===name;const m={...TAB_META[name],label:t(TAB_META[name].label)};const badge=name==='People'?circleUnread:0;const tint=active?NAV_ON:NAV_OFF;
     return <Pressable key={name} accessibilityRole="tab" accessibilityLabel={badge>0?t('nav.unread',{label:m.label,n:badge}):m.label} accessibilityState={{selected:active}} style={({pressed})=>[s.tab,pressed&&{opacity:.7}]} onPress={()=>!moreScreen&&tab===name?resetTab(name):go(name)}>
-      <View><Ionicons name={m.icon as React.ComponentProps<typeof Ionicons>['name']} size={24} color={tint}/>
+      <View>{name==='Today'?<TodayIcon color={tint}/>:<Ionicons name={m.icon as React.ComponentProps<typeof Ionicons>['name']} size={24} color={tint}/>}
       {badge>0?<View style={s.navBadge}><Text style={s.navBadgeText}>{badge>99?'99+':badge}</Text></View>:null}</View>
       <Text numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85} style={[s.tabLabel,{color:tint}]}>{m.label}</Text>
     </Pressable>
@@ -434,6 +427,7 @@ const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.conte
   </QuickLog>
   <KindnessCelebrationHost friendCount={circleStore.friends.length}/>
   <VoiceFriend visible={moreCall} onClose={()=>setMoreCall(false)} companion={shownMood}/>
+  <SideMenu open={menuOpen} onClose={()=>setMenuOpen(false)} onPick={onMenuPick} isGuest={isGuest} canSignal={!isGuest} appleLink={!isGuest&&appleLink.available} language={(langSetting==='auto'?t('language.auto')+' · ':'')+LANGUAGES.find(l=>l.code===lang)!.name}/>
   <AppleLinkPrompt/>
   <Modal visible={!!circleSheet} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setCircleSheet(null)}>
    <View style={{flex:1,backgroundColor:C.bg}}><SheetGrabber/><View style={{flex:1,paddingTop:circleSheet&&!isGuest?4:0}}>{circleSheet&&!isGuest?<CircleNavigator initial={circleSheet} exitLabel={t('common.close')} onExit={()=>setCircleSheet(null)} mood={mood} contentStyle={[s.scroll,{paddingTop:18,paddingBottom:48}]}/>:<ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[s.scroll,{paddingTop:18,paddingBottom:48}]} keyboardShouldPersistTaps="handled">
@@ -442,6 +436,10 @@ const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.conte
    {circleSheet?<PlusPaywallSheet nested/>:null}
   </Modal>
  </View>;
+}
+// StressWatch-style Today glyph: a filled dial with one hand pointing to 12.
+function TodayIcon({color}:{color:string}){
+ return <View style={{width:24,height:24,alignItems:'center',justifyContent:'center'}}><View style={{width:22,height:22,borderRadius:11,backgroundColor:color,alignItems:'center'}}><View style={{width:3.4,height:8,borderRadius:2,backgroundColor:'#fff',marginTop:4}}/></View></View>;
 }
 const handledNotifications=new Set<string>();
 export default function MainApp({selectedTheme='grape',selectedCompanion='bloop',onEditProfile=()=>{},onThemeChanged=()=>{}}:{selectedTheme?:string;selectedCompanion?:string;onEditProfile?:()=>void;onThemeChanged?:(theme:string,companion:string)=>void}){return <CircleProvider><AppContent selectedTheme={selectedTheme} selectedCompanion={selectedCompanion} onEditProfile={onEditProfile} onThemeChanged={onThemeChanged}/></CircleProvider>}

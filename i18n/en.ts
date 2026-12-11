@@ -170,6 +170,17 @@ export const en={
  'settings.changeGoals':"Change your goals in Settings → Wellness Profile.",
  'settings.forgot':"Forgot your password? Tap Forgot password on the sign-in screen.",
  'settings.stuck':"Still stuck? Email hello@moodpals.com",
+ // Side menu
+ 'menu.title':"Menu",
+ 'menu.open':"Open menu",
+ 'menu.close':"Close menu",
+ 'menu.quick':"Quick links",
+ 'menu.resources':"Resources",
+ 'menu.subscription':"Subscription",
+ 'menu.crisis':"Crisis line 988",
+ 'menu.crisisSub':"Call or text, 24/7",
+ 'menu.email':"Email us",
+ 'menu.watchWidgets':"Watch widgets",
  // My Pal
  'pal.call':"Call",
  'pal.talkVoice':"Talk by voice",
