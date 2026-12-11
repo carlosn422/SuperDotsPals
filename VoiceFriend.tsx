@@ -12,7 +12,7 @@ import SuperdotMascot from './SuperdotMascot';
 import {APP_THEME} from './MoodMascot';
 import {MINUTE_PACKS,MinutePackId,usePlus} from './PlusStore';
 import {useReduceMotion} from './CircleComponents';
-import {t,getLang,useLang,setLangSetting,locale,LANGUAGES,type Lang} from './i18n';
+import {t,getLang,locale,type Lang} from './i18n';
 
 export type VoiceGender='female'|'male';
 export type VoicePalId='maya'|'lily'|'grace'|'leo'|'sam'|'max';
@@ -452,7 +452,6 @@ export function VoicePalChip({label}:{label?:string}){
      <View style={b.grab}/>
      <Text style={b.sheetTitle}>{t('voice.pickPal')}</Text>
      <Text style={b.sheetSub}>{t('voice.tapHear')}</Text>
-     <LanguageSwitch/>
      <VoicePalGrid value={palId} onPick={choose}/>
      <TouchableOpacity accessibilityRole="button" onPress={close} style={b.done}><Text style={b.doneText}>{t('common.done')}</Text></TouchableOpacity>
     </TouchableOpacity></SwipeSheet>
@@ -483,12 +482,6 @@ export function RoundButton({icon,label,tint,bg,a11y,onPress}:{icon:any;label:st
   <Text style={[b.rbl,{color:tint}]}>{label}</Text>
  </TouchableOpacity>;
 }
-// English / Español in the pal picker; the same setting as Settings › Language.
-function LanguageSwitch(){
- const lang=useLang();
- return <View accessibilityRole="radiogroup" style={b.lang}>{LANGUAGES.map(l=>{const on=lang===l.code;
-  return <TouchableOpacity key={l.code} accessibilityRole="radio" accessibilityState={{checked:on}} onPress={()=>{if(!on){void Haptics.selectionAsync();void setLangSetting(l.code)}}} style={[b.langPill,on&&b.langOn]}><Text style={[b.langText,on&&{color:'#fff'}]}>{l.name}</Text></TouchableOpacity>})}</View>;
-}
 // Six buddies with a portrait each; tapping one picks it and plays its hello.
 export function VoicePalGrid({value,onPick}:{value:VoicePalId;onPick:(id:VoicePalId)=>void}){
  const [playing,setPlaying]=useState<VoicePalId|null>(null);
@@ -512,7 +505,6 @@ const g=StyleSheet.create({
  vibeRow:{flexDirection:'row',alignItems:'center',gap:3},vibe:{fontSize:12,fontWeight:'700',color:'#5B6B63'},
 });
 const b=StyleSheet.create({
- lang:{flexDirection:'row',alignSelf:'center',backgroundColor:'#EEF3F0',borderRadius:20,padding:3,gap:2},langPill:{paddingHorizontal:16,paddingVertical:7,borderRadius:17},langOn:{backgroundColor:'#34B37E'},langText:{fontSize:14,fontWeight:'800',color:'#4E5F57'},
  chipPhoto:{width:22,height:22,borderRadius:11},
  sheetSub:{fontSize:13,fontWeight:'700',color:'#6B7C73',textAlign:'center',marginTop:-8,marginBottom:4},
  done:{alignSelf:'flex-end',backgroundColor:'#34B37E',borderRadius:22,paddingHorizontal:28,paddingVertical:12,marginTop:4},doneText:{color:'#fff',fontSize:16,fontWeight:'900'},
