@@ -72,12 +72,13 @@ struct StressWidgetView: View {
                 if let e = snap.energy { Text(WL("Energy %ld", e)).font(.caption2) }
             }
         default:
-            // Text stays in the top-left; the MoodPal sits in the bottom-right below it, so they never overlap.
+            // Text stays at the top; the MoodPal sits below it (centered on small), so they never overlap.
             GeometryReader { geo in
-                let art = geo.size.height * (family == .systemMedium ? 1.05 : 0.64)
+                let medium = family == .systemMedium
+                let art = geo.size.height * (medium ? 1.05 : 0.76)
                 ZStack(alignment: .topLeading) {
                     Image(palAsset(snap.level)).resizable().scaledToFit().frame(width: art, height: art)
-                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing).offset(x: 14, y: 14)
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: medium ? .bottomTrailing : .bottom).offset(x: medium ? 14 : 0, y: 16)
                         .accessibilityHidden(true)
                     VStack(alignment: .leading, spacing: 2) {
                         Text(caption(snap)).font(.system(size: 12, weight: .semibold)).foregroundStyle(Color(red: 0.60, green: 0.58, blue: 0.68)).lineLimit(1).minimumScaleFactor(0.7)
@@ -105,7 +106,7 @@ struct StressWidgetView: View {
 struct StressWidget: Widget {
     var body: some WidgetConfiguration {
         StaticConfiguration(kind: "MoodPalsStressWidget", provider: StressProvider()) { entry in
-            StressWidgetView(entry: entry).containerBackground(LinearGradient(colors: [Color(red: 0.94, green: 0.91, blue: 1.0), Color(red: 0.98, green: 0.98, blue: 1.0)], startPoint: .topLeading, endPoint: .bottomTrailing), for: .widget)
+            StressWidgetView(entry: entry).containerBackground(Color.white, for: .widget)
         }
         .configurationDisplayName(WL("Latest stress"))
         .description(WL("Today's stress level from your Apple Health readings, with your MoodPal."))

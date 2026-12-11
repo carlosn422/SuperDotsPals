@@ -13,6 +13,10 @@ type Item=[key:MenuKey,icon:string,label:StringKey,color:string];
 
 const MAIN:Item[]=[['plus','sparkles-outline','menu.subscription','#9B7BC8'],['family','timer-outline','settings.family','#23966A'],['watch','watch-outline','settings.watchWidgets','#4A8CFF'],['phoneWidgets','phone-portrait-outline','settings.phoneWidgets','#7B5CE6'],['health','heart-outline','settings.health','#DA4B31'],['notifications','notifications-outline','settings.notifications','#C98A0B'],['circle','people-outline','settings.circle','#2A9DA8'],['profile','person-circle-outline','settings.profile','#9B7BC8'],['privacy','shield-checkmark-outline','settings.privacy','#4A8CFF']];
 
+const GROUPS:[StringKey,MenuKey[]][]=[['menu.gWellness',['health','profile','notifications']],['menu.gPeople',['circle','family']],['menu.gWidgets',['phoneWidgets','watch']]];
+function Group({title,children}:{title:string;children:React.ReactNode}){
+ return <View style={{gap:8}}><Text style={m.group}>{title}</Text><View style={m.card}>{children}</View></View>;
+}
 function Row({icon,color,label,value,onPress,last}:{icon:string;color:string;label:string;value?:string;onPress:()=>void;last?:boolean}){
  return <Pressable accessibilityRole="button" accessibilityLabel={value?label+', '+value:label} onPress={onPress} style={({pressed})=>[m.row,!last&&m.rowLine,pressed&&{opacity:.6}]}>
   <IconTile icon={icon} color={color} size={34}/>
@@ -38,6 +42,7 @@ export function SideMenu({open,onClose,onPick,isGuest,appleLink,language}:{open:
   return()=>anim.stop();
  },[open,reduce]);
  const pick=(k:MenuKey)=>{pending.current=k;onClose()};
+ const MainRow=({k,last}:{k:MenuKey;last?:boolean})=>{const [,icon,label,color]=MAIN.find(i=>i[0]===k)!;return <Row icon={icon} color={color} label={t(label)} onPress={()=>pick(k)} last={last}/>};
  const resources:[string,string,string,string|undefined,()=>void][]=[
   ['help-circle-outline','#C98A0B',t('settings.help'),undefined,()=>pick('help')],
  ];
@@ -51,11 +56,15 @@ export function SideMenu({open,onClose,onPick,isGuest,appleLink,language}:{open:
      <Pressable accessibilityRole="button" accessibilityLabel={t('menu.close')} hitSlop={8} onPress={onClose} style={m.close}><Ionicons name="close" size={19} color={APP_THEME.ink}/></Pressable>
     </View>
     {isGuest?<View style={m.card}><Row icon="person-circle-outline" color="#9B7BC8" label={t('settings.createAccount')} onPress={()=>pick('account')} last/></View>:<AccountSummary accent={APP_THEME.primary} onPlus={()=>pick('plus')}/>}
-    <View style={m.card}>
-     {MAIN.map(([k,icon,label,color])=><Row key={k} icon={icon} color={color} label={t(label)} onPress={()=>pick(k)}/>)}
-     <Row icon="globe-outline" color="#2A9DA8" label={t('language.title')} value={language} onPress={()=>pick('language')} last={!appleLink}/>
+    <Group title={t('menu.gAccount')}>
+     <MainRow k="plus" last={!appleLink}/>
      {appleLink?<Row icon="logo-apple" color="#252132" label={t('settings.apple')} onPress={()=>pick('apple')} last/>:null}
-    </View>
+    </Group>
+    {GROUPS.map(([title,keys])=><Group key={title} title={t(title)}>{keys.map((k,i)=><MainRow key={k} k={k} last={i===keys.length-1}/>)}</Group>)}
+    <Group title={t('menu.gApp')}>
+     <Row icon="globe-outline" color="#2A9DA8" label={t('language.title')} value={language} onPress={()=>pick('language')}/>
+     <MainRow k="privacy" last/>
+    </Group>
     <View style={{gap:10}}>
      <Text style={m.section}>{t('menu.resources')}</Text>
      <View style={m.card}>{resources.map(([icon,color,label,value,onPress],i)=><Row key={label} icon={icon} color={color} label={label} value={value} onPress={onPress} last={i===resources.length-1}/>)}</View>
@@ -72,6 +81,7 @@ const m=StyleSheet.create({
  head:{flexDirection:'row',alignItems:'center',justifyContent:'flex-end',paddingTop:4},
  close:{width:36,height:36,borderRadius:18,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',...CARD_EDGE},
  section:{fontSize:15,fontWeight:'900',color:APP_THEME.ink},
+ group:{fontSize:13,fontWeight:'800',color:'#8A8696',textTransform:'uppercase',letterSpacing:0.4,marginLeft:4},
  card:{backgroundColor:'#fff',borderRadius:21,paddingHorizontal:14,...CARD_EDGE},
  row:{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:11,minHeight:52},
  rowLine:{borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:'#E7E4EC'},

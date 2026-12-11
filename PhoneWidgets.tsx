@@ -1,9 +1,9 @@
 import React,{useState} from 'react';
 import {Image,Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
+import MaterialCommunityIcons from '@expo/vector-icons/MaterialCommunityIcons';
 import Svg,{Circle,ClipPath,Defs,Path} from 'react-native-svg';
 import {APP_THEME,CARD_EDGE} from './MoodMascot';
-import {SheetGrabber} from './CircleComponents';
 import {MugIcon} from './MugIcon';
 import {PlusBadge} from './TodayUpsell';
 import {CUP_VIEWBOX,cupPath,wavePath} from './Drinks';
@@ -48,7 +48,7 @@ function StressBar(){
 
 type Item=[name:StringKey,plus:boolean,card:()=>React.ReactNode];
 const ITEMS:Item[]=[
- ['pw.latest',false,()=><Card bg="#F1ECFF"><Text style={p.caption} numberOfLines={1}>{t('pw.hrv')}</Text><Text style={[p.level,{color:GREAT}]}>{t('pw.great')}</Text><Image source={CALM} style={p.bigPal}/></Card>],
+ ['pw.latest',false,()=><Card><Text style={p.caption} numberOfLines={1}>{t('pw.hrv')}</Text><Text style={[p.level,{color:GREAT}]}>{t('pw.great')}</Text><Image source={CALM} style={p.bigPal}/></Card>],
  ['pw.today',false,()=><Card><Text style={p.cardHead} numberOfLines={1}>{t('pw.today')}</Text><Text style={[p.level,{color:GREAT,marginTop:2}]}>{t('pw.great')}</Text><StressBar/><View style={{marginTop:'auto',gap:3}}><View style={p.stat}><Ionicons name="pulse" size={13} color={GRAY}/><Text style={p.statText}>{t('pw.hrvStat')}</Text></View><View style={p.stat}><Ionicons name="flash" size={13} color={GRAY}/><Text style={p.statText}>{t('pw.energyStat')}</Text></View></View></Card>],
  ['pw.sleep',false,()=><RingCard value={<>7<Unit>h </Unit>20<Unit>m</Unit></>} sub={t('pw.ofSleep')} v={0.92} color={SL} icon="moon"/>],
  ['pw.steps',false,()=><RingCard value="6,240" sub={t('pw.ofSteps')} v={0.62} color={ST} icon="walk"/>],
@@ -57,34 +57,54 @@ const ITEMS:Item[]=[
  ['pw.caffeine',true,()=><Card><Big>160<Unit> mg</Unit></Big><Text style={p.sub}>{t('pw.ofCaffeine')}</Text><View style={p.bottom}><MugIcon size={82} level={0.4}/></View></Card>]
 ];
 
-function Phone({children}:{children:React.ReactNode}){return <View style={p.phone}><View style={p.notch}/>{children}</View>;}
-const Tap=()=><View style={p.tap}/>;
-const SKETCHES:(()=>React.ReactNode)[]=[
- ()=><Phone><View style={p.apps}>{['#8A63D2','#4A9CEB','#3BA986','#F29E29','#E86B8A','#6B5CD9'].map((c,i)=><View key={c} style={[p.app,{backgroundColor:c,transform:[{rotate:i%2?'-6deg':'6deg'}]}]}/>)}</View><View style={{alignItems:'center',marginTop:12}}><Tap/></View></Phone>,
- ()=><Phone><View style={[p.pill,p.hot]}><Text style={p.pillText}>{t('pw.edit')}</Text></View><View style={p.menu}><View style={[p.menuRow,p.hot]}><Ionicons name="add-circle-outline" size={11} color={INK}/><Text style={p.menuText} numberOfLines={1}>{t('pw.addWidget')}</Text></View></View></Phone>,
- ()=><Phone><View style={p.search}><Ionicons name="search" size={10} color={GRAY}/><Text style={p.menuText}>MoodPals</Text></View><View style={[p.menuRow,p.hot,{marginTop:8}]}><Image source={MASCOT_PREVIEW_FRAMES.joy[40]} style={{width:18,height:18}}/><Text style={p.menuText}>MoodPals</Text></View></Phone>,
- ()=><Phone><View style={p.miniCard}><Text style={{fontSize:7,color:GRAY,fontWeight:'700'}}>{t('pw.latest')}</Text><Text style={{fontSize:12,fontWeight:'900',color:GREAT}}>{t('pw.great')}</Text><Image source={CALM} style={{width:34,height:34,alignSelf:'flex-end'}}/></View><View style={[p.addBtn]}><Text style={p.addText} numberOfLines={1}>{t('pw.addWidget')}</Text></View></Phone>
+// Tutorial drawings: flat MoodPals-purple phones, cropped at the bottom, with a hand showing where to tap.
+const OL='#B7A3F0',FILL='#F3EFFD',PEACH='#F6B38A',HAND='#8A63D2';
+function Scene({children,h=170,hand}:{children:React.ReactNode;h?:number;hand:{left?:number;right?:number;top?:number;bottom?:number}}){
+ return <View style={[g.scene,{height:h}]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
+  <View style={[g.side,{left:2,top:46}]}/><View style={[g.side,{left:2,top:80}]}/><View style={[g.side,{right:2,top:66,height:34}]}/>
+  <View style={[g.phone,{height:h+40}]}>
+   <View style={g.bar}><View style={[g.barPill,{backgroundColor:PEACH}]}/><View style={g.island}/><View style={[g.barPill,{backgroundColor:'#fff'}]}/></View>
+   {children}
+  </View>
+  <View style={[g.hand,hand]}><MaterialCommunityIcons name="hand-pointing-up" size={46} color={HAND}/></View>
+ </View>;
+}
+const Tile=({minus=true}:{minus?:boolean})=><View style={g.tile}>{minus?<View style={g.minus}><View style={g.dash}/></View>:null}</View>;
+const HOME_SCENES:(()=>React.ReactNode)[]=[
+ ()=><Scene hand={{right:44,bottom:6}}><View style={g.tiles}>{Array.from({length:12},(_,i)=><Tile key={i}/>)}</View></Scene>,
+ ()=><Scene hand={{left:150,top:104}}><View style={g.editRow}><View style={g.edit}><Text style={g.editText}>{t('pw.edit')}</Text></View></View><View style={g.peach}><View style={g.peachRow}><Ionicons name="add-circle" size={15} color="#fff"/><Text style={g.peachText} numberOfLines={1}>{t('pw.addWidget')}</Text></View><View style={g.peachBar}/></View></Scene>,
+ ()=><Scene hand={{right:40,top:112}}><View style={g.sheet}><View style={g.search}><Ionicons name="search" size={13} color={OL}/><Text style={g.searchText}>MoodPals</Text></View><View style={g.appRow}><Image source={MASCOT_PREVIEW_FRAMES.joy[40]} style={{width:26,height:26}}/><Text style={g.appText}>MoodPals</Text><Ionicons name="chevron-forward" size={14} color={OL}/></View></View></Scene>,
+ ()=><Scene h={232} hand={{right:44,bottom:4}}><View style={g.sheet}><View style={g.mini}><Text style={g.miniCap} numberOfLines={1}>{t('pw.latest')}</Text><Text style={g.miniBig}>{t('pw.great')}</Text><Image source={CALM} style={{width:46,height:46,alignSelf:'center'}}/></View><View style={g.dots}>{[1,0,0].map((on,i)=><View key={i} style={[g.dot,on?{backgroundColor:HAND}:null]}/>)}</View><View style={g.add}><Text style={g.addText} numberOfLines={1}>{t('pw.addWidget')}</Text></View></View></Scene>
+];
+const LOCK_SCENES:(()=>React.ReactNode)[]=[
+ ()=><Scene hand={{right:40,top:128}}><Text style={g.clock}>9:41</Text><View style={g.customize}><Text style={g.editText}>{t('pw.customize')}</Text></View></Scene>,
+ ()=><Scene hand={{right:48,top:110}}><Text style={g.clock}>9:41</Text><View style={g.slot}>{[0,1,2].map(i=><View key={i} style={g.round}>{i===0?<Image source={CALM} style={{width:20,height:20}}/>:null}</View>)}</View></Scene>
 ];
 const HOME:StringKey[]=['pw.step1','pw.step2','pw.step3','pw.step4'];
+const LOCK:StringKey[]=['pw.lock1','pw.lock2'];
+function Steps({title,keys,scenes}:{title:StringKey;keys:StringKey[];scenes:(()=>React.ReactNode)[]}){
+ return <View style={g.panel}>
+  <Text style={g.title} accessibilityRole="header">{t(title)}</Text>
+  {keys.map((k,i)=><View key={k} style={{gap:14}}>
+   <View style={g.stepRow}><View style={g.num}><Text style={g.numText}>{i+1}</Text></View><Text style={g.step}>{t(k)}</Text></View>
+   {scenes[i]()}
+  </View>)}
+ </View>;
+}
 
 function Guide({onClose}:{onClose:()=>void}){
- return <View style={{flex:1,backgroundColor:APP_THEME.background}}>
-  <SheetGrabber/>
-  <View style={p.sheetHead}>
-   <Text style={p.sheetTitle} accessibilityRole="header">{t('pw.howTo')}</Text>
-   <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={8} onPress={onClose} style={p.close}><Ionicons name="close" size={19} color={APP_THEME.ink}/></Pressable>
+ return <View style={{flex:1,backgroundColor:'#F4F3F7'}}>
+  <View style={g.head}>
+   <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={8} onPress={onClose} style={({pressed})=>[g.close,pressed&&{opacity:.6}]}><Ionicons name="close" size={26} color={HAND}/></Pressable>
+   <Text style={g.headTitle} accessibilityRole="header">{t('pw.tutorial')}</Text>
+   <View style={{width:44}}/>
   </View>
-  <ScrollView contentContainerStyle={{padding:18,paddingTop:4,gap:12,paddingBottom:40}}>
-   <Text style={p.group}>{t('pw.homeScreen')}</Text>
-   {HOME.map((k,i)=><View key={k} style={p.stepCard}>
-    {SKETCHES[i]()}
-    <View style={{flex:1,gap:8}}><View style={p.num}><Text style={p.numText}>{i+1}</Text></View><Text style={p.step}>{t(k)}</Text></View>
-   </View>)}
-   <Text style={p.group}>{t('pw.lock')}</Text>
-   <View style={p.textCard}>{(['pw.lock1','pw.lock2'] as StringKey[]).map((k,i)=><View key={k} style={{flexDirection:'row',gap:10,alignItems:'flex-start'}}><View style={p.num}><Text style={p.numText}>{i+1}</Text></View><Text style={p.step}>{t(k)}</Text></View>)}</View>
-   <View style={p.textCard}>
-    <Text style={p.cardTitle}>{t('ww.faq')}</Text>
-    {(['pw.faq1','pw.plusNote','pw.faq2','pw.faq3'] as StringKey[]).map(k=><Text key={k} style={p.faq}>• {t(k)}</Text>)}
+  <ScrollView contentContainerStyle={{paddingHorizontal:16,gap:14,paddingBottom:40}}>
+   <Steps title="pw.homeScreen" keys={HOME} scenes={HOME_SCENES}/>
+   <Steps title="pw.lock" keys={LOCK} scenes={LOCK_SCENES}/>
+   <View style={g.panel}>
+    <Text style={g.title}>{t('ww.faq')}</Text>
+    {(['pw.faq1','pw.plusNote','pw.faq2','pw.faq3'] as StringKey[]).map(k=><View key={k} style={g.stepRow}><View style={[g.num,{width:8,height:8,marginTop:7}]}/><Text style={g.step}>{t(k)}</Text></View>)}
    </View>
   </ScrollView>
  </View>;
@@ -120,35 +140,56 @@ const p=StyleSheet.create({
  bottom:{flex:1,alignItems:'center',justifyContent:'flex-end'},
  caption:{fontSize:12,fontWeight:'600',color:'#9A93AE'},
  level:{fontSize:28,fontWeight:'800',letterSpacing:-0.5},
- bigPal:{position:'absolute',width:'66%',height:'66%',right:-8,bottom:-8},
+ bigPal:{position:'absolute',width:'76%',height:'76%',left:'12%',bottom:-14},
  cardHead:{fontSize:13,fontWeight:'700',color:'#6E6A7C'},
  stat:{flexDirection:'row',alignItems:'center',gap:5},
  statText:{fontSize:13,fontWeight:'700',color:GRAY},
  name:{fontSize:13.5,fontWeight:'600',color:'#3A3646'},
- note:{fontSize:12,color:'#9A96A6',textAlign:'center'},
- sheetHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:18,paddingTop:14,paddingBottom:10},
- sheetTitle:{fontSize:24,fontWeight:'900',color:APP_THEME.ink},
- close:{width:36,height:36,borderRadius:18,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',...CARD_EDGE},
- stepCard:{flexDirection:'row',gap:14,alignItems:'center',backgroundColor:'#fff',borderRadius:21,padding:14,...CARD_EDGE},
- textCard:{backgroundColor:'#fff',borderRadius:21,padding:16,gap:12,...CARD_EDGE},
- cardTitle:{fontSize:16,fontWeight:'900',color:APP_THEME.ink},
- num:{width:24,height:24,borderRadius:12,backgroundColor:APP_THEME.primarySoft,alignItems:'center',justifyContent:'center'},
- numText:{fontSize:12,fontWeight:'900',color:APP_THEME.primary},
- step:{flex:1,fontSize:14,color:'#3A3646',lineHeight:20},
- faq:{fontSize:13,color:'#5E5A6B',lineHeight:19},
- phone:{width:92,height:150,borderRadius:18,borderWidth:3,borderColor:INK,backgroundColor:'#F4F1FA',padding:8,paddingTop:14},
- notch:{position:'absolute',top:4,alignSelf:'center',width:26,height:5,borderRadius:3,backgroundColor:INK},
- apps:{flexDirection:'row',flexWrap:'wrap',gap:7,justifyContent:'center'},
- app:{width:18,height:18,borderRadius:5},
- tap:{width:22,height:22,borderRadius:11,backgroundColor:APP_THEME.primary+'55',borderWidth:2,borderColor:APP_THEME.primary},
- pill:{alignSelf:'flex-start',backgroundColor:'#fff',borderRadius:8,paddingHorizontal:7,paddingVertical:3},
- pillText:{fontSize:9,fontWeight:'800',color:INK},
- hot:{borderWidth:2,borderColor:APP_THEME.primary},
- menu:{marginTop:6,backgroundColor:'#fff',borderRadius:9,padding:3},
- menuRow:{flexDirection:'row',alignItems:'center',gap:4,backgroundColor:'#fff',borderRadius:7,paddingHorizontal:5,paddingVertical:4},
- menuText:{fontSize:9,fontWeight:'700',color:INK,flexShrink:1},
- search:{flexDirection:'row',alignItems:'center',gap:4,backgroundColor:'#fff',borderRadius:8,paddingHorizontal:6,paddingVertical:4},
- miniCard:{backgroundColor:'#F1ECFF',borderRadius:12,padding:6,height:70},
- addBtn:{marginTop:10,backgroundColor:APP_THEME.primary,borderRadius:10,paddingVertical:5,alignItems:'center'},
- addText:{fontSize:9,fontWeight:'800',color:'#fff'}
+ note:{fontSize:12,color:'#9A96A6',textAlign:'center'}
+});
+
+const g=StyleSheet.create({
+ head:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:16,paddingTop:16,paddingBottom:14},
+ close:{width:44,height:44,borderRadius:22,backgroundColor:'#fff',borderWidth:1,borderColor:'#E6E2EE',alignItems:'center',justifyContent:'center'},
+ headTitle:{fontSize:19,fontWeight:'900',color:INK},
+ panel:{backgroundColor:'#fff',borderRadius:28,padding:20,gap:18},
+ title:{fontSize:18,fontWeight:'800',color:INK},
+ stepRow:{flexDirection:'row',gap:10,alignItems:'flex-start'},
+ num:{width:24,height:24,borderRadius:12,backgroundColor:FILL,alignItems:'center',justifyContent:'center',marginTop:1},
+ numText:{fontSize:13,fontWeight:'800',color:HAND},
+ step:{flex:1,fontSize:16,color:INK,lineHeight:22},
+ scene:{width:250,alignSelf:'center',overflow:'hidden'},
+ side:{position:'absolute',width:6,height:24,borderRadius:3,backgroundColor:OL},
+ phone:{marginHorizontal:8,borderWidth:6,borderColor:OL,borderRadius:38,backgroundColor:FILL,paddingTop:12,paddingHorizontal:16},
+ bar:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',marginBottom:12},
+ barPill:{width:30,height:10,borderRadius:5},
+ island:{width:66,height:15,borderRadius:8,backgroundColor:OL},
+ hand:{position:'absolute'},
+ tiles:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:16,paddingHorizontal:2},
+ tile:{width:36,height:36,borderRadius:10,backgroundColor:'#fff'},
+ minus:{position:'absolute',left:-5,top:-5,width:13,height:13,borderRadius:7,backgroundColor:OL,alignItems:'center',justifyContent:'center'},
+ dash:{width:6,height:2,borderRadius:1,backgroundColor:'#fff'},
+ editRow:{flexDirection:'row'},
+ edit:{backgroundColor:'#fff',borderRadius:10,paddingHorizontal:12,paddingVertical:5},
+ editText:{fontSize:12,fontWeight:'800',color:INK},
+ peach:{marginTop:10,width:150,backgroundColor:PEACH,borderRadius:14,padding:10,gap:10},
+ peachRow:{flexDirection:'row',alignItems:'center',gap:6},
+ peachText:{fontSize:13,fontWeight:'800',color:'#fff',flexShrink:1},
+ peachBar:{height:10,width:80,borderRadius:5,backgroundColor:'#fff',opacity:.45},
+ sheet:{backgroundColor:'#fff',borderRadius:18,padding:10,gap:10},
+ search:{flexDirection:'row',alignItems:'center',gap:6,backgroundColor:FILL,borderRadius:10,paddingHorizontal:9,paddingVertical:7},
+ searchText:{fontSize:13,fontWeight:'700',color:INK},
+ appRow:{flexDirection:'row',alignItems:'center',gap:8,borderWidth:2,borderColor:OL,borderRadius:12,paddingHorizontal:8,paddingVertical:5},
+ appText:{flex:1,fontSize:13,fontWeight:'800',color:INK},
+ mini:{alignSelf:'center',width:110,backgroundColor:'#fff',borderRadius:18,borderWidth:2,borderColor:FILL,padding:9},
+ miniCap:{fontSize:9,fontWeight:'700',color:GRAY},
+ miniBig:{fontSize:17,fontWeight:'900',color:GREAT},
+ dots:{flexDirection:'row',gap:5,alignSelf:'center'},
+ dot:{width:6,height:6,borderRadius:3,backgroundColor:FILL},
+ add:{backgroundColor:HAND,borderRadius:12,paddingVertical:8,alignItems:'center'},
+ addText:{fontSize:13,fontWeight:'800',color:'#fff'},
+ clock:{fontSize:44,fontWeight:'800',color:'#fff',textAlign:'center',letterSpacing:-1,textShadowColor:OL,textShadowRadius:6},
+ customize:{alignSelf:'center',marginTop:24,backgroundColor:'#fff',borderRadius:14,paddingHorizontal:16,paddingVertical:8},
+ slot:{flexDirection:'row',justifyContent:'center',gap:10,marginTop:10,borderWidth:2,borderStyle:'dashed',borderColor:HAND,borderRadius:16,paddingVertical:8,marginHorizontal:12},
+ round:{width:30,height:30,borderRadius:15,backgroundColor:'#fff',alignItems:'center',justifyContent:'center'}
 });
