@@ -428,7 +428,7 @@ const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.conte
   </QuickLog>
   <KindnessCelebrationHost friendCount={circleStore.friends.length}/>
   <VoiceFriend visible={moreCall} onClose={()=>setMoreCall(false)} companion={shownMood}/>
-  <SideMenu open={menuOpen} onClose={()=>setMenuOpen(false)} onPick={onMenuPick} isGuest={isGuest} canSignal={!isGuest} appleLink={!isGuest&&appleLink.available} language={(langSetting==='auto'?t('language.auto')+' · ':'')+LANGUAGES.find(l=>l.code===lang)!.name}/>
+  <SideMenu open={menuOpen} onClose={()=>setMenuOpen(false)} onPick={onMenuPick} isGuest={isGuest} appleLink={!isGuest&&appleLink.available} language={(langSetting==='auto'?t('language.auto')+' · ':'')+LANGUAGES.find(l=>l.code===lang)!.name}/>
   <AppleLinkPrompt/>
   <Modal visible={!!circleSheet} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setCircleSheet(null)}>
    <View style={{flex:1,backgroundColor:C.bg}}><SheetGrabber/><View style={{flex:1,paddingTop:circleSheet&&!isGuest?4:0}}>{circleSheet&&!isGuest?<CircleNavigator initial={circleSheet} exitLabel={t('common.close')} onExit={()=>setCircleSheet(null)} mood={mood} contentStyle={[s.scroll,{paddingTop:18,paddingBottom:48}]}/>:<ScrollView automaticallyAdjustKeyboardInsets contentContainerStyle={[s.scroll,{paddingTop:18,paddingBottom:48}]} keyboardShouldPersistTaps="handled">

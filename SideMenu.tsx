@@ -11,9 +11,7 @@ import {t,type StringKey} from './i18n';
 export type MenuKey='account'|'plus'|'family'|'health'|'notifications'|'circle'|'profile'|'privacy'|'help'|'language'|'apple'|'watch'|'signOut'|'delete'|'checkin'|'breathe'|'call'|'diary'|'screen'|'signal';
 type Item=[key:MenuKey,icon:string,label:StringKey,color:string];
 
-// Same colors as the + quick actions and the Settings tiles, so each link is easy to spot.
-const QUICK:Item[]=[['checkin','happy-outline','quick.checkin','#8A63D2'],['breathe','leaf','quick.breathe','#4FA39A'],['call','call','pal.call','#34B37E'],['diary','book','pal.diary','#E3A426'],['screen','timer-outline','quick.screen','#5B8DEF'],['signal','chatbubble-outline','quick.signal','#E88787'],['watch','watch-outline','menu.watchWidgets','#4A8CFF']];
-const MAIN:Item[]=[['plus','sparkles-outline','menu.subscription','#9B7BC8'],['family','timer-outline','settings.family','#23966A'],['health','heart-outline','settings.health','#DA4B31'],['notifications','notifications-outline','settings.notifications','#C98A0B'],['circle','people-outline','settings.circle','#2A9DA8'],['profile','person-circle-outline','settings.profile','#9B7BC8'],['privacy','shield-checkmark-outline','settings.privacy','#4A8CFF']];
+const MAIN:Item[]=[['plus','sparkles-outline','menu.subscription','#9B7BC8'],['family','timer-outline','settings.family','#23966A'],['watch','watch-outline','settings.watchWidgets','#4A8CFF'],['health','heart-outline','settings.health','#DA4B31'],['notifications','notifications-outline','settings.notifications','#C98A0B'],['circle','people-outline','settings.circle','#2A9DA8'],['profile','person-circle-outline','settings.profile','#9B7BC8'],['privacy','shield-checkmark-outline','settings.privacy','#4A8CFF']];
 
 function Row({icon,color,label,value,onPress,last}:{icon:string;color:string;label:string;value?:string;onPress:()=>void;last?:boolean}){
  return <Pressable accessibilityRole="button" accessibilityLabel={value?label+', '+value:label} onPress={onPress} style={({pressed})=>[m.row,!last&&m.rowLine,pressed&&{opacity:.6}]}>
@@ -24,8 +22,8 @@ function Row({icon,color,label,value,onPress,last}:{icon:string;color:string;lab
  </Pressable>;
 }
 
-/** Left slide-out menu: account, quick links, settings and resources. */
-export function SideMenu({open,onClose,onPick,isGuest,canSignal,appleLink,language}:{open:boolean;onClose:()=>void;onPick:(k:MenuKey)=>void;isGuest:boolean;canSignal:boolean;appleLink:boolean;language:string}){
+/** Left slide-out menu: account, settings and resources. */
+export function SideMenu({open,onClose,onPick,isGuest,appleLink,language}:{open:boolean;onClose:()=>void;onPick:(k:MenuKey)=>void;isGuest:boolean;appleLink:boolean;language:string}){
  const {width}=useWindowDimensions(),insets=useSafeAreaInsets(),reduce=useReduceMotion();
  const panel=Math.min(width*0.86,380);
  const x=useRef(new Animated.Value(0)).current;
@@ -40,7 +38,6 @@ export function SideMenu({open,onClose,onPick,isGuest,canSignal,appleLink,langua
   return()=>anim.stop();
  },[open,reduce]);
  const pick=(k:MenuKey)=>{pending.current=k;onClose()};
- const quick=QUICK.filter(([k])=>k!=='signal'||canSignal);
  const resources:[string,string,string,string|undefined,()=>void][]=[
   ['help-circle-outline','#C98A0B',t('settings.help'),undefined,()=>pick('help')],
  ];
@@ -55,15 +52,6 @@ export function SideMenu({open,onClose,onPick,isGuest,canSignal,appleLink,langua
      <Pressable accessibilityRole="button" accessibilityLabel={t('menu.close')} hitSlop={8} onPress={onClose} style={m.close}><Ionicons name="close" size={19} color={APP_THEME.ink}/></Pressable>
     </View>
     {isGuest?<View style={m.card}><Row icon="person-circle-outline" color="#9B7BC8" label={t('settings.createAccount')} onPress={()=>pick('account')} last/></View>:<AccountSummary accent={APP_THEME.primary} onPlus={()=>pick('plus')}/>}
-    <View style={{gap:10}}>
-     <Text style={m.section}>{t('menu.quick')}</Text>
-     <View style={m.quickCard}>
-      {quick.map(([k,icon,label,color])=><Pressable key={k} accessibilityRole="button" accessibilityLabel={t(label)} onPress={()=>pick(k)} style={({pressed})=>[m.quick,pressed&&{opacity:.7}]}>
-       <IconTile icon={icon} color={color} size={44}/>
-       <Text style={m.quickText} numberOfLines={2}>{t(label)}</Text>
-      </Pressable>)}
-     </View>
-    </View>
     <View style={m.card}>
      {MAIN.map(([k,icon,label,color])=><Row key={k} icon={icon} color={color} label={t(label)} onPress={()=>pick(k)}/>)}
      <Row icon="globe-outline" color="#2A9DA8" label={t('language.title')} value={language} onPress={()=>pick('language')} last={!appleLink}/>
@@ -91,9 +79,6 @@ const m=StyleSheet.create({
  rowLine:{borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:'#E7E4EC'},
  rowText:{flex:1,fontSize:15,fontWeight:'800',color:'#252132'},
  rowValue:{fontSize:12,color:'#888493',maxWidth:140},
- quickCard:{backgroundColor:'#fff',borderRadius:21,paddingVertical:12,paddingHorizontal:4,flexDirection:'row',flexWrap:'wrap',rowGap:12,...CARD_EDGE},
- quick:{width:'25%',alignItems:'center',gap:6,paddingHorizontal:2},
- quickText:{fontSize:11,fontWeight:'700',color:'#252132',lineHeight:14,textAlign:'center'},
  signOut:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,backgroundColor:'#EDEBF0',borderRadius:16,paddingVertical:14},
  signOutText:{fontSize:15,fontWeight:'800',color:'#5E5A6B'}
 });
