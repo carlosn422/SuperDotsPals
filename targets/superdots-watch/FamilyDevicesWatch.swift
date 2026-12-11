@@ -301,7 +301,7 @@ struct SatelliteLockView: View {
                     }
                     .buttonStyle(.plain)
                     .disabled(waiting || store.busy)
-                    .accessibilityLabel(waiting ? "Waiting for \(device.name)" : locked ? "\(device.name) apps locked. Unlock" : "\(device.name) apps unlocked. Lock")
+                    .accessibilityLabel(String(format: L(waiting ? "Waiting for %@" : locked ? "%@ apps locked. Unlock" : "%@ apps unlocked. Lock"), device.name))
                     if let text = store.error {
                         Text(text).font(.caption2).foregroundStyle(BreakStyle.red).multilineTextAlignment(.center)
                     }
@@ -341,7 +341,7 @@ struct RemoteBreakView: View {
             if let command = store.pending(on: device.id) {
                 VStack(spacing: 8) {
                     ProgressView()
-                    Text(command.type == "START_SESSION" ? "Starting on \(device.name)…" : command.type == "EXTEND_SESSION" ? "Updating timer…" : command.type == "UNLOCK_APPS" ? "Unlocking…" : "Lock pending…")
+                    Text(command.type == "START_SESSION" ? String(format: L("Starting on %@…"), device.name) : L(command.type == "EXTEND_SESSION" ? "Updating timer…" : command.type == "UNLOCK_APPS" ? "Unlocking…" : "Lock pending…"))
                         .font(.footnote).multilineTextAlignment(.center)
                     if command.type == "START_SESSION" {
                         Button("Cancel") { Task { await store.cancel(command) } }.buttonStyle(BreakButtonStyle(kind: .secondary, compact: true))
@@ -368,7 +368,7 @@ struct RemoteBreakView: View {
                     DurationDial(minutes: $minutes, range: 5...180)
                     error
                 } action: {
-                    BreakStartButton(busy: store.busy, label: "Start for \(child.name) on \(device.name)") {
+                    BreakStartButton(busy: store.busy, label: String(format: L("Start for %@ on %@"), child.name, device.name)) {
                         if store.session(on: device.id) != nil { replacing = true } else { start() }
                     }
                 }

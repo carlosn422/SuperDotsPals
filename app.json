@@ -4,7 +4,7 @@
     "icon": "./assets/branding/app-icon.png",
     "slug": "superdotspals",
     "scheme": "wellnest",
-    "version": "1.0.12",
+    "version": "1.0.13",
     "orientation": "portrait",
     "userInterfaceStyle": "light",
     "ios": {
@@ -22,7 +22,11 @@
           "UIInterfaceOrientationLandscapeRight"
         ],
         "NSHealthUpdateUsageDescription": "MoodPals reads your health data for wellness insights and does not write to Apple Health.",
-        "NSLocationWhenInUseUsageDescription": "MoodPals shows your family watch's last location on a map. The iPhone app does not use your own location."
+        "NSLocationWhenInUseUsageDescription": "MoodPals shows your family watch's last location on a map. The iPhone app does not use your own location.",
+        "CFBundleLocalizations": [
+          "en",
+          "es"
+        ]
       },
       "entitlements": {
         "com.apple.security.application-groups": [
@@ -77,7 +81,8 @@
           "iosBackgroundMode": false,
           "iosMicrophonePermission": "MoodPals uses the microphone so you can talk with your MoodPal."
         }
-      ]
+      ],
+      "expo-localization"
     ],
     "extra": {
       "eas": {

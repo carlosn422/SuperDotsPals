@@ -12,23 +12,24 @@ import SuperdotMascot from './SuperdotMascot';
 import {APP_THEME} from './MoodMascot';
 import {MINUTE_PACKS,MinutePackId,usePlus} from './PlusStore';
 import {useReduceMotion} from './CircleComponents';
+import {t,getLang,locale,type Lang} from './i18n';
 
 export type VoiceGender='female'|'male';
 export type VoicePalId='maya'|'lily'|'grace'|'leo'|'sam'|'max';
-type VoicePal={id:VoicePalId;name:string;gender:VoiceGender;vibe:string;tint:string;photo:number;hello:number};
+type VoicePal={id:VoicePalId;name:string;gender:VoiceGender;tint:string;photo:number;hello:Record<Lang,number>};
 export const VOICE_PALS:VoicePal[]=[
- {id:'maya',name:'Maya',gender:'female',vibe:'Warm',tint:'#DDF5EA',photo:require('./assets/voice/pals/maya.jpg'),hello:require('./assets/voice/pals/maya.m4a')},
- {id:'lily',name:'Lily',gender:'female',vibe:'Bright',tint:'#FFE6D6',photo:require('./assets/voice/pals/lily.jpg'),hello:require('./assets/voice/pals/lily.m4a')},
- {id:'grace',name:'Grace',gender:'female',vibe:'Gentle',tint:'#ECE6FF',photo:require('./assets/voice/pals/grace.jpg'),hello:require('./assets/voice/pals/grace.m4a')},
- {id:'leo',name:'Leo',gender:'male',vibe:'Friendly',tint:'#DDEEFF',photo:require('./assets/voice/pals/leo.jpg'),hello:require('./assets/voice/pals/leo.m4a')},
- {id:'sam',name:'Sam',gender:'male',vibe:'Easy-going',tint:'#E3F1DC',photo:require('./assets/voice/pals/sam.jpg'),hello:require('./assets/voice/pals/sam.m4a')},
- {id:'max',name:'Max',gender:'male',vibe:'Upbeat',tint:'#FFF3CC',photo:require('./assets/voice/pals/max.jpg'),hello:require('./assets/voice/pals/max.m4a')},
+ {id:'maya',name:'Maya',gender:'female',tint:'#DDF5EA',photo:require('./assets/voice/pals/maya.jpg'),hello:{en:require('./assets/voice/pals/maya.m4a'),es:require('./assets/voice/pals/es/maya.m4a')}},
+ {id:'lily',name:'Lily',gender:'female',tint:'#FFE6D6',photo:require('./assets/voice/pals/lily.jpg'),hello:{en:require('./assets/voice/pals/lily.m4a'),es:require('./assets/voice/pals/es/lily.m4a')}},
+ {id:'grace',name:'Grace',gender:'female',tint:'#ECE6FF',photo:require('./assets/voice/pals/grace.jpg'),hello:{en:require('./assets/voice/pals/grace.m4a'),es:require('./assets/voice/pals/es/grace.m4a')}},
+ {id:'leo',name:'Leo',gender:'male',tint:'#DDEEFF',photo:require('./assets/voice/pals/leo.jpg'),hello:{en:require('./assets/voice/pals/leo.m4a'),es:require('./assets/voice/pals/es/leo.m4a')}},
+ {id:'sam',name:'Sam',gender:'male',tint:'#E3F1DC',photo:require('./assets/voice/pals/sam.jpg'),hello:{en:require('./assets/voice/pals/sam.m4a'),es:require('./assets/voice/pals/es/sam.m4a')}},
+ {id:'max',name:'Max',gender:'male',tint:'#FFF3CC',photo:require('./assets/voice/pals/max.jpg'),hello:{en:require('./assets/voice/pals/max.m4a'),es:require('./assets/voice/pals/es/max.m4a')}},
 ];
 export const voicePal=(id:VoicePalId)=>VOICE_PALS.find(p=>p.id===id)??VOICE_PALS[0];
 const PAL_KEY='moodpals.voicePal';
 const RING=require('./assets/voice/ring.m4a');
 // Free users hear a recorded sample call (played from the app, no Gemini) that ends with a diary entry.
-const SAMPLE_LINES:{who:'pal'|'you';text:string}[]=[
+const SAMPLE_LINES:Record<Lang,{who:'pal'|'you';text:string}[]>={en:[
  {who:'pal',text:"Hey! I'm so glad you called. How was your day?"},
  {who:'you',text:"Honestly, kind of rough. My boss moved my deadline up, and I've been stressed all afternoon."},
  {who:'pal',text:"Oof, that's a lot to carry. What part is weighing on you the most?"},
@@ -36,16 +37,32 @@ const SAMPLE_LINES:{who:'pal'|'you';text:string}[]=[
  {who:'pal',text:"That makes sense. Want me to add this to your diary, so you can look back on it later?"},
  {who:'you',text:'Yes, please.'},
  {who:'pal',text:"Done. And maybe take a short walk tonight. You've earned a little break."}
-];
-const SAMPLE_DIARY="My boss moved my deadline up and I was stressed all afternoon. I'm worried I won't finish in time.";
-const SAMPLE_CALLS:Record<VoicePalId,{clip:number;times:number[];end:number}>={
+],es:[
+ {who:'pal',text:'¡Hola! Qué gusto que me llamaste. ¿Cómo estuvo tu día?'},
+ {who:'you',text:'La verdad, algo pesado. Mi jefe adelantó mi fecha de entrega y he tenido mucho estrés toda la tarde.'},
+ {who:'pal',text:'Uf, eso es mucho. ¿Qué es lo que más te pesa?'},
+ {who:'you',text:'Creo que me preocupa no terminar a tiempo.'},
+ {who:'pal',text:'Tiene sentido. ¿Quieres que lo agregue a tu diario, para que puedas verlo después?'},
+ {who:'you',text:'Sí, por favor.'},
+ {who:'pal',text:'Listo. Y quizás sal a caminar un rato esta noche. Te mereces un pequeño descanso.'}
+]};
+const SAMPLE_DIARY:Record<Lang,string>={en:"My boss moved my deadline up and I was stressed all afternoon. I'm worried I won't finish in time.",es:'Mi jefe adelantó mi fecha de entrega y tuve mucho estrés toda la tarde. Me preocupa no terminar a tiempo.'};
+type SampleCall={clip:number;times:number[];end:number};
+const SAMPLE_CALLS:Record<Lang,Record<VoicePalId,SampleCall>>={en:{
  maya:{clip:require('./assets/voice/samples/maya.m4a'),times:[0.0,3.83,9.96,14.96,17.97,22.72,25.01],end:29.82},
  lily:{clip:require('./assets/voice/samples/lily.m4a'),times:[0.0,4.15,10.6,15.43,18.3,23.21,25.28],end:29.9},
  grace:{clip:require('./assets/voice/samples/grace.m4a'),times:[0.0,3.52,10.53,15.56,18.5,23.4,25.23],end:30.02},
  leo:{clip:require('./assets/voice/samples/leo.m4a'),times:[0.0,3.48,10.1,14.51,18.06,22.27,24.58],end:28.89},
  sam:{clip:require('./assets/voice/samples/sam.m4a'),times:[0.0,3.38,10.0,14.49,17.71,22.08,24.29],end:28.49},
  max:{clip:require('./assets/voice/samples/max.m4a'),times:[0.0,3.67,10.24,15.05,17.83,22.69,25.27],end:29.88}
-};
+},es:{
+ maya:{clip:require('./assets/voice/samples/es/maya.m4a'),times:[0.0,4.22,10.45,14.72,17.67,22.78,24.47],end:30.14},
+ lily:{clip:require('./assets/voice/samples/es/lily.m4a'),times:[0.0,3.9,9.53,13.13,15.93,20.46,22.05],end:27.22},
+ grace:{clip:require('./assets/voice/samples/es/grace.m4a'),times:[0.0,3.85,11.03,14.81,17.92,23.18,24.85],end:30.49},
+ leo:{clip:require('./assets/voice/samples/es/leo.m4a'),times:[0.0,3.63,10.32,13.99,17.2,21.54,23.14],end:29.14},
+ sam:{clip:require('./assets/voice/samples/es/sam.m4a'),times:[0.0,3.62,10.15,14.3,17.06,21.89,23.44],end:29.06},
+ max:{clip:require('./assets/voice/samples/es/max.m4a'),times:[0.0,4.04,10.92,14.63,17.37,21.96,23.18],end:28.86}
+}};
 
 // Messages carry ~100 KB of base64 audio several times a second, so decode in bulk instead of
 // growing a string one character at a time.
@@ -168,14 +185,14 @@ export default function VoiceFriend({visible,onClose,companion='calm',topic,onTe
    let stop=()=>{},tick:any=null,ringT:any=null,endT:any=null;
    const clear=()=>{clearInterval(tick);clearTimeout(ringT);clearTimeout(endT)};
    (async()=>{
-    const pal=voicePal(await loadVoicePal()),call=SAMPLE_CALLS[pal.id];
+    const pal=voicePal(await loadVoicePal()),lang=getLang(),call=SAMPLE_CALLS[lang][pal.id],lines=SAMPLE_LINES[lang];
     if(!alive)return;setPalName(pal.name);
     let started=false,ended=false;
-    const finish=()=>{if(ended||!alive)return;ended=true;clear();setSpeaker('');setCaption('');setSaved({id:'',summary:SAMPLE_DIARY});setSampleDone(true);setPhase('ended')};
+    const finish=()=>{if(ended||!alive)return;ended=true;clear();setSpeaker('');setCaption('');setSaved({id:'',summary:SAMPLE_DIARY[lang]});setSampleDone(true);setPhase('ended')};
     const begin=async()=>{
      if(started||!alive)return;started=true;clearTimeout(ringT);
      const start=Date.now();
-     tick=setInterval(()=>{const t=(Date.now()-start)/1000;let i=0;while(i+1<call.times.length&&call.times[i+1]<=t)i++;const l=SAMPLE_LINES[i];setSpeaker(l.who==='pal'?pal.name:'You');setCaption(l.text);setPhase(l.who==='pal'?'speaking':'listening')},150);
+     tick=setInterval(()=>{const sec=(Date.now()-start)/1000;let i=0;while(i+1<call.times.length&&call.times[i+1]<=sec)i++;const l=lines[i];setSpeaker(l.who==='pal'?pal.name:t('voice.you'));setCaption(l.text);setPhase(l.who==='pal'?'speaking':'listening')},150);
      endT=setTimeout(finish,(call.end+1.5)*1000);
      stop=await playClip(call.clip,finish);
      if(!alive)stop();
@@ -189,11 +206,11 @@ export default function VoiceFriend({visible,onClose,companion='calm',topic,onTe
   const fail=(m:string)=>{if(!alive)return;setError(m);setPhase('error')};
   (async()=>{
    try{
-    if(await AudioManager.requestRecordingPermissions()!=='Granted')return fail('Allow the microphone for MoodPals in iPhone Settings to talk with your pal.');
+    if(await AudioManager.requestRecordingPermissions()!=='Granted')return fail(t('voice.micDenied'));
     const pal=voicePal(await loadVoicePal());
     if(!alive)return;
-    const {data,error:fnError}=await supabase.functions.invoke('voice-live-token',{body:{voice:pal.gender,pal:pal.id,...(resuming?{resume:resumeRef.current}:{})}});
-    if(fnError){let msg='Could not start the call. Please try again.';try{const d=await (fnError as any).context?.json?.();if(d?.code==='plus_required'){onClose();showPaywall('reflections');return}if(d?.code==='voice_limit'){if(alive){setLimit({cap:Number(d.cap)||15,resetsAt:d.resetsAt});setPhase('ended')}return}if(d?.error)msg=d.error}catch{}return fail(msg)}
+    const {data,error:fnError}=await supabase.functions.invoke('voice-live-token',{body:{voice:pal.gender,pal:pal.id,lang:getLang(),memory:true,...(resuming?{resume:resumeRef.current}:{})}});
+    if(fnError){let msg=t('voice.startFailed');try{const d=await (fnError as any).context?.json?.();if(d?.code==='plus_required'){onClose();showPaywall('reflections');return}if(d?.code==='voice_limit'){if(alive){setLimit({cap:Number(d.cap)||15,resetsAt:d.resetsAt});setPhase('ended')}return}if(d?.error)msg=d.error}catch{}return fail(msg)}
     if(!alive||!data?.token)return;
     callId=data.callId||null;callStart=Date.now();resumeRef.current='';
     // The call is short because minutes are running low (not just the usual call length).
@@ -211,10 +228,10 @@ export default function VoiceFriend({visible,onClose,companion='calm',topic,onTe
     interruptRef.current=()=>{turn++;queue.clearBuffers();playEnd=0;setPhase('listening')};
     ws=new WebSocket(WS+encodeURIComponent(data.token));
     ws.binaryType='arraybuffer';
-    timer=setTimeout(()=>{ws?.close();fail('Could not connect. Please try again.')},15000);
+    timer=setTimeout(()=>{ws?.close();fail(t('voice.connectFailed'))},15000);
     ws.onopen=()=>ws?.send(JSON.stringify({setup:{model:'models/'+data.model}}));
     ws.onclose=()=>{clearTimeout(timer);clearTimeout(wrapT);clearInterval(byeT);clearInterval(silT);stopMic();finish();if(alive)setPhase(p=>p==='error'?p:'ended')};
-    ws.onerror=()=>fail('The call dropped. Check your connection and try again.');
+    ws.onerror=()=>fail(t('voice.dropped'));
     ws.onmessage=async e=>{
      const m=JSON.parse(typeof e.data==='string'?e.data:utf8(new Uint8Array(e.data as ArrayBuffer)));
      if(m.setupComplete){
@@ -271,6 +288,21 @@ export default function VoiceFriend({visible,onClose,companion='calm',topic,onTe
         if(!hangup)hangup=setInterval(()=>{if(!alive||!ctx)return;const idle=Date.now()-lastChunk>900&&ctx.currentTime>playEnd+0.4;if(idle||Date.now()-started>10000){clearInterval(hangup);void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);if(lowCall&&timeUp)pauseRef.current();else onClose()}},250);
         return null;
        }
+       if(f.name==='remember'||f.name==='memory_check'){
+        try{
+         if(f.name==='remember'){
+          const note=String(f.args?.note||'').trim().slice(0,500);if(!note)throw Error('empty');
+          const {error}=await supabase.from('pal_memories').insert({note,feeling:f.args?.feeling?String(f.args.feeling).trim().slice(0,60):null,source:'call'});
+          if(error)throw error;
+          void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+          return {id:f.id,name:f.name,response:{result:'remembered'}};
+         }
+         const n=f.args?.rating==null?NaN:Math.round(Number(f.args.rating));
+         const {error}=await supabase.rpc('pal_memory_checked',{p_id:String(f.args?.id||''),p_status:String(f.args?.status||''),p_rating:n>=0&&n<=10?n:null});
+         if(error)throw error;
+         return {id:f.id,name:f.name,response:{result:'saved'}};
+        }catch{return {id:f.id,name:f.name,response:{error:'could not save'}}}
+       }
        if(f.name!=='save_journal_entry')return {id:f.id,name:f.name,response:{error:'unknown tool'}};
        if(alive)setPhase('saving');
        try{
@@ -315,90 +347,90 @@ export default function VoiceFriend({visible,onClose,companion='calm',topic,onTe
   if(ok)await waitForMinutes(before);
  }
  async function undo(){if(!saved)return;const id=saved.id;setSaved(null);await supabase.from('wellness_journal').delete().eq('id',id)}
- const status=phase==='connecting'?'Calling your pal…':phase==='speaking'?'Speaking':phase==='saving'?'Saving to your diary…':phase==='listening'?(muted?'Muted':'Listening'):phase==='ended'?'Call ended':'';
+ const status=phase==='connecting'?t('voice.calling'):phase==='speaking'?t('voice.speaking'):phase==='saving'?t('voice.saving'):phase==='listening'?(muted?t('voice.muted'):t('voice.listening')):phase==='ended'?t('voice.ended'):'';
  const compact=paused||left!=null;
- const packPicker=(verb:string,rich=false)=>{const p=MINUTE_PACKS.find(x=>x.id===pack)!;return <>
-  <View style={st.packs}>{MINUTE_PACKS.map(p=>{const on=pack===p.id,best=p.minutes===60;return <TouchableOpacity key={p.id} accessibilityRole="radio" accessibilityState={{checked:on}} disabled={buying||pending!=null} accessibilityLabel={`${p.minutes} minutes, ${minutePrices[p.id]}${best?', best value':''}`} onPress={()=>setPack(p.id)} style={[st.pack,on&&st.packOn,rich&&on&&st.packLift]}>
-   {best?<View style={st.best}><Text style={st.bestText}>Best value</Text></View>:null}
+ const packPicker=(rich=false)=>{const p=MINUTE_PACKS.find(x=>x.id===pack)!;return <>
+  <View style={st.packs}>{MINUTE_PACKS.map(p=>{const on=pack===p.id,best=p.minutes===60;return <TouchableOpacity key={p.id} accessibilityRole="radio" accessibilityState={{checked:on}} disabled={buying||pending!=null} accessibilityLabel={t('voice.packA11y',{n:p.minutes,price:minutePrices[p.id]})+(best?', '+t('voice.bestValue'):'')} onPress={()=>setPack(p.id)} style={[st.pack,on&&st.packOn,rich&&on&&st.packLift]}>
+   {best?<View style={st.best}><Text style={st.bestText}>{t('voice.bestValue')}</Text></View>:null}
    {rich&&on?<View style={st.check}><Ionicons name="checkmark" size={14} color="#fff"/></View>:null}
    {rich?<View style={[st.packIcon,{backgroundColor:PACK_LOOK[p.minutes]?.bg}]}><Ionicons name={PACK_LOOK[p.minutes]?.icon as any} size={22} color={PACK_LOOK[p.minutes]?.color}/></View>:null}
-   <Text style={st.packMin}>{p.minutes}</Text><Text style={st.packUnit}>{rich?'MINUTES':'minutes'}</Text>{rich?<Text style={st.packLabel}>{PACK_LOOK[p.minutes]?.label}</Text>:null}<Text style={st.packPrice}>{minutePrices[p.id]}</Text>
+   <Text style={st.packMin}>{p.minutes}</Text><Text style={st.packUnit}>{rich?t('voice.minutesCaps'):t('voice.minutes')}</Text>{rich?<Text style={st.packLabel}>{t(('voice.pack.'+p.minutes) as any)}</Text>:null}<Text style={st.packPrice}>{minutePrices[p.id]}</Text>
   </TouchableOpacity>})}</View>
   <TouchableOpacity accessibilityRole="button" disabled={buying} onPress={()=>void(pending!=null?waitForMinutes(pending):buy())} style={[st.buy,buying&&{opacity:0.6}]}>
    {buying?<ActivityIndicator color="#fff"/>:<Ionicons name={pending!=null?'refresh':'call'} size={20} color="#fff"/>}
-   <Text style={st.buyText}>{buying?'Adding your minutes…':pending!=null?'Check for my minutes':`${verb} ${p.minutes} minutes · ${minutePrices[pack]}`}</Text>
+   <Text style={st.buyText}>{buying?t('voice.adding'):pending!=null?t('voice.checkMinutes'):t('voice.addPack',{n:p.minutes,price:minutePrices[pack]})}</Text>
   </TouchableOpacity></>};
  const scale=pulse.interpolate({inputRange:[0,1],outputRange:[1,1.12]});
  return <Modal visible={visible} animationType="slide" presentationStyle="fullScreen" onRequestClose={onClose}>
   {limit?<ScrollView style={{backgroundColor:APP_THEME.primarySoft}} contentContainerStyle={st.outRoot}>
    <View style={st.outHero}><SuperdotMascot id={companion} size={112}/></View>
-   <View style={st.outBubble}><View style={st.outTail}/><Text style={st.outBubbleText}>I loved our talks this month!</Text></View>
-   <Text style={st.limitTitle} accessibilityRole="header">We've used all our call time</Text>
-   <View style={st.chip}><Ionicons name="calendar-outline" size={15} color={APP_THEME.primary}/><Text style={st.chipText}>{`${limit.cap} free minutes come back ${limit.resetsAt?new Date(limit.resetsAt).toLocaleDateString(undefined,{month:'short',day:'numeric',timeZone:'UTC'}):'next month'}`}</Text></View>
+   <View style={st.outBubble}><View style={st.outTail}/><Text style={st.outBubbleText}>{t('voice.lovedTalks')}</Text></View>
+   <Text style={st.limitTitle} accessibilityRole="header">{t('voice.usedAll')}</Text>
+   <View style={st.chip}><Ionicons name="calendar-outline" size={15} color={APP_THEME.primary}/><Text style={st.chipText}>{t('voice.comeBack',{n:limit.cap,date:limit.resetsAt?new Date(limit.resetsAt).toLocaleDateString(locale(),{month:'short',day:'numeric',timeZone:'UTC'}):t('voice.nextMonth')})}</Text></View>
    <View style={{height:8}}/>
-   {packPicker('Add',true)}
-   <Text style={st.note}>Extra minutes never expire</Text>
+   {packPicker(true)}
+   <Text style={st.note}>{t('voice.neverExpire')}</Text>
    {onTextChat||onDiary?<View style={st.freeBox}>
-    <Text style={st.freeTitle}>Free anytime</Text>
+    <Text style={st.freeTitle}>{t('voice.freeAnytime')}</Text>
     <View style={st.freeRow}>
-     {onTextChat?<TouchableOpacity accessibilityRole="button" onPress={onTextChat} style={st.freeTile}><View style={[st.freeIcon,{backgroundColor:'#E6F6EE'}]}><Ionicons name="chatbubble-ellipses-outline" size={19} color={APP_THEME.primary}/></View><Text style={st.freeText}>Text your pal</Text></TouchableOpacity>:null}
-     {onDiary?<TouchableOpacity accessibilityRole="button" onPress={onDiary} style={st.freeTile}><View style={[st.freeIcon,{backgroundColor:'#FFF1DE'}]}><Ionicons name="book-outline" size={19} color="#E79A2E"/></View><Text style={st.freeText}>Write in diary</Text></TouchableOpacity>:null}
+     {onTextChat?<TouchableOpacity accessibilityRole="button" onPress={onTextChat} style={st.freeTile}><View style={[st.freeIcon,{backgroundColor:'#E6F6EE'}]}><Ionicons name="chatbubble-ellipses-outline" size={19} color={APP_THEME.primary}/></View><Text style={st.freeText}>{t('voice.textPal')}</Text></TouchableOpacity>:null}
+     {onDiary?<TouchableOpacity accessibilityRole="button" onPress={onDiary} style={st.freeTile}><View style={[st.freeIcon,{backgroundColor:'#FFF1DE'}]}><Ionicons name="book-outline" size={19} color="#E79A2E"/></View><Text style={st.freeText}>{t('voice.writeDiary')}</Text></TouchableOpacity>:null}
     </View>
    </View>:null}
-   <TouchableOpacity accessibilityRole="button" onPress={onClose}><Text style={st.later}>Maybe later</Text></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" onPress={onClose}><Text style={st.later}>{t('common.maybeLater')}</Text></TouchableOpacity>
   </ScrollView>:<View style={st.root}>
-   {sample?<View style={st.sampleTag}><Ionicons name="play-circle" size={22} color="#8A63D2"/><Text style={st.sampleTagText}>Sample call</Text></View>:null}
-   <Text style={st.status} accessibilityLiveRegion="polite">{sample&&phase!=='connecting'?(sampleDone?'Sample ended':speaker+' is talking'):paused?'Paused':status}</Text>
-   <TouchableOpacity activeOpacity={0.85} disabled={sample||phase!=='speaking'} accessibilityRole="button" accessibilityLabel="Interrupt your pal" onPress={()=>interruptRef.current()} style={[st.stage,compact&&st.stageSmall]}>
+   {sample?<View style={st.sampleTag}><Ionicons name="play-circle" size={22} color="#8A63D2"/><Text style={st.sampleTagText}>{t('voice.sampleCall')}</Text></View>:null}
+   <Text style={st.status} accessibilityLiveRegion="polite">{sample&&phase!=='connecting'?(sampleDone?t('voice.sampleEnded'):t('voice.isTalking',{name:speaker})):paused?t('voice.paused'):status}</Text>
+   <TouchableOpacity activeOpacity={0.85} disabled={sample||phase!=='speaking'} accessibilityRole="button" accessibilityLabel={t('voice.interrupt')} onPress={()=>interruptRef.current()} style={[st.stage,compact&&st.stageSmall]}>
     <Animated.View style={[st.ring,compact&&st.ringSmall,{transform:[{scale}]}]}/>
     <ConnectingWave active={!paused&&(phase==='connecting'||phase==='speaking'||phase==='saving')}/>
    </TouchableOpacity>
-   {compact?null:<Text style={[st.note,{opacity:phase==='speaking'&&!sample?1:0}]}>Tap to jump in</Text>}
+   {compact?null:<Text style={[st.note,{opacity:phase==='speaking'&&!sample?1:0}]}>{t('voice.tapJumpIn')}</Text>}
    {paused?<View style={[st.turn,{alignSelf:'stretch'}]}>
-    <Text style={st.limitTitle} accessibilityRole="header">Call paused</Text>
-    <View style={st.chip}><Ionicons name="pause-circle" size={16} color={APP_THEME.muted}/><Text style={st.chipText}>No minutes are used while paused</Text></View>
-    <Text style={st.limitBody}>{pending!=null?"Your purchase went through. Your minutes are on their way.":"Add a few minutes and we'll pick up right where we left off."}</Text>
-    {packPicker('Add')}
+    <Text style={st.limitTitle} accessibilityRole="header">{t('voice.callPaused')}</Text>
+    <View style={st.chip}><Ionicons name="pause-circle" size={16} color={APP_THEME.muted}/><Text style={st.chipText}>{t('voice.noMinutesPaused')}</Text></View>
+    <Text style={st.limitBody}>{pending!=null?t('voice.purchaseDone'):t('voice.addFew')}</Text>
+    {packPicker()}
    </View>:sampleDone?<View style={st.turn}>
-    <Text style={st.limitTitle} accessibilityRole="header">Now it's your turn</Text>
-    <Text style={st.limitBody}>{`Talk with ${palName||'your pal'} anytime about anything, and your diary writes itself. Part of MoodPals Plus.`}</Text>
+    <Text style={st.limitTitle} accessibilityRole="header">{t('voice.yourTurn')}</Text>
+    <Text style={st.limitBody}>{t('voice.talkAnytime',{name:palName||t('voice.yourPal')})}</Text>
    </View>:error?<Text style={st.error}>{error}</Text>:<View style={{alignItems:'center'}}>{speaker?<Text style={st.speaker}>{speaker}</Text>:null}<Text style={st.caption} numberOfLines={4}>{caption}</Text></View>}
    {left!=null&&!paused?<View style={{alignItems:'center',gap:8}}>
-    <View style={st.timer} accessible accessibilityLiveRegion="polite" accessibilityLabel={`${left} seconds left. Almost out of minutes for now`}><Countdown n={left}/><Text style={st.timerText}>Almost out of minutes for now</Text></View>
-    <TouchableOpacity accessibilityRole="button" onPress={()=>pauseRef.current()} style={st.pause}><Ionicons name="pause" size={16} color={APP_THEME.primary}/><Text style={st.pauseText}>Pause & add minutes</Text></TouchableOpacity>
+    <View style={st.timer} accessible accessibilityLiveRegion="polite" accessibilityLabel={t('voice.secondsLeft',{n:left})}><Countdown n={left}/><Text style={st.timerText}>{t('voice.almostOut')}</Text></View>
+    <TouchableOpacity accessibilityRole="button" onPress={()=>pauseRef.current()} style={st.pause}><Ionicons name="pause" size={16} color={APP_THEME.primary}/><Text style={st.pauseText}>{t('voice.pauseAdd')}</Text></TouchableOpacity>
    </View>:null}
-   {saved?<View style={st.saved} accessible accessibilityLabel={'Logged for today: '+saved.summary}>
+   {saved?<View style={st.saved} accessible accessibilityLabel={t('voice.loggedA11y',{text:saved.summary})}>
     <Ionicons name="book" size={20} color="#8A63D2"/>
-    <View style={{flex:1}}><Text style={st.savedTitle}>{sample?'Sample diary entry':'Logged for today'}</Text><Text style={st.savedBody} numberOfLines={sample?3:2}>{saved.summary}</Text></View>
-    {sample?null:<TouchableOpacity accessibilityRole="button" onPress={()=>void undo()} style={st.undo}><Text style={st.undoText}>Undo</Text></TouchableOpacity>}
+    <View style={{flex:1}}><Text style={st.savedTitle}>{sample?t('voice.sampleDiary'):t('voice.logged')}</Text><Text style={st.savedBody} numberOfLines={sample?3:2}>{saved.summary}</Text></View>
+    {sample?null:<TouchableOpacity accessibilityRole="button" onPress={()=>void undo()} style={st.undo}><Text style={st.undoText}>{t('common.undo')}</Text></TouchableOpacity>}
    </View>:null}
    {sampleDone?<View style={{alignSelf:'stretch',alignItems:'center',gap:6}}>
-    <TouchableOpacity accessibilityRole="button" onPress={()=>{onClose();showPaywall('reflections')}} style={st.buy}><Ionicons name="sparkles" size={20} color="#fff"/><Text style={st.buyText}>Get Plus</Text></TouchableOpacity>
+    <TouchableOpacity accessibilityRole="button" onPress={()=>{onClose();showPaywall('reflections')}} style={st.buy}><Ionicons name="sparkles" size={20} color="#fff"/><Text style={st.buyText}>{t('plus.get')}</Text></TouchableOpacity>
     <View style={{flexDirection:'row',gap:18}}>
-     <TouchableOpacity accessibilityRole="button" onPress={()=>setAttempt(a=>a+1)}><Text style={st.later}>Play again</Text></TouchableOpacity>
-     <TouchableOpacity accessibilityRole="button" onPress={onClose}><Text style={st.later}>Maybe later</Text></TouchableOpacity>
+     <TouchableOpacity accessibilityRole="button" onPress={()=>setAttempt(a=>a+1)}><Text style={st.later}>{t('voice.playAgain')}</Text></TouchableOpacity>
+     <TouchableOpacity accessibilityRole="button" onPress={onClose}><Text style={st.later}>{t('common.maybeLater')}</Text></TouchableOpacity>
     </View>
    </View>:null}
    <View style={st.controls}>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel={muted?'Unmute':'Mute'} disabled={sample||(phase!=='listening'&&phase!=='speaking')} onPress={()=>setMuted(m=>!m)} style={[st.round,{backgroundColor:muted?APP_THEME.ink:'#fff'}]}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={muted?t('voice.unmute'):t('voice.mute')} disabled={sample||(phase!=='listening'&&phase!=='speaking')} onPress={()=>setMuted(m=>!m)} style={[st.round,{backgroundColor:muted?APP_THEME.ink:'#fff'}]}>
      <Ionicons name={muted?'mic-off':'mic'} size={28} color={muted?'#fff':APP_THEME.ink}/>
     </TouchableOpacity>
-    <TouchableOpacity accessibilityRole="button" accessibilityLabel="End call" onPress={onClose} style={[st.round,st.end]}>
+    <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('voice.endCall')} onPress={onClose} style={[st.round,st.end]}>
      <Ionicons name="call" size={30} color="#fff" style={{transform:[{rotate:'135deg'}]}}/>
     </TouchableOpacity>
    </View>
-   <Text style={st.note}>Your MoodPal is a caring friend, not a therapist. In a crisis in the US, call or text 988.</Text>
+   <Text style={st.note}>{t('voice.notTherapist')}</Text>
   </View>}
  </Modal>;
 }
-const TOPICS=[{e:'😮‍💨',l:'Rough day'},{e:'😊',l:'Good news'},{e:'😴',l:"Can't sleep"}];
+const TOPICS=[{e:'😮‍💨',k:'voice.topic.rough'},{e:'😊',k:'voice.topic.good'},{e:'😴',k:'voice.topic.sleep'}] as const;
 // The pal is the call button: tap it, or a quick start, to call.
 // Sound bars in the call circle; they move while the call connects and while the pal talks.
 const WAVE=[0.45,0.7,1,0.8,0.55,0.9,0.6];
-const PACK_LOOK:Record<number,{label:string;icon:string;bg:string;color:string}>={
- 10:{label:'Quick chat',icon:'timer-outline',bg:'#E6F6EE',color:APP_THEME.primary},
- 30:{label:'A good talk',icon:'chatbubble-outline',bg:'#D7F0E1',color:'#2E9E6E'},
- 60:{label:'Lots of talks',icon:'heart',bg:'#EFE8FA',color:'#8A63D2'},
+const PACK_LOOK:Record<number,{icon:string;bg:string;color:string}>={
+ 10:{icon:'timer-outline',bg:'#E6F6EE',color:APP_THEME.primary},
+ 30:{icon:'chatbubble-outline',bg:'#D7F0E1',color:'#2E9E6E'},
+ 60:{icon:'heart',bg:'#EFE8FA',color:'#8A63D2'},
 };
 // The last seconds of a low-minutes call; the ring empties as it counts down.
 function Countdown({n}:{n:number}){
@@ -426,17 +458,17 @@ export function VoicePalChip({label}:{label?:string}){
  const pal=voicePal(palId),close=()=>setPicking(false);
  const choose=(id:VoicePalId)=>{setPalId(id);void saveVoicePal(id)};
  return <>
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel={(label?'Change voice, ':'Your pal: ')+pal.name} onPress={()=>setPicking(true)} style={b.voice}>
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel={label?t('voice.changeVoice',{name:pal.name}):t('voice.yourPalIs',{name:pal.name})} onPress={()=>setPicking(true)} style={b.voice}>
    <Image source={pal.photo} style={b.chipPhoto}/><Text style={b.voiceText}>{label?label+' \u00B7 '+pal.name:pal.name}</Text><Ionicons name="chevron-forward" size={13} color="#2E8F64"/>
   </TouchableOpacity>
   <Modal visible={picking} transparent animationType="slide" onRequestClose={close}>
    <TouchableOpacity activeOpacity={1} onPress={close} style={b.backdrop}>
     <SwipeSheet onClose={close}><TouchableOpacity activeOpacity={1} style={b.sheet}>
      <View style={b.grab}/>
-     <Text style={b.sheetTitle}>Pick your Pal</Text>
-     <Text style={b.sheetSub}>Tap to hear them say hi</Text>
+     <Text style={b.sheetTitle}>{t('voice.pickPal')}</Text>
+     <Text style={b.sheetSub}>{t('voice.tapHear')}</Text>
      <VoicePalGrid value={palId} onPick={choose}/>
-     <TouchableOpacity accessibilityRole="button" onPress={close} style={b.done}><Text style={b.doneText}>Done</Text></TouchableOpacity>
+     <TouchableOpacity accessibilityRole="button" onPress={close} style={b.done}><Text style={b.doneText}>{t('common.done')}</Text></TouchableOpacity>
     </TouchableOpacity></SwipeSheet>
    </TouchableOpacity>
   </Modal>
@@ -448,15 +480,15 @@ export function BuddyCall({companion,name,onCall}:{companion:string;name?:string
  useEffect(()=>{if(reduce)return;const a=Animated.loop(Animated.timing(p,{toValue:1,duration:2200,easing:Easing.out(Easing.ease),useNativeDriver:true}));a.start();return()=>a.stop()},[reduce]);
  const wave={transform:[{scale:p.interpolate({inputRange:[0,1],outputRange:[0.85,1.12]})}],opacity:p.interpolate({inputRange:[0,1],outputRange:[0.8,0]})};
  return <View style={b.wrap}>
-  <TouchableOpacity accessibilityRole="button" accessibilityLabel="Call your pal" activeOpacity={0.85} onPress={()=>onCall()} style={b.stage}>
+  <TouchableOpacity accessibilityRole="button" accessibilityLabel={t('voice.callPal')} activeOpacity={0.85} onPress={()=>onCall()} style={b.stage}>
    <Animated.View style={[b.ring,{width:300,height:300,borderRadius:150},reduce?null:wave]}/>
    <View style={[b.ring,{width:250,height:250,borderRadius:125,borderColor:'rgba(154,123,207,0.35)'}]}/>
    <View style={b.face}><SuperdotMascot id={companion} size={160}/></View>
-   <View style={b.say}><Text style={b.sayText}>Hey{name?' '+name:''}! 👋 Wanna talk?</Text></View>
-   <View style={b.tap}><Ionicons name="call" size={18} color="#fff"/><Text style={b.tapText}>Tap me to call</Text></View>
+   <View style={b.say}><Text style={b.sayText}>{t('voice.wannaTalk',{name:name?' '+name:''})}</Text></View>
+   <View style={b.tap}><Ionicons name="call" size={18} color="#fff"/><Text style={b.tapText}>{t('voice.tapToCall')}</Text></View>
   </TouchableOpacity>
   <VoicePalChip/>
-  <View style={b.quick}>{TOPICS.map(t=><TouchableOpacity key={t.l} accessibilityRole="button" accessibilityLabel={'Call about: '+t.l} onPress={()=>onCall(t.l)} style={b.q}><Text style={b.qText}>{t.e} {t.l}</Text></TouchableOpacity>)}</View>
+  <View style={b.quick}>{TOPICS.map(x=>{const l=t(x.k);return <TouchableOpacity key={x.k} accessibilityRole="button" accessibilityLabel={t('voice.callAbout',{topic:l})} onPress={()=>onCall(l)} style={b.q}><Text style={b.qText}>{x.e} {l}</Text></TouchableOpacity>})}</View>
  </View>;
 }
 export function RoundButton({icon,label,tint,bg,a11y,onPress}:{icon:any;label:string;tint:string;bg:string;a11y:string;onPress:()=>void}){
@@ -470,12 +502,12 @@ export function VoicePalGrid({value,onPick}:{value:VoicePalId;onPick:(id:VoicePa
  const [playing,setPlaying]=useState<VoicePalId|null>(null);
  const stop=useRef<()=>void>(()=>{});
  useEffect(()=>()=>stop.current(),[]);
- const tap=async(p:VoicePal)=>{stop.current();onPick(p.id);void Haptics.selectionAsync();setPlaying(p.id);stop.current=await playClip(p.hello,()=>setPlaying(x=>x===p.id?null:x))};
+ const tap=async(p:VoicePal)=>{stop.current();onPick(p.id);void Haptics.selectionAsync();setPlaying(p.id);stop.current=await playClip(p.hello[getLang()],()=>setPlaying(x=>x===p.id?null:x))};
  return <View style={g.grid}>{VOICE_PALS.map(p=>{const on=value===p.id,live=playing===p.id;
-  return <TouchableOpacity key={p.id} accessibilityRole="radio" accessibilityState={{checked:on}} accessibilityLabel={p.name+', '+p.vibe+(p.gender==='female'?', female voice':', male voice')} accessibilityHint="Picks this pal and plays a hello" onPress={()=>void tap(p)} style={[g.card,{backgroundColor:p.tint},on&&g.on]}>
+  return <TouchableOpacity key={p.id} accessibilityRole="radio" accessibilityState={{checked:on}} accessibilityLabel={p.name+', '+t(('pal.vibe.'+p.id) as any)+', '+(p.gender==='female'?t('voice.femaleVoice'):t('voice.maleVoice'))} accessibilityHint={t('voice.pickHint')} onPress={()=>void tap(p)} style={[g.card,{backgroundColor:p.tint},on&&g.on]}>
    <View><Image source={p.photo} style={g.photo}/>{on&&<View style={g.check}><Ionicons name="checkmark" size={13} color="#fff"/></View>}</View>
    <Text style={g.name}>{p.name}</Text>
-   <View style={g.vibeRow}><Ionicons name={live?'volume-high':'play'} size={12} color="#5B6B63"/><Text style={g.vibe} numberOfLines={1}>{live?'Saying hi':p.vibe}</Text></View>
+   <View style={g.vibeRow}><Ionicons name={live?'volume-high':'play'} size={12} color="#5B6B63"/><Text style={g.vibe} numberOfLines={1}>{live?t('voice.sayingHi'):t(('pal.vibe.'+p.id) as any)}</Text></View>
   </TouchableOpacity>})}</View>;
 }
 const g=StyleSheet.create({

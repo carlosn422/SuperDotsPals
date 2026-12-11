@@ -168,7 +168,7 @@ struct WatchThemePicker: View {
                         .overlay(Circle().stroke(.white, lineWidth: theme.id == store.theme.id ? 2 : 0).frame(width: 40, height: 40))
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(theme.label + (theme.id == store.theme.id ? ", selected" : ""))
+                    .accessibilityLabel(theme.label + (theme.id == store.theme.id ? L(", selected") : ""))
                 }
             }
             .padding(.top, 6)

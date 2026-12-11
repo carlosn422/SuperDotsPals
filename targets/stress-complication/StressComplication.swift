@@ -339,5 +339,11 @@ struct MoodPalsComplications: WidgetBundle {
         TimerComplication()
         LogWaterComplication()
         LogCaffeineComplication()
+        HRVComplication()
+        SleepComplication()
+        RestingHeartComplication()
+        StepsComplication()
+        WaterTodayComplication()
+        CaffeineTodayComplication()
     }
 }

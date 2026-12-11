@@ -185,7 +185,7 @@ struct MeasureNowView: View {
                         BreathingPacer(elapsed: measurement.elapsed) {
                             centerButton("stop.fill", label: "Stop") { measurement.cancel() }
                         }
-                        Text(measurement.heartRate.map { "\(Int($0.rounded())) bpm" } ?? "Reading heart rate…")
+                        Text(measurement.heartRate.map { "\(Int($0.rounded())) bpm" } ?? L("Reading heart rate…"))
                             .font(.caption2).foregroundStyle(.secondary).monospacedDigit()
                         ProgressView(value: min(measurement.elapsed, StressMeasurement.duration), total: StressMeasurement.duration)
                             .tint(purple).padding(.horizontal, 12)
@@ -267,7 +267,7 @@ struct BreathingPacer<Center: View>: View {
             VStack(spacing: 4) {
                 BreathWave(level: level(t), phase: reduceMotion ? 0 : t * 0.25, color: Self.green) { center() }
                     .frame(width: Self.size, height: Self.size)
-                Text(t.truncatingRemainder(dividingBy: 10) < 4 ? "Breathe in" : "Breathe out").font(.caption.weight(.semibold))
+                Text(L(t.truncatingRemainder(dividingBy: 10) < 4 ? "Breathe in" : "Breathe out")).font(.caption.weight(.semibold))
             }
         }
         // Follows the measurement clock, so the last breath ends with the reading.
@@ -286,7 +286,7 @@ private struct ResultCard: View {
                 Text("\(result.score)").font(.title3.weight(.bold)).monospacedDigit()
             }
             Text(result.level.summary).font(.caption2).multilineTextAlignment(.center)
-            Text([result.heartRate.map { "\($0) bpm" }, "HRV \(result.hrv) ms\(result.hrvFresh ? "" : " (latest)")"].compactMap { $0 }.joined(separator: " · "))
+            Text([result.heartRate.map { "\($0) bpm" }, "HRV \(result.hrv) ms\(result.hrvFresh ? "" : L(" (latest)"))"].compactMap { $0 }.joined(separator: " · "))
                 .font(.system(size: 10)).foregroundStyle(.secondary)
             Text("Wellness estimate, not a medical measurement.").font(.system(size: 9)).foregroundStyle(.secondary)
         }

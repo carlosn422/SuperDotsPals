@@ -136,6 +136,7 @@ final class WatchThemeSync: ObservableObject {
                 store.latestRestingHeartRate = nil
                 store.latestSteps = nil
                 store.latestSleepMinutes = nil
+                var sleepAt: Date? = nil, stepsAt: Date? = nil
                 for reading in healthRows {
                     guard let metric = reading["metric"] as? String else { continue }
                     let raw = reading["value"]
@@ -149,6 +150,8 @@ final class WatchThemeSync: ObservableObject {
                         if let date = timestamp {
                             if metric == "hrv" { store.hrvHistory.append((value:number,date:date)) }
                             if metric == "resting_heart_rate" { store.restingHeartHistory.append((value:number,date:date)) }
+                            if metric == "sleep_minutes" && sleepAt == nil { sleepAt = date }
+                            if metric == "steps" && stepsAt == nil { stepsAt = date }
                         }
                     }
                     if metric == "hrv" && store.latestHRV == nil { store.latestHRV = number }
@@ -160,6 +163,9 @@ final class WatchThemeSync: ObservableObject {
                 // also uses the iPhone's synced HealthKit readings.
                 WatchStressStore.saveHistory(hrv: store.hrvHistory.map { HealthPoint(value: $0.value, date: $0.date) },
                                              rhr: store.restingHeartHistory.map { HealthPoint(value: $0.value, date: $0.date) })
+                WidgetHealth.save(hrv: store.latestHRV, restingHeart: store.latestRestingHeartRate, steps: store.latestSteps, stepsAt: stepsAt, sleepMinutes: store.latestSleepMinutes, sleepAt: sleepAt)
+                // Phone drink logs reach the watch-face totals on the regular sync too.
+                await WatchDrinks.shared.refresh()
     
         } catch {
             NSLog("[WatchSync] Health sync failed: %@", error.localizedDescription)
@@ -220,6 +226,7 @@ final class WatchThemeSync: ObservableObject {
         UserDefaults.standard.removeObject(forKey: HealthStressMonitor.sleepCheckedKey)
         accessToken = ""; refreshToken = ""; userId = ""; pairingId = ""; pairingSecret = ""; pairingCode = ""; pairingActive = false; pairingConnecting = false; connected = false; moodLoaded = false; sessionVerified = false; needsReconnect = false; syncWarning = nil
         WatchCircleStore.shared.reset()
+        WidgetHealth.clear()
         setMoodOnly(false)
         message = "Disconnected. Your watch will show local defaults."
     }
@@ -633,7 +640,7 @@ struct WatchSyncView: View {
     } else if sync.connected && !sync.pairingActive {
      Image(systemName:sync.needsReconnect ? "exclamationmark.triangle.fill" : "checkmark.circle.fill")
        .font(.largeTitle).foregroundStyle(sync.needsReconnect ? .orange : .green)
-     Text(sync.needsReconnect ? "Session expired" : (sync.sessionVerified ? "Account verified" : "Account saved · checking")).font(.headline)
+     Text(L(sync.needsReconnect ? "Session expired" : (sync.sessionVerified ? "Account verified" : "Account saved · checking"))).font(.headline)
      Text(sync.message).font(.caption2).multilineTextAlignment(.center)
      if sync.needsReconnect {
        Button("Reconnect iPhone") {Task {await sync.startPairing()}}

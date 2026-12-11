@@ -7,6 +7,7 @@ import MoodPalsWelcomeArt from './MoodPalsWelcomeArt';
 import Svg,{Path} from 'react-native-svg';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import {appleAvailable,signInWithApple} from './AppleAuth';
+import {t} from './i18n';
 // Set before signing a guest out from onboarding so the auth screen opens on Sign in instead of Welcome.
 let nextMode:'welcome'|'signin'='welcome';
 export function openSignInNext(){nextMode='signin'}
@@ -14,7 +15,7 @@ export function openSignInNext(){nextMode='signin'}
 export default function AuthScreen({onLinkDevice,onBack}:{onLinkDevice?:()=>void;onBack?:()=>void}={}){
  const [appleOk,setAppleOk]=useState(false);
  useEffect(()=>{void appleAvailable().then(setAppleOk)},[]);
- async function apple(){setMessage('');setLoading(true);try{await signInWithApple()}catch(e:any){setMessage(e?.message||'Sign in with Apple failed. Please try again.')}finally{setLoading(false)}}
+ async function apple(){setMessage('');setLoading(true);try{await signInWithApple()}catch(e:any){setMessage(e?.message||t('auth.appleSignInFailed'))}finally{setLoading(false)}}
  const [mode,setMode]=useState<'welcome'|'signin'|'signup'|'reset'>(()=>{const m=nextMode;nextMode='welcome';return onBack?'signin':m}),[email,setEmail]=useState(''),[password,setPassword]=useState(''),[name,setName]=useState(''),[loading,setLoading]=useState(false),[message,setMessage]=useState('');
  useEffect(()=>{if(!onBack)return;const h=BackHandler.addEventListener('hardwareBackPress',()=>{if(mode==='signin')onBack();else{setMode('signin');setMessage('')}return true});return()=>h.remove()},[onBack,mode]);
  const [waitingForConfirmation,setWaitingForConfirmation]=useState(false);
@@ -27,9 +28,9 @@ export default function AuthScreen({onLinkDevice,onBack}:{onLinkDevice?:()=>void
   checking.current=true;
   try{
    const {error}=await supabase.auth.signInWithPassword(credentials);
-   if(error && showError)setMessage('Confirmation may still be pending. If confirmed, try signing in below.');
+   if(error && showError)setMessage(t('auth.confirmationPending'));
    if(!error){currentCredentials.current=null;setWaitingForConfirmation(false);}
-  }catch{if(showError)setMessage('Unable to check your account. Please sign in below.');}
+  }catch{if(showError)setMessage(t('auth.unableToCheckAccount'));}
   finally{checking.current=false;}
  }
  useEffect(()=>{
@@ -42,26 +43,26 @@ export default function AuthScreen({onLinkDevice,onBack}:{onLinkDevice?:()=>void
   setMessage('');setLoading(true);
   try{
    const {error}=await supabase.auth.signInAnonymously();
-   if(error){setMode('signin');setMessage('Guest mode isn’t available right now. Please try again in a moment.');}
+   if(error){setMode('signin');setMessage(t('auth.guestUnavailable'));}
   }finally{setLoading(false);}
  }
  async function submit(){
   setMessage('');setLoading(true);
   try {
    const mail=email.trim().toLowerCase();
-   if(!mail.includes('@'))throw Error('Please enter a valid email address.');
+   if(!mail.includes('@'))throw Error(t('auth.invalidEmail'));
    if(mode==='reset'){
     const {error}=await supabase.auth.resetPasswordForEmail(mail,{redirectTo:'wellnest://reset-password'});if(error)throw error;
-    setMessage('If an account exists, check your email for a reset link.');return;
+    setMessage(t('auth.resetLinkSent'));return;
    }
-   if(password.length<8)throw Error('Use a password with at least 8 characters.');
+   if(password.length<8)throw Error(t('auth.passwordTooShort'));
    if(mode==='signup'){
     const {data,error}=await supabase.auth.signUp({email:mail,password,options:{data:{display_name:name.trim().slice(0,100)}}});if(error)throw error;
-    if(data.session){setMessage('Your account is ready!');}else{currentCredentials.current={email:mail,password};setWaitingForConfirmation(true);setMode('signin');setMessage('Check your inbox to confirm your email. When you return to the app, we’ll automatically check your account.');}
+    if(data.session){setMessage(t('auth.accountReady'));}else{currentCredentials.current={email:mail,password};setWaitingForConfirmation(true);setMode('signin');setMessage(t('auth.checkInbox'));}
    }else{
     const {error}=await supabase.auth.signInWithPassword({email:mail,password});if(error)throw error;
    }
-  }catch(e:any){setMessage(e.message || 'Something went wrong. Please try again.');}finally{setLoading(false);}
+  }catch(e:any){setMessage(e.message || t('auth.genericError'));}finally{setLoading(false);}
  }
  // An iPad is only ever a family device: its welcome offers linking, never an account.
  const linkOnly=Platform.OS==='ios'&&Platform.isPad&&!!onLinkDevice;
@@ -73,45 +74,45 @@ export default function AuthScreen({onLinkDevice,onBack}:{onLinkDevice?:()=>void
   <View style={s.welcomeArt}>
       <Image source={require('./assets/branding/moodpals-welcome.png')}
     style={{width:'100%',height:'100%'}} resizeMode="contain"
-    accessibilityLabel="Purple and mint MoodPals smiling together"/>
+    accessibilityLabel={t('auth.heroImageA11y')}/>
   </View>
   {linkOnly?<View style={s.welcomeActions}>
-   <TouchableOpacity accessibilityRole="button" onPress={onLinkDevice} style={s.welcomePrimary}><Text style={s.welcomePrimaryText}>Link as a Family Device</Text></TouchableOpacity>
-   <Text style={s.linkNote}>Then enter the code on your iPhone in MoodPals › Family › Family Devices › Add Device.</Text>
+   <TouchableOpacity accessibilityRole="button" onPress={onLinkDevice} style={s.welcomePrimary}><Text style={s.welcomePrimaryText}>{t('auth.linkAsFamilyDevice')}</Text></TouchableOpacity>
+   <Text style={s.linkNote}>{t('auth.linkDeviceInstruction')}</Text>
   </View>:<View style={s.welcomeActions}>
-   <TouchableOpacity accessibilityRole="button" onPress={()=>void startAsGuest()} disabled={loading} style={[s.welcomePrimary,loading&&{opacity:.7}]}>{loading?<ActivityIndicator color="white"/>:<Text style={s.welcomePrimaryText}>Get Started</Text>}</TouchableOpacity>
-   <TouchableOpacity accessibilityRole="button" onPress={()=>setMode('signin')} style={s.welcomeSecondary}><Text style={s.welcomeSecondaryText}>Already have an account?</Text></TouchableOpacity>
-   {onLinkDevice?<TouchableOpacity accessibilityRole="button" onPress={onLinkDevice} style={s.secondaryAction}><Text style={s.link}>Link as a Family Device</Text></TouchableOpacity>:null}
+   <TouchableOpacity accessibilityRole="button" onPress={()=>void startAsGuest()} disabled={loading} style={[s.welcomePrimary,loading&&{opacity:.7}]}>{loading?<ActivityIndicator color="white"/>:<Text style={s.welcomePrimaryText}>{t('auth.getStarted')}</Text>}</TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" onPress={()=>setMode('signin')} style={s.welcomeSecondary}><Text style={s.welcomeSecondaryText}>{t('auth.alreadyHaveAccount')}</Text></TouchableOpacity>
+   {onLinkDevice?<TouchableOpacity accessibilityRole="button" onPress={onLinkDevice} style={s.secondaryAction}><Text style={s.link}>{t('auth.linkAsFamilyDevice')}</Text></TouchableOpacity>:null}
   </View>}
  </View>;
  return <KeyboardAvoidingView style={s.page} behavior={Platform.OS==='ios'?'padding':undefined}>
   <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled" showsVerticalScrollIndicator={false}>
    <View style={s.brand}>
-    {mode!=='signin'?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Back to sign in" onPress={()=>{setMode('signin');setMessage('')}} style={s.authBack}><Text style={s.authBackText}>‹  Back</Text></TouchableOpacity>
-     :onBack?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Back" onPress={onBack} style={s.authBack}><Text style={s.authBackText}>‹  Back</Text></TouchableOpacity>:null}
+    {mode!=='signin'?<TouchableOpacity accessibilityRole="button" accessibilityLabel={t('auth.backToSignIn')} onPress={()=>{setMode('signin');setMessage('')}} style={s.authBack}><Text style={s.authBackText}>{t('auth.backArrow')}</Text></TouchableOpacity>
+     :onBack?<TouchableOpacity accessibilityRole="button" accessibilityLabel={t('common.back')} onPress={onBack} style={s.authBack}><Text style={s.authBackText}>{t('auth.backArrow')}</Text></TouchableOpacity>:null}
     {onBack?null:<><Text style={s.logo}>Mood<Text style={s.logoMint}>Pals</Text></Text>
-    <Text style={s.tagline}>A little check-in. A brighter day.</Text></>}
+    <Text style={s.tagline}>{t('auth.tagline')}</Text></>}
    </View>
    <View style={s.hero}>
     <View style={s.heroGlow}/>
     <View style={s.mascot}><SuperdotMascot id={onBack?"calm":"joyful"} size={154}/></View>
-    <Text style={s.heroCaption}>Your friendly companion, every day.</Text>
+    <Text style={s.heroCaption}>{t('auth.heroCaption')}</Text>
    </View>
    <View style={s.panel}>
-    <Text style={s.head}>{mode==='signin'?'Welcome back!':mode==='signup'?'Your mood journey starts here':'Reset your password'}</Text>
-    <Text style={s.desc}>{mode==='signin'?'Your MoodPal is happy to see you again.':mode==='signup'?'Every feeling matters. Create an account to get started.':'Enter your email and we’ll send you a secure reset link.'}</Text>
-    {mode==='signup'?<TextInput style={s.input} placeholder="Your name" placeholderTextColor="#9690AF" value={name} onChangeText={setName} autoCapitalize="words" accessibilityLabel="Your name"/>:null}
-    <TextInput style={s.input} placeholder="Email address" placeholderTextColor="#9690AF" autoCapitalize="none" autoComplete="email" keyboardType="email-address" value={email} onChangeText={setEmail} accessibilityLabel="Email address"/>
-    {mode!=='reset'?<TextInput style={s.input} placeholder="Password (8+ characters)" placeholderTextColor="#9690AF" secureTextEntry autoComplete={mode==='signup'?'new-password':'current-password'} value={password} onChangeText={setPassword} accessibilityLabel="Password"/>:null}
+    <Text style={s.head}>{mode==='signin'?t('auth.welcomeBack'):mode==='signup'?t('auth.signUpTitle'):t('auth.resetPasswordTitle')}</Text>
+    <Text style={s.desc}>{mode==='signin'?t('auth.signInSubtitle'):mode==='signup'?t('auth.signUpSubtitle'):t('auth.resetSubtitle')}</Text>
+    {mode==='signup'?<TextInput style={s.input} placeholder={t('auth.yourName')} placeholderTextColor="#9690AF" value={name} onChangeText={setName} autoCapitalize="words" accessibilityLabel={t('auth.yourName')}/>:null}
+    <TextInput style={s.input} placeholder={t('auth.email')} placeholderTextColor="#9690AF" autoCapitalize="none" autoComplete="email" keyboardType="email-address" value={email} onChangeText={setEmail} accessibilityLabel={t('auth.email')}/>
+    {mode!=='reset'?<TextInput style={s.input} placeholder={t('auth.passwordPlaceholder')} placeholderTextColor="#9690AF" secureTextEntry autoComplete={mode==='signup'?'new-password':'current-password'} value={password} onChangeText={setPassword} accessibilityLabel={t('auth.password')}/>:null}
     {message?<Text style={s.message}>{message}</Text>:null}
-    <TouchableOpacity accessibilityRole="button" onPress={submit} disabled={loading} style={[s.primary,loading&&{opacity:.65}]}>{loading?<ActivityIndicator color="white"/>:<Text style={s.primaryText}>{mode==='signin'?'Sign in  →':mode==='signup'?'Create account  →':'Send reset email  →'}</Text>}</TouchableOpacity>
-    {mode==='signin' && waitingForConfirmation?<TouchableOpacity onPress={()=>void completeConfirmation()} style={s.confirmButton}><Text style={s.confirmText}>I've confirmed my email — continue</Text></TouchableOpacity>:null}
-    {mode!=='reset'&&appleOk&&!onBack?<><View style={s.orRow}><View style={s.orLine}/><Text style={s.orText}>or</Text><View style={s.orLine}/></View><AppleAuthentication.AppleAuthenticationButton buttonType={mode==='signup'?AppleAuthentication.AppleAuthenticationButtonType.SIGN_UP:AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN} buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} cornerRadius={17} style={{height:54,width:'100%',opacity:loading?.6:1}} onPress={()=>{if(!loading)void apple()}}/></>:null}
-    {mode==='signin'?<TouchableOpacity onPress={()=>{setMode('reset');setMessage('')}} style={s.secondaryAction}><Text style={s.link}>Forgot password?</Text></TouchableOpacity>:null}
-    {mode==='signin'&&onLinkDevice&&!onBack?<TouchableOpacity accessibilityRole="button" onPress={onLinkDevice} style={s.secondaryAction}><Text style={s.link}>Link as a Family Device</Text></TouchableOpacity>:null}
-    {mode!=='signin'?<TouchableOpacity onPress={()=>{setMode('signin');setMessage('')}} style={s.secondaryAction}><Text style={s.link}>Back to sign in</Text></TouchableOpacity>:null}
+    <TouchableOpacity accessibilityRole="button" onPress={submit} disabled={loading} style={[s.primary,loading&&{opacity:.65}]}>{loading?<ActivityIndicator color="white"/>:<Text style={s.primaryText}>{mode==='signin'?t('auth.signInButton'):mode==='signup'?t('auth.createAccountButton'):t('auth.sendResetEmailButton')}</Text>}</TouchableOpacity>
+    {mode==='signin' && waitingForConfirmation?<TouchableOpacity onPress={()=>void completeConfirmation()} style={s.confirmButton}><Text style={s.confirmText}>{t('auth.confirmedEmailContinue')}</Text></TouchableOpacity>:null}
+    {mode!=='reset'&&appleOk&&!onBack?<><View style={s.orRow}><View style={s.orLine}/><Text style={s.orText}>{t('auth.or')}</Text><View style={s.orLine}/></View><AppleAuthentication.AppleAuthenticationButton buttonType={mode==='signup'?AppleAuthentication.AppleAuthenticationButtonType.SIGN_UP:AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN} buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK} cornerRadius={17} style={{height:54,width:'100%',opacity:loading?.6:1}} onPress={()=>{if(!loading)void apple()}}/></>:null}
+    {mode==='signin'?<TouchableOpacity onPress={()=>{setMode('reset');setMessage('')}} style={s.secondaryAction}><Text style={s.link}>{t('auth.forgotPassword')}</Text></TouchableOpacity>:null}
+    {mode==='signin'&&onLinkDevice&&!onBack?<TouchableOpacity accessibilityRole="button" onPress={onLinkDevice} style={s.secondaryAction}><Text style={s.link}>{t('auth.linkAsFamilyDevice')}</Text></TouchableOpacity>:null}
+    {mode!=='signin'?<TouchableOpacity onPress={()=>{setMode('signin');setMessage('')}} style={s.secondaryAction}><Text style={s.link}>{t('auth.backToSignIn')}</Text></TouchableOpacity>:null}
    </View>
-   <Text style={s.foot}>Your reflections are private. Apple Health access is optional and requires your permission.</Text>
+   <Text style={s.foot}>{t('auth.privacyNote')}</Text>
   </ScrollView>
  </KeyboardAvoidingView>
 }

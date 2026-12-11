@@ -51,6 +51,7 @@ final class WatchPhoneLink: NSObject, WCSessionDelegate {
     func session(_ session: WCSession, activationDidCompleteWith activationState: WCSessionActivationState, error: Error?) {
         // The latest mood context from the iPhone, in case it arrived while the app was not running.
         if activationState == .activated {
+            handleLanguage(session.receivedApplicationContext)
             handleMood(session.receivedApplicationContext)
             handleScreenBreak(session.receivedApplicationContext)
         }
@@ -61,18 +62,21 @@ final class WatchPhoneLink: NSObject, WCSessionDelegate {
     }
 
     func session(_ session: WCSession, didReceiveMessage message: [String: Any]) {
+        handleLanguage(message)
         handleRequest(message)
         handleMood(message)
         handleScreenBreak(message)
     }
 
     func session(_ session: WCSession, didReceiveApplicationContext applicationContext: [String: Any]) {
+        handleLanguage(applicationContext)
         handleRequest(applicationContext)
         handleMood(applicationContext)
         handleScreenBreak(applicationContext)
     }
 
     func session(_ session: WCSession, didReceiveUserInfo userInfo: [String: Any] = [:]) {
+        handleLanguage(userInfo)
         handleMood(userInfo)
         handleScreenBreak(userInfo)
     }
@@ -101,6 +105,10 @@ final class WatchPhoneLink: NSObject, WCSessionDelegate {
 
     /// `["moodSync": ["mood": String, "at": seconds since 1970, "user": account id, "healthAt": seconds (optional)]]`, newest wins.
     /// `healthAt` is when the iPhone's Apple Health refresh ended the hold on the picked mood.
+    private func handleLanguage(_ payload: [String: Any]) {
+        if let code = payload["lang"] as? String { WatchLanguage.apply(code) }
+    }
+
     private func handleMood(_ payload: [String: Any]) {
         guard let sync = payload["moodSync"] as? [String: Any] else { return }
         guard let mood = sync["mood"] as? String, (1...40).contains(mood.count),

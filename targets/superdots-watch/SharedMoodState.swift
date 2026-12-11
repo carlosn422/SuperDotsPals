@@ -130,5 +130,5 @@ enum MoodArt {
 
 /// "Angry" stays the stored mood id (older apps and the server use it); it is shown as "Stressed".
 enum MoodLabel {
-    static func display(_ mood: String) -> String { mood.lowercased() == "angry" ? "Stressed" : mood }
+    static func display(_ mood: String) -> String { L(mood.lowercased() == "angry" ? "Stressed" : mood) }
 }

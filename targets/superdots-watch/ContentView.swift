@@ -272,7 +272,7 @@ private struct StressSummary: View {
         .opacity(fresh ? 1 : 0)
         .accessibilityElement()
         .accessibilityHidden(!fresh)
-        .accessibilityLabel(fresh ? ["Stress \(reading!.level.label)", heartRate.map { "heart rate \(Int($0.rounded())) beats per minute" }, hrv.map { "HRV \(Int($0.rounded())) milliseconds" }].compactMap { $0 }.joined(separator: ", ") : "")
+        .accessibilityLabel(fresh ? [String(format: L("Stress %@"), reading!.level.label), heartRate.map { String(format: L("heart rate %d beats per minute"), Int($0.rounded())) }, hrv.map { String(format: L("HRV %d milliseconds"), Int($0.rounded())) }].compactMap { $0 }.joined(separator: ", ") : "")
     }
 }
 

@@ -58,7 +58,7 @@ enum StressEngine {
 
 enum StressLevel: String {
     case great, normal, elevated, overload
-    var label: String { rawValue.capitalized }
+    var label: String { L(rawValue.capitalized) }
     /// Mascot mood per STRESS_LEVELS in StressEngine.ts.
     var mascotMood: String {
         switch self {
@@ -70,10 +70,10 @@ enum StressLevel: String {
     }
     var summary: String {
         switch self {
-        case .great: return "Your body signals look relaxed compared with your usual."
-        case .normal: return "Your signals are close to your personal baseline."
-        case .elevated: return "Your HRV is lower than your usual. A short break could help."
-        case .overload: return "Your signals are well outside your usual range. Try to pause and breathe."
+        case .great: return L("Your body signals look relaxed compared with your usual.")
+        case .normal: return L("Your signals are close to your personal baseline.")
+        case .elevated: return L("Your HRV is lower than your usual. A short break could help.")
+        case .overload: return L("Your signals are well outside your usual range. Try to pause and breathe.")
         }
     }
 }

@@ -323,7 +323,7 @@ private struct LockPage: View {
                         BreakLockBubble(locked: locked, waiting: store.pending != nil)
                     }
                     .buttonStyle(.plain)
-                    .accessibilityLabel(store.pending != nil ? "Waiting for iPhone" : locked ? "Apps locked. Unlock" : "Apps unlocked. Lock")
+                    .accessibilityLabel(L(store.pending != nil ? "Waiting for iPhone" : locked ? "Apps locked. Unlock" : "Apps unlocked. Lock"))
                 }
                 .disabled(store.pending != nil)
             }
@@ -382,7 +382,7 @@ struct WatchFamilyView: View {
                         if let device = devices.device(usedBy: child.id) {
                             Text("Timer running on \(device.name)").font(.caption2).foregroundStyle(BreakStyle.accent)
                         } else if let session = store.session, session.isRunning {
-                            Text(session.childId == child.id ? "Timer running" : "Timer running for \(session.childName)")
+                            Text(session.childId == child.id ? L("Timer running") : String(format: L("Timer running for %@"), session.childName))
                                 .font(.caption2).foregroundStyle(BreakStyle.accent)
                         } else {
                             Text("Ready").font(.caption2).foregroundStyle(.secondary)
@@ -492,7 +492,7 @@ struct DurationDial: View {
                         .monospacedDigit()
                         .lineLimit(1)
                         .minimumScaleFactor(0.5)
-                    Text(minutes >= 60 ? hoursText : "min")
+                    Text(minutes >= 60 ? hoursText : L("min"))
                         .font(.caption2)
                         .foregroundStyle(.secondary)
                         .lineLimit(1)
@@ -695,7 +695,7 @@ struct BreakLockBubble: View {
                     .symbolEffect(.bounce, value: locked)
             }
             .frame(width: 132, height: 132)
-            Text(waiting ? (locked ? "Unlocking…" : "Locking…") : (locked ? "Locked" : "Open"))
+            Text(L(waiting ? (locked ? "Unlocking…" : "Locking…") : (locked ? "Locked" : "Open")))
                 .font(.system(size: 12, weight: .heavy, design: .rounded))
                 .foregroundStyle(locked ? Color.white : Color.white.opacity(0.85))
                 .padding(.horizontal, 12).padding(.vertical, 4)
@@ -778,7 +778,7 @@ struct ScreenBreakControlView: View {
                     DurationDial(minutes: $minutes, range: 5...180)
                     if store.error != nil { StatusLine() }
                 } action: {
-                    BreakStartButton(busy: store.pending == "start", label: "Start for \(child.name)") {
+                    BreakStartButton(busy: store.pending == "start", label: String(format: L("Start for %@"), child.name)) {
                         if other != nil { replacing = true } else { start() }
                     }
                 }
@@ -900,7 +900,7 @@ private struct ActiveBreakView: View {
                             .monospacedDigit()
                             .lineLimit(1)
                             .minimumScaleFactor(0.5)
-                        Text(preview != 0 ? (preview > 0 ? "+\(preview) min" : "−\(-preview) min") : (timeUp ? "Apps paused" : "left"))
+                        Text(preview != 0 ? (preview > 0 ? "+\(preview) " : "−\(-preview) ") + L("min") : L(timeUp ? "Apps paused" : "left"))
                             .font(.footnote)
                             .foregroundStyle(preview != 0 ? BreakStyle.accent : timeUp ? BreakStyle.amber : .secondary)
                             .lineLimit(1)
@@ -912,7 +912,7 @@ private struct ActiveBreakView: View {
                 .position(x: geo.size.width / 2, y: geo.size.height / 2)
             }
             .accessibilityElement(children: .ignore)
-            .accessibilityLabel(timeUp ? "Time is up. Apps are paused on your iPhone." : "\(Self.spoken(left)) left")
+            .accessibilityLabel(timeUp ? L("Time is up. Apps are paused on your iPhone.") : String(format: L("%@ left"), Self.spoken(left)))
             .accessibilityHint(canAdjust ? "Turn the Digital Crown to add or remove time." : "")
             .accessibilityAdjustableAction { direction in
                 Task { @MainActor in _ = await store.command("adjust", childId: session.childId, minutes: direction == .increment ? 5 : -5) }
@@ -1073,7 +1073,7 @@ private struct AddTimeView: View {
         VStack(spacing: 20) {
             DurationDial(minutes: $minutes, range: 5...120, prefix: "+")
                 .frame(width: BreakStyle.ring, height: BreakStyle.ring)
-            Button(store.pending == "addTime" ? "Adding…" : "Add Time") { add() }
+            Button(L(store.pending == "addTime" ? "Adding…" : "Add Time")) { add() }
                 .buttonStyle(BreakButtonStyle(kind: .primary))
             StatusLine()
         }
