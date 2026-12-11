@@ -1,5 +1,6 @@
 import SwiftUI
 import WatchKit
+import WidgetKit
 
 /// Water and caffeine logging on the user's own watch (never on mood-only family watches).
 @MainActor
@@ -44,6 +45,7 @@ final class WatchDrinks: ObservableObject {
         guard !WatchProfile.moodOnly, WatchThemeSync.shared.connected, let rows = try? await todayRows() else { return }
         water = Self.latest(rows, "water")
         caffeine = Self.latest(rows, "caffeine")
+        WidgetHealth.saveDrinks(water: water, caffeine: caffeine)
     }
 
     func log(_ habit: String) async {
@@ -57,6 +59,7 @@ final class WatchDrinks: ObservableObject {
             let body = try JSONSerialization.data(withJSONObject: [row])
             _ = try await WatchThemeSync.shared.restRequest("/rest/v1/habit_entries", method: "POST", body: body, headers: ["Prefer": "return=minimal"])
             if habit == "water" { water = next } else { caffeine = next }
+            WidgetHealth.saveDrinks(water: water, caffeine: caffeine)
             WKInterfaceDevice.current().play(.success)
             confirmed = habit
             Task { try? await Task.sleep(for: .seconds(1.5)); if confirmed == habit { confirmed = nil } }
@@ -166,5 +169,26 @@ private struct Wave: Shape {
         p.addLine(to: CGPoint(x: r.maxX, y: r.maxY))
         p.closeSubpath()
         return p
+    }
+}
+
+/// Latest numbers for the HRV, Sleep, Resting heart, Steps, Water and Caffeine widgets (HealthComplications.swift).
+enum WidgetHealth {
+    private static var defaults: UserDefaults? { UserDefaults(suiteName: "group.com.superdotspals.wellnest.watch") }
+    static func save(hrv: Double?, restingHeart: Double?, steps: Double?, sleepMinutes: Double?) {
+        let values = ["widget.hrv": hrv, "widget.rhr": restingHeart, "widget.steps": steps, "widget.sleepMin": sleepMinutes]
+        var changed = false
+        for (key, value) in values {
+            guard let value, defaults?.object(forKey: key) as? Double != value else { continue }
+            defaults?.set(value, forKey: key)
+            changed = true
+        }
+        if changed { WidgetCenter.shared.reloadAllTimelines() }
+    }
+    static func saveDrinks(water: Double, caffeine: Double) {
+        defaults?.set(Calendar.current.startOfDay(for: .now).timeIntervalSince1970, forKey: "widget.drinksDay")
+        defaults?.set(water, forKey: "widget.water")
+        defaults?.set(caffeine, forKey: "widget.caffeine")
+        WidgetCenter.shared.reloadAllTimelines()
     }
 }

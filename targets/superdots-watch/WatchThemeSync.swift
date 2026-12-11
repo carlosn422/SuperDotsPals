@@ -160,6 +160,7 @@ final class WatchThemeSync: ObservableObject {
                 // also uses the iPhone's synced HealthKit readings.
                 WatchStressStore.saveHistory(hrv: store.hrvHistory.map { HealthPoint(value: $0.value, date: $0.date) },
                                              rhr: store.restingHeartHistory.map { HealthPoint(value: $0.value, date: $0.date) })
+                WidgetHealth.save(hrv: store.latestHRV, restingHeart: store.latestRestingHeartRate, steps: store.latestSteps, sleepMinutes: store.latestSleepMinutes)
     
         } catch {
             NSLog("[WatchSync] Health sync failed: %@", error.localizedDescription)
