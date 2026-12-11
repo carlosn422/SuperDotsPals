@@ -1,0 +1,93 @@
+import React,{useState} from 'react';
+import {Modal,Pressable,ScrollView,StyleSheet,Text,View} from 'react-native';
+import Ionicons from '@expo/vector-icons/Ionicons';
+import {IconTile} from './IconTile';
+import {APP_THEME,CARD_EDGE} from './MoodMascot';
+import {SheetGrabber} from './CircleComponents';
+import {t,type StringKey} from './i18n';
+
+type Slot='round'|'corner'|'wide'|'inline';
+// Names match what the Apple Watch widget picker shows (StressComplication.swift, HealthComplications.swift, DrinkComplication.swift).
+type Widget=[name:string,icon:string,color:string,detail:StringKey,slots:Slot[]];
+const ALL:Slot[]=['round','corner','wide','inline'];
+const GROUPS:[StringKey,Widget[]][]=[
+ ['ww.groupMood',[['Mood','happy-outline','#8A63D2','ww.d.mood',['round','corner','inline']],['Mood & Stress','pulse','#8A63D2','ww.d.moodStress',['round','wide','inline']],['Stress score','speedometer-outline','#8A63D2','ww.d.stress',['round','corner','inline']]]],
+ ['ww.groupHealth',[['HRV','pulse','#8A63D2','ww.d.hrv',ALL],['Sleep','bed-outline','#6B5CD9','ww.d.sleep',ALL],['Resting heart','heart','#E04F5F','ww.d.rhr',ALL],['Steps','walk','#3BA986','ww.d.steps',ALL]]],
+ ['ww.groupHabits',[['Water today','water','#4A9CEB','ww.d.water',ALL],['Caffeine today','cafe','#C48050','ww.d.caffeine',ALL],['Log Water','water-outline','#4A9CEB','ww.d.logWater',['round','corner']],['Log Caffeine','cafe-outline','#C48050','ww.d.logCaffeine',['round','corner']]]],
+ ['ww.groupPeople',[['Circle','people','#E88787','ww.d.circle',['round','corner','inline']],['Screen time','timer-outline','#5B8DEF','ww.d.screen',['round','wide','inline']]]]
+];
+const STEPS:[StringKey,string,StringKey[]][]=[
+ ['ww.face','watch-outline',['ww.face1','ww.face2','ww.face3']],
+ ['ww.stack','layers-outline',['ww.stack1','ww.stack2','ww.stack3']],
+ ['ww.phone','phone-portrait-outline',['ww.phone1','ww.phone2']]
+];
+
+function Guide({onClose}:{onClose:()=>void}){
+ return <View style={{flex:1,backgroundColor:APP_THEME.background}}>
+  <SheetGrabber/>
+  <View style={w.sheetHead}>
+   <Text style={w.sheetTitle} accessibilityRole="header">{t('ww.howTo')}</Text>
+   <Pressable accessibilityRole="button" accessibilityLabel={t('common.close')} hitSlop={8} onPress={onClose} style={w.close}><Ionicons name="close" size={19} color={APP_THEME.ink}/></Pressable>
+  </View>
+  <ScrollView contentContainerStyle={{padding:18,paddingTop:4,gap:14,paddingBottom:40}}>
+   {STEPS.map(([title,icon,steps])=><View key={title} style={w.card}>
+    <View style={{flexDirection:'row',alignItems:'center',gap:10}}><IconTile icon={icon} color={APP_THEME.primary} size={36}/><Text style={w.cardTitle}>{t(title)}</Text></View>
+    {steps.map((k,i)=><View key={k} style={{flexDirection:'row',gap:10,alignItems:'flex-start'}}>
+     <View style={w.num}><Text style={w.numText}>{i+1}</Text></View>
+     <Text style={w.step}>{t(k)}</Text>
+    </View>)}
+   </View>)}
+   <View style={w.card}>
+    <Text style={w.cardTitle}>{t('ww.faq')}</Text>
+    {(['ww.faq1','ww.faq2','ww.faq3','ww.faq4'] as StringKey[]).map(k=><Text key={k} style={w.faq}>• {t(k)}</Text>)}
+   </View>
+  </ScrollView>
+ </View>;
+}
+
+/** Settings › Apple Watch widgets: every MoodPals watch widget, where it fits, and how to add it. */
+export function WatchWidgetsPage({onThemes}:{onThemes:()=>void}){
+ const [guide,setGuide]=useState(false);
+ return <View style={{gap:14}}>
+  <Text style={w.intro}>{t('ww.intro')}</Text>
+  <View style={{flexDirection:'row',gap:10}}>
+   <Pressable accessibilityRole="button" onPress={()=>setGuide(true)} style={({pressed})=>[w.action,{backgroundColor:APP_THEME.primary},pressed&&{opacity:.8}]}><Ionicons name="help-circle" size={18} color="#fff"/><Text style={[w.actionText,{color:'#fff'}]}>{t('ww.howTo')}</Text></Pressable>
+   <Pressable accessibilityRole="button" onPress={onThemes} style={({pressed})=>[w.action,{backgroundColor:'#fff'},pressed&&{opacity:.8}]}><Ionicons name="color-palette-outline" size={18} color={APP_THEME.primary}/><Text style={[w.actionText,{color:APP_THEME.primary}]}>{t('ww.themes')}</Text></Pressable>
+  </View>
+  {GROUPS.map(([group,items])=><View key={group} style={{gap:8}}>
+   <Text style={w.group}>{t(group)}</Text>
+   <View style={w.list}>{items.map(([name,icon,color,detail,slots],i)=><View key={name} accessible accessibilityLabel={name+'. '+t(detail)+'. '+slots.map(s=>t(('ww.'+s) as StringKey)).join(', ')} style={[w.row,i<items.length-1&&w.rowLine]}>
+    <IconTile icon={icon} color={color} size={40}/>
+    <View style={{flex:1,gap:3}}>
+     <Text style={w.name}>{name}</Text>
+     <Text style={w.detail}>{t(detail)}</Text>
+     <View style={{flexDirection:'row',flexWrap:'wrap',gap:5,marginTop:2}}>{slots.map(s=><View key={s} style={w.chip}><Text style={w.chipText}>{t(('ww.'+s) as StringKey)}</Text></View>)}</View>
+    </View>
+   </View>)}</View>
+  </View>)}
+  <Modal visible={guide} animationType="slide" presentationStyle="pageSheet" onRequestClose={()=>setGuide(false)}><Guide onClose={()=>setGuide(false)}/></Modal>
+ </View>;
+}
+
+const w=StyleSheet.create({
+ intro:{fontSize:14,color:'#6F6A7A',lineHeight:20},
+ action:{flex:1,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,borderRadius:16,paddingVertical:13,...CARD_EDGE},
+ actionText:{fontSize:14,fontWeight:'800'},
+ group:{fontSize:15,fontWeight:'900',color:APP_THEME.ink,marginTop:4},
+ list:{backgroundColor:'#fff',borderRadius:21,paddingHorizontal:14,...CARD_EDGE},
+ row:{flexDirection:'row',gap:12,paddingVertical:13,alignItems:'flex-start'},
+ rowLine:{borderBottomWidth:StyleSheet.hairlineWidth,borderBottomColor:'#E7E4EC'},
+ name:{fontSize:15,fontWeight:'800',color:'#252132'},
+ detail:{fontSize:12,color:'#888493',lineHeight:17},
+ chip:{backgroundColor:'#F1EEF6',borderRadius:8,paddingHorizontal:7,paddingVertical:3},
+ chipText:{fontSize:11,fontWeight:'700',color:'#6F6A7A'},
+ sheetHead:{flexDirection:'row',alignItems:'center',justifyContent:'space-between',paddingHorizontal:18,paddingTop:14,paddingBottom:10},
+ sheetTitle:{fontSize:24,fontWeight:'900',color:APP_THEME.ink},
+ close:{width:36,height:36,borderRadius:18,backgroundColor:'#fff',alignItems:'center',justifyContent:'center',...CARD_EDGE},
+ card:{backgroundColor:'#fff',borderRadius:21,padding:16,gap:12,...CARD_EDGE},
+ cardTitle:{fontSize:16,fontWeight:'900',color:APP_THEME.ink},
+ num:{width:24,height:24,borderRadius:12,backgroundColor:APP_THEME.primarySoft,alignItems:'center',justifyContent:'center'},
+ numText:{fontSize:12,fontWeight:'900',color:APP_THEME.primary},
+ step:{flex:1,fontSize:14,color:'#3A3646',lineHeight:20},
+ faq:{fontSize:13,color:'#5E5A6B',lineHeight:19}
+});
