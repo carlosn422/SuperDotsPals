@@ -185,6 +185,12 @@ enum WidgetHealth {
         }
         if changed { WidgetCenter.shared.reloadAllTimelines() }
     }
+    static func clear() {
+        for key in ["widget.hrv","widget.rhr","widget.steps","widget.stepsAt","widget.sleepMin","widget.sleepAt","widget.water","widget.caffeine","widget.drinksDay"] {
+            defaults?.removeObject(forKey: key)
+        }
+        WidgetCenter.shared.reloadAllTimelines()
+    }
     static func saveDrinks(water: Double, caffeine: Double) {
         defaults?.set(Calendar.current.startOfDay(for: .now).timeIntervalSince1970, forKey: "widget.drinksDay")
         defaults?.set(water, forKey: "widget.water")

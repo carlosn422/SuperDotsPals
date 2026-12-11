@@ -221,6 +221,7 @@ final class WatchThemeSync: ObservableObject {
         UserDefaults.standard.removeObject(forKey: HealthStressMonitor.sleepCheckedKey)
         accessToken = ""; refreshToken = ""; userId = ""; pairingId = ""; pairingSecret = ""; pairingCode = ""; pairingActive = false; pairingConnecting = false; connected = false; moodLoaded = false; sessionVerified = false; needsReconnect = false; syncWarning = nil
         WatchCircleStore.shared.reset()
+        WidgetHealth.clear()
         setMoodOnly(false)
         message = "Disconnected. Your watch will show local defaults."
     }
