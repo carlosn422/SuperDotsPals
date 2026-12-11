@@ -5,13 +5,11 @@ import SwiftUI
 struct MugGlyph: View {
     var level: Double = 0.48
     var tint: Color? = nil
-    private static let body = Color(red: 255 / 255, green: 246 / 255, blue: 238 / 255)
     private static let line = Color(red: 193 / 255, green: 100 / 255, blue: 42 / 255)
     private static let coffee = Color(red: 169 / 255, green: 112 / 255, blue: 91 / 255)
 
     var body: some View {
         ZStack {
-            MugPart.bowl.fill(tint?.opacity(0.22) ?? Self.body)
             MugCoffee(level: level).fill(tint?.opacity(0.6) ?? Self.coffee)
             MugPart.handle.fill(tint ?? Self.line)
             MugPart.outline.fill(tint ?? Self.line)
@@ -21,37 +19,36 @@ struct MugGlyph: View {
     }
 }
 
-/// Maps the cup's 88 x 88 drawing space (x from 8, y from 6) onto `r`.
+/// Maps the cup's 82 x 82 drawing space (x and y from 10.5) onto `r`.
 private struct MugSpace {
     let s: CGFloat, ox: CGFloat, oy: CGFloat
-    init(_ r: CGRect) { s = min(r.width, r.height) / 88; ox = r.midX - 52 * s; oy = r.midY - 50 * s }
+    init(_ r: CGRect) { s = min(r.width, r.height) / 82; ox = r.midX - 51.5 * s; oy = r.midY - 51.5 * s }
     func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: ox + x * s, y: oy + y * s) }
     func rect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: ox + x * s, y: oy + y * s, width: w * s, height: h * s) }
     var bowl: Path {
         var p = Path()
         p.move(to: self.p(14, 24))
         p.addLine(to: self.p(74, 24))
-        p.addLine(to: self.p(74, 48))
-        p.addCurve(to: self.p(44, 76), control1: self.p(74, 66), control2: self.p(62, 76))
-        p.addCurve(to: self.p(14, 48), control1: self.p(26, 76), control2: self.p(14, 66))
+        p.addLine(to: self.p(73, 50))
+        p.addCurve(to: self.p(44, 79), control1: self.p(73, 68), control2: self.p(62, 79))
+        p.addCurve(to: self.p(15, 50), control1: self.p(26, 79), control2: self.p(15, 68))
         p.closeSubpath()
         return p
     }
 }
 
 private enum MugPart: Shape {
-    case bowl, outline, handle
+    case outline, handle
     func path(in r: CGRect) -> Path {
         let m = MugSpace(r)
         switch self {
-        case .bowl: return m.bowl
         case .outline: return m.bowl.strokedPath(StrokeStyle(lineWidth: 4.5 * m.s, lineJoin: .round))
         case .handle:
             var p = Path()
-            p.move(to: m.p(74, 32))
-            p.addLine(to: m.p(80, 32))
-            p.addArc(center: m.p(80, 43), radius: 11 * m.s, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
-            p.addLine(to: m.p(73, 54))
+            p.move(to: m.p(73, 29))
+            p.addLine(to: m.p(76, 29))
+            p.addArc(center: m.p(76, 42), radius: 13 * m.s, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
+            p.addLine(to: m.p(72, 55))
             return p.strokedPath(StrokeStyle(lineWidth: 4.5 * m.s, lineCap: .round, lineJoin: .round))
         }
     }
@@ -68,7 +65,7 @@ private struct MugCoffee: Shape {
         let l = min(max(level, 0), 1)
         guard l > 0 else { return Path() }
         let m = MugSpace(r)
-        let inner = m.rect(14, 30, 64, 46)
+        let inner = m.rect(14, 30, 60, 49)
         let top = inner.maxY - inner.height * l, amp = l >= 1 ? 0 : 3 * m.s
         var w = Path()
         w.move(to: CGPoint(x: inner.minX, y: inner.maxY))
