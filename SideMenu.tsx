@@ -1,5 +1,5 @@
 import React,{useEffect,useRef,useState} from 'react';
-import {Animated,Modal,Platform,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions,Linking} from 'react-native';
+import {Animated,Modal,Platform,Pressable,ScrollView,StyleSheet,Text,View,useWindowDimensions} from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import {useSafeAreaInsets} from 'react-native-safe-area-context';
 import {IconTile} from './IconTile';
@@ -43,7 +43,6 @@ export function SideMenu({open,onClose,onPick,isGuest,canSignal,appleLink,langua
  const quick=QUICK.filter(([k])=>k!=='signal'||canSignal);
  const resources:[string,string,string,string|undefined,()=>void][]=[
   ['help-circle-outline','#C98A0B',t('settings.help'),undefined,()=>pick('help')],
-  ['open-outline','#23966A','moodpals.com',undefined,()=>void Linking.openURL('https://moodpals.com')]
  ];
  return <Modal visible={shown} transparent animationType="none" onRequestClose={onClose} onDismiss={flush} statusBarTranslucent>
   <Animated.View style={[StyleSheet.absoluteFill,{backgroundColor:'rgba(30,20,50,.32)',opacity:x}]}>
