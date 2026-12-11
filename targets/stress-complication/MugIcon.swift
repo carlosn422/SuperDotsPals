@@ -6,7 +6,7 @@ struct MugGlyph: View {
     var level: Double = 0.48
     var tint: Color? = nil
     private static let cup = Color(red: 249 / 255, green: 227 / 255, blue: 218 / 255)
-    private static let line = Color(red: 224 / 255, green: 160 / 255, blue: 144 / 255)
+    private static let line = Color(red: 217 / 255, green: 142 / 255, blue: 122 / 255)
     private static let rim = Color(red: 239 / 255, green: 198 / 255, blue: 184 / 255)
     private static let coffee = Color(red: 169 / 255, green: 112 / 255, blue: 91 / 255)
 
@@ -23,10 +23,10 @@ struct MugGlyph: View {
     }
 }
 
-/// Maps the mug's 110 x 110 drawing space (x from 4, y from -6) onto `r`.
+/// Maps the mug's 90 x 90 drawing space (x from 15, y from 4) onto `r`.
 private struct MugSpace {
     let s: CGFloat, ox: CGFloat, oy: CGFloat
-    init(_ r: CGRect) { s = min(r.width, r.height) / 110; ox = r.midX - 59 * s; oy = r.midY - 49 * s }
+    init(_ r: CGRect) { s = min(r.width, r.height) / 90; ox = r.midX - 60 * s; oy = r.midY - 49 * s }
     func p(_ x: CGFloat, _ y: CGFloat) -> CGPoint { CGPoint(x: ox + x * s, y: oy + y * s) }
     func rect(_ x: CGFloat, _ y: CGFloat, _ w: CGFloat, _ h: CGFloat) -> CGRect { CGRect(x: ox + x * s, y: oy + y * s, width: w * s, height: h * s) }
 }
@@ -36,16 +36,16 @@ private enum MugPart: Shape {
     func path(in r: CGRect) -> Path {
         let m = MugSpace(r)
         switch self {
-        case .cup: return Path(roundedRect: m.rect(8, 10, 80, 78), cornerRadius: 16 * m.s)
-        case .rim: return Path(roundedRect: m.rect(12, 14, 72, 8), cornerRadius: 4 * m.s)
-        case .outline: return Path(roundedRect: m.rect(10, 12, 76, 74), cornerRadius: 14 * m.s).strokedPath(StrokeStyle(lineWidth: 4 * m.s))
+        case .cup: return Path(roundedRect: m.rect(18, 11, 60, 76), cornerRadius: 14 * m.s)
+        case .rim: return Path(roundedRect: m.rect(22, 17, 52, 6), cornerRadius: 3 * m.s)
+        case .outline: return Path(roundedRect: m.rect(21, 14, 54, 70), cornerRadius: 11 * m.s).strokedPath(StrokeStyle(lineWidth: 6 * m.s))
         case .handle:
             var p = Path()
-            p.move(to: m.p(84, 26))
-            p.addLine(to: m.p(92, 26))
-            p.addArc(center: m.p(92, 40), radius: 14 * m.s, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
-            p.addLine(to: m.p(84, 54))
-            return p.strokedPath(StrokeStyle(lineWidth: 9 * m.s))
+            p.move(to: m.p(78, 28))
+            p.addLine(to: m.p(84, 28))
+            p.addArc(center: m.p(84, 42), radius: 14 * m.s, startAngle: .degrees(-90), endAngle: .degrees(90), clockwise: false)
+            p.addLine(to: m.p(78, 56))
+            return p.strokedPath(StrokeStyle(lineWidth: 8 * m.s))
         }
     }
 }
@@ -61,7 +61,7 @@ private struct MugCoffee: Shape {
         let l = min(max(level, 0), 1)
         guard l > 0 else { return Path() }
         let m = MugSpace(r)
-        let inner = m.rect(14, 20, 68, 62)
+        let inner = m.rect(21, 22, 54, 62)
         let top = inner.maxY - inner.height * l, amp = l >= 1 ? 0 : 4 * m.s
         var w = Path()
         w.move(to: CGPoint(x: inner.minX, y: inner.maxY))
@@ -71,6 +71,6 @@ private struct MugCoffee: Shape {
         }
         w.addLine(to: CGPoint(x: inner.maxX, y: inner.maxY))
         w.closeSubpath()
-        return w.intersection(Path(roundedRect: inner, cornerRadius: 10 * m.s))
+        return w.intersection(Path(roundedRect: inner, cornerRadius: 11 * m.s))
     }
 }
