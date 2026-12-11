@@ -9,6 +9,7 @@ import {CT,useReduceMotion} from './CircleComponents';
 import {useCircle} from './CircleStore';
 import {useIsGuest} from './Account';
 import {CircleMood,MOOD_TINTS,moodLabel} from './LittleSignalsData';
+import {t as tr} from './i18n';
 
 const MOOD_HEART:Record<CircleMood,string>={Joyful:'💜',Calm:'💚',Sad:'💙',Angry:'❤️',Anxious:'💛',Tired:'🌙'};
 type Status='idle'|'sharing'|'shared'|'error'|'nobody';
@@ -38,7 +39,7 @@ export default function CheckinComplete({mood,onDone,onNeedsAccount}:{mood:strin
    leave.current=setTimeout(onDone,1400);
   }catch(e:any){
    setStatus('error');
-   setError(/network|fetch|timed? ?out|offline/i.test(String(e?.message||e))?'You’re offline.':(e?.message||'Something went wrong.'));
+   setError(/network|fetch|timed? ?out|offline/i.test(String(e?.message||e))?tr('checkinComplete.offline'):(e?.message||tr('checkinComplete.genericError')));
    Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error).catch(()=>{});
   }finally{busy.current=false}
  }
@@ -53,10 +54,10 @@ export default function CheckinComplete({mood,onDone,onNeedsAccount}:{mood:strin
     </Animated.View>
    </View>
   </View>
-  <View style={{alignItems:'center',gap:4}} accessible accessibilityRole="header" accessibilityLabel={'You’re feeling '+moodLabel(m)+'. '+(shared?'Shared with your Circle.':'Your mood has been saved privately.')}>
-   <Text style={{fontSize:25,fontWeight:'900',color:'#251C45',textAlign:'center'}}>You’re feeling {moodLabel(m)}! {MOOD_HEART[m]}</Text>
-   {shared?<View style={{flexDirection:'row',alignItems:'center',gap:6}}><Ionicons name="checkmark-circle" size={18} color={CT.primary}/><Text style={{fontSize:15,fontWeight:'800',color:CT.primary}}>Shared with your Circle!</Text></View>
-    :<Text style={{fontSize:14,color:'#827892',textAlign:'center'}}>Your mood has been saved privately.</Text>}
+  <View style={{alignItems:'center',gap:4}} accessible accessibilityRole="header" accessibilityLabel={tr('checkinComplete.feelingA11y',{mood:moodLabel(m)})+' '+(shared?tr('checkinComplete.sharedWithCircle'):tr('checkinComplete.savedPrivately'))}>
+   <Text style={{fontSize:25,fontWeight:'900',color:'#251C45',textAlign:'center'}}>{tr('checkinComplete.feeling',{mood:moodLabel(m)})} {MOOD_HEART[m]}</Text>
+   {shared?<View style={{flexDirection:'row',alignItems:'center',gap:6}}><Ionicons name="checkmark-circle" size={18} color={CT.primary}/><Text style={{fontSize:15,fontWeight:'800',color:CT.primary}}>{tr('checkinComplete.sharedWithCircleExclamation')}</Text></View>
+    :<Text style={{fontSize:14,color:'#827892',textAlign:'center'}}>{tr('checkinComplete.savedPrivately')}</Text>}
   </View>
   {status==='error'?<View accessibilityLiveRegion="polite" style={{backgroundColor:'#FDECF1',borderRadius:14,padding:11}}><Text style={{color:'#A83D5A',fontSize:13,fontWeight:'700',textAlign:'center'}}>Couldn’t share: {error} Your mood is still saved privately.</Text></View>:null}
   {status==='nobody'?<View accessibilityLiveRegion="polite" style={{backgroundColor:'#FFF6D6',borderRadius:14,padding:11}}><Text style={{color:'#6F5610',fontSize:13,fontWeight:'700',textAlign:'center'}}>None of your groups can see {m} moods yet. Choose who sees what in Circle Settings → Mood Sharing.</Text></View>:null}
@@ -64,16 +65,16 @@ export default function CheckinComplete({mood,onDone,onNeedsAccount}:{mood:strin
    {status!=='nobody'?<TouchableOpacity accessibilityRole="button" accessibilityState={{disabled:status==='sharing'||shared,busy:status==='sharing'}} disabled={status==='sharing'||shared} onPress={()=>void share()}
     style={{backgroundColor:CT.primary,borderRadius:18,paddingVertical:16,flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8,opacity:shared?.75:1}}>
     {status==='sharing'?<ActivityIndicator color="#fff"/>:<Ionicons name={shared?'checkmark':status==='error'?'refresh':'people'} size={19} color="#fff"/>}
-    <Text style={{color:'#fff',fontWeight:'900',fontSize:16}}>{status==='sharing'?'Sharing…':shared?'Shared':status==='error'?'Retry Sharing':'Share with My Circle'}</Text>
+    <Text style={{color:'#fff',fontWeight:'900',fontSize:16}}>{status==='sharing'?tr('checkinComplete.sharing'):shared?tr('checkinComplete.shared'):status==='error'?tr('checkinComplete.retrySharing'):tr('checkinComplete.shareWithMyCircle')}</Text>
    </TouchableOpacity>:null}
    <TouchableOpacity accessibilityRole="button" disabled={status==='sharing'} onPress={()=>{if(leave.current)clearTimeout(leave.current);onDone()}}
     style={{borderRadius:18,paddingVertical:15,alignItems:'center',borderWidth:1.5,borderColor:'#E3EAE6',backgroundColor:'#fff',opacity:status==='sharing'?.5:1}}>
-    <Text style={{color:'#30264D',fontWeight:'800',fontSize:16}}>Done</Text>
+    <Text style={{color:'#30264D',fontWeight:'800',fontSize:16}}>{tr('common.done')}</Text>
    </TouchableOpacity>
   </View>
   <View style={{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,paddingHorizontal:8}}>
    <Ionicons name="lock-closed" size={13} color="#827892"/>
-   <Text style={{flexShrink:1,fontSize:12,color:'#827892',textAlign:'center'}}>Only your mood is shared. Your notes and health data stay private.</Text>
+   <Text style={{flexShrink:1,fontSize:12,color:'#827892',textAlign:'center'}}>{tr('checkinComplete.privacyNote')}</Text>
   </View>
  </View>;
 }

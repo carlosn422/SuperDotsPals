@@ -6,6 +6,7 @@ import SuperdotMascot from './SuperdotMascot';
 import {APP_THEME} from './MoodMascot';
 import {CircleMood,MOOD_TINTS,moodLabel} from './LittleSignalsData';
 import {useCircle} from './CircleStore';
+import {t as tr} from './i18n';
 
 export const CT={...APP_THEME,line:'#EEF3F0',danger:'#D65B79'};
 
@@ -58,9 +59,9 @@ export function EmptyState({mood='Calm',title,detail,action,onAction}:{mood?:Cir
 }
 export function OfflineBanner(){
  const {offline}=useCircle();if(!offline)return null;
- return <View style={cs.offline}><Ionicons name="cloud-offline-outline" size={18} color="#8A6A12"/><Text style={{flex:1,color:'#6F5610',fontSize:12,lineHeight:17}}>You’re offline. Showing what was last saved on this iPhone. Signals and reactions will send when you reconnect.</Text></View>;
+ return <View style={cs.offline}><Ionicons name="cloud-offline-outline" size={18} color="#8A6A12"/><Text style={{flex:1,color:'#6F5610',fontSize:12,lineHeight:17}}>{tr('circleComponents.offlineBanner')}</Text></View>;
 }
-export function SampleDataNote(){return <View style={cs.sample}><Ionicons name="flask-outline" size={14} color="#7A6FA0"/><Text style={{color:'#7A6FA0',fontSize:11,fontWeight:'700'}}>Prototype · sample friends and data only</Text></View>;}
+export function SampleDataNote(){return <View style={cs.sample}><Ionicons name="flask-outline" size={14} color="#7A6FA0"/><Text style={{color:'#7A6FA0',fontSize:11,fontWeight:'700'}}>{tr('circleComponents.prototypeSampleNote')}</Text></View>;}
 
 // Lightweight React Native animation around an existing mascot (no new frame sequences).
 export function SignalBurst({mood,emoji,size=150,play=true}:{mood:CircleMood;emoji:string;size?:number;play?:boolean}){
@@ -80,7 +81,7 @@ export function SignalBurst({mood,emoji,size=150,play=true}:{mood:CircleMood;emo
   anim.start();return()=>anim.stop();
  },[play,reduce,emoji]);
  const tint=MOOD_TINTS[mood];
- return <View style={{width:size*1.6,height:size*1.35,alignItems:'center',justifyContent:'flex-end'}} accessibilityLabel={'Little Signal '+emoji}>
+ return <View style={{width:size*1.6,height:size*1.35,alignItems:'center',justifyContent:'flex-end'}} accessibilityLabel={tr('circleComponents.littleSignalA11y',{emoji})}>
   <Animated.View style={{position:'absolute',bottom:size*0.05,width:size*1.1,height:size*1.1,borderRadius:size,backgroundColor:tint.tint,opacity:glow,transform:[{scale:glow.interpolate({inputRange:[0,1],outputRange:[.9,1.08]})}]}}/>
   {!reduce?floats.map((f,i)=><Animated.Text key={i} style={{position:'absolute',bottom:size*0.55,left:size*0.8+(i-2)*size*0.22,fontSize:16+(i%2)*6,opacity:f.interpolate({inputRange:[0,.15,.8,1],outputRange:[0,1,.8,0]}),transform:[{translateY:f.interpolate({inputRange:[0,1],outputRange:[0,-size*0.8]})},{translateX:f.interpolate({inputRange:[0,1],outputRange:[0,(i%2?1:-1)*12]})}]}}>{i%2?'✨':emoji}</Animated.Text>):null}
   <SuperdotMascot id={mood} size={size} preview animate={!reduce}/>
@@ -92,11 +93,11 @@ export function ShareWithCircleCard({mood,onShare,onKeepPrivate}:{mood:string;on
  const [choice,setChoice]=useState<'private'|null>(null);
  return <View style={{borderWidth:1,borderColor:'#ECE9F4',borderRadius:14,padding:12,gap:10}}>
   <View style={{flexDirection:'row',alignItems:'center',gap:10}}><View style={{backgroundColor:CT.primarySoft,width:40,height:40,borderRadius:12,justifyContent:'center',alignItems:'center'}}><Ionicons name="people-outline" size={20} color={CT.primary}/></View>
-   <View style={{flex:1,gap:2}}><Text style={{fontWeight:'800',color:'#30264D',fontSize:13}}>Share this mood?</Text><Text style={{color:'#89809B',fontSize:11,lineHeight:15}}>Optional. Only your {mood.toLowerCase()} MoodPal is shared — never your notes, Health data or stress score.</Text></View></View>
-  {choice==='private'?<Text style={{color:'#89809B',fontSize:12,textAlign:'center'}}>Kept private. Only you can see this check-in.</Text>:
+   <View style={{flex:1,gap:2}}><Text style={{fontWeight:'800',color:'#30264D',fontSize:13}}>{tr('circleComponents.shareMoodPrompt')}</Text><Text style={{color:'#89809B',fontSize:11,lineHeight:15}}>Optional. Only your {mood.toLowerCase()} MoodPal is shared — never your notes, Health data or stress score.</Text></View></View>
+  {choice==='private'?<Text style={{color:'#89809B',fontSize:12,textAlign:'center'}}>{tr('circleComponents.keptPrivateNote')}</Text>:
   <View style={{flexDirection:'row',gap:9}}>
-   <TouchableOpacity accessibilityRole="button" onPress={()=>{setChoice('private');onKeepPrivate()}} style={[cs.soft,{flex:1,backgroundColor:'#F2EFFB'}]}><Text style={{color:'#30264D',fontWeight:'800',fontSize:13}}>Keep Private</Text></TouchableOpacity>
-   <TouchableOpacity accessibilityRole="button" onPress={onShare} style={[cs.soft,{flex:1,backgroundColor:CT.primary}]}><Text style={{color:'#fff',fontWeight:'800',fontSize:13}}>Share with My Circle</Text></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" onPress={()=>{setChoice('private');onKeepPrivate()}} style={[cs.soft,{flex:1,backgroundColor:'#F2EFFB'}]}><Text style={{color:'#30264D',fontWeight:'800',fontSize:13}}>{tr('circleComponents.keepPrivate')}</Text></TouchableOpacity>
+   <TouchableOpacity accessibilityRole="button" onPress={onShare} style={[cs.soft,{flex:1,backgroundColor:CT.primary}]}><Text style={{color:'#fff',fontWeight:'800',fontSize:13}}>{tr('circleComponents.shareWithMyCircle')}</Text></TouchableOpacity>
   </View>}
  </View>;
 }

@@ -5,6 +5,7 @@ import {useStress} from './StressDashboard';
 import {SW} from './StressTheme';
 import {STRESS_LEVELS,formatMinutes} from './StressEngine';
 import type {StringKey} from './i18n';
+import {t as tr} from './i18n';
 
 export type ChatAction='breathing'|'water'|'trends'|'reminders';
 export const ACTION_META:Record<ChatAction,{label:StringKey;icon:any}>={
@@ -30,9 +31,9 @@ export function useStressContext(){
  const level=today?STRESS_LEVELS[today.level]:null;
  const sl=sleep!==null?formatMinutes(sleep):null;
  const chips=[
-  {icon:'pulse',label:level?`${level.label} · ${today!.score}/100`:baseline.ready?'No score today':'Calibrating',color:level?.color||SW.muted},
-  ...(hrv!==null?[{icon:'heart',label:`HRV ${Math.round(hrv)} ms`,color:'#EE6F86'}]:[]),
-  ...(sl?[{icon:'moon',label:`Slept ${sl.h}h ${sl.m}m`,color:'#6C63E0'}]:[])
+  {icon:'pulse',label:level?`${level.label} · ${today!.score}/100`:baseline.ready?tr('chatExtras.noScoreToday'):tr('chatExtras.calibrating'),color:level?.color||SW.muted},
+  ...(hrv!==null?[{icon:'heart',label:tr('chatExtras.hrvMs',{n:Math.round(hrv)}),color:'#EE6F86'}]:[]),
+  ...(sl?[{icon:'moon',label:tr('chatExtras.slept',{h:sl.h,m:sl.m}),color:'#6C63E0'}]:[])
  ];
  const parts=[
   level?`Today's MoodPals stress level: ${level.label} (${today!.score}/100, relative to the user's own 21-day HRV/resting HR baseline; not a medical measure).`:'No stress score today.',
@@ -48,14 +49,14 @@ export function StressContextBar({chips}:{chips:{icon:string;label:string;color:
 }
 
 export function promptsFor(level:string|null){
- const base=['How did I sleep?','What helped last time I felt like this?','Plan a calmer afternoon'];
- return [level==='elevated'||level==='overload'?'Why is my stress high today?':level?'What does my stress score mean today?':'How does the stress score work?',...base];
+ const base=[tr('chatExtras.howDidISleep'),tr('chatExtras.whatHelpedLastTime'),tr('chatExtras.planCalmerAfternoon')];
+ return [level==='elevated'||level==='overload'?tr('chatExtras.whyIsStressHigh'):level?tr('chatExtras.whatDoesStressScoreMean'):tr('chatExtras.howStressScoreWorks'),...base];
 }
 
 export function TypingBubble(){
  const dots=[useRef(new Animated.Value(0.3)).current,useRef(new Animated.Value(0.3)).current,useRef(new Animated.Value(0.3)).current];
  useEffect(()=>{const loops=dots.map((d,i)=>Animated.loop(Animated.sequence([Animated.delay(i*150),Animated.timing(d,{toValue:1,duration:300,useNativeDriver:true}),Animated.timing(d,{toValue:0.3,duration:300,useNativeDriver:true}),Animated.delay((2-i)*150)])));loops.forEach(l=>l.start());return()=>loops.forEach(l=>l.stop())},[]);
- return <View accessibilityLabel="MoodPal is typing" style={st.typing}>{dots.map((d,i)=><Animated.View key={i} style={[st.dot,{opacity:d}]}/>)}</View>;
+ return <View accessibilityLabel={tr('chatExtras.moodPalIsTyping')} style={st.typing}>{dots.map((d,i)=><Animated.View key={i} style={[st.dot,{opacity:d}]}/>)}</View>;
 }
 
 const st=StyleSheet.create({

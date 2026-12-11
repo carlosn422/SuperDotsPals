@@ -7,6 +7,7 @@ import {CircleStore,canSignal,familyFriend,useCircle} from './CircleStore';
 import {CT,EmptyState,MoodPalThumb} from './CircleComponents';
 import {Conversation,PersonAvatar,ago,conversationsFor,firstName,latestMood,markPersonRead,personName} from './CircleConversations';
 import {CheckinButton} from './CircleCheckin';
+import {type StringKey,t as tr} from './i18n';
 
 const GREEN='#2E9A6B',FILL:CircleMood[]=['Joyful','Calm','Tired'];
 type Filter='All'|'People'|'Groups';
@@ -37,19 +38,19 @@ export default function CircleList({onAdd,onOpen,onSignal,onGroup}:Props){
  const dupFirst=useMemo(()=>{const c=new Map<string,number>();order.forEach(id=>{const f=firstName(personName(store,id).name);c.set(f,(c.get(f)||0)+1)});return new Set([...c].filter(([,n])=>n>1).map(([f])=>f))},[order,store]);
  const label=(id:string)=>{const full=personName(store,id).name;const parts=full.trim().split(/\s+/);return dupFirst.has(firstName(full))&&parts.length>1?firstName(full)+' '+parts[parts.length-1][0]+'.':firstName(full)};
  const fresh=order.filter(id=>conv.get(id)?.unread);
- if(!order.length&&!store.groups.length)return <EmptyState mood="Joyful" title="Your circle is empty" detail="Invite close friends or family with your personal code. When they share a mood, it shows up here." action="Invite Friends" onAction={onAdd}/>;
+ if(!order.length&&!store.groups.length)return <EmptyState mood="Joyful" title={tr('circleList.emptyTitle')} detail={tr('circleList.emptyDetail')} action={tr('circleList.inviteFriends')} onAction={onAdd}/>;
 
  const toggle=(ids:string[])=>{tap();setSel(s=>{const n=new Set(s);const all=ids.every(i=>n.has(i));ids.forEach(i=>all?n.delete(i):n.add(i));return n})};
  const sub=(id:string,c?:Conversation)=>{
   if(c?.unread)return {t:c.preview+(c.lastAt?' · '+ago(c.lastAt):''),color:c.previewColor||CT.ink};
-  const lm=latestMood(store,id);if(lm)return {t:'Feeling '+moodLabel(lm.mood)+' · '+ago(lm.sharedAt),color:MOOD_TINTS[lm.mood].color};
-  return {t:c?.did||'No mood today',color:CT.muted};
+  const lm=latestMood(store,id);if(lm)return {t:tr('circleList.feeling',{mood:moodLabel(lm.mood)})+' · '+ago(lm.sharedAt),color:MOOD_TINTS[lm.mood].color};
+  return {t:c?.did||tr('circleList.noMoodToday'),color:CT.muted};
  };
  const person=(id:string,inGroup?:string,last?:boolean)=>{
   const c=conv.get(id);const s=sub(id,c);const name=label(id);const isNew=!!c?.unread&&!selecting;const on=sel.has(id);
   const canAsk=store.friends.some(f=>f.id===id)&&!familyFriend(store,id);
   return <View key={(inGroup||'p')+id} style={{flexDirection:'row',alignItems:'center',gap:12,paddingLeft:inGroup?28:0,borderBottomWidth:last?0:1,borderBottomColor:'#F0EEF2'}}>
-   <TouchableOpacity accessibilityRole="button" accessibilityLabel={name+', '+s.t+(isNew?', new':'')} accessibilityState={selecting?{selected:on}:undefined} onPress={()=>selecting?toggle([id]):onOpen(id)} style={{flex:1,flexDirection:'row',alignItems:'center',gap:12,paddingVertical:10}}>
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel={name+', '+s.t+(isNew?tr('circleList.newSuffix'):'')} accessibilityState={selecting?{selected:on}:undefined} onPress={()=>selecting?toggle([id]):onOpen(id)} style={{flex:1,flexDirection:'row',alignItems:'center',gap:12,paddingVertical:10}}>
    <PersonAvatar store={store} id={id} size={inGroup?38:44}/>
    <View style={{flex:1,minWidth:0}}>
     <Text numberOfLines={1} style={{fontSize:15,fontWeight:isNew?'900':'800',color:CT.ink}}>{name}</Text>
@@ -65,9 +66,10 @@ export default function CircleList({onAdd,onOpen,onSignal,onGroup}:Props){
   const isOpen=open===g.id&&!selecting;const n=g.memberIds.length;const picked=g.memberIds.filter(i=>sel.has(i)).length;
   const lm=g.memberIds.map(id=>({id,m:latestMood(store,id)})).filter(x=>x.m).sort((a,b)=>b.m!.sharedAt.localeCompare(a.m!.sharedAt))[0];
   const isNew=!selecting&&g.memberIds.some(id=>conv.get(id)?.unread);
-  const detail=selecting?(picked?picked+' of '+n+' picked':n+(n===1?' person':' people')):n+(n===1?' person':' people')+(lm?' · '+label(lm.id)+' felt '+moodLabel(lm.m!.mood):'');
+  const count=tr(n===1?'circleList.person':'circleList.people',{n});
+  const detail=selecting?(picked?tr('circleList.pickedOf',{picked,n}):count):count+(lm?' · '+tr('circleList.felt',{name:label(lm.id),mood:moodLabel(lm.m!.mood)}):'');
   return <View key={g.id} style={{borderBottomWidth:last&&!isOpen?0:1,borderBottomColor:'#F0EEF2'}}>
-   <TouchableOpacity accessibilityRole="button" accessibilityLabel={g.name+', group, '+detail+(isNew?', new':'')} accessibilityState={selecting?{selected:!!n&&picked===n}:{expanded:isOpen}}
+   <TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('circleList.groupA11y',{name:g.name,detail})+(isNew?tr('circleList.newSuffix'):'')} accessibilityState={selecting?{selected:!!n&&picked===n}:{expanded:isOpen}}
     onPress={()=>{if(selecting){if(n)toggle(g.memberIds);return}tap();setOpen(isOpen?null:g.id)}} onLongPress={()=>onGroup(g.id)}
     style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:10}}>
     <GroupPals store={store} g={g}/>
@@ -78,9 +80,9 @@ export default function CircleList({onAdd,onOpen,onSignal,onGroup}:Props){
    {isOpen?<View>
     {g.memberIds.map(id=>person(id,g.id))}
     <View style={{flexDirection:'row',gap:8,paddingLeft:28,paddingTop:8,paddingBottom:12}}>
-     {n?<TouchableOpacity accessibilityRole="button" onPress={()=>{tap();onSignal(g.memberIds)}} style={{flexDirection:'row',alignItems:'center',gap:5,paddingVertical:8,paddingHorizontal:12,borderRadius:16,backgroundColor:'#FFE8EE'}}><Ionicons name="sparkles" size={14} color="#B3365A"/><Text style={{fontSize:13,fontWeight:'800',color:'#B3365A'}}>Signal the group</Text></TouchableOpacity>
-      :<TouchableOpacity accessibilityRole="button" onPress={()=>{tap();onAdd()}} style={{flexDirection:'row',alignItems:'center',gap:5,paddingVertical:8,paddingHorizontal:12,borderRadius:16,backgroundColor:'#EAF7F0'}}><Ionicons name="add" size={16} color={GREEN}/><Text style={{fontSize:13,fontWeight:'800',color:GREEN}}>Add a friend</Text></TouchableOpacity>}
-     <TouchableOpacity accessibilityRole="button" onPress={()=>{tap();onGroup(g.id)}} style={{paddingVertical:8,paddingHorizontal:12,borderRadius:16,backgroundColor:'#F1EFF4'}}><Text style={{fontSize:13,fontWeight:'800',color:'#4A4560'}}>Edit group</Text></TouchableOpacity>
+     {n?<TouchableOpacity accessibilityRole="button" onPress={()=>{tap();onSignal(g.memberIds)}} style={{flexDirection:'row',alignItems:'center',gap:5,paddingVertical:8,paddingHorizontal:12,borderRadius:16,backgroundColor:'#FFE8EE'}}><Ionicons name="sparkles" size={14} color="#B3365A"/><Text style={{fontSize:13,fontWeight:'800',color:'#B3365A'}}>{tr('circleList.signalGroup')}</Text></TouchableOpacity>
+      :<TouchableOpacity accessibilityRole="button" onPress={()=>{tap();onAdd()}} style={{flexDirection:'row',alignItems:'center',gap:5,paddingVertical:8,paddingHorizontal:12,borderRadius:16,backgroundColor:'#EAF7F0'}}><Ionicons name="add" size={16} color={GREEN}/><Text style={{fontSize:13,fontWeight:'800',color:GREEN}}>{tr('circleList.addFriend')}</Text></TouchableOpacity>}
+     <TouchableOpacity accessibilityRole="button" onPress={()=>{tap();onGroup(g.id)}} style={{paddingVertical:8,paddingHorizontal:12,borderRadius:16,backgroundColor:'#F1EFF4'}}><Text style={{fontSize:13,fontWeight:'800',color:'#4A4560'}}>{tr('circleList.editGroup')}</Text></TouchableOpacity>
     </View>
    </View>:null}
   </View>;
@@ -89,21 +91,21 @@ export default function CircleList({onAdd,onOpen,onSignal,onGroup}:Props){
  const count=sel.size;const people=selecting?order.filter(id=>canSignal(store,id)):order;
  return <View style={{backgroundColor:'#fff',borderRadius:23,paddingHorizontal:16,paddingTop:12,paddingBottom:selecting?14:4,shadowColor:'#1E1432',shadowOpacity:0.06,shadowRadius:14,shadowOffset:{width:0,height:5}}}>
   <View style={{flexDirection:'row',alignItems:'center',gap:14,minHeight:24}}>
-   <Text accessibilityRole="header" style={{flex:1,fontSize:11,fontWeight:'900',letterSpacing:1.2,color:'#7A6FA0'}}>{selecting?'PICK WHO GETS IT':'YOUR PEOPLE'}</Text>
-   {!selecting&&fresh.length?<TouchableOpacity accessibilityRole="button" hitSlop={10} onPress={()=>{tap();fresh.forEach(id=>markPersonRead(store,id))}}><Text style={{fontSize:13,fontWeight:'900',color:CT.muted}}>Mark read</Text></TouchableOpacity>:null}
-   {order.length?<TouchableOpacity accessibilityRole="button" hitSlop={10} onPress={()=>{tap();setSelecting(s=>!s);setSel(new Set())}}><Text style={{fontSize:14,fontWeight:'900',color:GREEN}}>{selecting?'Cancel':'Select'}</Text></TouchableOpacity>:null}
+   <Text accessibilityRole="header" style={{flex:1,fontSize:11,fontWeight:'900',letterSpacing:1.2,color:'#7A6FA0'}}>{selecting?tr('circleList.headerPickWhoGetsIt'):tr('circleList.headerYourPeople')}</Text>
+   {!selecting&&fresh.length?<TouchableOpacity accessibilityRole="button" hitSlop={10} onPress={()=>{tap();fresh.forEach(id=>markPersonRead(store,id))}}><Text style={{fontSize:13,fontWeight:'900',color:CT.muted}}>{tr('circleList.markRead')}</Text></TouchableOpacity>:null}
+   {order.length?<TouchableOpacity accessibilityRole="button" hitSlop={10} onPress={()=>{tap();setSelecting(s=>!s);setSel(new Set())}}><Text style={{fontSize:14,fontWeight:'900',color:GREEN}}>{selecting?tr('common.cancel'):tr('circleList.selectAction')}</Text></TouchableOpacity>:null}
   </View>
   {store.groups.length&&order.length?<View style={{flexDirection:'row',gap:8,marginTop:8,marginBottom:2}}>{(['All','People','Groups'] as Filter[]).map(f=><TouchableOpacity key={f} accessibilityRole="button" accessibilityState={{selected:filter===f}} onPress={()=>{tap();setFilter(f)}}
-   style={{paddingVertical:6,paddingHorizontal:14,borderRadius:16,backgroundColor:filter===f?CT.primary:'#F1EFF4'}}><Text style={{fontSize:13,fontWeight:'800',color:filter===f?'#fff':'#4A4560'}}>{f}</Text></TouchableOpacity>)}</View>:null}
+   style={{paddingVertical:6,paddingHorizontal:14,borderRadius:16,backgroundColor:filter===f?CT.primary:'#F1EFF4'}}><Text style={{fontSize:13,fontWeight:'800',color:filter===f?'#fff':'#4A4560'}}>{tr(('circleList.filter'+f) as StringKey)}</Text></TouchableOpacity>)}</View>:null}
   {showGroups?store.groups.map((g,i)=>group(g,!showPeople&&i===store.groups.length-1)):null}
   {showPeople?people.map((id,i)=>person(id,undefined,i===people.length-1)):null}
-  {showPeople&&!order.length?<TouchableOpacity accessibilityRole="button" accessibilityLabel="Invite a friend" onPress={()=>{tap();onAdd()}} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:10}}>
+  {showPeople&&!order.length?<TouchableOpacity accessibilityRole="button" accessibilityLabel={tr('circleList.inviteFriend')} onPress={()=>{tap();onAdd()}} style={{flexDirection:'row',alignItems:'center',gap:12,paddingVertical:10}}>
    <View style={{width:44,height:44,borderRadius:22,backgroundColor:'#EAF7F0',alignItems:'center',justifyContent:'center'}}><Ionicons name="add" size={24} color={GREEN}/></View>
    <Text style={{flex:1,fontSize:15,fontWeight:'800',color:GREEN}}>Invite a friend</Text>
   </TouchableOpacity>:null}
   {selecting?<TouchableOpacity accessibilityRole="button" disabled={!count} onPress={()=>{onSignal([...sel]);setSelecting(false);setSel(new Set())}}
    style={{marginTop:12,height:50,borderRadius:25,backgroundColor:count?GREEN:'#BFDCCD',flexDirection:'row',alignItems:'center',justifyContent:'center',gap:8}}>
-   <Ionicons name="sparkles" size={18} color="#fff"/><Text style={{color:'#fff',fontSize:16,fontWeight:'900'}}>{count?`Send a signal to ${count}`:'Tap people or groups'}</Text>
+   <Ionicons name="sparkles" size={18} color="#fff"/><Text style={{color:'#fff',fontSize:16,fontWeight:'900'}}>{count?tr('circleList.sendSignalTo',{n:count}):tr('circleList.tapPeopleOrGroups')}</Text>
   </TouchableOpacity>:null}
  </View>;
 }

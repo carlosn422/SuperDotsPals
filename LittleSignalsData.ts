@@ -1,11 +1,12 @@
 import type {EmojiStyle} from './EmojiCatalog';
+import {t as tr,moodLabel as i18nMoodLabel} from './i18n';
 // My Circle & Little Signals — shared constants plus the sample data used in prototype mode.
 // The MOCK_* data is fictional and never read from or written to Supabase.
 // Set to true to review the screens with local sample data instead of the live backend.
 export const CIRCLE_PROTOTYPE=false;
 
 // "Angry" stays the stored mood id (older apps and the server use it); it is shown as "Stressed".
-export const moodLabel=(m?:string|null)=>!m?'':m.toLowerCase()==='angry'?'Stressed':m;
+export const moodLabel=(m?:string|null)=>!m?'':m.toLowerCase()==='angry'?tr('mood.Stressed'):i18nMoodLabel(m);
 export const CIRCLE_MOODS=['Joyful','Calm','Sad','Angry','Anxious','Tired'] as const;
 export type CircleMood=typeof CIRCLE_MOODS[number];
 
@@ -143,10 +144,10 @@ export const DEFAULT_PREFS:NotificationPrefs={invites:true,approvals:true,signal
 
 export function timeAgo(iso:string){
  const m=Math.max(0,Math.round((Date.now()-new Date(iso).getTime())/60000));
- if(m<1)return 'just now';if(m<60)return m+'m ago';const h=Math.round(m/60);if(h<24)return h+'h ago';const d=Math.round(h/24);return d===1?'yesterday':d+'d ago';
+ if(m<1)return tr('time.justNow');if(m<60)return tr('time.mAgo',{n:m});const h=Math.round(m/60);if(h<24)return tr('time.hAgo',{n:h});const d=Math.round(h/24);return d===1?tr('time.yesterday'):tr('time.dAgo',{n:d});
 }
 export function timeLeft(iso:string){
  const m=Math.round((new Date(iso).getTime()-Date.now())/60000);
- if(m<=0)return 'expired';if(m<60)return m+'m left';return Math.round(m/60)+'h left';
+ if(m<=0)return tr('time.expired');if(m<60)return tr('time.mLeft',{n:m});return tr('time.hLeft',{n:Math.round(m/60)});
 }
 export const isToday=(iso:string)=>new Date(iso).toDateString()===new Date().toDateString();

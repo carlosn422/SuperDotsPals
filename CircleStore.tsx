@@ -2,6 +2,7 @@ import React,{createContext,useContext,useMemo,useState} from 'react';
 import {useLiveCircleState} from './CircleLiveStore';
 import {CIRCLE_PROTOTYPE,MOCK_CODE_LOOKUP,CIRCLE_MOODS,CircleGroup,CircleMood,DEFAULT_PREFS,Friend,FriendRequest,FriendSharedMood,MOCK_FRIENDS,MOCK_FRIEND_MOODS,MOCK_GROUPS,MOCK_INVITE,MOCK_MY_MOODS,MOCK_REQUESTS,MOCK_SIGNALS,MySharedMood,NotificationPrefs,ReactionNotice,ReceivedSignal,SignalId} from './LittleSignalsData';
 import type {EmojiStyle} from './EmojiCatalog';
+import {t as tr} from './i18n';
 
 // Local, in-memory sample data for reviewing My Circle without a backend (CIRCLE_PROTOTYPE=true).
 // The real feature uses useLiveCircleState (Supabase).
@@ -11,7 +12,7 @@ export type Checkin={id:string;fromId:string;toId:string;at:string;open:boolean}
 export type MissedAlert={on:boolean;hour:number;groupId:string|null;paused:boolean};
 export const MISSED_OFF:MissedAlert={on:false,hour:20,groupId:null,paused:false};
 const initial=():State=>({checkins:[],missed:{...MISSED_OFF},moodsSeenAt:'',seenMoodIds:[],seenSignalIds:[],familyNames:{},friends:MOCK_FRIENDS.map(f=>({...f})),groups:MOCK_GROUPS.map(g=>({...g,memberIds:[...g.memberIds],moods:[...g.moods]})),requests:MOCK_REQUESTS.map(r=>({...r})),myMoods:MOCK_MY_MOODS.map(m=>({...m,reactions:[...m.reactions]})),friendMoods:MOCK_FRIEND_MOODS.map(m=>({...m})),signals:MOCK_SIGNALS.map(s=>({...s})),invite:{...MOCK_INVITE},prefs:{...DEFAULT_PREFS},revokedFriendIds:[],blockedNames:[],sentSignals:[],offline:false,widgetHideMood:true,
- inbox:MOCK_MY_MOODS.flatMap(m=>m.reactions.map((r,i)=>({id:m.id+'-'+r.friendId,moodId:m.id,mood:m.mood,friendId:r.friendId,name:MOCK_FRIENDS.find(f=>f.id===r.friendId)?.name||'A friend',emoji:r.emoji,at:r.at,read:i>0}))).sort((a,b)=>b.at.localeCompare(a.at))});
+ inbox:MOCK_MY_MOODS.flatMap(m=>m.reactions.map((r,i)=>({id:m.id+'-'+r.friendId,moodId:m.id,mood:m.mood,friendId:r.friendId,name:MOCK_FRIENDS.find(f=>f.id===r.friendId)?.name||tr('circleStore.aFriend'),emoji:r.emoji,at:r.at,read:i>0}))).sort((a,b)=>b.at.localeCompare(a.at))});
 const empty=():State=>({...initial(),friends:[],groups:[],requests:[],myMoods:[],friendMoods:[],signals:[],inbox:[]});
 
 export type CodePreview={state:'valid'|'invalid'|'expired'|'revoked'|'own'|'already_friends'|'pending'|'rate_limited';name?:string;initials?:string;color?:string};
@@ -26,7 +27,7 @@ function useMockCircleState(){
   groupInvite:async(_groupId:string):Promise<{code:string;expiresAt:string}|null>=>({code:'MP-GRP7A',expiresAt:new Date(Date.now()+2*864e5).toISOString()}),
   sendRequest:(name:string,initials:string,color:string)=>up(s=>({requests:[{id:'rq'+Date.now(),direction:'outgoing',name,initials,color,sentAt:new Date().toISOString(),status:'pending'},...s.requests]})),
   acceptRequest:(id:string,groupIds:string[])=>up(s=>{const r=s.requests.find(x=>x.id===id);if(!r)return {};const fid='f'+id;
-   return {requests:s.requests.filter(x=>x.id!==id),friends:[...s.friends,{id:fid,name:r.name,initials:r.initials,color:r.color,since:'Today',muted:false,hideMyMoods:false}],groups:s.groups.map(g=>groupIds.includes(g.id)?{...g,memberIds:[...g.memberIds,fid]}:g)}}),
+   return {requests:s.requests.filter(x=>x.id!==id),friends:[...s.friends,{id:fid,name:r.name,initials:r.initials,color:r.color,since:tr('circleStore.today'),muted:false,hideMyMoods:false}],groups:s.groups.map(g=>groupIds.includes(g.id)?{...g,memberIds:[...g.memberIds,fid]}:g)}}),
   declineRequest:(id:string)=>up(s=>({requests:s.requests.filter(x=>x.id!==id)})),
   cancelRequest:(id:string)=>up(s=>({requests:s.requests.filter(x=>x.id!==id)})),
   updateFriend:(id:string,patch:Partial<Friend>)=>up(s=>({friends:s.friends.map(f=>f.id===id?{...f,...patch}:f)})),
@@ -63,7 +64,7 @@ const useCircleState:()=>CircleStore=CIRCLE_PROTOTYPE?useMockCircleState:useLive
 const Ctx=createContext<CircleStore|null>(null);
 export function CircleProvider({children}:{children:React.ReactNode}){const store=useCircleState();return <Ctx.Provider value={store}>{children}</Ctx.Provider>;}
 export function useCircle(){const c=useContext(Ctx);if(!c)throw Error('useCircle must be used inside CircleProvider');return c;}
-export function familyFriend(store:CircleStore,id:string):Friend|undefined{const n=store.familyNames?.[id];return n?{id,name:n.name+' · '+n.owner+"'s family",initials:(n.name.trim()[0]||'?').toUpperCase(),color:'#B79CEB',since:'',muted:false,hideMyMoods:false}:undefined;}
+export function familyFriend(store:CircleStore,id:string):Friend|undefined{const n=store.familyNames?.[id];return n?{id,name:n.name+' · '+tr('circleStore.ownerFamily',{owner:n.owner}),initials:(n.name.trim()[0]||'?').toUpperCase(),color:'#B79CEB',since:'',muted:false,hideMyMoods:false}:undefined;}
 // Moods friends shared with you that are still visible (24 h), newest first.
 export function activeFriendMoods(store:CircleStore){return store.friendMoods.filter(m=>new Date(m.expiresAt).getTime()>Date.now());}
 // What the Circle tab badge counts: unread reactions, unseen Little Signals, incoming requests and moods shared since you last opened Today's Signals.
@@ -74,7 +75,7 @@ export function circleNewCount(store:CircleStore){
 export function isMoodNew(store:CircleStore,m:{id:string;sharedAt:string}){return !store.seenMoodIds.includes(m.id)&&(!store.moodsSeenAt||m.sharedAt>store.moodsSeenAt);}
 // Approved friends, plus family watches I own (they can get Little Signals from me too).
 export function canSignal(store:CircleStore,id:string){return store.friends.some(f=>f.id===id)||!!store.familyNames?.[id]?.mine;}
-export function friendName(store:CircleStore,id:string){return store.friends.find(f=>f.id===id)?.name||familyFriend(store,id)?.name||'Former friend';}
+export function friendName(store:CircleStore,id:string){return store.friends.find(f=>f.id===id)?.name||familyFriend(store,id)?.name||tr('circleStore.formerFriend');}
 export function uniqueAudience(store:CircleStore,groupIds:string[],mood?:CircleMood){
  const ids=new Set<string>();
  store.groups.filter(g=>groupIds.includes(g.id)&&(!mood||g.moods.includes(mood))).forEach(g=>g.memberIds.forEach(m=>{const f=store.friends.find(x=>x.id===m);if(f&&!f.hideMyMoods)ids.add(m)}));
