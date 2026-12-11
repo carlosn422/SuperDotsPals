@@ -9,7 +9,7 @@ import {Conversation,PersonAvatar,ago,conversationsFor,firstName,latestMood,mark
 import {CheckinButton} from './CircleCheckin';
 
 const GREEN='#2E9A6B',FILL:CircleMood[]=['Joyful','Calm','Tired'];
-type Filter='All'|'People'|'Groups';
+type Filter='People'|'Groups';
 const tap=()=>{Haptics.selectionAsync().catch(()=>{})};
 
 function GroupPals({store,g}:{store:CircleStore;g:CircleGroup}){
@@ -25,7 +25,7 @@ type Props={onAdd:()=>void;onOpen:(id:string)=>void;onSignal:(ids:string[])=>voi
 /** Circle home: groups and people as one list of rows. Tapping a group opens its members right under it. */
 export default function CircleList({onAdd,onOpen,onSignal,onGroup}:Props){
  const store=useCircle();
- const [filter,setFilter]=useState<Filter>('All');const [open,setOpen]=useState<string|null>(null);
+ const [filter,setFilter]=useState<Filter>('People');const [open,setOpen]=useState<string|null>(null);
  const [selecting,setSelecting]=useState(false);const [sel,setSel]=useState<Set<string>>(new Set());
  const {order,conv}=useMemo(()=>{
   const list=conversationsFor(store);const conv=new Map(list.map(c=>[c.id,c]));const seen=new Set<string>();const order:string[]=[];
@@ -93,7 +93,7 @@ export default function CircleList({onAdd,onOpen,onSignal,onGroup}:Props){
    {!selecting&&fresh.length?<TouchableOpacity accessibilityRole="button" hitSlop={10} onPress={()=>{tap();fresh.forEach(id=>markPersonRead(store,id))}}><Text style={{fontSize:13,fontWeight:'900',color:CT.muted}}>Mark read</Text></TouchableOpacity>:null}
    {order.length?<TouchableOpacity accessibilityRole="button" hitSlop={10} onPress={()=>{tap();setSelecting(s=>!s);setSel(new Set())}}><Text style={{fontSize:14,fontWeight:'900',color:GREEN}}>{selecting?'Cancel':'Select'}</Text></TouchableOpacity>:null}
   </View>
-  {store.groups.length&&order.length?<View style={{flexDirection:'row',gap:8,marginTop:8,marginBottom:2}}>{(['All','People','Groups'] as Filter[]).map(f=><TouchableOpacity key={f} accessibilityRole="button" accessibilityState={{selected:filter===f}} onPress={()=>{tap();setFilter(f)}}
+  {store.groups.length&&order.length?<View style={{flexDirection:'row',gap:8,marginTop:8,marginBottom:2}}>{(['People','Groups'] as Filter[]).map(f=><TouchableOpacity key={f} accessibilityRole="button" accessibilityState={{selected:filter===f}} onPress={()=>{tap();setFilter(f)}}
    style={{paddingVertical:6,paddingHorizontal:14,borderRadius:16,backgroundColor:filter===f?CT.primary:'#F1EFF4'}}><Text style={{fontSize:13,fontWeight:'800',color:filter===f?'#fff':'#4A4560'}}>{f}</Text></TouchableOpacity>)}</View>:null}
   {showGroups?store.groups.map((g,i)=>group(g,!showPeople&&i===store.groups.length-1)):null}
   {showPeople?people.map((id,i)=>person(id,undefined,i===people.length-1)):null}
