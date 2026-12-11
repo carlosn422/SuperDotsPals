@@ -54,7 +54,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import {displayMood,manualMoodActive,MANUAL_MOOD_HOLD_MS} from './StressEngine';
 import {SocialHrvScreen,SocialHrvTodayCard} from './SocialHrv';
 import {t,locale,useLang,getLangSetting,LANGUAGES,type StringKey} from './i18n';
-import Svg, { Circle, Line, Path, Rect, Defs, LinearGradient, Stop, Polygon } from 'react-native-svg';
+import Svg, { Circle, Ellipse, Line, Path, Rect, Defs, LinearGradient, Stop, Polygon } from 'react-native-svg';
 
 type Tab = 'Today' | 'Circle' | 'Watches' | 'Actions' | 'Trends' | 'Health' | 'Settings' | 'People' | 'Pal';
 type Period = 'Day' | 'Week' | 'Month' | 'Year';
@@ -440,9 +440,17 @@ const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.conte
  </View>;
 }
 // StressWatch-style Today glyph: a filled dial with one hand pointing to 12.
-// MoodPal outline (round body, two eyes) for mood check-in, drawn in the same line style as the other quick icons.
-function CheckinIcon({color,size=26}:{color:string;size?:number}){
- return <Svg width={size} height={size} viewBox="0 0 26 26"><Path d="M13 3.2C18.6 3.2 21.6 8.6 21.6 14.6C21.6 19.6 17.8 22.6 13 22.6C8.2 22.6 4.4 19.6 4.4 14.6C4.4 8.6 7.4 3.2 13 3.2Z" stroke={color} strokeWidth={2.2} fill={color+'22'}/><Circle cx={10.2} cy={13.4} r={1.6} fill={color}/><Circle cx={15.8} cy={13.4} r={1.6} fill={color}/></Svg>;
+// Flat purple MoodPal for mood check-in.
+function CheckinIcon({size=36}:{size?:number}){
+ const body='#A27BE8',ink='#3A1F4D',cheek='#F28DB2';
+ return <Svg width={size} height={size} viewBox="0 0 40 40">
+  <Ellipse cx={9.2} cy={22} rx={5.2} ry={2.7} transform="rotate(-12 9.2 22)" fill={body}/><Ellipse cx={30.8} cy={22} rx={5.2} ry={2.7} transform="rotate(12 30.8 22)" fill={body}/>
+  <Ellipse cx={16} cy={30.6} rx={2.7} ry={2.5} fill={body}/><Ellipse cx={24} cy={30.6} rx={2.7} ry={2.5} fill={body}/>
+  <Path d="M20 6C26.5 6 29.5 12 29.5 19C29.5 26 25.5 31 20 31C14.5 31 10.5 26 10.5 19C10.5 12 13.5 6 20 6Z" fill={body}/>
+  <Path d="M14.6 16.4Q16.2 14.3 17.8 16.4M22.2 16.4Q23.8 14.3 25.4 16.4" stroke={ink} strokeWidth={1.4} strokeLinecap="round" fill="none"/>
+  <Circle cx={13.7} cy={19.8} r={1.6} fill={cheek} opacity={0.85}/><Circle cx={26.3} cy={19.8} r={1.6} fill={cheek} opacity={0.85}/>
+  <Path d="M16.6 19.2H23.4C23.4 22.6 21.8 24.4 20 24.4C18.2 24.4 16.6 22.6 16.6 19.2Z" fill={ink}/><Path d="M17.9 22.7C18.7 21.7 21.3 21.7 22.1 22.7C21.5 23.9 18.5 23.9 17.9 22.7Z" fill="#F27A8A"/>
+ </Svg>;
 }
 function TodayIcon({color}:{color:string}){
  return <View style={{width:24,height:24,alignItems:'center',justifyContent:'center'}}><View style={{width:22,height:22,borderRadius:11,backgroundColor:color,alignItems:'center'}}><View style={{width:3.4,height:8,borderRadius:2,backgroundColor:'#fff',marginTop:4}}/></View></View>;
@@ -537,7 +545,7 @@ function QuickLog({visible,action,bottom,water,caffeine,goals,onClose,onBack,onP
     const progress=drink&&goal>0?Math.max(0,Math.min(1,value/goal)):0;
     const amount=Number.isFinite(value)?Math.round(value*10)/10:0;
     return <Pressable key={k} accessibilityRole="button" accessibilityLabel={drink?t(k==='water'?'quick.drinkA11y':'quick.caffeineA11y',{label,amount,unit,goal}):label} onPress={()=>onPick(k)} style={({pressed})=>[s.qlItem,pressed&&{opacity:.7}]}>
-     <View style={[s.qlIcon,{backgroundColor:color+'24'}]}>{drink?<MiniCup kind={k} progress={progress} size={32}/>:k==='checkin'?<CheckinIcon color={color}/>:<Ionicons name={icon} size={26} color={color}/>}</View>
+     <View style={[s.qlIcon,{backgroundColor:color+'24'}]}>{drink?<MiniCup kind={k} progress={progress} size={32}/>:k==='checkin'?<CheckinIcon/>:<Ionicons name={icon} size={26} color={color}/>}</View>
      <Text style={s.qlLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{label}</Text>
     </Pressable>
    })}</View>}
