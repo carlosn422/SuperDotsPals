@@ -144,11 +144,14 @@ export const WatchGuide=({onClose}:{onClose:()=>void})=><Tutorial onClose={onClo
 export function PhoneWidgetsPage(){
  const [guide,setGuide]=useState(false);
  return <View style={{gap:14}}>
-  <Text style={p.intro}>{t('pw.intro')}</Text>
-  <View style={{flexDirection:'row',alignItems:'center',justifyContent:'space-between'}}>
-   <Text style={p.group}>{t('pw.small')}</Text>
-   <Pressable accessibilityRole="button" hitSlop={8} onPress={()=>setGuide(true)} style={({pressed})=>[{flexDirection:'row',alignItems:'center',gap:4},pressed&&{opacity:.6}]}><Ionicons name="help-circle" size={17} color={APP_THEME.primary}/><Text style={{fontSize:14,fontWeight:'800',color:APP_THEME.primary}}>{t('pw.howTo')}</Text></Pressable>
+  <View style={p.hero}>
+   <View style={{flexDirection:'row',alignItems:'center',gap:12}}>
+    <View style={p.heroIcon}><Ionicons name="apps" size={22} color={APP_THEME.primary}/></View>
+    <View style={{flex:1,gap:3}}><Text style={p.heroTitle}>{t('pw.heroTitle')}</Text><Text style={p.intro}>{t('pw.intro')}</Text></View>
+   </View>
+   <Pressable accessibilityRole="button" onPress={()=>setGuide(true)} style={({pressed})=>[p.howBtn,pressed&&{opacity:.8}]}><Ionicons name="help-circle" size={18} color="#fff"/><Text style={p.howText}>{t('pw.howTo')}</Text><Ionicons name="chevron-forward" size={16} color="#fff"/></Pressable>
   </View>
+  <Text style={p.group}>{t('pw.small')}</Text>
   <View style={p.grid}>{ITEMS.map(([name,plus,card])=><View key={name} accessible accessibilityLabel={t(name)+(plus?', Plus':'')} style={p.item}>
    {card()}
    <View style={{flexDirection:'row',alignItems:'center',gap:6}}><Text style={p.name}>{t(name)}</Text>{plus?<PlusBadge/>:null}</View>
@@ -160,7 +163,12 @@ export function PhoneWidgetsPage(){
 
 const p=StyleSheet.create({
  intro:{fontSize:14,color:'#6F6A7A',lineHeight:20},
- group:{fontSize:16,fontWeight:'900',color:APP_THEME.ink},
+ hero:{backgroundColor:'#fff',borderRadius:22,padding:16,gap:14,...CARD_EDGE},
+ heroIcon:{width:46,height:46,borderRadius:15,backgroundColor:APP_THEME.primary+'1A',alignItems:'center',justifyContent:'center'},
+ heroTitle:{fontSize:17,fontWeight:'900',color:APP_THEME.ink},
+ howBtn:{flexDirection:'row',alignItems:'center',justifyContent:'center',gap:6,borderRadius:16,paddingVertical:13,backgroundColor:APP_THEME.primary},
+ howText:{fontSize:15,fontWeight:'800',color:'#fff'},
+ group:{fontSize:13,fontWeight:'800',color:'#8A8696',textTransform:'uppercase',letterSpacing:0.4,marginLeft:4,marginTop:4},
  grid:{flexDirection:'row',flexWrap:'wrap',justifyContent:'space-between',rowGap:16},
  item:{width:'48%',alignItems:'center',gap:7},
  card:{width:'100%',aspectRatio:1,borderRadius:26,padding:14,overflow:'hidden',...CARD_EDGE},
