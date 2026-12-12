@@ -1,6 +1,6 @@
 import React,{useEffect,useMemo,useRef,useState} from 'react';
 import {ActivityIndicator,Alert,Animated,Easing,AppState,Modal,ScrollView,StyleSheet,Text,TouchableOpacity,View,useWindowDimensions} from 'react-native';
-import Svg,{Path} from 'react-native-svg';
+import Svg,{Circle,Path} from 'react-native-svg';
 import {Ionicons} from '@expo/vector-icons';
 import * as Haptics from 'expo-haptics';
 import {CIRCLE_PROTOTYPE,CIRCLE_MOODS,CircleMood,FREE_SIGNAL_IDS,SELECTABLE_LITTLE_SIGNALS,isPlusSignal,Friend,FriendSharedMood,MOOD_REACTIONS,MOOD_TINTS,REACTION_LABELS,ReceivedSignal,SignalId,signalById,moodLabel} from './LittleSignalsData';
@@ -291,25 +291,32 @@ function StopLabel({title,mood,time}:{title:string;mood?:CircleMood;time:string}
   <Text style={meta}>{time}</Text>
  </View>;
 }
-function ReactionChip({e,style,who,pending,a11y}:{e:string;style?:EmojiStyle;who:Who;pending?:boolean;a11y:string}){
+function ReactionChip({e,style,who,pending,sent,a11y}:{e:string;style?:EmojiStyle;who:Who;pending?:boolean;sent?:boolean;a11y:string}){
  return <View accessible accessibilityLabel={a11y} style={{flexDirection:'row',alignItems:'center',gap:3,backgroundColor:'#fff',borderRadius:14,paddingLeft:7,paddingRight:4,paddingVertical:3,shadowColor:'#000',shadowOpacity:.08,shadowRadius:6,shadowOffset:{width:0,height:2}}}>
-  <Emoji e={e} style={style} size={16}/><Mini {...who} size={14}/>{pending?<Ionicons name="time-outline" size={13} color={CT.muted}/>:null}
+  <Emoji e={e} style={style} size={16}/><Mini {...who} size={14}/>{pending?<Ionicons name="time-outline" size={13} color={CT.muted}/>:sent?<View style={{flexDirection:'row',alignItems:'center',gap:2,paddingRight:3}}><Ionicons name="checkmark" size={14} color={SENT_GREEN}/><Text style={{fontSize:13,fontWeight:'800',color:SENT_GREEN}}>{tr('circleConversations.sent')}</Text></View>:null}
  </View>;
 }
+const SENT_GREEN='#2FA36B';
 const meta={fontSize:13,color:CT.muted,fontWeight:'600' as const,textAlign:'center' as const};
 
 const UNDO_MS=8000;
 type Draft={e:string;style:EmojiStyle;until:number};
 
-function UndoPill({draft,onUndo}:{draft:Draft;onUndo:()=>void}){
+// Shown while a reaction waits to send: the ring around the emoji counts down, and Undo cancels it.
+function UndoPill({draft,name,onUndo}:{draft:Draft;name:string;onUndo:()=>void}){
  const [now,setNow]=useState(Date.now());
- useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),200);return()=>clearInterval(t)},[]);
- const left=Math.max(0,draft.until-now);
- return <View style={{alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:8,backgroundColor:'#fff',borderRadius:18,borderTopLeftRadius:6,borderWidth:1,borderColor:CT.line,paddingLeft:11,paddingRight:5,paddingVertical:5,overflow:'hidden'}}>
-  <Emoji e={draft.e} style={draft.style} size={17}/>
-  <Text style={{fontSize:13,fontWeight:'800',color:CT.ink}}>Sending in {Math.ceil(left/1000)}s</Text>
-  <TouchableOpacity onPress={onUndo} accessibilityRole="button" accessibilityLabel={tr('circleConversations.undoReaction')} hitSlop={8} style={{width:30,height:30,borderRadius:15,backgroundColor:'#FDECEF',alignItems:'center',justifyContent:'center'}}><Ionicons name="trash-outline" size={16} color={CT.danger}/></TouchableOpacity>
-  <View style={{position:'absolute',left:0,bottom:0,height:3,width:(left/UNDO_MS*100)+'%' as any,backgroundColor:CT.primary}}/>
+ useEffect(()=>{const t=setInterval(()=>setNow(Date.now()),100);return()=>clearInterval(t)},[]);
+ const left=Math.max(0,draft.until-now),R=15,LEN=2*Math.PI*R;
+ return <View accessibilityLiveRegion="polite" style={{alignSelf:'flex-start',flexDirection:'row',alignItems:'center',gap:8,backgroundColor:'#fff',borderRadius:20,borderTopLeftRadius:6,borderWidth:1,borderColor:CT.line,padding:5,maxWidth:'100%',shadowColor:'#000',shadowOpacity:.06,shadowRadius:6,shadowOffset:{width:0,height:2}}}>
+  <View style={{width:34,height:34,alignItems:'center',justifyContent:'center'}}>
+   <Svg width={34} height={34} style={{position:'absolute',transform:[{rotate:'-90deg'}]}}>
+    <Circle cx={17} cy={17} r={R} fill="none" stroke={CT.primarySoft} strokeWidth={3}/>
+    <Circle cx={17} cy={17} r={R} fill="none" stroke="#8A63D2" strokeWidth={3} strokeLinecap="round" strokeDasharray={`${LEN} ${LEN}`} strokeDashoffset={LEN*(1-left/UNDO_MS)}/>
+   </Svg>
+   <Emoji e={draft.e} style={draft.style} size={16}/>
+  </View>
+  <Text numberOfLines={1} style={{flexShrink:1,fontSize:13,fontWeight:'800',color:CT.ink}}>{tr('circleConversations.sendingTo',{name})}</Text>
+  <TouchableOpacity onPress={onUndo} accessibilityRole="button" accessibilityLabel={tr('circleConversations.undoReaction')} hitSlop={8} style={{flexDirection:'row',alignItems:'center',gap:4,backgroundColor:CT.primary,borderRadius:15,paddingHorizontal:12,height:30}}><Ionicons name="arrow-undo" size={14} color="#fff"/><Text style={{fontSize:13,fontWeight:'800',color:'#fff'}}>{tr('circleConversations.undo')}</Text></TouchableOpacity>
  </View>;
 }
 
@@ -466,6 +473,7 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
  const draftsRef=useRef<Record<string,Draft>>({});
  const timers=useRef<Record<string,ReturnType<typeof setTimeout>>>({});
  const sending=useRef(new Set<string>());
+ const [sent,setSent]=useState<Record<string,true>>({});
  const putDraft=(id:string,d?:Draft)=>{clearTimeout(timers.current[id]);delete timers.current[id];const n={...draftsRef.current};if(d)n[id]=d;else delete n[id];draftsRef.current=n;setDrafts(n)};
  const commit=async(id:string)=>{
   const d=draftsRef.current[id];if(!d||sending.current.has(id))return;
@@ -473,7 +481,7 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
   const m=store.friendMoods.find(x=>x.id===id);
   if(!m||!isActive(m)||m.myReaction)return;
   sending.current.add(id);setPending(p=>({...p,[id]:true}));
-  try{const ok=await store.react(id,d.e,d.style);if(ok)recordKindness('reaction',{sharedAt:m.sharedAt});Haptics.notificationAsync(ok?Haptics.NotificationFeedbackType.Success:Haptics.NotificationFeedbackType.Error).catch(()=>{});}
+  try{const ok=await store.react(id,d.e,d.style);if(ok){recordKindness('reaction',{sharedAt:m.sharedAt});setSent(v=>({...v,[id]:true}));setTimeout(()=>setSent(v=>{const n={...v};delete n[id];return n}),2500)}Haptics.notificationAsync(ok?Haptics.NotificationFeedbackType.Success:Haptics.NotificationFeedbackType.Error).catch(()=>{});}
   finally{sending.current.delete(id);setPending(p=>{const n={...p};delete n[id];return n})}
  };
  const commitRef=useRef(commit);commitRef.current=commit;
@@ -509,7 +517,7 @@ export function ConversationScreen({id,focus,onBack,onInfo,onSend,fill,padding=2
      stop=<PathStop mood={m.mood} big={big} isNew={newKeys.has(it.key)} selected={(selected&&active.length>1)||lit} who={them} onPress={()=>{Haptics.selectionAsync().catch(()=>{});setPicked(it.key)}}
       a11y={m.myReaction ? tr('circleConversations.a11yTheirMoodWithReaction', { name: first, mood: moodLabel(m.mood), time: clock(m.sharedAt), emoji: m.myReaction }) : tr('circleConversations.a11yTheirMood', { name: first, mood: moodLabel(m.mood), time: clock(m.sharedAt) })} hint={tr('circleConversations.a11yChooseMoodHint')}/>;
      label=<StopLabel title={big ? tr('circleConversations.nameFeelsPrefix', { name: first }) : tr('circleConversations.nameFeltPrefix', { name: first })} mood={m.mood} time={clock(m.sharedAt)}/>;
-     chips=drafts[m.id]?<UndoPill draft={drafts[m.id]} onUndo={()=>undo(m.id)}/>:m.myReaction&&!m.myReactionMessage?<Pop trigger={m.myReaction}><ReactionChip e={m.myReaction} style={m.myReactionStyle} who={me} pending={pending[m.id]}
+     chips=drafts[m.id]?<UndoPill draft={drafts[m.id]} name={first} onUndo={()=>undo(m.id)}/>:m.myReaction&&!m.myReactionMessage?<Pop trigger={m.myReaction}><ReactionChip e={m.myReaction} style={m.myReactionStyle} who={me} pending={pending[m.id]} sent={sent[m.id]}
       a11y={tr('circleConversations.a11yYouReactedTo', { reaction: REACTION_LABELS[m.myReaction] || m.myReaction, name: first, mood: moodLabel(m.mood) })+(pending[m.id]?tr('circleConversations.a11ySendingSuffix'):'')}/></Pop>:null;
     }else if(it.kind==='myMood'){const mine=store.myMoods.find(m=>m.id===it.moodId&&m.active);size=big?60:48;
      const stopSharing=()=>{if(!mine)return;Haptics.selectionAsync().catch(()=>{});Alert.alert(tr('circleConversations.stopSharingMoodTitle', { mood: moodLabel(it.mood) }),tr('circleConversations.stopSharingMoodDetail'),[{text:tr('common.cancel'),style:'cancel'},{text:tr('circleConversations.stopSharing'),style:'destructive',onPress:()=>store.stopSharing(mine.id)}])};
