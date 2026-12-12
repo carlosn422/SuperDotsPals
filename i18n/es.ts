@@ -119,6 +119,7 @@ export const es:Strings={
  'quick.caffeineA11y':"{label}, {amount} {unit} hoy, límite diario de {goal} {unit}",
  'quick.chooseAmount':"Elige una cantidad",
  'quick.add':"Agregar {label}",
+ 'quick.added':"Se agregó {label}",
  'quick.mg':"{n} miligramos",
  'common.saving':"Guardando…",
  'date.today':"Hoy",

@@ -118,6 +118,7 @@ export const en={
  'quick.caffeineA11y':"{label}, {amount} {unit} today, {goal} {unit} daily limit",
  'quick.chooseAmount':"Choose an amount",
  'quick.add':"Add {label}",
+ 'quick.added':"Added {label}",
  'quick.mg':"{n} milligrams",
  'common.saving':"Saving…",
  'date.today':"Today",

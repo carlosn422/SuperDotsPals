@@ -429,7 +429,7 @@ const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.conte
    })}</View>
   </View>
   <QuickLog visible={quickOpen} action={quickAction} bottom={insets.bottom} water={water} caffeine={coffee} goals={drinkGoals} onClose={closeQuick} onBack={()=>{setQuickAction(null);setQuickShare(null);setQuickVerse(undefined)}} onPick={setQuickAction}>
-   {quickOpen&&(quickAction==='water'||quickAction==='caffeine')?<QuickDrinkAction kind={quickAction} value={quickAction==='water'?water:coffee} goal={drinkGoals[quickAction]} adding={quickAdding[quickAction]} onAdd={async n=>{if(await quickAddHabit(quickAction,n))closeQuick()}}/>:null}
+   {quickOpen&&(quickAction==='water'||quickAction==='caffeine')?<QuickDrinkAction kind={quickAction} value={quickAction==='water'?water:coffee} goal={drinkGoals[quickAction]} adding={quickAdding[quickAction]} onAdd={n=>quickAddHabit(quickAction,n)} onDone={closeQuick}/>:null}
    {quickOpen&&quickAction==='checkin'?<WellnessCompanion companion={shownMood} color={colors.accent} initialView="checkin" onMoodSaved={saveMood} onCheckinDone={closeQuick} onShareWithCircle={m=>{const cm=CIRCLE_MOODS.find(x=>x.toLowerCase()===m.toLowerCase());if(cm){setQuickShare([{name:'share',mood:cm}]);setQuickAction('share')}}} onOpenInsights={()=>{closeQuick();go('Trends')}} onFindVerse={(m,answers)=>{setQuickVerse({mood:m,answers});setQuickAction('verse')}} onAction={a=>{if(a==='breathing')setQuickAction('breathe');else if(a==='water')setQuickAction('water');else if(a==='trends'){closeQuick();go('Trends')}else{closeQuick();go('Settings');setSettingsPage('notifications')}}}/>:null}
    {quickOpen&&quickAction==='verse'?<SpiritualReading initialCheckin={quickVerse}/>:null}
    {quickOpen&&quickAction==='breathe'?<BreathingStudio onDone={closeQuick}/>:null}
@@ -512,15 +512,20 @@ const QUICK:[k:QuickAction,icon:React.ComponentProps<typeof Ionicons>['name'],la
  ['checkin','happy-outline','quick.checkin','#8A63D2'],['water','water','quick.water','#5DA8CF'],['caffeine','cafe','quick.caffeine','#B48A66'],
  ['breathe','leaf','quick.breathe','#4FA39A'],['screen','timer-outline','quick.screen','#5B8DEF'],['signal','chatbubble-outline','quick.signal','#E88787']
 ];
-function QuickDrinkAction({kind,value,goal,adding,onAdd}:{kind:'water'|'caffeine';value:number;goal:number;adding:boolean;onAdd:(n:number)=>Promise<void>}){
- const color=kind==='water'?'#4A9BEA':'#B48A66';
+// After a drink is added the sheet stays open while the cup fills, then closes.
+function QuickDrinkAction({kind,value,goal,adding,onAdd,onDone}:{kind:'water'|'caffeine';value:number;goal:number;adding:boolean;onAdd:(n:number)=>Promise<boolean>;onDone:()=>void}){
+ const color=kind==='water'?'#4A9BEA':'#B48A66',reduce=useReduceMotion();
+ const [added,setAdded]=useState<string|null>(null),busy=adding||added!==null;
+ const done=useRef(onDone);done.current=onDone;
+ useEffect(()=>{if(added===null)return;const id=setTimeout(()=>done.current(),reduce?500:1400);return()=>clearTimeout(id)},[added,reduce]);
+ const add=async(o:{label:string;n:number})=>{if(await onAdd(o.n))setAdded(o.label)};
  return <View style={{gap:16,alignItems:'center',paddingVertical:8}}>
   <View style={{width:82,height:82,borderRadius:41,backgroundColor:color+'20',alignItems:'center',justifyContent:'center'}}><MiniCup kind={kind} progress={goal?Math.min(1,value/goal):0} size={53}/></View>
   <Text style={{fontSize:15,fontWeight:'800',color:C.ink}}>{t('quick.chooseAmount')}</Text>
   <View style={{alignSelf:'stretch',flexDirection:'row',flexWrap:'wrap',gap:8}}>
-   {DRINK_CHOICES()[kind].map(o=><Pressable key={o.label} accessibilityRole="button" accessibilityLabel={t('quick.add',{label:o.label})+(kind==='caffeine'?', '+t('quick.mg',{n:o.n}):'')} accessibilityState={{disabled:adding}} disabled={adding} onPress={()=>void onAdd(o.n)} style={({pressed})=>({width:'48%',minHeight:56,borderRadius:16,backgroundColor:color+'18',alignItems:'center',justifyContent:'center',opacity:adding||pressed ? .6 : 1,padding:8})}><Text style={{fontSize:15,fontWeight:'800',color:C.ink}}>{o.label}</Text>{kind==='caffeine'?<Text style={{fontSize:12,color:C.muted}}>{o.n} mg</Text>:null}</Pressable>)}
+   {DRINK_CHOICES()[kind].map(o=><Pressable key={o.label} accessibilityRole="button" accessibilityLabel={t('quick.add',{label:o.label})+(kind==='caffeine'?', '+t('quick.mg',{n:o.n}):'')} accessibilityState={{disabled:busy}} disabled={busy} onPress={()=>void add(o)} style={({pressed})=>({width:'48%',minHeight:56,borderRadius:16,backgroundColor:added===o.label?color+'40':color+'18',alignItems:'center',justifyContent:'center',opacity:(busy&&added!==o.label)||pressed ? .6 : 1,padding:8})}><Text style={{fontSize:15,fontWeight:'800',color:C.ink}}>{o.label}</Text>{kind==='caffeine'?<Text style={{fontSize:12,color:C.muted}}>{o.n} mg</Text>:null}</Pressable>)}
   </View>
-  {adding?<Text accessibilityLiveRegion="polite" style={{fontSize:13,color:C.muted}}>{t('common.saving')}</Text>:null}
+  {added!==null?<View accessibilityLiveRegion="polite" style={{flexDirection:'row',alignItems:'center',gap:5}}><Ionicons name="checkmark-circle" size={17} color={color}/><Text style={{fontSize:13,fontWeight:'800',color:C.ink}}>{t('quick.added',{label:added})}</Text></View>:adding?<Text accessibilityLiveRegion="polite" style={{fontSize:13,color:C.muted}}>{t('common.saving')}</Text>:null}
  </View>;
 }
 function QuickSignalAction({onDone,onInvite}:{onDone:()=>void;onInvite:()=>void}){
