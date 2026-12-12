@@ -9,7 +9,7 @@ import SpiritualReading from './SpiritualReading';
 import React, { useMemo, useState, useEffect, useRef } from 'react';
 import { BlurView } from 'expo-blur';
 const HAS_BLUR=(()=>{try{const x=(globalThis as any).expo;return !!(x?.modules?.ExpoBlur||x?.getViewConfig?.('ExpoBlur','ExpoBlurView'))}catch{return false}})();
-import { AppState, StatusBar, ScrollView, View, Text, TouchableOpacity, StyleSheet, Platform, Alert, useWindowDimensions, NativeSyntheticEvent, NativeScrollEvent, Animated, Modal, Pressable, Image } from 'react-native';
+import { AppState, StatusBar, ScrollView, View, Text, TouchableOpacity, StyleSheet, Platform, Alert, useWindowDimensions, NativeSyntheticEvent, NativeScrollEvent, Animated, Modal, Pressable } from 'react-native';
 import SwipeSheet from './SwipeSheet';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import {supabase} from './supabase';
@@ -450,10 +450,6 @@ const pageScroll=(name:string)=>(e:any)=>{const y=Math.max(0,e.nativeEvent.conte
 }
 // StressWatch-style Today glyph: a filled dial with one hand pointing to 12.
 // Flat purple MoodPal for mood check-in.
-const CHECKIN_PAL=require('./assets/icons/checkin-pal.png');
-function CheckinIcon({size=38}:{size?:number}){
- return <Image source={CHECKIN_PAL} style={{width:size,height:size}} resizeMode="contain" accessibilityIgnoresInvertColors/>;
-}
 function TodayIcon({color}:{color:string}){
  return <View style={{width:24,height:24,alignItems:'center',justifyContent:'center'}}><View style={{width:22,height:22,borderRadius:11,backgroundColor:color,alignItems:'center'}}><View style={{width:3.4,height:8,borderRadius:2,backgroundColor:'#fff',marginTop:4}}/></View></View>;
 }
@@ -509,7 +505,7 @@ function ChatBar({onChat,onCall}:{onChat:()=>void;onCall:()=>void}){
 }
 type QuickAction='checkin'|'water'|'caffeine'|'breathe'|'screen'|'signal'|'share'|'verse';
 const QUICK:[k:QuickAction,icon:React.ComponentProps<typeof Ionicons>['name'],label:StringKey,color:string][]=[
- ['checkin','happy-outline','quick.checkin','#8A63D2'],['water','water','quick.water','#5DA8CF'],['caffeine','cafe','quick.caffeine','#B48A66'],
+ ['checkin','heart-outline','quick.checkin','#8A63D2'],['water','water','quick.water','#5DA8CF'],['caffeine','cafe','quick.caffeine','#B48A66'],
  ['breathe','leaf','quick.breathe','#4FA39A'],['screen','timer-outline','quick.screen','#5B8DEF'],['signal','chatbubble-outline','quick.signal','#E88787']
 ];
 // After a drink is added the sheet stays open while the cup fills, then closes.
@@ -552,7 +548,7 @@ function QuickLog({visible,action,bottom,water,caffeine,goals,onClose,onBack,onP
     const progress=drink&&goal>0?Math.max(0,Math.min(1,value/goal)):0;
     const amount=Number.isFinite(value)?Math.round(value*10)/10:0;
     return <Pressable key={k} accessibilityRole="button" accessibilityLabel={drink?t(k==='water'?'quick.drinkA11y':'quick.caffeineA11y',{label,amount,unit,goal}):label} onPress={()=>onPick(k)} style={({pressed})=>[s.qlItem,pressed&&{opacity:.7}]}>
-     <View style={[s.qlIcon,{backgroundColor:color+'24'}]}>{drink?<MiniCup kind={k} progress={progress} size={32}/>:k==='checkin'?<CheckinIcon/>:<Ionicons name={icon} size={26} color={color}/>}</View>
+     <View style={[s.qlIcon,{backgroundColor:color+'24'}]}>{drink?<MiniCup kind={k} progress={progress} size={32}/>:<Ionicons name={icon} size={26} color={color}/>}</View>
      <Text style={s.qlLabel} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.85}>{label}</Text>
     </Pressable>
    })}</View>}
