@@ -5,27 +5,28 @@ import UIKit
 /// The Joy break screen iOS shows on paused apps. Apple shields only allow one still image at a system-set
 /// size, so Joy is a tightly cropped frame of her animation; the animated Joy is used inside MoodPals.
 class ShieldConfigurationExtension: ShieldConfigurationDataSource {
-  // iOS draws shields in the phone's appearance, so every color adapts to light and dark mode for contrast.
-  private static func dynamic(_ light: UInt32, _ dark: UInt32) -> UIColor {
-    UIColor { $0.userInterfaceStyle == .dark ? rgb(dark) : rgb(light) }
-  }
   private static func rgb(_ hex: UInt32) -> UIColor {
     UIColor(red: CGFloat(hex >> 16 & 0xFF) / 255, green: CGFloat(hex >> 8 & 0xFF) / 255, blue: CGFloat(hex & 0xFF) / 255, alpha: 1)
   }
-  private static let background = dynamic(0xEAF7EF, 0x15241D)
-  private static let ink = dynamic(0x1D2B33, 0xFFFFFF)
-  private static let body = dynamic(0x33444D, 0xE3EEE8)
-  private static let green = rgb(0x2E9E6A)
-  private static let breakGreen = rgb(0x2E9E5E)
-  private static let muted = dynamic(0x5A6870, 0xB4C2BB)
+  // Always dark, so the MoodPal stands out like a calm night screen in light and dark mode.
+  private static let background = rgb(0x0B0B0F)
+  private static let ink = UIColor.white
+  private static let body = rgb(0xA1A1A8)
+  private static let green = rgb(0x34C759)
+  private static let muted = rgb(0x9A9AA0)
+
+  /// Text in the MoodPals language picked on the iPhone (saved to the App Group as "lang").
+  private var spanish: Bool {
+    (Self.group?.string(forKey: "lang") ?? Locale.preferredLanguages.first ?? "en").hasPrefix("es")
+  }
 
   private var joyBreak: ShieldConfiguration {
     ShieldConfiguration(
       backgroundBlurStyle: nil,
       backgroundColor: Self.background,
       icon: UIImage(named: "joy_break"),
-      title: .init(text: "Time for a break!", color: Self.ink),
-      subtitle: .init(text: "Great job! Let's take a little break from the screen.", color: Self.body),
+      title: .init(text: spanish ? "¡Hora de un descanso!" : "Time for a break!", color: Self.ink),
+      subtitle: .init(text: spanish ? "¡Buen trabajo! Tomemos un pequeño descanso de la pantalla." : "Great job! Let's take a little break from the screen.", color: Self.body),
       primaryButtonLabel: .init(text: "OK", color: .white),
       primaryButtonBackgroundColor: Self.green,
       secondaryButtonLabel: nil)
@@ -42,18 +43,17 @@ class ShieldConfigurationExtension: ShieldConfigurationDataSource {
     return json["status"] as? String == "restricted"
   }
 
-  /// The owner's daily limit. At Apple's icon size (about 80 pt) the speech-bubble artwork's text would be
-  /// unreadable, so the bubble's line leads the subtitle and the icon stays the cropped Joy.
+  /// The owner's daily limit.
   private var dailyLimit: ShieldConfiguration {
     ShieldConfiguration(
       backgroundBlurStyle: nil,
       backgroundColor: Self.background,
       icon: UIImage(named: "joy_break"),
-      title: .init(text: "Daily limit reached", color: Self.ink),
-      subtitle: .init(text: "Hey! How about a little screen break?\n\nYou've reached your screen time limit for today. Give yourself a moment away from the screen.", color: Self.body),
-      primaryButtonLabel: .init(text: "Take a break", color: .white),
-      primaryButtonBackgroundColor: Self.breakGreen,
-      secondaryButtonLabel: .init(text: "I need it today", color: Self.muted))
+      title: .init(text: spanish ? "Límite diario alcanzado" : "Daily Limit Reached", color: Self.ink),
+      subtitle: .init(text: spanish ? "Es hora de alejarte y recargar energía.\nLlegaste a tu límite de pantalla de hoy." : "Time to step away and recharge.\nYou've reached your screen limit for today.", color: Self.body),
+      primaryButtonLabel: .init(text: spanish ? "Tomar un descanso" : "Take a break", color: .white),
+      primaryButtonBackgroundColor: Self.green,
+      secondaryButtonLabel: .init(text: spanish ? "Lo necesito hoy" : "I need it today", color: Self.muted))
   }
 
   private var current: ShieldConfiguration { screenBreakOn ? joyBreak : dailyLimit }
