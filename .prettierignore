@@ -1,0 +1,8 @@
+node_modules
+ios
+android
+eas-archive
+build-logs
+docs
+website
+targets

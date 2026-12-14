@@ -1,4 +1,3 @@
-
 import { useState, useEffect } from 'react';
 import { supabase } from './supabase';
 import { TimelineMood } from './FamilyTimeline';
@@ -17,10 +16,12 @@ export function useMoodCalendar() {
 
   useEffect(() => {
     const fetchAnchorDate = async () => {
-      const { data: { user } } = await supabase.auth.getUser();
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
       if (!user) return;
 
-      const { data: firstMood, error: moodError } = await supabase
+      const { data: firstMood } = await supabase
         .from('wellness_journal')
         .select('occurred_at')
         .eq('user_id', user.id)

@@ -1,14 +1,15 @@
-import React, { useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { View, Text, TouchableOpacity, StyleSheet, Modal } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import YourDay from './YourDay';
 import Ionicons from '@expo/vector-icons/Ionicons';
-import { supabase } from './supabase';
 import MoodMascot from './MoodMascot';
 
-import { TimelineMood, TimelineReaction } from './FamilyTimeline';
+import { TimelineMood } from './FamilyTimeline';
 
-const ink = '#251C45', muted = '#807694', purple = '#6953CA';
+const ink = '#251C45',
+  muted = '#807694',
+  purple = '#6953CA';
 
 function startOfDay(d: Date) {
   const x = new Date(d);
@@ -17,17 +18,17 @@ function startOfDay(d: Date) {
 }
 
 import { useMoodCalendar } from './useMoodCalendar';
-import {useSavedHealth} from './HealthDataPanel';
-import {combinedMoodEvents} from './HRVMoodTracker';
-import {locale} from './i18n';
+import { useSavedHealth } from './HealthDataPanel';
+import { combinedMoodEvents } from './HRVMoodTracker';
+import { locale } from './i18n';
 
 export default function MiniMoodCalendar() {
   const [selectedDate, setSelectedDate] = useState<Date | null>(null);
   const [open, setOpen] = useState(false);
   const insets = useSafeAreaInsets();
   const { moods, days } = useMoodCalendar();
-  const {readings}=useSavedHealth();
-  const timelineMoods=useMemo(()=>combinedMoodEvents(moods,readings),[moods,readings]);
+  const { readings } = useSavedHealth();
+  const timelineMoods = useMemo(() => combinedMoodEvents(moods, readings), [moods, readings]);
 
   const getMoodForDay = (day: Date) => {
     const dayStart = startOfDay(day);
@@ -43,7 +44,12 @@ export default function MiniMoodCalendar() {
 
   return (
     <>
-      <TouchableOpacity accessibilityRole="button" accessibilityLabel="Your day: mood changes and reactions" onPress={() => setOpen(true)} style={styles.card}>
+      <TouchableOpacity
+        accessibilityRole="button"
+        accessibilityLabel="Your day: mood changes and reactions"
+        onPress={() => setOpen(true)}
+        style={styles.card}
+      >
         <View style={styles.header}>
           <Ionicons name="calendar-outline" size={21} color={purple} />
           <View style={{ flex: 1 }}>
@@ -61,24 +67,43 @@ export default function MiniMoodCalendar() {
             const isToday = startOfDay(day).getTime() === startOfDay(new Date()).getTime();
 
             return (
-              <TouchableOpacity key={index} style={[styles.dayContainer, isToday && styles.todayContainer]} onPress={() => {
-                setSelectedDate(day);
-                setOpen(true);
-              }}>
-                <Text style={[styles.dayText, isToday && styles.todayText]}>{day.toLocaleDateString(locale(), { month: 'short' })}</Text>
+              <TouchableOpacity
+                key={index}
+                style={[styles.dayContainer, isToday && styles.todayContainer]}
+                onPress={() => {
+                  setSelectedDate(day);
+                  setOpen(true);
+                }}
+              >
+                <Text style={[styles.dayText, isToday && styles.todayText]}>
+                  {day.toLocaleDateString(locale(), { month: 'short' })}
+                </Text>
                 <Text style={[styles.dayNumber, isToday && styles.todayText]}>{day.getDate()}</Text>
                 {mood ? (
                   <MoodMascot mood={mood.mood as any} size={30} />
                 ) : (
                   <View style={styles.emptyMood} />
                 )}
-                
               </TouchableOpacity>
             );
           })}
         </View>
       </TouchableOpacity>
-      <Modal visible={open} animationType="slide" presentationStyle="pageSheet" onRequestClose={() => setOpen(false)}>{open ? <YourDay top={insets.top} bottom={insets.bottom} onClose={() => setOpen(false)} date={selectedDate} /> : null}</Modal>
+      <Modal
+        visible={open}
+        animationType="slide"
+        presentationStyle="pageSheet"
+        onRequestClose={() => setOpen(false)}
+      >
+        {open ? (
+          <YourDay
+            top={insets.top}
+            bottom={insets.bottom}
+            onClose={() => setOpen(false)}
+            date={selectedDate}
+          />
+        ) : null}
+      </Modal>
     </>
   );
 }
