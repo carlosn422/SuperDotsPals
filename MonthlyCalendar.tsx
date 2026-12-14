@@ -1,11 +1,11 @@
-
-import React from 'react';
 import { View, Text, TouchableOpacity, StyleSheet } from 'react-native';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { MOOD_TINTS } from './LittleSignalsData';
-import {locale} from './i18n';
+import { locale } from './i18n';
 
-const ink = '#251C45', muted = '#807694', purple = '#6953CA';
+const ink = '#251C45',
+  muted = '#807694',
+  purple = '#6953CA';
 
 function startOfDay(d: Date) {
   const x = new Date(d);
@@ -13,7 +13,15 @@ function startOfDay(d: Date) {
   return x;
 }
 
-export default function MonthlyCalendar({ date, onDateChange, moods }: { date: Date, onDateChange: (d: Date) => void, moods: { [key: string]: string } }) {
+export default function MonthlyCalendar({
+  date,
+  onDateChange,
+  moods,
+}: {
+  date: Date;
+  onDateChange: (d: Date) => void;
+  moods: { [key: string]: string };
+}) {
   const month = date.getMonth();
   const year = date.getFullYear();
 
@@ -41,20 +49,33 @@ export default function MonthlyCalendar({ date, onDateChange, moods }: { date: D
 
   const changeMonth = (d: number) => {
     onDateChange(new Date(year, month + d, 1));
-  }
+  };
 
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <TouchableOpacity onPress={() => changeMonth(-1)}><Ionicons name="chevron-back" size={24} color={ink} /></TouchableOpacity>
-        <Text style={styles.headerText}>{date.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}</Text>
-        <TouchableOpacity onPress={() => changeMonth(1)}><Ionicons name="chevron-forward" size={24} color={ink} /></TouchableOpacity>
+        <TouchableOpacity onPress={() => changeMonth(-1)}>
+          <Ionicons name="chevron-back" size={24} color={ink} />
+        </TouchableOpacity>
+        <Text style={styles.headerText}>
+          {date.toLocaleDateString(locale(), { month: 'long', year: 'numeric' })}
+        </Text>
+        <TouchableOpacity onPress={() => changeMonth(1)}>
+          <Ionicons name="chevron-forward" size={24} color={ink} />
+        </TouchableOpacity>
       </View>
       <View style={styles.grid}>
         <View style={styles.week}>
-        {Array.from({length:7},(_,i)=>new Date(2023,0,1+i).toLocaleDateString(locale(),{weekday:'short'}).replace('.','').toUpperCase()).map(day => (
-          <View key={day} style={styles.dayHeader}><Text style={styles.dayHeaderText}>{day}</Text></View>
-        ))}
+          {Array.from({ length: 7 }, (_, i) =>
+            new Date(2023, 0, 1 + i)
+              .toLocaleDateString(locale(), { weekday: 'short' })
+              .replace('.', '')
+              .toUpperCase()
+          ).map((day) => (
+            <View key={day} style={styles.dayHeader}>
+              <Text style={styles.dayHeaderText}>{day}</Text>
+            </View>
+          ))}
         </View>
         {weeks.map((week, i) => (
           <View key={i} style={styles.week}>
@@ -69,9 +90,18 @@ export default function MonthlyCalendar({ date, onDateChange, moods }: { date: D
               return (
                 <TouchableOpacity key={j} style={styles.day} onPress={() => onDateChange(day)}>
                   <View style={[styles.dayContent, isSelected && styles.selectedDay]}>
-                    <Text style={[styles.dayText, isSelected && styles.selectedDayText]}>{day.getDate()}</Text>
+                    <Text style={[styles.dayText, isSelected && styles.selectedDayText]}>
+                      {day.getDate()}
+                    </Text>
                   </View>
-                  {mood && <View style={[styles.dot, { backgroundColor: (MOOD_TINTS as any)[mood]?.color || '#ccc' }]} />}
+                  {mood && (
+                    <View
+                      style={[
+                        styles.dot,
+                        { backgroundColor: (MOOD_TINTS as any)[mood]?.color || '#ccc' },
+                      ]}
+                    />
+                  )}
                 </TouchableOpacity>
               );
             })}
@@ -144,5 +174,5 @@ const styles = StyleSheet.create({
 });
 
 export function localDayKey(d: Date) {
-  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 }
