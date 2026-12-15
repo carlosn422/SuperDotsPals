@@ -20,7 +20,7 @@ import { type StringKey, t as tr } from './i18n';
 
 const GREEN = '#2E9A6B',
   FILL: CircleMood[] = ['Joyful', 'Calm', 'Tired'];
-type Filter = 'All' | 'People' | 'Groups';
+type Filter = 'People' | 'Groups';
 const tap = () => {
   Haptics.selectionAsync().catch(() => {});
 };
@@ -91,7 +91,7 @@ type Props = {
 /** Circle home: groups and people as one list of rows. Tapping a group opens its members right under it. */
 export default function CircleList({ onAdd, onOpen, onSignal, onGroup }: Props) {
   const store = useCircle();
-  const [filter, setFilter] = useState<Filter>('All');
+  const [filter, setFilter] = useState<Filter>('People');
   const [open, setOpen] = useState<string | null>(null);
   const [selecting, setSelecting] = useState(false);
   const [sel, setSel] = useState<Set<string>>(new Set());
@@ -411,7 +411,7 @@ export default function CircleList({ onAdd, onOpen, onSignal, onGroup }: Props) 
       </View>
       {store.groups.length && order.length ? (
         <View style={{ flexDirection: 'row', gap: 8, marginTop: 8, marginBottom: 2 }}>
-          {(['All', 'People', 'Groups'] as Filter[]).map((f) => (
+          {(['People', 'Groups'] as Filter[]).map((f) => (
             <TouchableOpacity
               key={f}
               accessibilityRole="button"
