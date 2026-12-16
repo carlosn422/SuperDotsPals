@@ -555,6 +555,12 @@ export default function VoiceFriend({
     setLeft(null);
     setSampleDone(false);
     setSpeaker('');
+    if (sample && car) {
+      // The recorded sample call is an iPhone demo; in the car say it's part of Plus instead.
+      onCarState?.('error', t('carplay.plus'));
+      onClose();
+      return () => appSub.remove();
+    }
     if (sample) {
       // Captions and the ending run on the clock, so the sample always finishes even if an audio event is missed.
       let stop = () => {},
