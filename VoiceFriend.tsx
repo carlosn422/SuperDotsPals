@@ -370,6 +370,8 @@ export default function VoiceFriend({
   topic,
   onTextChat,
   onDiary,
+  car = false,
+  onCarState,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -377,6 +379,9 @@ export default function VoiceFriend({
   topic?: string;
   onTextChat?: () => void;
   onDiary?: () => void;
+  /** CarPlay: no iPhone screen; the call state goes to onCarState and the car screen shows it. */
+  car?: boolean;
+  onCarState?: (phase: Phase, message?: string) => void;
 }) {
   const { showPaywall, minutePrices, buyMinutes, isPlus, plusKnown } = usePlus();
   const sample = plusKnown && !isPlus;
@@ -402,7 +407,7 @@ export default function VoiceFriend({
     }
   }, [visible]);
   useEffect(() => {
-    if (!visible) return;
+    if (!visible || car) return;
     void activateKeepAwakeAsync('voice-call').catch(() => {});
     return () => {
       void deactivateKeepAwake('voice-call').catch(() => {});
@@ -415,6 +420,11 @@ export default function VoiceFriend({
     [saved, setSaved] = useState<Saved | null>(null);
   const mutedRef = useRef(false);
   mutedRef.current = muted;
+  useEffect(() => {
+    if (!car || !visible) return;
+    if (limit || paused) onCarState?.('error', t('carplay.noMinutes'));
+    else onCarState?.(phase, phase === 'error' ? error : undefined);
+  }, [car, visible, phase, error, limit, paused]);
   const interruptRef = useRef<() => void>(() => {});
   const pulse = useRef(new Animated.Value(0)).current;
   useEffect(() => {
@@ -526,7 +536,7 @@ export default function VoiceFriend({
     };
     // Leaving the app hangs up, so Gemini never keeps running in the background.
     const appSub = AppState.addEventListener('change', (st) => {
-      if (st === 'background' && alive) onClose();
+      if (st === 'background' && alive && !car) onClose();
     });
     const add = (d: any[] | undefined, into: 'in' | 'out') => {
       for (const x of d || []) {
@@ -621,6 +631,7 @@ export default function VoiceFriend({
             pal: pal.id,
             lang: getLang(),
             memory: true,
+            ...(car ? { car: true } : {}),
             ...(resuming ? { resume: resumeRef.current } : {}),
           },
         });
@@ -629,8 +640,9 @@ export default function VoiceFriend({
           try {
             const d = await (fnError as any).context?.json?.();
             if (d?.code === 'plus_required') {
+              if (car) onCarState?.('error', t('carplay.plus'));
               onClose();
-              showPaywall('reflections');
+              if (!car) showPaywall('reflections');
               return;
             }
             if (d?.code === 'voice_limit') {
@@ -714,13 +726,14 @@ export default function VoiceFriend({
             let lastLoud = 0,
               streaming = false,
               preroll: Float32Array[] = [];
-            const mic = new AudioRecorder({ iosVoiceProcessing: false });
+            const mic = new AudioRecorder({ iosVoiceProcessing: car });
             recorder = mic;
             mic.onAudioReady(
               { sampleRate: 16000, bufferLength: 1600, channelCount: 1 },
               ({ buffer, numFrames }) => {
                 // The mic stays closed while the pal talks (plus a short tail) so it never hears itself; that is why
-                // voice processing is off: it moves the call to iOS call volume, out of step with previews and the ring.
+                // voice processing is off on the iPhone: it moves the call to iOS call volume, out of step with previews and the ring.
+                // In CarPlay it is on, for echo and road-noise cancellation.
                 if (
                   mutedRef.current ||
                   ws?.readyState !== 1 ||
@@ -1165,6 +1178,7 @@ export default function VoiceFriend({
     );
   };
   const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
+  if (car) return null;
   return (
     <Modal
       visible={visible}

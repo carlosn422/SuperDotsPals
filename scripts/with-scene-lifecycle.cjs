@@ -3,9 +3,19 @@
 // 1. declares the scene delegate in Info.plist, and
 // 2. makes AppDelegate an ExpoReactNativeFactoryProvider that only creates the React Native factory;
 //    the scene delegate creates the window and starts React Native into it.
-const { withAppDelegate, withInfoPlist } = require('@expo/config-plugins');
+// It also adds the CarPlay voice-based conversation scene, entitlement and background audio
+// (MOODPALS_CARPLAY=0 leaves them out).
+const { withAppDelegate, withEntitlementsPlist, withInfoPlist } = require('@expo/config-plugins');
+
+const CARPLAY = process.env.MOODPALS_CARPLAY !== '0';
 
 module.exports = function withSceneLifecycle(config) {
+  if (CARPLAY) {
+    config = withEntitlementsPlist(config, (c) => {
+      c.modResults['com.apple.developer.carplay-voice-based-conversation'] = true;
+      return c;
+    });
+  }
   config = withInfoPlist(config, (c) => {
     c.modResults.UIApplicationSceneManifest = {
       UIApplicationSupportsMultipleScenes: false,
@@ -13,8 +23,22 @@ module.exports = function withSceneLifecycle(config) {
         UIWindowSceneSessionRoleApplication: [
           { UISceneConfigurationName: 'Default Configuration', UISceneDelegateClassName: 'EXExpoAppSceneDelegate' },
         ],
+        ...(CARPLAY
+          ? {
+              CPTemplateApplicationSceneSessionRoleApplication: [
+                {
+                  UISceneClassName: 'CPTemplateApplicationScene',
+                  UISceneConfigurationName: 'CarPlay',
+                  UISceneDelegateClassName: 'MoodPalsCarPlaySceneDelegate',
+                },
+              ],
+            }
+          : {}),
       },
     };
+    if (CARPLAY) {
+      c.modResults.UIBackgroundModes = [...new Set([...(c.modResults.UIBackgroundModes || []), 'audio'])];
+    }
     return c;
   });
   return withAppDelegate(config, (c) => {

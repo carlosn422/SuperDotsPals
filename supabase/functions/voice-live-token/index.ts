@@ -285,6 +285,18 @@ Deno.serve(async (req) => {
             : TOOLS,
           inputAudioTranscription: {},
           outputAudioTranscription: {},
+          // CarPlay: road noise shouldn't count as the start of speech, and short pauses don't end a turn.
+          ...(payload?.car === true
+            ? {
+                realtimeInputConfig: {
+                  automaticActivityDetection: {
+                    startOfSpeechSensitivity: 'START_SENSITIVITY_LOW',
+                    prefixPaddingMs: 300,
+                    silenceDurationMs: 800,
+                  },
+                },
+              }
+            : {}),
         },
       }),
     });
