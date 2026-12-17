@@ -35,6 +35,7 @@ function CarCall() {
   const lang = useLang();
   const [palId, setPalId] = useState<VoicePalId | null>(null);
   const [calling, setCalling] = useState(false);
+  const [muted, setMuted] = useState(false);
   const callingRef = useRef(false),
     last = useRef<CarCallPhase>('idle');
   callingRef.current = calling;
@@ -60,11 +61,13 @@ function CarCall() {
       await loadLang();
       setPalId(await loadVoicePal());
       last.current = 'idle';
+      setMuted(false);
       setCalling(true);
     };
     const sub = onCarPlayEvent((e) => {
       if (e.type === 'start') void start();
       else if (e.type === 'end') report('ended');
+      else if (e.type === 'mute') setMuted(e.on);
       // Voice and language can't change during a call.
       else if (callingRef.current) return;
       else if (e.type === 'pal' && VOICE_PALS.some((p) => p.id === e.id)) {
@@ -93,7 +96,10 @@ function CarCall() {
       })),
       langs: LANGS,
       strings: {
-        talk: t('carplay.talk', { name }),
+        talk: t('carplay.talk'),
+        ready: t('carplay.ready'),
+        mute: t('voice.mute'),
+        unmute: t('voice.unmute'),
         voice: t('carplay.voice'),
         language: t('language.title'),
         connecting: t('carplay.calling', { name }),
@@ -111,6 +117,7 @@ function CarCall() {
     <VoiceFriend
       car
       visible={calling}
+      carMuted={muted}
       onClose={() => report('ended')}
       onCarState={(phase, message) => report(phase, message)}
     />

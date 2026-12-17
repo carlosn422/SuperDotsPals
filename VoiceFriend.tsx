@@ -372,6 +372,7 @@ export default function VoiceFriend({
   onDiary,
   car = false,
   onCarState,
+  carMuted = false,
 }: {
   visible: boolean;
   onClose: () => void;
@@ -382,6 +383,8 @@ export default function VoiceFriend({
   /** CarPlay: no iPhone screen; the call state goes to onCarState and the car screen shows it. */
   car?: boolean;
   onCarState?: (phase: Phase, message?: string) => void;
+  /** CarPlay: the car screen's Mute button. */
+  carMuted?: boolean;
 }) {
   const { showPaywall, minutePrices, buyMinutes, isPlus, plusKnown } = usePlus();
   const sample = plusKnown && !isPlus;
@@ -420,6 +423,9 @@ export default function VoiceFriend({
     [saved, setSaved] = useState<Saved | null>(null);
   const mutedRef = useRef(false);
   mutedRef.current = muted;
+  useEffect(() => {
+    if (car) setMuted(carMuted);
+  }, [car, carMuted]);
   useEffect(() => {
     if (!car || !visible) return;
     if (limit || paused) onCarState?.('error', t('carplay.noMinutes'));

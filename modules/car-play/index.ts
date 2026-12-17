@@ -1,7 +1,11 @@
 import { requireOptionalNativeModule } from 'expo-modules-core';
 
 export type CarPlayEvent =
-  { type: 'start' } | { type: 'end' } | { type: 'pal'; id: string } | { type: 'lang'; id: string };
+  | { type: 'start' }
+  | { type: 'end' }
+  | { type: 'mute'; on: boolean }
+  | { type: 'pal'; id: string }
+  | { type: 'lang'; id: string };
 export type CarPlayConfig = {
   palId: string;
   lang: string;
@@ -9,6 +13,9 @@ export type CarPlayConfig = {
   langs: { id: string; label: string }[];
   strings: Record<
     | 'talk'
+    | 'ready'
+    | 'mute'
+    | 'unmute'
     | 'voice'
     | 'language'
     | 'connecting'
