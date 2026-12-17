@@ -14,7 +14,7 @@ export const es: Strings = {
   'pal.vibe.leo': 'Amigable',
   'pal.vibe.sam': 'Tranquilo',
   'pal.vibe.max': 'Animado',
-  'carplay.talk': 'Habla con {name}',
+  'carplay.talk': 'Llamar a {name}',
   'carplay.voice': 'Voz',
   'carplay.calling': 'Llamando a {name}…',
   'carplay.listening': 'Escuchando…',

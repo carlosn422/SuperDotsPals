@@ -11,7 +11,6 @@ import VoiceFriend, {
 } from './VoiceFriend';
 import { loadLang, setLangSetting, t, useLang } from './i18n';
 import {
-  carPlayReady,
   onCarPlayEvent,
   setCarPlayCall,
   setCarPlayConfig,
@@ -66,6 +65,8 @@ function CarCall() {
     const sub = onCarPlayEvent((e) => {
       if (e.type === 'start') void start();
       else if (e.type === 'end') report('ended');
+      // Voice and language can't change during a call.
+      else if (callingRef.current) return;
       else if (e.type === 'pal' && VOICE_PALS.some((p) => p.id === e.id)) {
         setPalId(e.id as VoicePalId);
         void saveVoicePal(e.id as VoicePalId);
@@ -74,8 +75,6 @@ function CarCall() {
     void (async () => {
       await loadLang();
       setPalId(await loadVoicePal());
-      // Opening MoodPals on the car screen rings the pal right away, like the call button on the iPhone.
-      if (carPlayReady()) void start();
     })();
     return () => sub.remove();
   }, []);
