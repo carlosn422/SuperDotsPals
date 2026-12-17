@@ -38,8 +38,8 @@ final class CarPlayController: NSObject {
   }
 
   private func replaceRoot() {
-    let list = CPListTemplate(title: "MoodPals", sections: sections())
-    if #available(iOS 26.4, *), phase == nil { list.listHeader = talkHeader() }
+    let list = CPListTemplate(title: nil, sections: sections())
+    if #available(iOS 26.0, *), phase == nil { list.headerGridButtons = talkButtons() }
     root = list
     interface?.setRootTemplate(list, animated: false, completion: { _, _ in })
   }
@@ -87,7 +87,7 @@ final class CarPlayController: NSObject {
 
   private func refreshRoot() {
     root?.updateSections(sections())
-    if #available(iOS 26.4, *) { root?.listHeader = phase == nil ? talkHeader() : nil }
+    if #available(iOS 26.0, *) { root?.headerGridButtons = phase == nil ? talkButtons() : nil }
   }
 
   private func loadPhotos() {
@@ -145,8 +145,8 @@ final class CarPlayController: NSObject {
       done()
     }
     let settings = CPListSection(items: [voiceItem, langItem])
-    if #available(iOS 26.4, *) { return [settings] }
-    // Before iOS 26.4 there is no list header, so Talk is the first row.
+    if #available(iOS 26.0, *) { return [settings] }
+    // Before iOS 26 there are no header buttons, so Talk is the first row.
     let talk = CPListItem(text: text("talk"), detailText: text("ready"), image: Self.orbStill)
     talk.handler = { [weak self] _, done in
       self?.startCall()
@@ -155,17 +155,10 @@ final class CarPlayController: NSObject {
     return [CPListSection(items: [talk]), settings]
   }
 
-  @available(iOS 26.4, *)
-  private func talkHeader() -> CPListTemplateDetailsHeader? {
-    guard !text("talk").isEmpty else { return nil }
-    let config = UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)
-    let talk = CPButton(image: UIImage(systemName: "mic.fill", withConfiguration: config) ?? UIImage()) {
-      [weak self] _ in self?.startCall()
-    }
-    talk.title = text("talk")
-    return CPListTemplateDetailsHeader(
-      thumbnail: CPThumbnailImage(image: Self.orbStill), title: text("talk"), subtitle: text("ready"),
-      actionButtons: [talk])
+  /// The centered orb and "Talk" at the top of Home.
+  private func talkButtons() -> [CPGridButton] {
+    guard !text("talk").isEmpty else { return [] }
+    return [CPGridButton(titleVariants: [text("talk")], image: Self.orbStill) { [weak self] _ in self?.startCall() }]
   }
 
   private func callSections(_ phase: String) -> [CPListSection] {
@@ -205,15 +198,9 @@ final class CarPlayController: NSObject {
     // Each phase has a muted twin, because CarPlay only redraws buttons when the state changes.
     let variants = Self.callStates.flatMap { id in id == "ended" ? [(id, false)] : [(id, false), (id, true)] }
     let states = variants.map { id, mutedVariant -> CPVoiceControlState in
-      let image: UIImage
-      switch id {
-      case "connecting", "speaking": image = Self.orbTalking
-      case "listening": image = Self.orbListening
-      default: image = Self.orbStill
-      }
       let state = CPVoiceControlState(
-        identifier: Self.stateId(id, muted: mutedVariant), titleVariants: [text(id)], image: image,
-        repeats: image.images != nil)
+        identifier: Self.stateId(id, muted: mutedVariant), titleVariants: [text(id)], image: nil,
+        repeats: false)
       if #available(iOS 26.4, *) { state.actionButtons = callButtons(id, muted: mutedVariant) }
       return state
     }
@@ -314,22 +301,6 @@ final class CarPlayController: NSObject {
 
   private static let orbStill = orbFrame(waveHeights.map { _ in 1 })
 
-  /// Same rise-and-fall as the iPhone call while ringing and while the pal talks.
-  private static let orbTalking: UIImage = {
-    let frames = waveScales.map { orbFrame($0) }
-    return UIImage.animatedImage(with: frames, duration: 1.5) ?? orbStill
-  }()
-
-  /// A slow, gentle breathe while it listens.
-  private static let orbListening: UIImage = {
-    let count = 24
-    let frames = (0..<count).map { f -> UIImage in
-      let s = 0.85 + 0.15 * CGFloat(0.5 * (1 - cos(2 * Double.pi * Double(f) / Double(count))))
-      return orbFrame(waveHeights.map { _ in s })
-    }
-    return UIImage.animatedImage(with: frames, duration: 2.4) ?? orbStill
-  }()
-
   private static let barsIcon: UIImage = {
     let size = CGSize(width: 44, height: 44)
     return UIGraphicsImageRenderer(size: size).image { _ in
@@ -352,17 +323,6 @@ final class CarPlayController: NSObject {
       }
     }
   }()
-
-  /// Each bar rises and falls over 840 ms, 110 ms after the one before; the loop is 1.5 s.
-  private static let waveScales: [[CGFloat]] = (0..<30).map { f in
-    let t = Double(f) * 1500 / 30
-    return waveHeights.indices.map { i -> CGFloat in
-      let local = t - Double(i) * 110
-      guard local >= 0, local < 840 else { return 0.3 }
-      let x = local < 420 ? local / 420 : (840 - local) / 420
-      return 0.3 + 0.7 * CGFloat(0.5 * (1 - cos(Double.pi * x)))
-    }
-  }
 
   // MARK: Call state from JS
 
