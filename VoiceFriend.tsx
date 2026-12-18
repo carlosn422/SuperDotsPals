@@ -473,6 +473,8 @@ export default function VoiceFriend({
       decoding = Promise.resolve(),
       turn = 0,
       playEnd = 0,
+      // The same, on the wall clock, in case the audio clock stalls when the car changes the audio route.
+      playEndAt = 0,
       lastChunk = 0,
       hangup: any = null,
       callId: string | null = null,
@@ -709,6 +711,7 @@ export default function VoiceFriend({
           turn++;
           queue.clearBuffers();
           playEnd = 0;
+          playEndAt = 0;
           setPhase('listening');
         };
         ws = new WebSocket(WS + encodeURIComponent(data.token));
@@ -748,6 +751,7 @@ export default function VoiceFriend({
                 // In CarPlay it is on, for echo and road-noise cancellation.
                 if (
                   mutedRef.current ||
+                  hangup ||
                   ws?.readyState !== 1 ||
                   !ctx ||
                   ctx.currentTime < playEnd + 0.35
@@ -890,6 +894,7 @@ export default function VoiceFriend({
               turn++;
               queue.clearBuffers();
               playEnd = 0;
+              playEndAt = 0;
               setPhase('listening');
             }
             const id = turn;
@@ -905,6 +910,7 @@ export default function VoiceFriend({
                     if (id === turn && ctx) {
                       queue.enqueueBuffer(b);
                       playEnd = Math.max(playEnd, ctx.currentTime) + b.duration;
+                      playEndAt = Math.max(playEndAt, Date.now()) + b.duration * 1000;
                     }
                   })
                   .catch(() => {});
@@ -930,12 +936,16 @@ export default function VoiceFriend({
                 if (f.name === 'end_call') {
                   // Hang up once the goodbye has finished playing, like a real call. The mic stops and the model
                   // gets no tool response, so it has nothing to answer and can't say goodbye again.
-                  stopMic();
+                  // In the car the mic only goes quiet: stopping it ends voice processing, and the car would move
+                  // the goodbye to a different speaker.
+                  if (!car) stopMic();
                   const started = Date.now();
                   if (!hangup)
                     hangup = setInterval(() => {
                       if (!alive || !ctx) return;
-                      const idle = Date.now() - lastChunk > 900 && ctx.currentTime > playEnd + 0.4;
+                      const idle =
+                        Date.now() - lastChunk > 900 &&
+                        (ctx.currentTime > playEnd + 0.4 || Date.now() > playEndAt + 400);
                       if (idle || Date.now() - started > 10000) {
                         clearInterval(hangup);
                         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);

@@ -84,7 +84,8 @@ final class CarPlayController: NSObject {
   func update(config next: [String: Any]) {
     config = next
     loadPhotos()
-    refreshRoot()
+    // CarPlay doesn't redraw the corner buttons of a Home that's already on screen, so build it again.
+    if phase == nil, voice == nil, (interface?.templates.count ?? 0) <= 1 { replaceRoot() } else { refreshRoot() }
   }
 
   private func refreshRoot() {
@@ -169,7 +170,12 @@ final class CarPlayController: NSObject {
       if id == selected { item.setAccessoryImage(UIImage(systemName: "checkmark")) }
       item.handler = { [weak self] _, done in
         self?.emit(["type": event, "id": id])
-        self?.interface?.popTemplate(animated: true, completion: { _, _ in })
+        self?.interface?.popTemplate(
+          animated: true,
+          completion: { _, _ in
+            guard let self, self.phase == nil, self.voice == nil else { return }
+            self.replaceRoot()
+          })
         done()
       }
       return item
