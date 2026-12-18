@@ -886,6 +886,28 @@ function AppContent({
     const sub = Linking.addEventListener('url', (e) => open(e.url));
     return () => sub.remove();
   }, []);
+  const [appleShown, setAppleShown] = useState(false),
+    [sheetPending, setSheetPending] = useState(false);
+  const sheets = useRef({ circle: false, other: false });
+  sheets.current = {
+    circle: !!circleSheet,
+    other: chatOpen || quickOpen || menuOpen || moreCall || dayPick || appleShown,
+  };
+  // iOS presents one sheet at a time: a sheet opened while another is still up never appears and blocks every tap.
+  const openAfterSheets = (open: () => void, keepCircle = false) => {
+    if (!sheets.current.other && (keepCircle || !sheets.current.circle)) return open();
+    setSheetPending(true);
+    if (!keepCircle) setCircleSheet(null);
+    setChatOpen(false);
+    closeQuick();
+    setMenuOpen(false);
+    setMoreCall(false);
+    setDayPick(false);
+    setTimeout(() => {
+      setSheetPending(false);
+      open();
+    }, 650);
+  };
   // Opens the screen a notification points at, whether the tap launched the app or arrived while it was running.
   const openNotification = (r: Notifications.NotificationResponse) => {
     const key = r.notification.request.identifier;
@@ -903,9 +925,10 @@ function AppContent({
       return;
     }
     if (d.action === 'breathing') {
-      setCircleSheet(null);
-      go('Actions');
-      openAction('breathing');
+      openAfterSheets(() => {
+        go('Actions');
+        openAction('breathing');
+      });
       return;
     }
     if (d.action === 'circle') {
@@ -914,7 +937,7 @@ function AppContent({
         go('Watches');
         return;
       }
-      setCircleSheet([
+      const routes: CircleRoute[] = [
         d.route === 'requests'
           ? { name: 'requests' }
           : d.route === 'friends'
@@ -926,13 +949,15 @@ function AppContent({
                 : ref
                   ? { name: 'fromNotification', ref }
                   : { name: 'today' },
-      ]);
+      ];
+      openAfterSheets(() => setCircleSheet(routes), true);
       return;
     }
     if (d.screen === 'Actions') {
-      setCircleSheet(null);
-      go('Actions');
-      openAction('checkin');
+      openAfterSheets(() => {
+        go('Actions');
+        openAction('checkin');
+      });
     }
   };
   useEffect(() => {
@@ -2317,7 +2342,12 @@ function AppContent({
           LANGUAGES.find((l) => l.code === lang)!.name
         }
       />
-      <AppleLinkPrompt />
+      <AppleLinkPrompt
+        paused={
+          !!circleSheet || chatOpen || quickOpen || menuOpen || moreCall || dayPick || sheetPending
+        }
+        onShown={setAppleShown}
+      />
       <Modal
         visible={!!circleSheet}
         animationType="slide"

@@ -628,9 +628,29 @@ export function CreateAccountScreen({
 }
 
 // Members who signed up with email in older versions are asked once per launch to add Apple to the same account.
-export function AppleLinkPrompt() {
+export function AppleLinkPrompt({
+  paused = false,
+  onShown,
+}: {
+  paused?: boolean;
+  onShown?: (shown: boolean) => void;
+}) {
   const [show, setShow] = useState(false),
     [busy, setBusy] = useState(false);
+  // iOS presents one sheet at a time, so wait until the app's other sheets have finished closing.
+  const [clear, setClear] = useState(!paused);
+  useEffect(() => {
+    if (paused) {
+      setClear(false);
+      return;
+    }
+    const t = setTimeout(() => setClear(true), 700);
+    return () => clearTimeout(t);
+  }, [paused]);
+  const visible = show && clear;
+  useEffect(() => {
+    onShown?.(visible);
+  }, [visible]);
   useEffect(() => {
     const t = setTimeout(() => {
       void (async () => {
@@ -658,7 +678,12 @@ export function AppleLinkPrompt() {
     }
   };
   return (
-    <Modal visible={show} transparent animationType="slide" onRequestClose={() => setShow(false)}>
+    <Modal
+      visible={visible}
+      transparent
+      animationType="slide"
+      onRequestClose={() => setShow(false)}
+    >
       <View style={{ flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(20,30,25,.35)' }}>
         <SwipeSheet onClose={() => setShow(false)}>
           <View

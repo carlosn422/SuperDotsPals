@@ -2851,23 +2851,24 @@ function OpenConversation({
 function OpenFromNotification({ id, nav }: { id: string; nav: Nav }) {
   const store = useCircle();
   const [ready, setReady] = useState(false);
+  const target = conversationRef(store, id);
+  const sender = store.friendMoods.find((m) => m.id === id)?.friendId;
   useEffect(() => {
     let on = true;
-    void Promise.resolve(store.refresh())
-      .catch(() => {})
-      .finally(() => {
-        if (on) setReady(true);
-      });
+    // A slow network right after the tap must not leave the spinner up forever.
+    const timeout = new Promise((done) => setTimeout(done, 8000));
+    void Promise.race([Promise.resolve(store.refresh()).catch(() => {}), timeout]).finally(() => {
+      if (on) setReady(true);
+    });
     return () => {
       on = false;
     };
   }, [id]);
   useEffect(() => {
-    if (!ready) return;
-    const target = conversationRef(store, id);
     if (target) nav.replace({ name: 'chat', id: target.friendId, focus: target.focus });
-    else nav.replace({ name: 'today' });
-  }, [ready]);
+    else if (ready && sender) nav.replace({ name: 'chat', id: sender });
+    else if (ready) nav.replace({ name: 'today' });
+  }, [!!target, ready]);
   return (
     <View style={{ paddingVertical: 48, alignItems: 'center' }}>
       <ActivityIndicator color={CT.ink} />
