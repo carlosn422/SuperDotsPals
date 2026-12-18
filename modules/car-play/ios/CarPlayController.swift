@@ -16,12 +16,13 @@ final class CarPlayController: NSObject {
 
   private var interface: CPInterfaceController?
   private var host: UIView?
-  private var root: CPListTemplate?
+  private var root: CPGridTemplate?
   private var config: [String: Any] = [:]
   private var photos: [String: UIImage] = [:]
   private var voice: CPVoiceControlTemplate?
+  private var muteButton: CPBarButton?
   private var closing: DispatchWorkItem?
-  /// Set while a call is on. The root list then shows only the call status and Hang up.
+  /// Set while a call is on. Home then shows only the call status and Hang up.
   private var phase: String?
   private var muted = false
   /// After a call ends, ignore late call updates until Talk is tapped again.
@@ -37,11 +38,12 @@ final class CarPlayController: NSObject {
     startHost()
   }
 
+  /// Home: one big centered Talk orb, with Voice and Language in the top corners.
   private func replaceRoot() {
-    let list = CPListTemplate(title: nil, sections: sections())
-    if #available(iOS 26.0, *), phase == nil { list.headerGridButtons = talkButtons() }
-    root = list
-    interface?.setRootTemplate(list, animated: false, completion: { _, _ in })
+    let grid = CPGridTemplate(title: nil, gridButtons: gridButtons())
+    setCorners(grid)
+    root = grid
+    interface?.setRootTemplate(grid, animated: false, completion: { _, _ in })
   }
 
   func disconnect() {
@@ -86,8 +88,9 @@ final class CarPlayController: NSObject {
   }
 
   private func refreshRoot() {
-    root?.updateSections(sections())
-    if #available(iOS 26.0, *) { root?.headerGridButtons = phase == nil ? talkButtons() : nil }
+    guard let root else { return }
+    root.updateGridButtons(gridButtons())
+    setCorners(root)
   }
 
   private func loadPhotos() {
@@ -101,7 +104,6 @@ final class CarPlayController: NSObject {
         DispatchQueue.main.async {
           guard let self else { return }
           self.photos[id] = small
-          self.root?.updateSections(self.sections())
         }
       }
     }
@@ -119,60 +121,43 @@ final class CarPlayController: NSObject {
 
   // MARK: Templates
 
-  private func sections() -> [CPListSection] {
+  private func gridButtons() -> [CPGridButton] {
     guard !text("talk").isEmpty else { return [] }
-    if let phase { return callSections(phase) }
-    let pal = pals.first { $0["id"] as? String == palId }
-    let palName = [pal?["name"], pal?["detail"]].compactMap { $0 as? String }.joined(separator: " • ")
-    let langName = langs.first { $0["id"] as? String == lang }?["label"] as? String
-
-    let voiceItem = CPListItem(
-      text: text("voice"), detailText: palName, image: Self.barsIcon, accessoryImage: nil,
-      accessoryType: .disclosureIndicator)
-    voiceItem.handler = { [weak self] _, done in
-      self?.pushPicker(
-        title: self?.text("voice") ?? "", options: self?.pals ?? [], selected: self?.palId,
-        event: "pal")
-      done()
+    if let phase {
+      // Only reachable if CarPlay closed the call screen on its own: reopen it or hang up.
+      let status = CPGridButton(titleVariants: [text(phase)], image: Self.orbStill) { [weak self] _ in
+        self?.presentVoice(phase)
+      }
+      let hangUp = CPGridButton(titleVariants: [text("end")], image: Self.hangUpIcon) { [weak self] _ in
+        self?.emit(["type": "end"])
+      }
+      return [status, hangUp]
     }
-    let langItem = CPListItem(
-      text: text("language"), detailText: langName, image: UIImage(systemName: "globe"),
-      accessoryImage: nil, accessoryType: .disclosureIndicator)
-    langItem.handler = { [weak self] _, done in
-      self?.pushPicker(
-        title: self?.text("language") ?? "", options: self?.langs ?? [], selected: self?.lang,
-        event: "lang")
-      done()
-    }
-    let settings = CPListSection(items: [voiceItem, langItem])
-    if #available(iOS 26.0, *) { return [settings] }
-    // Before iOS 26 there are no header buttons, so Talk is the first row.
-    let talk = CPListItem(text: text("talk"), detailText: text("ready"), image: Self.orbStill)
-    talk.handler = { [weak self] _, done in
-      self?.startCall()
-      done()
-    }
-    return [CPListSection(items: [talk]), settings]
-  }
-
-  /// The centered orb and "Talk" at the top of Home.
-  private func talkButtons() -> [CPGridButton] {
-    guard !text("talk").isEmpty else { return [] }
     return [CPGridButton(titleVariants: [text("talk")], image: Self.orbStill) { [weak self] _ in self?.startCall() }]
   }
 
-  private func callSections(_ phase: String) -> [CPListSection] {
-    let status = CPListItem(text: text(phase), detailText: nil, image: Self.waveStill)
-    status.handler = { [weak self] _, done in
-      self?.presentVoice(phase)
-      done()
+  /// Voice (pal name) top-left and Language top-right. Hidden during a call so they can't change.
+  private func setCorners(_ grid: CPGridTemplate) {
+    guard phase == nil, !text("talk").isEmpty else {
+      grid.leadingNavigationBarButtons = []
+      grid.trailingNavigationBarButtons = []
+      return
     }
-    let hangUp = CPListItem(text: text("end"), detailText: nil, image: Self.hangUpIcon)
-    hangUp.handler = { [weak self] _, done in
-      self?.emit(["type": "end"])
-      done()
-    }
-    return [CPListSection(items: [status]), CPListSection(items: [hangUp])]
+    let pal = pals.first { $0["id"] as? String == palId }
+    let palName = pal?["name"] as? String ?? text("voice")
+    let langName = langs.first { $0["id"] as? String == lang }?["label"] as? String ?? text("language")
+    grid.leadingNavigationBarButtons = [
+      CPBarButton(title: palName) { [weak self] _ in
+        guard let self else { return }
+        self.pushPicker(title: self.text("voice"), options: self.pals, selected: self.palId, event: "pal")
+      }
+    ]
+    grid.trailingNavigationBarButtons = [
+      CPBarButton(title: langName) { [weak self] _ in
+        guard let self else { return }
+        self.pushPicker(title: self.text("language"), options: self.langs, selected: self.lang, event: "lang")
+      }
+    ]
   }
 
   private func pushPicker(title: String, options: [[String: Any]], selected: String?, event: String) {
@@ -194,38 +179,34 @@ final class CarPlayController: NSObject {
       completion: { _, _ in })
   }
 
+  /// Like ChatGPT in the car: the status on top, a big orb with moving lines, End and Mute in the corners.
   private func voiceTemplate() -> CPVoiceControlTemplate {
-    // Each phase has a muted twin, because CarPlay only redraws buttons when the state changes.
-    let variants = Self.callStates.flatMap { id in id == "ended" ? [(id, false)] : [(id, false), (id, true)] }
-    let states = variants.map { id, mutedVariant -> CPVoiceControlState in
-      let state = CPVoiceControlState(
-        identifier: Self.stateId(id, muted: mutedVariant), titleVariants: [text(id)], image: nil,
-        repeats: false)
-      if #available(iOS 26.4, *) { state.actionButtons = callButtons(id, muted: mutedVariant) }
-      return state
+    let states = Self.callStates.map { id -> CPVoiceControlState in
+      let image: UIImage? =
+        switch id {
+        case "speaking": Self.orbTalking
+        case "listening": Self.orbListening
+        case "ended": nil
+        default: Self.orbStill
+        }
+      return CPVoiceControlState(identifier: id, titleVariants: [text(id)], image: image, repeats: true)
     }
-    return CPVoiceControlTemplate(voiceControlStates: states)
-  }
-
-  private static func stateId(_ id: String, muted: Bool) -> String {
-    muted && id != "ended" ? id + ".muted" : id
+    let template = CPVoiceControlTemplate(voiceControlStates: states)
+    if #available(iOS 26.4, *) {
+      let end = CPBarButton(title: text("end")) { [weak self] _ in self?.hangUp() }
+      let mute = CPBarButton(title: text(muted ? "unmute" : "mute")) { [weak self] _ in self?.toggleMute() }
+      muteButton = mute
+      template.leadingNavigationBarButtons = [end]
+      template.trailingNavigationBarButtons = [mute]
+    }
+    return template
   }
 
   private func show(_ id: String) {
-    voice?.activateVoiceControlState(withIdentifier: Self.stateId(id, muted: muted))
-  }
-
-  /// Only Mute and Hang up, like the iPhone call bar. Nothing to press once the call has ended.
-  @available(iOS 26.4, *)
-  private func callButtons(_ state: String, muted: Bool) -> [CPButton] {
-    guard state != "ended" else { return [] }
-    let config = UIImage.SymbolConfiguration(pointSize: 20, weight: .semibold)
-    let mic = UIImage(systemName: muted ? "mic.slash.fill" : "mic.fill", withConfiguration: config)
-    let mute = CPButton(image: mic ?? UIImage()) { [weak self] _ in self?.toggleMute() }
-    mute.title = text(muted ? "unmute" : "mute")
-    let end = CPButton(image: Self.hangUpIcon) { [weak self] _ in self?.hangUp() }
-    end.title = text("end")
-    return [mute, end]
+    voice?.activateVoiceControlState(withIdentifier: id)
+    guard #available(iOS 26.4, *), id == "ended" else { return }
+    voice?.leadingNavigationBarButtons = []
+    voice?.trailingNavigationBarButtons = []
   }
 
   private func startCall() {
@@ -236,7 +217,7 @@ final class CarPlayController: NSObject {
   private func toggleMute() {
     muted.toggle()
     emit(["type": "mute", "on": muted])
-    if let phase { show(phase) }
+    muteButton?.title = text(muted ? "unmute" : "mute")
   }
 
   /// Shows "Call ended" right away so the button never looks stuck while JS hangs up.
@@ -250,50 +231,34 @@ final class CarPlayController: NSObject {
   private static let waveHeights: [CGFloat] = [0.45, 0.7, 1, 0.8, 0.55, 0.9, 0.6]
   private static let waveColor = UIColor(red: 0x3A / 255, green: 0xA9 / 255, blue: 0xA1 / 255, alpha: 1)
 
-  private static func waveFrame(_ scales: [CGFloat]) -> UIImage {
-    let size = CGSize(width: 132, height: 96)
-    return UIGraphicsImageRenderer(size: size).image { _ in
-      for (i, h) in waveHeights.enumerated() {
-        let height = 88 * h * scales[i]
-        let rect = CGRect(
-          x: CGFloat(i) * 20, y: (size.height - height) / 2, width: 12, height: height)
-        waveColor.withAlphaComponent(0.55 + 0.45 * h).setFill()
-        UIBezierPath(roundedRect: rect, cornerRadius: 6).fill()
-      }
-    }
-  }
-
-  private static let waveStill = waveFrame(waveHeights.map { _ in 1 })
-
-  /// The sound bars inside a soft round badge, for Talk and the call screen.
+  /// White sound bars on a teal orb (the app icon's gradient), for Talk and the call screen.
+  /// 150 points is the largest image CarPlay shows on the call screen.
   private static func orbFrame(_ scales: [CGFloat]) -> UIImage {
     let side: CGFloat = 150
     let size = CGSize(width: side, height: side)
     return UIGraphicsImageRenderer(size: size).image { ctx in
-      let circle = CGRect(origin: .zero, size: size).insetBy(dx: 3, dy: 3)
-      let path = UIBezierPath(ovalIn: circle)
+      let path = UIBezierPath(ovalIn: CGRect(origin: .zero, size: size))
       ctx.cgContext.saveGState()
       path.addClip()
-      let colors = [UIColor.white.cgColor, UIColor(red: 0xDD / 255, green: 0xF5 / 255, blue: 0xEA / 255, alpha: 1).cgColor]
+      let colors = [
+        UIColor(red: 0x5C / 255, green: 0xBA / 255, blue: 0xA3 / 255, alpha: 1).cgColor,
+        UIColor(red: 0x27 / 255, green: 0x62 / 255, blue: 0x7F / 255, alpha: 1).cgColor,
+      ]
       if let gradient = CGGradient(
         colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: [0, 1])
       {
-        ctx.cgContext.drawRadialGradient(
-          gradient, startCenter: CGPoint(x: side * 0.4, y: side * 0.35), startRadius: 0,
-          endCenter: CGPoint(x: side / 2, y: side / 2), endRadius: side / 2, options: .drawsAfterEndLocation)
+        ctx.cgContext.drawLinearGradient(
+          gradient, start: .zero, end: CGPoint(x: side, y: side), options: [])
       }
       ctx.cgContext.restoreGState()
-      waveColor.withAlphaComponent(0.25).setStroke()
-      path.lineWidth = 2
-      path.stroke()
-      let barWidth: CGFloat = 8, gap: CGFloat = 5, maxHeight: CGFloat = 58
+      let barWidth: CGFloat = 9, gap: CGFloat = 6, maxHeight: CGFloat = 72
       let total = CGFloat(waveHeights.count) * barWidth + CGFloat(waveHeights.count - 1) * gap
       for (i, h) in waveHeights.enumerated() {
         let height = maxHeight * h * scales[i]
         let rect = CGRect(
           x: (side - total) / 2 + CGFloat(i) * (barWidth + gap), y: (side - height) / 2,
           width: barWidth, height: height)
-        waveColor.withAlphaComponent(0.55 + 0.45 * h).setFill()
+        UIColor.white.withAlphaComponent(0.75 + 0.25 * h).setFill()
         UIBezierPath(roundedRect: rect, cornerRadius: barWidth / 2).fill()
       }
     }
@@ -301,11 +266,28 @@ final class CarPlayController: NSObject {
 
   private static let orbStill = orbFrame(waveHeights.map { _ in 1 })
 
-  private static let barsIcon: UIImage = {
-    let size = CGSize(width: 44, height: 44)
-    return UIGraphicsImageRenderer(size: size).image { _ in
-      waveStill.draw(in: CGRect(x: 2, y: 7, width: 40, height: 29))
+  /// Each bar rises and falls over 840 ms, 110 ms after the one before; the loop is 1.5 s.
+  private static let waveScales: [[CGFloat]] = (0..<30).map { f in
+    let t = Double(f) * 1500 / 30
+    return waveHeights.indices.map { i -> CGFloat in
+      let local = t - Double(i) * 110
+      guard local >= 0, local < 840 else { return 0.3 }
+      let x = local < 420 ? local / 420 : (840 - local) / 420
+      return 0.3 + 0.7 * CGFloat(0.5 * (1 - cos(Double.pi * x)))
     }
+  }
+  private static let orbTalking: UIImage = {
+    let frames = waveScales.map { orbFrame($0) }
+    return UIImage.animatedImage(with: frames, duration: 1.5) ?? orbStill
+  }()
+  /// A slow, gentle pulse while the pal listens.
+  private static let orbListening: UIImage = {
+    let count = 24
+    let frames = (0..<count).map { f -> UIImage in
+      let s = 0.85 + 0.15 * CGFloat(0.5 * (1 - cos(2 * Double.pi * Double(f) / Double(count))))
+      return orbFrame(waveHeights.map { _ in s })
+    }
+    return UIImage.animatedImage(with: frames, duration: 2.4) ?? orbStill
   }()
 
   /// Drawn as a bitmap so CarPlay keeps the red instead of tinting a symbol.
@@ -371,13 +353,13 @@ final class CarPlayController: NSObject {
   }
 
   /// The Siri-style screen needs a Hang up button, which CarPlay only allows from iOS 26.4.
-  /// Without it, the root list (status + Hang up) is the call screen.
+  /// Without it, Home (status + Hang up) is the call screen.
   private func presentVoice(_ state: String) {
     guard #available(iOS 26.4, *), voice == nil, let interface else { return }
     let template = voiceTemplate()
     voice = template
     interface.presentTemplate(template, animated: true) { _, _ in
-      template.activateVoiceControlState(withIdentifier: Self.stateId(state, muted: self.muted))
+      template.activateVoiceControlState(withIdentifier: state)
     }
   }
 
@@ -387,6 +369,7 @@ final class CarPlayController: NSObject {
       return
     }
     voice = nil
+    muteButton = nil
     interface.dismissTemplate(animated: true) { [weak self] _, _ in
       // Home's header comes back squashed if it changed while the call screen covered it.
       self?.replaceRoot()
@@ -406,7 +389,7 @@ final class CarPlayController: NSObject {
 
 extension CarPlayController: CPInterfaceControllerDelegate {
   /// CarPlay can close the Siri-style screen on its own (for example when leaving the app).
-  /// The call keeps going on the root list, which has Hang up.
+  /// The call keeps going on Home, which has the status and Hang up.
   nonisolated func templateDidDisappear(_ aTemplate: CPTemplate, animated: Bool) {
     MainActor.assumeIsolated {
       if aTemplate === voice { voice = nil }
