@@ -2048,7 +2048,10 @@ export function Plans({
                   {renderPlanCard('weekly', true)}
                   <TouchableOpacity
                     accessibilityRole="button"
-                    onPress={() => setShowAllPlans(false)}
+                    onPress={() => {
+                      setShowAllPlans(false);
+                      if (plan === 'weekly') setPlan(primaryPlans[0] || 'annual');
+                    }}
                     style={{ alignSelf: 'center', paddingVertical: 4 }}
                   >
                     <Text style={s.tinyLink}>{tr('intro.hideExtraPlans')}</Text>
