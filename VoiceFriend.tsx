@@ -434,28 +434,59 @@ export default function VoiceFriend({
   const interruptRef = useRef<() => void>(() => {});
   const pulse = useRef(new Animated.Value(0)).current;
   useEffect(() => {
-    if (phase !== 'speaking' || reduce) {
+    if (reduce) {
       pulse.setValue(0);
       return;
     }
-    const a = Animated.loop(
-      Animated.sequence([
-        Animated.timing(pulse, {
-          toValue: 1,
-          duration: 700,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-        Animated.timing(pulse, {
-          toValue: 0,
-          duration: 700,
-          easing: Easing.inOut(Easing.ease),
-          useNativeDriver: true,
-        }),
-      ])
-    );
-    a.start();
-    return () => a.stop();
+    if (phase === 'speaking') {
+      const a = Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulse, {
+            toValue: 1,
+            duration: 700,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+          Animated.timing(pulse, {
+            toValue: 0,
+            duration: 700,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+        ])
+      );
+      a.start();
+      return () => a.stop();
+    }
+    if (phase === 'listening') {
+      const a = Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulse, {
+            toValue: 0.35,
+            duration: 1400,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+          Animated.timing(pulse, {
+            toValue: 0,
+            duration: 1400,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+        ])
+      );
+      a.start();
+      return () => a.stop();
+    }
+    // Ease smoothly back to rest instead of snapping mid-pulse.
+    const settle = Animated.timing(pulse, {
+      toValue: 0,
+      duration: 240,
+      easing: Easing.out(Easing.ease),
+      useNativeDriver: true,
+    });
+    settle.start();
+    return () => settle.stop();
   }, [phase, reduce]);
 
   useEffect(() => {
@@ -1624,7 +1655,7 @@ export function BuddyCall({
     return () => a.stop();
   }, [reduce]);
   const wave = {
-    transform: [{ scale: p.interpolate({ inputRange: [0, 1], outputRange: [0.85, 1.12] }) }],
+    transform: [{ scale: p.interpolate({ inputRange: [0, 1], outputRange: [0.88, 1.18] }) }],
     opacity: p.interpolate({ inputRange: [0, 1], outputRange: [0.8, 0] }),
   };
   return (
@@ -1637,7 +1668,7 @@ export function BuddyCall({
         style={b.stage}
       >
         <Animated.View
-          style={[b.ring, { width: 300, height: 300, borderRadius: 150 }, reduce ? null : wave]}
+          style={[b.ring, { width: 260, height: 260, borderRadius: 130 }, reduce ? null : wave]}
         />
         <View
           style={[
@@ -1892,7 +1923,7 @@ const b = StyleSheet.create({
   },
   rbl: { fontSize: 11, fontWeight: '800' },
   wrap: { gap: 14 },
-  stage: { height: 330, alignItems: 'center', justifyContent: 'center' },
+  stage: { height: 330, alignItems: 'center', justifyContent: 'center', overflow: 'visible' },
   ring: { position: 'absolute', borderWidth: 2, borderColor: 'rgba(52,179,126,0.25)' },
   face: {
     width: 200,
@@ -2091,7 +2122,13 @@ const st = StyleSheet.create({
     gap: 18,
   },
   status: { fontSize: 15, fontWeight: '800', color: APP_THEME.primary, letterSpacing: 0.4 },
-  stage: { width: 240, height: 240, alignItems: 'center', justifyContent: 'center' },
+  stage: {
+    width: 268,
+    height: 268,
+    alignItems: 'center',
+    justifyContent: 'center',
+    overflow: 'visible',
+  },
   ring: {
     position: 'absolute',
     width: 230,
@@ -2100,7 +2137,7 @@ const st = StyleSheet.create({
     backgroundColor: '#fff',
     opacity: 0.7,
   },
-  stageSmall: { width: 170, height: 170 },
+  stageSmall: { width: 192, height: 192 },
   ringSmall: { width: 160, height: 160, borderRadius: 80 },
   chip: {
     flexDirection: 'row',
