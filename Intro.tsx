@@ -1871,7 +1871,8 @@ export function Plans({
     (p) => PLUS_MOCKUP || !plansLoaded || available.includes(p)
   );
   const primaryPlans = plans.filter((p) => p !== 'weekly');
-  const hasWeekly = plans.includes('weekly');
+  const displayedPrimaryPlans = primaryPlans.length > 0 ? primaryPlans : plans;
+  const hasExtraWeekly = primaryPlans.length > 0 && plans.includes('weekly');
   // Only the yearly plan has a free trial.
   const trialOf = (p: PlusPlan) =>
     prices[p].trialDays ?? (PLUS_MOCKUP && p === 'annual' ? 7 : undefined);
@@ -2039,10 +2040,10 @@ export function Plans({
             </View>
 
             <View style={{ flexDirection: 'row', gap: 10, paddingTop: 10 }}>
-              {primaryPlans.map((p) => renderPlanCard(p))}
+              {displayedPrimaryPlans.map((p) => renderPlanCard(p))}
             </View>
 
-            {hasWeekly ? (
+            {hasExtraWeekly ? (
               showAllPlans ? (
                 <View style={{ gap: 8, paddingTop: 6 }}>
                   {renderPlanCard('weekly', true)}
@@ -2050,7 +2051,7 @@ export function Plans({
                     accessibilityRole="button"
                     onPress={() => {
                       setShowAllPlans(false);
-                      if (plan === 'weekly') setPlan(primaryPlans[0] || 'annual');
+                      if (plan === 'weekly' && primaryPlans.length > 0) setPlan(primaryPlans[0]);
                     }}
                     style={{ alignSelf: 'center', paddingVertical: 4 }}
                   >
