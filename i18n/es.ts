@@ -710,7 +710,7 @@ export const es: Strings = {
   'intro.fairTrialDay5Title': 'Día 5 — Recordatorio amigable',
   'intro.fairTrialDay5Sub': 'Te avisamos 2 días antes de terminar la prueba',
   'intro.fairTrialDay7Title': 'Día 7 — {price} / {period}',
-  'intro.fairTrialDay7Sub': 'Cancela en cualquier momento desde Apple ID',
+  'intro.fairTrialDay7Sub': 'Cancela al menos 24 horas antes de finalizar la prueba en Apple ID',
   'intro.coversPersonalAndFamily': '+ Cubre tus dispositivos personales y familiares',
   'intro.startSevenDayFreeTrial': 'Iniciar prueba gratis de 7 días',
   // CheckinComplete.tsx

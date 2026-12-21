@@ -700,7 +700,7 @@ export const en = {
   'intro.fairTrialDay5Title': 'Day 5 — Friendly Reminder',
   'intro.fairTrialDay5Sub': 'We notify you 2 days before your trial ends',
   'intro.fairTrialDay7Title': 'Day 7 — {price} / {period}',
-  'intro.fairTrialDay7Sub': 'Cancel anytime in Apple ID settings before Day 7',
+  'intro.fairTrialDay7Sub': 'Cancel at least 24 hours before the trial ends in Apple ID settings',
   'intro.coversPersonalAndFamily': '+ Covers your personal & family devices',
   'intro.startSevenDayFreeTrial': 'Start 7-Day Free Trial',
   // CheckinComplete.tsx
