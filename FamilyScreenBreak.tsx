@@ -2002,8 +2002,14 @@ function StartTimerSheet({
     setMinutes(r.minutes);
     const match = BREAK_PRESETS.find((p) => p.id === r.presetId || p.minutes === r.minutes);
     setPreset(match ? match.id : null);
-    if (r.deviceId && switchableDevices.some((d) => d.id === r.deviceId)) {
-      setPickedDeviceId(r.deviceId);
+    if (r.deviceId) {
+      if (switchableDevices.some((d) => d.id === r.deviceId)) {
+        setPickedDeviceId(r.deviceId);
+        setError('');
+      } else {
+        setPickedDeviceId(r.deviceId);
+        setError(tr('familyScreenBreak.routineDeviceUnavailable', { device: r.deviceName }));
+      }
     }
     void Haptics.selectionAsync().catch(() => {});
   };
@@ -2123,6 +2129,7 @@ function StartTimerSheet({
                 disabled={busy}
                 onPress={() => {
                   setPickedDeviceId(d.id);
+                  setError('');
                   void Haptics.selectionAsync().catch(() => {});
                 }}
                 style={[st.hubDeviceCard, on && st.hubDeviceCardOn]}

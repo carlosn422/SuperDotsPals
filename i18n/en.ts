@@ -1521,6 +1521,8 @@ export const en = {
     'People with schedules are 2.5× more likely to stay calm and on track.',
   'familyScreenBreak.saveDailyRoutine': 'Save Daily Routine',
   'familyScreenBreak.savedRoutines': 'Saved routines',
+  'familyScreenBreak.routineDeviceUnavailable':
+    '{device} is offline or unavailable. Tap another device to start.',
   'familyScreenBreak.keepOneTimeBreak': 'Not now — keep as one-time break',
   'familyScreenBreak.offlineBadge': 'Offline',
   'familyScreenBreak.setupBadge': 'Setup',
