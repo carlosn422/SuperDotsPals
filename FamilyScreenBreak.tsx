@@ -25,6 +25,7 @@ import * as Haptics from 'expo-haptics';
 import { supabase } from './supabase';
 import { FEATURE_FLAGS } from './FeatureFlags';
 import { APP_THEME as T, CARD_EDGE } from './MoodMascot';
+import SuperdotMascot from './SuperdotMascot';
 import { useReduceMotion } from './CircleComponents';
 import { usePlus } from './PlusStore';
 import { UpgradePill } from './TodayUpsell';
@@ -1806,7 +1807,28 @@ function ProfileCard({
   );
 }
 
-/** Starting a timer from a device card: who and how long in one sheet. Members with a timer elsewhere can't be picked. */
+const BREAK_PRESETS: {
+  id: 'homework' | 'bedtime' | 'metime';
+  labelKey:
+    | 'familyScreenBreak.presetHomework'
+    | 'familyScreenBreak.presetBedtime'
+    | 'familyScreenBreak.presetMeTime';
+  minutes: number;
+  icon: React.ComponentProps<typeof Ionicons>['name'];
+}[] = [
+  {
+    id: 'homework',
+    labelKey: 'familyScreenBreak.presetHomework',
+    minutes: 30,
+    icon: 'book-outline',
+  },
+  { id: 'bedtime', labelKey: 'familyScreenBreak.presetBedtime', minutes: 60, icon: 'moon-outline' },
+  { id: 'metime', labelKey: 'familyScreenBreak.presetMeTime', minutes: 45, icon: 'leaf-outline' },
+];
+const ROUTINE_STORAGE_KEY = 'moodpals.savedBreakRoutines.v1';
+const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+
+/** Starting a timer from a device card: tactile device cards, visual presets, circular dial, and optional routine nudge. */
 function StartTimerSheet({
   device,
   members,
@@ -1826,16 +1848,29 @@ function StartTimerSheet({
   const [pickedDeviceId, setPickedDeviceId] = useState<string | null>(null);
   const [child, setChild] = useState<string | null>(null),
     [minutes, setMinutes] = useState(30),
+    [preset, setPreset] = useState<'homework' | 'bedtime' | 'metime' | null>('homework'),
     [busy, setBusy] = useState(false),
-    [error, setError] = useState('');
+    [error, setError] = useState(''),
+    [routinePrompt, setRoutinePrompt] = useState<{
+      deviceName: string;
+      presetLabel: string;
+      minutes: number;
+    } | null>(null),
+    [routineDays, setRoutineDays] = useState<string[]>(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']);
   useEffect(() => {
     if (!device) return;
     setPickedDeviceId(device.id);
     setChild(null);
     setError('');
+    setRoutinePrompt(null);
     void AsyncStorage.getItem(LAST_MINUTES_KEY).then((v) => {
       const n = Number(v);
-      if (n >= 5 && n <= 180) setMinutes(Math.round(n / 5) * 5);
+      if (n >= 5 && n <= 180) {
+        const rounded = Math.round(n / 5) * 5;
+        setMinutes(rounded);
+        const match = BREAK_PRESETS.find((p) => p.minutes === rounded);
+        setPreset(match ? match.id : null);
+      }
     });
   }, [device?.id]);
   if (!device) return null;
@@ -1859,8 +1894,7 @@ function StartTimerSheet({
       (d.auth_status === 'approved' && d.selection_count > 0 && !family.offline.includes(d.id))
   );
   const pickedAvailable = switchableDevices.find((d) => d.id === pickedDeviceId);
-  const pickedUnavailable =
-    !!pickedDeviceId && pickedDeviceId !== device.id && !pickedAvailable;
+  const pickedUnavailable = !!pickedDeviceId && pickedDeviceId !== device.id && !pickedAvailable;
   const activeDevice =
     pickedAvailable ||
     (pickedUnavailable ? allDevices.find((d) => d.id === pickedDeviceId) || device : device);
@@ -1880,6 +1914,24 @@ function StartTimerSheet({
     child && !busyElsewhere(child) ? child : members.find((c) => !busyElsewhere(c.id))?.id;
   const who = (id: string) =>
     members.find((c) => c.id === id)?.name || tr('familyScreenBreak.someoneFallback');
+  const activePresetObj = BREAK_PRESETS.find((p) => p.id === preset);
+  const saveRoutine = async () => {
+    if (!routinePrompt) return;
+    try {
+      const existingRaw = await AsyncStorage.getItem(ROUTINE_STORAGE_KEY);
+      const existing = existingRaw ? (JSON.parse(existingRaw) as any[]) : [];
+      existing.unshift({
+        deviceName: routinePrompt.deviceName,
+        presetLabel: routinePrompt.presetLabel,
+        minutes: routinePrompt.minutes,
+        days: routineDays,
+        savedAt: new Date().toISOString(),
+      });
+      await AsyncStorage.setItem(ROUTINE_STORAGE_KEY, JSON.stringify(existing.slice(0, 12)));
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
+    } catch {}
+    onClose();
+  };
   const start = async () => {
     if (!sel || busy || pickedUnavailable) return;
     setBusy(true);
@@ -1900,20 +1952,90 @@ function StartTimerSheet({
         });
       void AsyncStorage.setItem(LAST_MINUTES_KEY, String(minutes));
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
-      onClose();
+      setRoutinePrompt({
+        deviceName: activeDevice.name,
+        presetLabel: activePresetObj
+          ? tr(activePresetObj.labelKey)
+          : tr('familyScreenBreak.screenBreakLabel'),
+        minutes,
+      });
     } catch (e: any) {
       setError(e.message);
     } finally {
       setBusy(false);
     }
   };
-  const content = (
+  const routineContent = routinePrompt ? (
+    <View style={{ alignSelf: 'stretch', alignItems: 'center', gap: 14, paddingTop: 4 }}>
+      <View style={st.hubHalo}>
+        <SuperdotMascot id="joy" size={62} />
+      </View>
+      <View style={{ alignItems: 'center', gap: 4 }}>
+        <Text style={st.sheetTitle} numberOfLines={2}>
+          {tr('familyScreenBreak.makeRoutineTitle', { name: routinePrompt.presetLabel })}
+        </Text>
+        <Text style={[st.sub, { textAlign: 'center', paddingHorizontal: 10 }]}>
+          {tr('familyScreenBreak.makeRoutineSub')}
+        </Text>
+      </View>
+      <View style={st.hubRoutineCard}>
+        <View style={st.hubRoutineRow}>
+          <Ionicons name="tablet-portrait-outline" size={18} color="#2F9E8F" />
+          <Text style={st.hubRoutineText}>
+            {routinePrompt.deviceName} · {formatDuration(routinePrompt.minutes * 60)}
+          </Text>
+        </View>
+        <View style={st.hubDayRow}>
+          {WEEKDAY_LABELS.map((day) => {
+            const on = routineDays.includes(day);
+            return (
+              <TouchableOpacity
+                key={day}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                onPress={() =>
+                  setRoutineDays((prev) =>
+                    prev.includes(day)
+                      ? prev.length > 1
+                        ? prev.filter((d) => d !== day)
+                        : prev
+                      : [...prev, day]
+                  )
+                }
+                style={[st.hubDayPill, on && st.hubDayPillOn]}
+              >
+                <Text style={[st.hubDayText, on && st.hubDayTextOn]}>{day}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      </View>
+      <TouchableOpacity
+        accessibilityRole="button"
+        onPress={() => void saveRoutine()}
+        style={[st.hubPrimaryCta, { alignSelf: 'stretch' }]}
+      >
+        <Text style={st.ctaText}>{tr('familyScreenBreak.saveDailyRoutine')}</Text>
+      </TouchableOpacity>
+      <TouchableOpacity
+        accessibilityRole="button"
+        onPress={onClose}
+        style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 14 }}
+      >
+        <Text style={st.hubSecondaryLink}>{tr('familyScreenBreak.keepOneTimeBreak')}</Text>
+      </TouchableOpacity>
+    </View>
+  ) : null;
+  const content = routineContent || (
     <>
+      <View style={st.hubHalo}>
+        <SuperdotMascot id="calm" size={58} />
+      </View>
       <Text style={st.sheetTitle} numberOfLines={1}>
-        Start timer on {activeDevice.name}
+        {tr('familyScreenBreak.pickDeviceAndBreak')}
       </Text>
       {switchableDevices.length > 1 || pickedUnavailable ? (
-        <View style={st.chips}>
+        <View style={st.hubDeviceGrid}>
           {switchableDevices.map((d) => {
             const on = !pickedUnavailable && d.id === activeDevice.id;
             return (
@@ -1922,15 +2044,39 @@ function StartTimerSheet({
                 accessibilityRole="button"
                 accessibilityState={{ selected: on }}
                 disabled={busy}
-                onPress={() => setPickedDeviceId(d.id)}
-                style={[st.chip, on && st.chipOn, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}
+                onPress={() => {
+                  setPickedDeviceId(d.id);
+                  void Haptics.selectionAsync().catch(() => {});
+                }}
+                style={[st.hubDeviceCard, on && st.hubDeviceCardOn]}
               >
+                <View style={st.hubDeviceCardTop}>
+                  <View style={[st.hubDeviceIcon, on && st.hubDeviceIconOn]}>
+                    <Ionicons
+                      name={
+                        d.device_type === 'ipad'
+                          ? 'tablet-portrait-outline'
+                          : 'phone-portrait-outline'
+                      }
+                      size={20}
+                      color={on ? '#fff' : '#2F9E8F'}
+                    />
+                  </View>
+                  <View style={[st.hubStatusBadge, on && st.hubStatusBadgeOn]}>
+                    <Text style={[st.hubStatusText, on && st.hubStatusTextOn]}>
+                      {tr('familyScreenBreak.readyStatus')}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={st.hubDeviceName} numberOfLines={1}>
+                  {d.name}
+                </Text>
                 <Ionicons
-                  name={d.device_type === 'ipad' ? 'tablet-portrait-outline' : 'phone-portrait-outline'}
-                  size={15}
-                  color={on ? '#fff' : '#2A1E3D'}
+                  name={on ? 'checkmark-circle' : 'ellipse-outline'}
+                  size={18}
+                  color={on ? '#2F9E8F' : '#BFD9CC'}
+                  style={st.hubDeviceCheck}
                 />
-                <Text style={[st.chipText, on && { color: '#fff' }]}>{d.name}</Text>
               </TouchableOpacity>
             );
           })}
@@ -1942,7 +2088,7 @@ function StartTimerSheet({
           onPress={onChangeDevice}
           style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}
         >
-          <Text style={{ color: '#2A1E3D', fontWeight: '800' }}>
+          <Text style={{ color: '#2F9E8F', fontWeight: '800' }}>
             {tr('familyScreenBreak.changeDevice')}
           </Text>
         </TouchableOpacity>
@@ -1958,16 +2104,49 @@ function StartTimerSheet({
           />
         ))}
       </View>
+      <View style={st.hubPresetRow}>
+        {BREAK_PRESETS.map((p) => {
+          const on = preset === p.id && minutes === p.minutes;
+          return (
+            <TouchableOpacity
+              key={p.id}
+              accessibilityRole="button"
+              accessibilityState={{ selected: on }}
+              onPress={() => {
+                setPreset(p.id);
+                setMinutes(p.minutes);
+                void Haptics.selectionAsync().catch(() => {});
+              }}
+              style={[st.hubPresetCard, on && st.hubPresetCardOn]}
+            >
+              <Ionicons name={p.icon} size={17} color={on ? '#fff' : '#2A1E3D'} />
+              <Text style={[st.hubPresetTitle, on && { color: '#fff' }]} numberOfLines={1}>
+                {tr(p.labelKey)}
+              </Text>
+              <Text style={[st.hubPresetMins, on && { color: '#D7F3EC' }]}>{p.minutes}m</Text>
+            </TouchableOpacity>
+          );
+        })}
+      </View>
       {session ? (
         <ReplaceNote name={who(session.child_id)} ms={Date.parse(session.deadline_at) - now} />
       ) : null}
-      <DurationRing minutes={minutes} onChange={setMinutes} min={5} max={180} />
+      <DurationRing
+        minutes={minutes}
+        onChange={(m) => {
+          setMinutes(m);
+          const match = BREAK_PRESETS.find((p) => p.minutes === m);
+          setPreset(match ? match.id : null);
+        }}
+        min={5}
+        max={180}
+      />
       <TouchableOpacity
         accessibilityRole="button"
         disabled={busy || !sel || pickedUnavailable}
         onPress={() => void start()}
         style={[
-          st.cta,
+          st.hubPrimaryCta,
           { alignSelf: 'stretch' },
           (busy || !sel || pickedUnavailable) && { opacity: 0.5 },
         ]}
@@ -1975,7 +2154,12 @@ function StartTimerSheet({
         {busy ? (
           <ActivityIndicator color="#fff" />
         ) : (
-          <Text style={st.ctaText}>Start {formatDuration(minutes * 60)}</Text>
+          <Text style={st.ctaText} numberOfLines={1}>
+            {tr('familyScreenBreak.startBreakOnDevice', {
+              duration: formatDuration(minutes * 60),
+              device: activeDevice.name,
+            })}
+          </Text>
         )}
       </TouchableOpacity>
       {error ? <Text style={[st.sub, { color: red, textAlign: 'center' }]}>{error}</Text> : null}
@@ -2071,53 +2255,112 @@ export function QuickFamilyBreak({ onDone, onSetup }: { onDone: () => void; onSe
       />
     );
   return (
-    <View style={{ gap: 10 }}>
-      <Text style={st.body}>{tr('familyScreenBreak.chooseDeviceThenBreak')}</Text>
-      {[...devices]
-        .sort((a, b) => Number(b.id === family.defaultId) - Number(a.id === family.defaultId))
-        .map((d) => (
-          <TouchableOpacity
-            key={d.id}
-            accessibilityRole="button"
-            accessibilityLabel={d.name + (ready(d) ? '' : tr('familyScreenBreak.commaSetupNeeded'))}
-            onPress={() => (ready(d) ? setSelected(d.id) : onSetup())}
-            style={[st.card, { flexDirection: 'row', alignItems: 'center', gap: 12 }]}
-          >
-            <View
-              style={{
-                width: 42,
-                height: 42,
-                borderRadius: 14,
-                backgroundColor: T.primarySoft,
-                alignItems: 'center',
-                justifyContent: 'center',
-              }}
-            >
-              <Ionicons
-                name={
-                  d.device_type === 'ipad' ? 'tablet-portrait-outline' : 'phone-portrait-outline'
+    <View style={{ gap: 14, alignItems: 'center' }}>
+      <View style={st.hubHalo}>
+        <SuperdotMascot id="calm" size={62} />
+      </View>
+      <View style={{ alignItems: 'center', gap: 4 }}>
+        <Text style={st.sheetTitle}>{tr('familyScreenBreak.pickDeviceAndBreak')}</Text>
+        <Text style={[st.sub, { textAlign: 'center' }]}>
+          {tr('familyScreenBreak.chooseDeviceThenBreak')}
+        </Text>
+      </View>
+      <View style={st.hubDeviceGrid}>
+        {[...devices]
+          .sort((a, b) => Number(b.id === family.defaultId) - Number(a.id === family.defaultId))
+          .map((d) => {
+            const isReady = ready(d);
+            const isOffline = family.offline.includes(d.id);
+            const isDefault = d.id === family.defaultId && isReady;
+            return (
+              <TouchableOpacity
+                key={d.id}
+                accessibilityRole="button"
+                accessibilityLabel={
+                  d.name + (isReady ? '' : tr('familyScreenBreak.commaSetupNeeded'))
                 }
-                size={23}
-                color={T.primary}
-              />
-            </View>
-            <View style={{ flex: 1, gap: 3 }}>
-              <Text style={st.rowTitle}>{d.name}</Text>
-              {ready(d) ? (
-                <Text style={st.sub}>
-                  {d.id === family.defaultId
-                    ? tr('familyScreenBreak.defaultDevice')
-                    : tr('familyScreenBreak.readyStatus')}
+                onPress={() => {
+                  void Haptics.selectionAsync().catch(() => {});
+                  if (isReady) setSelected(d.id);
+                  else onSetup();
+                }}
+                style={[st.hubDeviceCard, isDefault && st.hubDeviceCardOn]}
+              >
+                <View style={st.hubDeviceCardTop}>
+                  <View style={[st.hubDeviceIcon, isDefault && st.hubDeviceIconOn]}>
+                    <Ionicons
+                      name={
+                        d.device_type === 'ipad'
+                          ? 'tablet-portrait-outline'
+                          : 'phone-portrait-outline'
+                      }
+                      size={21}
+                      color={isDefault ? '#fff' : '#2F9E8F'}
+                    />
+                  </View>
+                  <View
+                    style={[
+                      st.hubStatusBadge,
+                      isOffline
+                        ? st.hubStatusOffline
+                        : !isReady
+                          ? st.hubStatusSetup
+                          : isDefault
+                            ? st.hubStatusBadgeOn
+                            : null,
+                    ]}
+                  >
+                    <Text
+                      style={[
+                        st.hubStatusText,
+                        isOffline
+                          ? { color: '#9F2B46' }
+                          : !isReady
+                            ? { color: '#5D459B' }
+                            : isDefault
+                              ? st.hubStatusTextOn
+                              : null,
+                      ]}
+                    >
+                      {isOffline
+                        ? tr('familyScreenBreak.offlineBadge')
+                        : isReady
+                          ? isDefault
+                            ? tr('familyScreenBreak.defaultDevice')
+                            : tr('familyScreenBreak.readyStatus')
+                          : tr('familyScreenBreak.setupBadge')}
+                    </Text>
+                  </View>
+                </View>
+                <Text style={st.hubDeviceName} numberOfLines={1}>
+                  {d.name}
                 </Text>
-              ) : (
-                <Text style={{ fontSize: 13, fontWeight: '800', color: '#7C5CBF' }}>
-                  {tr('socialHrv.finishSetupCta')}
+                <Text style={st.hubDeviceSub} numberOfLines={1}>
+                  {isReady
+                    ? tr('familyScreenBreak.tapToStartBreak')
+                    : tr('socialHrv.finishSetupCta')}
                 </Text>
-              )}
-            </View>
-            <Ionicons name="chevron-forward" size={18} color={T.muted} />
-          </TouchableOpacity>
-        ))}
+              </TouchableOpacity>
+            );
+          })}
+        <TouchableOpacity
+          accessibilityRole="button"
+          onPress={onSetup}
+          style={[st.hubDeviceCard, st.hubPairCard]}
+        >
+          <View style={st.hubPairIcon}>
+            <Ionicons name="add" size={22} color="#2F9E8F" />
+          </View>
+          <Text style={st.hubDeviceName}>{tr('familyScreenBreak.pairDeviceCard')}</Text>
+          <Text style={st.hubDeviceSub} numberOfLines={1}>
+            {tr('familyScreenBreak.pairDeviceSub')}
+          </Text>
+        </TouchableOpacity>
+      </View>
+      <View style={st.hubFallbackNote}>
+        <Ionicons name="phone-portrait-outline" size={16} color="#2F9E8F" />
+        <Text style={st.hubFallbackText}>{tr('familyScreenBreak.phoneOnlyFallback')}</Text>
+      </View>
     </View>
   );
 }
@@ -6165,4 +6408,218 @@ const st = StyleSheet.create({
   statValue: { fontSize: 24, fontWeight: '900', color: T.ink },
   chart: { flexDirection: 'row', alignItems: 'flex-end', gap: 2 },
   axis: { fontSize: 11, fontWeight: '700', color: T.muted },
+  hubHalo: {
+    width: 78,
+    height: 78,
+    borderRadius: 39,
+    backgroundColor: '#DDF3E7',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hubDeviceGrid: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: 10,
+  },
+  hubDeviceCard: {
+    width: '48.2%',
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    padding: 13,
+    gap: 6,
+    borderWidth: 2,
+    borderColor: '#E2EFE8',
+    shadowColor: '#D5E8DE',
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 3 },
+  },
+  hubDeviceCardOn: {
+    borderColor: '#2F9E8F',
+    backgroundColor: '#EBF9F3',
+    shadowColor: '#A8DEC9',
+  },
+  hubDeviceCardTop: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: 6,
+  },
+  hubDeviceIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: '#E3F7EE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hubDeviceIconOn: {
+    backgroundColor: '#2F9E8F',
+  },
+  hubStatusBadge: {
+    borderRadius: 10,
+    paddingHorizontal: 8,
+    paddingVertical: 3,
+    backgroundColor: '#E3F7EE',
+  },
+  hubStatusBadgeOn: {
+    backgroundColor: '#2F9E8F',
+  },
+  hubStatusSetup: {
+    backgroundColor: '#EFE9FA',
+  },
+  hubStatusOffline: {
+    backgroundColor: '#FCE8EE',
+  },
+  hubStatusText: {
+    fontSize: 10,
+    fontWeight: '900',
+    color: '#1F7A57',
+  },
+  hubStatusTextOn: {
+    color: '#FFFFFF',
+  },
+  hubDeviceName: {
+    fontSize: 15,
+    fontWeight: '900',
+    color: '#2A1E3D',
+    marginTop: 2,
+  },
+  hubDeviceSub: {
+    fontSize: 12,
+    fontWeight: '600',
+    color: '#5D556E',
+  },
+  hubDeviceCheck: {
+    position: 'absolute',
+    right: 11,
+    bottom: 11,
+  },
+  hubPairCard: {
+    borderStyle: 'dashed',
+    borderColor: '#B8DDD0',
+    backgroundColor: '#F7FCF9',
+    alignItems: 'flex-start',
+  },
+  hubPairIcon: {
+    width: 36,
+    height: 36,
+    borderRadius: 12,
+    backgroundColor: '#E3F7EE',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hubPresetRow: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    gap: 8,
+  },
+  hubPresetCard: {
+    flex: 1,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    paddingVertical: 10,
+    paddingHorizontal: 8,
+    alignItems: 'center',
+    gap: 3,
+    borderWidth: 1.5,
+    borderColor: '#E2EFE8',
+  },
+  hubPresetCardOn: {
+    backgroundColor: '#2A1E3D',
+    borderColor: '#2A1E3D',
+  },
+  hubPresetTitle: {
+    fontSize: 12,
+    fontWeight: '900',
+    color: '#2A1E3D',
+  },
+  hubPresetMins: {
+    fontSize: 11,
+    fontWeight: '700',
+    color: '#5D556E',
+  },
+  hubPrimaryCta: {
+    backgroundColor: '#2F9E8F',
+    borderRadius: 26,
+    minHeight: 54,
+    paddingHorizontal: 18,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#22756A',
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  hubSecondaryLink: {
+    fontSize: 13,
+    fontWeight: '800',
+    color: '#5D556E',
+  },
+  hubRoutineCard: {
+    alignSelf: 'stretch',
+    backgroundColor: '#F7FCF9',
+    borderRadius: 20,
+    padding: 14,
+    gap: 12,
+    borderWidth: 1.5,
+    borderColor: '#CDEBDD',
+  },
+  hubRoutineRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+  },
+  hubRoutineText: {
+    fontSize: 14,
+    fontWeight: '800',
+    color: '#2A1E3D',
+  },
+  hubDayRow: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    gap: 4,
+  },
+  hubDayPill: {
+    flex: 1,
+    minHeight: 36,
+    borderRadius: 10,
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#D6E8DF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  hubDayPillOn: {
+    backgroundColor: '#2F9E8F',
+    borderColor: '#2F9E8F',
+  },
+  hubDayText: {
+    fontSize: 11,
+    fontWeight: '800',
+    color: '#5D556E',
+  },
+  hubDayTextOn: {
+    color: '#FFFFFF',
+  },
+  hubFallbackNote: {
+    alignSelf: 'stretch',
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 8,
+    backgroundColor: '#F4FAF6',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 10,
+    borderWidth: 1,
+    borderColor: '#D9EFE4',
+  },
+  hubFallbackText: {
+    flex: 1,
+    fontSize: 12,
+    fontWeight: '700',
+    color: '#465852',
+    lineHeight: 17,
+  },
 });

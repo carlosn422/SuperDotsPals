@@ -14,6 +14,7 @@ import {
   useWindowDimensions,
   Platform,
   Linking,
+  Switch,
 } from 'react-native';
 import SwipeSheet from './SwipeSheet';
 import Svg, { Path, Defs, LinearGradient, Stop, Rect } from 'react-native-svg';
@@ -38,7 +39,7 @@ import {
   socialTrackSupported,
 } from './modules/watch-link/socialTrack';
 import { formatMins } from './SocialHrvInsights';
-import { PLUS_MOCKUP, usePlus, type PlusPlan } from './PlusStore';
+import { PLAN_FEATURES, PLUS_MOCKUP, usePlus, type PlusPlan } from './PlusStore';
 import { useIsGuest } from './Account';
 import { t as tr, locale, useLang, type StringKey } from './i18n';
 
@@ -1863,15 +1864,25 @@ export function Plans({
   const { prices, purchase, restore, isPlus, plansLoaded, available } = usePlus();
   const guest = useIsGuest();
   const [plan, setPlan] = useState<PlusPlan>('annual'),
-    [busy, setBusy] = useState(false);
+    [busy, setBusy] = useState(false),
+    [showAllPlans, setShowAllPlans] = useState(false),
+    [showCompare, setShowCompare] = useState(false);
   const plans = (['annual', 'monthly', 'weekly'] as PlusPlan[]).filter(
     (p) => PLUS_MOCKUP || !plansLoaded || available.includes(p)
   );
+  const primaryPlans = plans.filter((p) => p !== 'weekly');
+  const hasWeekly = plans.includes('weekly');
   // Only the yearly plan has a free trial.
   const trialOf = (p: PlusPlan) =>
     prices[p].trialDays ?? (PLUS_MOCKUP && p === 'annual' ? 7 : undefined);
   const x = prices[plan],
     trial = trialOf(plan);
+  const trialOn = !!trial;
+  const toggleTrial = (on: boolean) => {
+    void Haptics.selectionAsync().catch(() => {});
+    if (on && plans.includes('annual')) setPlan('annual');
+    else if (!on && plans.includes('monthly')) setPlan('monthly');
+  };
   async function buy() {
     setBusy(true);
     try {
@@ -1884,106 +1895,236 @@ export function Plans({
       setBusy(false);
     }
   }
+  const renderPlanCard = (p: PlusPlan, fullWidth = false) => {
+    const q = prices[p],
+      on = plan === p,
+      pTrial = trialOf(p);
+    return (
+      <TouchableOpacity
+        key={p}
+        accessibilityRole="radio"
+        accessibilityState={{ checked: on }}
+        accessibilityLabel={tr('intro.planA11y', {
+          label: q.label,
+          price: q.price,
+          period: q.period,
+        })}
+        onPress={() => {
+          setPlan(p);
+          void Haptics.selectionAsync().catch(() => {});
+        }}
+        style={[s.planCardV2, fullWidth && { flex: 0, width: '100%' }, on && s.planOn]}
+      >
+        {p === 'annual' || p === 'weekly' ? (
+          <View style={s.popular}>
+            <Text style={s.popularText}>
+              {p === 'annual' ? tr('intro.mostPopularSaveBadge') : tr('intro.noCommitmentBadge')}
+            </Text>
+          </View>
+        ) : null}
+        <View
+          style={{
+            flexDirection: 'row',
+            justifyContent: 'space-between',
+            alignItems: 'center',
+          }}
+        >
+          <Text style={s.planLabel}>{q.label}</Text>
+          <Ionicons
+            name={on ? 'checkmark-circle' : 'ellipse-outline'}
+            size={21}
+            color={on ? '#2F9E8F' : '#BFD9CC'}
+          />
+        </View>
+        <Text style={s.planPrice}>{q.price}</Text>
+        <Text style={s.planSub} numberOfLines={2}>
+          {p === 'weekly'
+            ? tr('intro.payAsYouGo')
+            : pTrial
+              ? q.perMonth
+                ? tr('intro.trialPerMonth', { n: pTrial, m: q.perMonth })
+                : tr('intro.trialDays', { n: pTrial })
+              : tr('intro.perPeriod', { period: q.period })}
+        </Text>
+        {q.perDay ? (
+          <Text style={s.planDay}>{tr('intro.perDayPrice', { p: q.perDay })}</Text>
+        ) : null}
+      </TouchableOpacity>
+    );
+  };
   return (
     <View style={{ flex: 1 }}>
       <ScrollView
-        contentContainerStyle={{ paddingTop: top, paddingBottom: 20, gap: 16 }}
+        contentContainerStyle={{
+          paddingTop: top,
+          paddingBottom: 24,
+          gap: 14,
+          paddingHorizontal: 20,
+        }}
         showsVerticalScrollIndicator={false}
       >
-        <TouchableOpacity
-          accessibilityRole="button"
-          accessibilityLabel={tr('common.close')}
-          hitSlop={12}
-          onPress={onClose}
-          style={[s.back, { marginLeft: 22 }]}
+        <View
+          style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}
         >
-          <Ionicons name="close" size={20} color={C.ink} />
-        </TouchableOpacity>
-        <View style={{ alignItems: 'center', gap: 8, paddingHorizontal: 22 }}>
-          {ringView(<SuperdotMascot id="joy" size={150} />, 180)}
+          <TouchableOpacity
+            accessibilityRole="button"
+            accessibilityLabel={tr('common.close')}
+            hitSlop={12}
+            onPress={onClose}
+            style={s.back}
+          >
+            <Ionicons name="close" size={20} color={C.ink} />
+          </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() => setShowCompare((v) => !v)}
+            style={s.comparePill}
+          >
+            <Ionicons
+              name={showCompare ? 'close-circle-outline' : 'list-outline'}
+              size={15}
+              color="#2F9E8F"
+            />
+            <Text style={s.comparePillText}>
+              {showCompare ? tr('intro.backToPlans') : tr('intro.compareFreeVsPlus')}
+            </Text>
+          </TouchableOpacity>
         </View>
-        <ScrollView
-          horizontal
-          showsHorizontalScrollIndicator={false}
-          snapToInterval={176}
-          decelerationRate="fast"
-          contentContainerStyle={{
-            paddingHorizontal: 22,
-            gap: 12,
-            paddingTop: 12,
-            paddingBottom: 8,
-          }}
-        >
-          {plans.map((p) => {
-            const q = prices[p],
-              on = plan === p;
-            return (
-              <TouchableOpacity
-                key={p}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: on }}
-                accessibilityLabel={tr('intro.planA11y', {
-                  label: q.label,
-                  price: q.price,
-                  period: q.period,
-                })}
-                onPress={() => setPlan(p)}
-                style={[s.planCard, on && s.planOn]}
-              >
-                {p === 'annual' || p === 'weekly' ? (
-                  <View style={s.popular}>
-                    <Text style={s.popularText}>
-                      {p === 'annual'
-                        ? tr('intro.mostPopularBadge')
-                        : tr('intro.noCommitmentBadge')}
-                    </Text>
-                  </View>
-                ) : null}
-                <View
-                  style={{
-                    flexDirection: 'row',
-                    justifyContent: 'space-between',
-                    alignItems: 'center',
-                  }}
+
+        {showCompare ? (
+          <View style={s.compareCard}>
+            <Text style={s.compareTitle}>{tr('intro.whatYouUnlockWithPlus')}</Text>
+            <Text style={s.compareSub}>{tr('intro.whatYouUnlockSub')}</Text>
+            <View style={s.compareHeaderRow}>
+              <Text style={[s.compareCellLabel, { flex: 1.8 }]} />
+              <Text style={s.compareHead}>{tr('plusPaywall.free')}</Text>
+              <Text style={[s.compareHead, { color: '#2F9E8F' }]}>Plus</Text>
+            </View>
+            {PLAN_FEATURES().map((f) => (
+              <View key={f.label} style={s.compareRow}>
+                <Text style={s.compareCellLabel}>{f.label}</Text>
+                <View style={s.compareCol}>
+                  {typeof f.free === 'string' ? (
+                    <Text style={s.compareValMuted}>{f.free}</Text>
+                  ) : (
+                    <Ionicons
+                      name={f.free ? 'checkmark-circle' : 'remove'}
+                      size={17}
+                      color={f.free ? '#6CCBB0' : '#C3CDC8'}
+                    />
+                  )}
+                </View>
+                <View style={s.compareCol}>
+                  {typeof f.plus === 'string' ? (
+                    <Text style={s.compareValPlus}>{f.plus}</Text>
+                  ) : (
+                    <Ionicons
+                      name={f.plus ? 'checkmark-circle' : 'remove'}
+                      size={17}
+                      color={f.plus ? '#2F9E8F' : '#C3CDC8'}
+                    />
+                  )}
+                </View>
+              </View>
+            ))}
+          </View>
+        ) : (
+          <>
+            <View style={{ alignItems: 'center', gap: 8 }}>
+              {ringView(<SuperdotMascot id="joy" size={116} />, 142)}
+              <View style={s.proofPill}>
+                <Text style={s.proofText}>{tr('intro.socialProofBadge')}</Text>
+              </View>
+              <Text style={s.paywallHeadline}>{tr('intro.paywallHeadline')}</Text>
+            </View>
+
+            <View style={{ flexDirection: 'row', gap: 10, paddingTop: 10 }}>
+              {primaryPlans.map((p) => renderPlanCard(p))}
+            </View>
+
+            {hasWeekly ? (
+              showAllPlans ? (
+                <View style={{ gap: 8, paddingTop: 6 }}>
+                  {renderPlanCard('weekly', true)}
+                  <TouchableOpacity
+                    accessibilityRole="button"
+                    onPress={() => setShowAllPlans(false)}
+                    style={{ alignSelf: 'center', paddingVertical: 4 }}
+                  >
+                    <Text style={s.tinyLink}>{tr('intro.hideExtraPlans')}</Text>
+                  </TouchableOpacity>
+                </View>
+              ) : (
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={() => setShowAllPlans(true)}
+                  style={{ alignSelf: 'center', paddingVertical: 2 }}
                 >
-                  <Text style={s.planLabel}>{q.label}</Text>
-                  <Ionicons
-                    name={on ? 'checkmark-circle' : 'ellipse-outline'}
-                    size={22}
-                    color={on ? C.teal : '#BFD9CC'}
-                  />
+                  <Text style={s.tinyLink}>{tr('intro.viewAllPlans')}</Text>
+                </TouchableOpacity>
+              )
+            ) : null}
+
+            {plans.includes('annual') && plans.includes('monthly') ? (
+              <View style={s.trialToggleCard}>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={s.trialToggleTitle}>{tr('intro.enableFreeTrialToggle')}</Text>
+                  <Text style={s.trialToggleSub}>{tr('intro.enableFreeTrialSub')}</Text>
                 </View>
-                <Text style={s.planSub}>
-                  {p === 'weekly'
-                    ? tr('intro.payAsYouGo')
-                    : trialOf(p)
-                      ? q.perMonth
-                        ? tr('intro.trialPerMonth', { n: trialOf(p)!, m: q.perMonth })
-                        : tr('intro.trialDays', { n: trialOf(p)! })
-                      : tr('intro.perPeriod', { period: q.period })}
-                </Text>
-                <View style={{ marginTop: 'auto' }}>
-                  <Text style={s.planPrice}>{q.price}</Text>
-                  {q.perDay ? (
-                    <Text style={s.planDay}>{tr('intro.perDayPrice', { p: q.perDay })}</Text>
-                  ) : null}
+                <Switch
+                  value={trialOn}
+                  onValueChange={toggleTrial}
+                  trackColor={{ false: '#D8E3DE', true: '#2F9E8F' }}
+                  thumbColor="#FFFFFF"
+                  accessibilityLabel={tr('intro.enableFreeTrialToggle')}
+                />
+              </View>
+            ) : null}
+
+            {trialOn ? (
+              <View style={s.fairTrialCard}>
+                <Text style={s.fairTrialHeading}>{tr('intro.fairTrialTitle')}</Text>
+                <View style={s.fairTrialStep}>
+                  <View style={[s.fairTrialDot, { backgroundColor: '#2F9E8F' }]} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.fairTrialStepTitle}>{tr('intro.fairTrialDay1Title')}</Text>
+                    <Text style={s.fairTrialStepSub}>{tr('intro.fairTrialDay1Sub')}</Text>
+                  </View>
                 </View>
-              </TouchableOpacity>
-            );
-          })}
-        </ScrollView>
-        <View style={{ gap: 10, paddingHorizontal: 22 }}>
-          {PERKS.map((b) => (
-            <Row key={b.text} icon={b.icon} color={b.color} text={tr(b.text)} />
-          ))}
-        </View>
+                <View style={s.fairTrialStep}>
+                  <View style={[s.fairTrialDot, { backgroundColor: '#7C5CBF' }]} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.fairTrialStepTitle}>{tr('intro.fairTrialDay5Title')}</Text>
+                    <Text style={s.fairTrialStepSub}>{tr('intro.fairTrialDay5Sub')}</Text>
+                  </View>
+                </View>
+                <View style={s.fairTrialStep}>
+                  <View style={[s.fairTrialDot, { backgroundColor: '#5D556E' }]} />
+                  <View style={{ flex: 1 }}>
+                    <Text style={s.fairTrialStepTitle}>
+                      {tr('intro.fairTrialDay7Title', { price: x.price, period: x.period })}
+                    </Text>
+                    <Text style={s.fairTrialStepSub}>{tr('intro.fairTrialDay7Sub')}</Text>
+                  </View>
+                </View>
+              </View>
+            ) : null}
+
+            <View style={{ gap: 9 }}>
+              {PERKS.map((b) => (
+                <Row key={b.text} icon={b.icon} color={b.color} text={tr(b.text)} />
+              ))}
+            </View>
+          </>
+        )}
       </ScrollView>
       <View style={s.footer}>
+        <Text style={s.familyCoverageNote}>{tr('intro.coversPersonalAndFamily')}</Text>
         <TouchableOpacity
           accessibilityRole="button"
           disabled={busy || isPlus}
           onPress={() => void buy()}
-          style={[s.primary, (busy || isPlus) && { opacity: 0.6 }]}
+          style={[s.primaryV2, (busy || isPlus) && { opacity: 0.6 }]}
         >
           {busy ? (
             <ActivityIndicator color="#fff" />
@@ -1992,7 +2133,7 @@ export function Plans({
               {isPlus
                 ? tr('intro.youHavePlus')
                 : trial
-                  ? tr('intro.freeTrialBtn')
+                  ? tr('intro.startSevenDayFreeTrial')
                   : tr('intro.upgradeNowBtn')}
             </Text>
           )}
@@ -2162,7 +2303,122 @@ const s = StyleSheet.create({
     shadowRadius: 0,
     shadowOffset: { width: 0, height: 4 },
   },
-  planOn: { borderColor: C.teal, backgroundColor: C.on, shadowColor: '#9ED8C9' },
+  planCardV2: {
+    flex: 1,
+    backgroundColor: '#fff',
+    borderRadius: 22,
+    padding: 14,
+    paddingTop: 18,
+    gap: 4,
+    borderWidth: 2,
+    borderColor: '#E2EFE8',
+    shadowColor: C.line,
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 4 },
+  },
+  planOn: { borderColor: '#2F9E8F', backgroundColor: C.on, shadowColor: '#9ED8C9' },
+  proofPill: {
+    backgroundColor: '#E3F7EE',
+    borderRadius: 14,
+    paddingHorizontal: 12,
+    paddingVertical: 5,
+  },
+  proofText: { fontSize: 12, fontWeight: '800', color: '#1F7A57' },
+  paywallHeadline: {
+    fontFamily: F,
+    fontSize: 23,
+    lineHeight: 28,
+    color: C.ink,
+    textAlign: 'center',
+    paddingHorizontal: 6,
+  },
+  comparePill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 18,
+    paddingHorizontal: 12,
+    minHeight: 36,
+    borderWidth: 1.5,
+    borderColor: '#CDEBDD',
+  },
+  comparePillText: { fontSize: 12, fontWeight: '800', color: '#1F7A57' },
+  compareCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 24,
+    padding: 18,
+    gap: 10,
+    borderWidth: 1.5,
+    borderColor: '#CDEBDD',
+    ...shadow,
+  },
+  compareTitle: { fontFamily: F, fontSize: 21, color: C.ink },
+  compareSub: { fontSize: 13, fontWeight: '600', color: C.muted, marginBottom: 4 },
+  compareHeaderRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingBottom: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: '#E8F3ED',
+  },
+  compareHead: { flex: 0.7, textAlign: 'center', fontSize: 12, fontWeight: '900', color: C.muted },
+  compareRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: 6,
+    borderBottomWidth: 1,
+    borderBottomColor: '#F3F8F5',
+  },
+  compareCellLabel: { flex: 1.8, fontSize: 13, fontWeight: '700', color: C.ink },
+  compareCol: { flex: 0.7, alignItems: 'center' },
+  compareValMuted: { fontSize: 11, fontWeight: '700', color: C.muted, textAlign: 'center' },
+  compareValPlus: { fontSize: 11, fontWeight: '900', color: '#1F7A57', textAlign: 'center' },
+  trialToggleCard: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 12,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    paddingHorizontal: 14,
+    paddingVertical: 12,
+    borderWidth: 1.5,
+    borderColor: '#CDEBDD',
+    ...shadow,
+  },
+  trialToggleTitle: { fontSize: 14, fontWeight: '900', color: C.ink },
+  trialToggleSub: { fontSize: 12, fontWeight: '600', color: '#5D556E' },
+  fairTrialCard: {
+    backgroundColor: '#F2FBF6',
+    borderRadius: 20,
+    padding: 14,
+    gap: 10,
+    borderWidth: 1.5,
+    borderColor: '#CDEBDD',
+  },
+  fairTrialHeading: { fontSize: 13, fontWeight: '900', color: '#1F7A57' },
+  fairTrialStep: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  fairTrialDot: { width: 10, height: 10, borderRadius: 5, marginTop: 4 },
+  fairTrialStepTitle: { fontSize: 13, fontWeight: '800', color: C.ink },
+  fairTrialStepSub: { fontSize: 12, fontWeight: '600', color: '#5D556E' },
+  familyCoverageNote: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#1F7A57',
+    textAlign: 'center',
+  },
+  primaryV2: {
+    backgroundColor: '#2F9E8F',
+    borderRadius: 28,
+    minHeight: 56,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#22756A',
+    shadowOpacity: 1,
+    shadowRadius: 0,
+    shadowOffset: { width: 0, height: 4 },
+  },
   popular: {
     position: 'absolute',
     top: -11,
