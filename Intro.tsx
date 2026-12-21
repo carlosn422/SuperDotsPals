@@ -542,7 +542,8 @@ export default function Intro({
         try {
           if (v) x = { ...EMPTY, ...JSON.parse(v) };
         } catch {}
-        if (!steps.includes(x.step) || x.step === 'welcome') x = { ...x, step: steps[0] };
+        const validSteps = baseSteps.filter((s) => s !== 'health' || x.want.includes('stress'));
+        if (!validSteps.includes(x.step) || x.step === 'welcome') x = { ...x, step: validSteps[0] };
         setD(x);
       })
       .catch(() => setD(EMPTY));
