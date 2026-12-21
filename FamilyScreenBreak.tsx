@@ -1842,6 +1842,7 @@ function StartTimerSheet({
   inline?: boolean;
   onChangeDevice?: () => void;
 }) {
+  const { height: winHeight } = useWindowDimensions();
   const family = useFamilyDevices(!!device);
   const [state] = useBreakState();
   const { isPlus, showPaywall } = usePlus();
@@ -2175,9 +2176,16 @@ function StartTimerSheet({
           accessibilityLabel={tr('common.close')}
         />
         <SwipeSheet onClose={onClose}>
-          <View style={[st.sheet, { alignItems: 'center' }]}>
+          <View style={[st.sheet, { alignItems: 'center', maxHeight: winHeight * 0.88 }]}>
             <View style={{ width: 38, height: 5, borderRadius: 3, backgroundColor: '#D2DAD6' }} />
-            {content}
+            <ScrollView
+              style={{ alignSelf: 'stretch' }}
+              contentContainerStyle={{ alignItems: 'center', gap: 14, paddingBottom: 8 }}
+              showsVerticalScrollIndicator={false}
+              bounces={false}
+            >
+              {content}
+            </ScrollView>
           </View>
         </SwipeSheet>
       </View>
