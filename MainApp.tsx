@@ -90,7 +90,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { displayMood, manualMoodActive, MANUAL_MOOD_HOLD_MS } from './StressEngine';
 import { SocialHrvScreen, SocialHrvTodayCard } from './SocialHrv';
 import { t as tr, t, locale, useLang, getLangSetting, LANGUAGES, type StringKey } from './i18n';
-import Svg, { Circle, Rect, Defs, LinearGradient, Stop } from 'react-native-svg';
+import Svg, { Rect, Defs, LinearGradient, Stop } from 'react-native-svg';
 
 type Tab =
   | 'Today'
@@ -132,7 +132,7 @@ type MorePage = 'Settings';
 const TAB_META: Record<string, { label: StringKey; icon: string }> = {
   Today: { label: 'tab.today', icon: 'home' },
   Health: { label: 'tab.health', icon: 'heart' },
-  ScreenTime: { label: 'tab.screenTime', icon: 'hourglass' },
+  ScreenTime: { label: 'tab.screenTime', icon: 'timer' },
   People: { label: 'tab.people', icon: 'people' },
   Pal: { label: 'tab.pal', icon: 'chatbubbles' },
 };
@@ -2103,8 +2103,6 @@ function AppContent({
                 <View>
                   {name === 'Today' ? (
                     <TodayIcon color={tint} />
-                  ) : name === 'ScreenTime' ? (
-                    <ScreenTimeIcon color={tint} />
                   ) : (
                     <Ionicons
                       name={m.icon as React.ComponentProps<typeof Ionicons>['name']}
@@ -2352,21 +2350,6 @@ function TodayIcon({ color }: { color: string }) {
           style={{ width: 3.4, height: 8, borderRadius: 2, backgroundColor: '#fff', marginTop: 4 }}
         />
       </View>
-    </View>
-  );
-}
-// Solid-filled, rounded smartphone with a clock badge matching the weight of Today, Health, and People.
-function ScreenTimeIcon({ color }: { color: string }) {
-  return (
-    <View style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
-      <Svg width={24} height={24} viewBox="0 0 24 24">
-        <Rect x={4} y={2} width={13} height={20} rx={3.5} fill={color} />
-        <Rect x={8.5} y={18.5} width={4} height={1.4} rx={0.7} fill="#FFFFFF" />
-        <Circle cx={17.5} cy={16.5} r={5.5} fill="#FFFFFF" />
-        <Circle cx={17.5} cy={16.5} r={4.5} fill={color} />
-        <Rect x={16.9} y={13.8} width={1.3} height={3.1} rx={0.65} fill="#FFFFFF" />
-        <Rect x={16.9} y={16.1} width={2.6} height={1.2} rx={0.6} fill="#FFFFFF" />
-      </Svg>
     </View>
   );
 }
