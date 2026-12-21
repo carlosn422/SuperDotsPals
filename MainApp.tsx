@@ -90,7 +90,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { displayMood, manualMoodActive, MANUAL_MOOD_HOLD_MS } from './StressEngine';
 import { SocialHrvScreen, SocialHrvTodayCard } from './SocialHrv';
 import { t as tr, t, locale, useLang, getLangSetting, LANGUAGES, type StringKey } from './i18n';
-import Svg, { Rect, Defs, LinearGradient, Stop } from 'react-native-svg';
+import Svg, { Circle, Rect, Defs, LinearGradient, Stop } from 'react-native-svg';
 
 type Tab =
   | 'Today'
@@ -557,6 +557,8 @@ function AppContent({
   const [moreScreen, setMoreScreen] = useState<MorePage | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
   const [screenTimeView, setScreenTimeView] = useState<'mine' | 'family'>('mine');
+  const [hideChatBar, setHideChatBar] = useState(false);
+  const lastScreenTimeY = useRef(0);
   const [palView, setPalView] = useState<'chat' | 'history' | null>(null),
     [palVersion, setPalVersion] = useState(0);
   const palScroll = useRef<ScrollView>(null);
@@ -1128,6 +1130,8 @@ function AppContent({
     setMoreScreen(null);
     pager.current?.scrollTo({ x: index * pageWidth, animated: true });
     setTab(t);
+    setHideChatBar(false);
+    lastScreenTimeY.current = 0;
     Animated.timing(activePosition, {
       toValue: index,
       duration: 250,
@@ -1237,6 +1241,17 @@ function AppContent({
     const y = Math.max(0, e.nativeEvent.contentOffset.y);
     pageOff.current[name] = y;
     if (tab === name) pageY.setValue(y);
+    if (name === 'ScreenTime' && tab === 'ScreenTime') {
+      const delta = y - lastScreenTimeY.current;
+      lastScreenTimeY.current = y;
+      if (y < 16) {
+        setHideChatBar(false);
+      } else if (delta > 6 && y > 28) {
+        setHideChatBar(true);
+      } else if (delta < -6) {
+        setHideChatBar(false);
+      }
+    }
   };
   const todayHead = tab === 'Today' && !moreScreen;
   const topInset = Platform.OS === 'ios' ? insets.top : StatusBar.currentHeight || 0;
@@ -1367,6 +1382,16 @@ function AppContent({
           >
             <Ionicons name="notifications" size={18} color={NAV_TEAL_DARK} />
             {circleUnread ? <View style={s.pillDot} /> : null}
+          </Pressable>
+        ) : tab === 'ScreenTime' && !moreScreen ? (
+          <Pressable
+            accessibilityRole="button"
+            accessibilityLabel={t('settings.title')}
+            hitSlop={6}
+            onPress={() => go('Settings')}
+            style={({ pressed }) => [s.profileBtn, pressed && { opacity: 0.7 }]}
+          >
+            <Ionicons name="settings-outline" size={20} color={NAV_TEAL_DARK} />
           </Pressable>
         ) : null}
       </Animated.View>
@@ -1573,10 +1598,10 @@ function AppContent({
             <View style={s.seg} accessibilityRole="tablist">
               {(
                 [
-                  ['mine', t('nav.myScreenTime'), 'hourglass'],
-                  ['family', t('nav.familyScreenTime'), 'people'],
+                  ['mine', t('nav.myScreenTime')],
+                  ['family', t('nav.familyScreenTime')],
                 ] as const
-              ).map(([k, label, icon]) => {
+              ).map(([k, label]) => {
                 const on = screenTimeView === k;
                 return (
                   <Pressable
@@ -1585,6 +1610,8 @@ function AppContent({
                     accessibilityState={{ selected: on }}
                     accessibilityLabel={label}
                     onPress={() => {
+                      setHideChatBar(false);
+                      lastScreenTimeY.current = 0;
                       if (on) resetTab('ScreenTime');
                       else {
                         setWatchesPage('main');
@@ -1593,13 +1620,8 @@ function AppContent({
                     }}
                     style={[s.segItem, on && s.segOn]}
                   >
-                    <Ionicons
-                      name={on ? icon : `${icon}-outline`}
-                      size={17}
-                      color={on ? NAV_TEAL_DARK : NAV_GREY}
-                    />
                     <Text
-                      style={[s.segText, { color: on ? NAV_TEAL_DARK : NAV_GREY }]}
+                      style={[s.segText, { color: on ? '#FFFFFF' : '#6D6580' }]}
                       numberOfLines={1}
                     >
                       {label}
@@ -2016,7 +2038,7 @@ function AppContent({
             <Rect x="0" y="0" width="100%" height="100%" fill="url(#navFade)" />
           </Svg>
         </View>
-        {!moreScreen && tab !== 'Pal' && tab !== 'People' ? (
+        {!moreScreen && tab !== 'Pal' && tab !== 'People' && !(tab === 'ScreenTime' && hideChatBar) ? (
           <ChatBar
             onChat={() => {
               setPalView(null);
@@ -2081,6 +2103,8 @@ function AppContent({
                 <View>
                   {name === 'Today' ? (
                     <TodayIcon color={tint} />
+                  ) : name === 'ScreenTime' ? (
+                    <ScreenTimeIcon color={tint} />
                   ) : (
                     <Ionicons
                       name={m.icon as React.ComponentProps<typeof Ionicons>['name']}
@@ -2331,6 +2355,21 @@ function TodayIcon({ color }: { color: string }) {
     </View>
   );
 }
+// Solid-filled, rounded smartphone with a clock badge matching the weight of Today, Health, and People.
+function ScreenTimeIcon({ color }: { color: string }) {
+  return (
+    <View style={{ width: 24, height: 24, alignItems: 'center', justifyContent: 'center' }}>
+      <Svg width={24} height={24} viewBox="0 0 24 24">
+        <Rect x={4} y={2} width={13} height={20} rx={3.5} fill={color} />
+        <Rect x={8.5} y={18.5} width={4} height={1.4} rx={0.7} fill="#FFFFFF" />
+        <Circle cx={17.5} cy={16.5} r={5.5} fill="#FFFFFF" />
+        <Circle cx={17.5} cy={16.5} r={4.5} fill={color} />
+        <Rect x={16.9} y={13.8} width={1.3} height={3.1} rx={0.65} fill="#FFFFFF" />
+        <Rect x={16.9} y={16.1} width={2.6} height={1.2} rx={0.6} fill="#FFFFFF" />
+      </Svg>
+    </View>
+  );
+}
 const handledNotifications = new Set<string>();
 export default function MainApp({
   selectedTheme = 'grape',
@@ -2355,10 +2394,10 @@ export default function MainApp({
   );
 }
 // Frosted bottom navigation: soft grey active pill, green active tab, near-black icons.
-const NAV_TEAL_DARK = '#2B1E45',
+const NAV_TEAL_DARK = '#2A1E3D',
   NAV_GREY = '#8E8A9C',
-  NAV_ON = '#2B1E45',
-  NAV_OFF = '#A9A5B6',
+  NAV_ON = '#2A1E3D',
+  NAV_OFF = '#9A94A8',
   NAV_SPACE = 150,
   WAVE_TEAL = '#59B77D';
 const SOFT_SHADOW = {
@@ -3137,21 +3176,22 @@ const s = StyleSheet.create({
     flexDirection: 'row',
     marginHorizontal: 20,
     marginTop: 8,
+    marginBottom: 4,
     padding: 4,
-    borderRadius: 20,
-    backgroundColor: 'rgba(255,255,255,0.6)',
+    borderRadius: 24,
+    backgroundColor: '#ECE8F4',
     gap: 4,
   },
   segItem: {
     flex: 1,
-    height: 38,
-    borderRadius: 16,
+    minHeight: 44,
+    borderRadius: 20,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: 6,
   },
-  segOn: { backgroundColor: '#fff', ...SOFT_SHADOW, elevation: 2 },
+  segOn: { backgroundColor: '#2A1E3D', ...SOFT_SHADOW, elevation: 2 },
   segText: { fontSize: 14, fontWeight: '800' },
   segBadge: {
     minWidth: 17,
