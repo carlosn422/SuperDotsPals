@@ -2077,7 +2077,9 @@ export function Plans({
               <View style={s.trialToggleCard}>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={s.trialToggleTitle}>{tr('intro.enableFreeTrialToggle')}</Text>
-                  <Text style={s.trialToggleSub}>{tr('intro.enableFreeTrialSub')}</Text>
+                  <Text style={s.trialToggleSub}>
+                    {trialOn ? tr('intro.enableFreeTrialSub') : tr('intro.enableFreeTrialOffSub')}
+                  </Text>
                 </View>
                 <Switch
                   value={trialOn}

@@ -704,6 +704,7 @@ export const es: Strings = {
   'intro.hideExtraPlans': 'Ocultar planes extra',
   'intro.enableFreeTrialToggle': 'Activar prueba gratis de 7 días',
   'intro.enableFreeTrialSub': '$0 hoy · Recordatorio antes de renovar',
+  'intro.enableFreeTrialOffSub': 'Se cobra hoy · Activa para 7 días gratis',
   'intro.fairTrialTitle': 'Cómo funciona tu prueba gratis de 7 días',
   'intro.fairTrialDay1Title': 'Hoy — Desbloquea todo ($0)',
   'intro.fairTrialDay1Sub': 'Voice Pal, descansos en iPad familiar y tendencias HRV',

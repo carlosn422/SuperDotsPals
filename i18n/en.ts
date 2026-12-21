@@ -694,6 +694,7 @@ export const en = {
   'intro.hideExtraPlans': 'Hide extra plans',
   'intro.enableFreeTrialToggle': 'Enable 7-day free trial',
   'intro.enableFreeTrialSub': '$0 due today · Reminder before renewal',
+  'intro.enableFreeTrialOffSub': 'Billed today · Turn on for 7 days free',
   'intro.fairTrialTitle': 'How your 7-day free trial works',
   'intro.fairTrialDay1Title': 'Today — Unlock Everything ($0)',
   'intro.fairTrialDay1Sub': 'Voice Pal, Family iPad breaks, 30-day HRV trends',
