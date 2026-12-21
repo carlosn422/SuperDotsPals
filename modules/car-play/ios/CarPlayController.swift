@@ -418,7 +418,11 @@ final class CarPlayController: NSObject {
         setPhase(next)
         if voice == nil { presentVoice(next) } else { show(next) }
       } else if phase != next {
-        muted = next == "muted"
+        if next == "muted" {
+          muted = true
+        } else if next == "listening" || next == "processing" {
+          muted = false
+        }
         muteButton?.title = text(muted ? "unmute" : "mute")
         setPhase(next)
         show(next)
