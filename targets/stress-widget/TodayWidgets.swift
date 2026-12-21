@@ -253,7 +253,7 @@ struct DrinkWidgetView: View {
 // MARK: Today's status
 
 func palAsset(_ level: String) -> String {
-    switch level { case "Great": return "pal_calm"; case "Elevated": return "pal_anxious"; case "Overload": return "pal_angry"; default: return "pal_joy" }
+    switch level { case "Great": return "pal_calm"; case "Elevated": return "pal_anxious_v2"; case "Overload": return "pal_angry"; default: return "pal_joy" }
 }
 
 struct TodayStatusView: View {

@@ -61,7 +61,9 @@ struct ComplicationMood {
         let stressAt = d.map { Date(timeIntervalSince1970: $0.double(forKey: "stressUpdated")) }
         let mood = SharedMoodStore.display(manual: state?.mood ?? "Calm", setAt: state?.updatedAt ?? Date(timeIntervalSince1970: 0),
                                            stressScore: stress.score, stressAt: stressAt, now: date)
-        return ComplicationMood(name: CL(MoodLabel.display(mood.capitalized)), image: "mood_\(MoodArt.emotion(mood))")
+        let emotion = MoodArt.emotion(mood)
+        let image = emotion == "fear" ? "mood_fear_v2" : "mood_\(emotion)"
+        return ComplicationMood(name: CL(MoodLabel.display(mood.capitalized)), image: image)
     }
 }
 
