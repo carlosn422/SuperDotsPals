@@ -132,7 +132,7 @@ type MorePage = 'Settings';
 const TAB_META: Record<string, { label: StringKey; icon: string }> = {
   Today: { label: 'tab.today', icon: 'home' },
   Health: { label: 'tab.health', icon: 'heart' },
-  ScreenTime: { label: 'tab.screenTime', icon: 'timer' },
+  ScreenTime: { label: 'tab.screenTime', icon: 'stopwatch' },
   People: { label: 'tab.people', icon: 'people' },
   Pal: { label: 'tab.pal', icon: 'chatbubbles' },
 };
@@ -2118,8 +2118,6 @@ function AppContent({
                 </View>
                 <Text
                   numberOfLines={1}
-                  adjustsFontSizeToFit
-                  minimumFontScale={0.85}
                   style={[s.tabLabel, { color: tint }]}
                 >
                   {m.label}
@@ -3650,12 +3648,12 @@ const s = StyleSheet.create({
   slidingPill: { position: 'absolute', left: 4, top: 4, bottom: 4, borderRadius: 30 },
   tabIcon: { color: '#ABB6AD', fontSize: 25, fontWeight: '800' },
   tabLabel: {
-    fontSize: 11,
+    fontSize: 10.5,
     color: '#161616',
     fontWeight: '800',
     letterSpacing: -0.2,
     textAlign: 'center',
-    alignSelf: 'stretch',
+    marginHorizontal: -6,
   },
   tabSelected: { color: C.deep },
   settingsHero: {
