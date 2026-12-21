@@ -644,7 +644,11 @@ export default function Intro({
       // A returning member who already finished setup keeps their saved goals.
       const returning = !!p?.onboarding_completed_at;
       if (!returning) {
-        const goals = ['stress', 'water', 'social', 'sleep', 'move', 'mindful'];
+        const goals = [
+          ...(x.want.includes('stress') ? ['stress'] : []),
+          ...(x.want.includes('scroll') ? ['social'] : []),
+          ...(x.want.includes('kids') ? ['family'] : []),
+        ];
         const { error } = await supabase
           .from('profiles')
           .update({
