@@ -132,7 +132,7 @@ type MorePage = 'Settings';
 const TAB_META: Record<string, { label: StringKey; icon: string }> = {
   Today: { label: 'tab.today', icon: 'home' },
   Health: { label: 'tab.health', icon: 'heart' },
-  ScreenTime: { label: 'tab.screenTime', icon: 'stopwatch' },
+  ScreenTime: { label: 'tab.screenTime', icon: 'timer' },
   People: { label: 'tab.people', icon: 'people' },
   Pal: { label: 'tab.pal', icon: 'chatbubbles' },
 };

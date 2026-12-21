@@ -132,7 +132,7 @@ export const en = {
   'quick.water': 'Water',
   'quick.caffeine': 'Caffeine',
   'quick.breathe': 'Breathe',
-  'quick.screen': 'Screen Break',
+  'quick.screen': 'Screen Time',
   'quick.signal': 'Send Signal',
   'quick.reflection': 'Reflection',
   'quick.drinkA11y': '{label}, {amount} {unit} today, {goal} {unit} goal',

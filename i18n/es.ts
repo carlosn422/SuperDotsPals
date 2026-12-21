@@ -134,7 +134,7 @@ export const es: Strings = {
   'quick.water': 'Agua',
   'quick.caffeine': 'Cafeína',
   'quick.breathe': 'Respirar',
-  'quick.screen': 'Pausa de pantalla',
+  'quick.screen': 'Tiempo en pantalla',
   'quick.signal': 'Enviar señal',
   'quick.reflection': 'Reflexión',
   'quick.drinkA11y': '{label}, {amount} {unit} hoy, meta de {goal} {unit}',
