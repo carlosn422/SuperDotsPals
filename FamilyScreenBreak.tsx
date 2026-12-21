@@ -1870,29 +1870,60 @@ function StartTimerSheet({
       minutes: number;
     } | null>(null),
     [routineDays, setRoutineDays] = useState<string[]>(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']),
-    [savedRoutines, setSavedRoutines] = useState<SavedBreakRoutine[]>([]);
+    [savedRoutines, setSavedRoutines] = useState<SavedBreakRoutine[]>([]),
+    [routineStorageKey, setRoutineStorageKey] = useState<string | null>(null);
   useEffect(() => {
     if (!device) return;
+    let active = true;
     setPickedDeviceId(device.id);
     setChild(null);
     setError('');
     setRoutinePrompt(null);
     void AsyncStorage.getItem(LAST_MINUTES_KEY).then((v) => {
       const n = Number(v);
-      if (n >= 5 && n <= 180) {
+      if (active && n >= 5 && n <= 180) {
         const rounded = Math.round(n / 5) * 5;
         setMinutes(rounded);
         const match = BREAK_PRESETS.find((p) => p.minutes === rounded);
         setPreset(match ? match.id : null);
       }
     });
-    void AsyncStorage.getItem(ROUTINE_STORAGE_KEY)
-      .then((raw) => {
+    void supabase.auth
+      .getUser()
+      .then(async ({ data }) => {
+        const uid = data?.user?.id;
+        if (!active) return;
+        if (!uid) {
+          setRoutineStorageKey(null);
+          setSavedRoutines([]);
+          return;
+        }
+        const key = `${ROUTINE_STORAGE_KEY}.${uid}`;
+        setRoutineStorageKey(key);
+        const raw = await AsyncStorage.getItem(key);
+        if (!active) return;
         if (!raw) return setSavedRoutines([]);
         const parsed = JSON.parse(raw);
-        if (Array.isArray(parsed)) setSavedRoutines(parsed.slice(0, 8));
+        if (Array.isArray(parsed)) {
+          setSavedRoutines(
+            parsed.map((item: any, idx: number) => ({
+              ...item,
+              id:
+                typeof item?.id === 'string' && item.id
+                  ? item.id
+                  : typeof item?.savedAt === 'string' && item.savedAt
+                    ? `legacy-${item.savedAt}-${idx}`
+                    : `legacy-${idx}`,
+            }))
+          );
+        }
       })
-      .catch(() => {});
+      .catch(() => {
+        if (active) setSavedRoutines([]);
+      });
+    return () => {
+      active = false;
+    };
   }, [device?.id]);
   if (!device) return null;
   const phoneDevice: FamilyDevice = {
@@ -1937,10 +1968,13 @@ function StartTimerSheet({
     members.find((c) => c.id === id)?.name || tr('familyScreenBreak.someoneFallback');
   const activePresetObj = BREAK_PRESETS.find((p) => p.id === preset);
   const saveRoutine = async () => {
-    if (!routinePrompt) return;
+    if (!routinePrompt || !routineStorageKey) {
+      onClose();
+      return;
+    }
     try {
       const entry: SavedBreakRoutine = {
-        id: `${Date.now()}`,
+        id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         deviceId: routinePrompt.deviceId,
         deviceName: routinePrompt.deviceName,
         presetId: routinePrompt.presetId,
@@ -1949,19 +1983,20 @@ function StartTimerSheet({
         days: routineDays,
         savedAt: new Date().toISOString(),
       };
-      const existingRaw = await AsyncStorage.getItem(ROUTINE_STORAGE_KEY);
+      const existingRaw = await AsyncStorage.getItem(routineStorageKey);
       const existing: SavedBreakRoutine[] = existingRaw ? JSON.parse(existingRaw) : [];
-      const next = [entry, ...existing].slice(0, 8);
-      await AsyncStorage.setItem(ROUTINE_STORAGE_KEY, JSON.stringify(next));
+      const next = [entry, ...existing];
+      await AsyncStorage.setItem(routineStorageKey, JSON.stringify(next));
       setSavedRoutines(next);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch {}
     onClose();
   };
   const removeRoutine = (id: string) => {
+    if (!id || !routineStorageKey) return;
     const next = savedRoutines.filter((r) => r.id !== id);
     setSavedRoutines(next);
-    void AsyncStorage.setItem(ROUTINE_STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+    void AsyncStorage.setItem(routineStorageKey, JSON.stringify(next)).catch(() => {});
   };
   const applyRoutine = (r: SavedBreakRoutine) => {
     setMinutes(r.minutes);
