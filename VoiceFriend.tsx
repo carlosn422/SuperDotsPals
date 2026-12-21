@@ -239,7 +239,17 @@ function utf8(b: Uint8Array) {
 }
 const WS =
   'wss://generativelanguage.googleapis.com/ws/google.ai.generativelanguage.v1beta.GenerativeService.BidiGenerateContentConstrained?access_token=';
-type Phase = 'connecting' | 'listening' | 'speaking' | 'saving' | 'ended' | 'error';
+type Phase =
+  | 'idle'
+  | 'connecting'
+  | 'listening'
+  | 'processing'
+  | 'speaking'
+  | 'muted'
+  | 'reconnecting'
+  | 'saving'
+  | 'ended'
+  | 'error';
 type Saved = { id: string; summary: string };
 
 export async function loadVoiceGender(): Promise<VoiceGender> {
@@ -429,27 +439,102 @@ export default function VoiceFriend({
   useEffect(() => {
     if (!car || !visible) return;
     if (limit || paused) onCarState?.('error', t('carplay.noMinutes'));
-    else onCarState?.(phase, phase === 'error' ? error : undefined);
-  }, [car, visible, phase, error, limit, paused]);
+    else {
+      const effective: Phase =
+        muted && (phase === 'listening' || phase === 'processing') ? 'muted' : phase;
+      onCarState?.(effective, phase === 'error' ? error : undefined);
+    }
+  }, [car, visible, phase, muted, error, limit, paused]);
   const interruptRef = useRef<() => void>(() => {});
   const pulse = useRef(new Animated.Value(0)).current;
+  const audioLevel = useRef(new Animated.Value(0)).current;
+  const lastLevelAt = useRef(0);
+  const bumpLevel = (rms: number) => {
+    if (reduce || car) return;
+    const now = Date.now();
+    if (now - lastLevelAt.current < 85) return;
+    lastLevelAt.current = now;
+    const norm = Math.min(1, Math.max(0, (rms - 0.008) / 0.14));
+    Animated.timing(audioLevel, {
+      toValue: norm,
+      duration: 95,
+      easing: Easing.out(Easing.quad),
+      useNativeDriver: true,
+    }).start();
+  };
   useEffect(() => {
     if (reduce) {
       pulse.setValue(0);
+      audioLevel.setValue(0);
       return;
+    }
+    if (muted && (phase === 'listening' || phase === 'processing')) {
+      Animated.timing(audioLevel, {
+        toValue: 0,
+        duration: 180,
+        useNativeDriver: true,
+      }).start();
+      const settle = Animated.timing(pulse, {
+        toValue: 0,
+        duration: 220,
+        easing: Easing.out(Easing.ease),
+        useNativeDriver: true,
+      });
+      settle.start();
+      return () => settle.stop();
     }
     if (phase === 'speaking') {
       const a = Animated.loop(
         Animated.sequence([
           Animated.timing(pulse, {
             toValue: 1,
-            duration: 700,
+            duration: 620,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+          Animated.timing(pulse, {
+            toValue: 0.25,
+            duration: 620,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+        ])
+      );
+      a.start();
+      return () => a.stop();
+    }
+    if (phase === 'connecting' || phase === 'reconnecting') {
+      const a = Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulse, {
+            toValue: 0.55,
+            duration: 1100,
             easing: Easing.inOut(Easing.ease),
             useNativeDriver: true,
           }),
           Animated.timing(pulse, {
             toValue: 0,
-            duration: 700,
+            duration: 1100,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+        ])
+      );
+      a.start();
+      return () => a.stop();
+    }
+    if (phase === 'processing' || phase === 'saving') {
+      const a = Animated.loop(
+        Animated.sequence([
+          Animated.timing(pulse, {
+            toValue: 0.45,
+            duration: 850,
+            easing: Easing.inOut(Easing.ease),
+            useNativeDriver: true,
+          }),
+          Animated.timing(pulse, {
+            toValue: 0.1,
+            duration: 850,
             easing: Easing.inOut(Easing.ease),
             useNativeDriver: true,
           }),
@@ -487,7 +572,7 @@ export default function VoiceFriend({
     });
     settle.start();
     return () => settle.stop();
-  }, [phase, reduce]);
+  }, [phase, muted, reduce]);
 
   useEffect(() => {
     if (!visible) return;
@@ -732,6 +817,25 @@ export default function VoiceFriend({
             playEnd = Math.max(playEnd, ringCtx.currentTime + buf.duration);
           })
           .catch(() => {});
+        // Play a short, unobtrusive readiness tone when entering the listening state.
+        const playReadyCue = () => {
+          if (!ctx || !alive) return;
+          try {
+            const osc = ctx.createOscillator(),
+              gain = ctx.createGain();
+            const t0 = ctx.currentTime;
+            osc.type = 'sine';
+            osc.frequency.setValueAtTime(587.33, t0);
+            osc.frequency.exponentialRampToValueAtTime(880, t0 + 0.09);
+            gain.gain.setValueAtTime(0.001, t0);
+            gain.gain.linearRampToValueAtTime(0.055, t0 + 0.02);
+            gain.gain.exponentialRampToValueAtTime(0.0001, t0 + 0.14);
+            osc.connect(gain);
+            gain.connect(ctx.destination);
+            osc.start(t0);
+            osc.stop(t0 + 0.15);
+          } catch {}
+        };
         const queue = ctx.createBufferQueueSource(),
           voice = ctx.createGain();
         voice.gain.value = VOICE_GAIN;
@@ -771,35 +875,48 @@ export default function VoiceFriend({
             if (!alive) return;
             let lastLoud = 0,
               streaming = false,
+              bargeInFrames = 0,
               preroll: Float32Array[] = [];
             const mic = new AudioRecorder({ iosVoiceProcessing: car });
             recorder = mic;
             mic.onAudioReady(
               { sampleRate: 16000, bufferLength: 1600, channelCount: 1 },
               ({ buffer, numFrames }) => {
-                // The mic stays closed while the pal talks (plus a short tail) so it never hears itself; that is why
-                // voice processing is off on the iPhone: it moves the call to iOS call volume, out of step with previews and the ring.
-                // In CarPlay it is on, for echo and road-noise cancellation.
-                if (
-                  mutedRef.current ||
-                  hangup ||
-                  ws?.readyState !== 1 ||
-                  !ctx ||
-                  ctx.currentTime < playEnd + 0.35
-                )
-                  return;
-                // Silence is billed like speech: after 2s of quiet, stop streaming and keep a short pre-roll so the next word isn't clipped.
+                if (mutedRef.current || hangup || ws?.readyState !== 1 || !ctx) return;
                 const pcm = buffer.getChannelData(0).subarray(0, numFrames);
                 let e = 0;
                 for (let i = 0; i < pcm.length; i += 4) e += pcm[i] * pcm[i];
-                if (Math.sqrt(e / Math.max(1, pcm.length / 4)) > 0.012) lastLoud = Date.now();
-                if (Date.now() - lastLoud > 2000) {
+                const rms = Math.sqrt(e / Math.max(1, pcm.length / 4));
+                const palTalking = ctx.currentTime < playEnd + 0.35;
+                if (palTalking) {
+                  // In CarPlay hardware echo cancellation (iosVoiceProcessing) is active, so sustained
+                  // high-energy speech reliably indicates user barge-in (<300ms interruption response).
+                  if (car && rms > 0.048) {
+                    bargeInFrames++;
+                    preroll.push(pcm.slice());
+                    if (preroll.length > 4) preroll.shift();
+                    if (bargeInFrames >= 2) {
+                      bargeInFrames = 0;
+                      interruptRef.current();
+                      lastLoud = Date.now();
+                    }
+                  } else {
+                    bargeInFrames = 0;
+                  }
+                  return;
+                }
+                bargeInFrames = 0;
+                bumpLevel(rms);
+                // VAD: 400ms speech-prefix pre-buffer (4 x 100ms chunks) and 850ms end-of-speech silence.
+                if (rms > 0.012) lastLoud = Date.now();
+                if (Date.now() - lastLoud > 850) {
                   if (streaming) {
                     streaming = false;
                     ws.send(JSON.stringify({ realtimeInput: { audioStreamEnd: true } }));
+                    if (alive) setPhase((p) => (p === 'listening' ? 'processing' : p));
                   }
                   preroll.push(pcm.slice());
-                  if (preroll.length > 3) preroll.shift();
+                  if (preroll.length > 4) preroll.shift();
                   return;
                 }
                 const send = (f: Float32Array) =>
@@ -824,6 +941,7 @@ export default function VoiceFriend({
                 mic.clearOnAudioReady();
               } catch {}
               void mic.stop().catch(() => {});
+              return;
             }
             const hello = JSON.stringify({
               realtimeInput: {
@@ -834,13 +952,24 @@ export default function VoiceFriend({
                     : '(The call just started. Greet me warmly in one short sentence and ask how my day was.)',
               },
             });
+            const ringWait = Math.max(0, ringEnd - Date.now());
             setTimeout(
               () => {
                 if (alive && ws?.readyState === 1) ws.send(hello);
               },
-              Math.max(0, ringEnd - Date.now() - 600)
+              Math.max(0, ringWait - 600)
             );
-            setPhase('listening');
+            // Never display Listening while the ring audio is still blocking the mic.
+            setTimeout(() => {
+              if (!alive) return;
+              setPhase((p) => {
+                if (p === 'connecting') {
+                  playReadyCue();
+                  return 'listening';
+                }
+                return p;
+              });
+            }, ringWait + 80);
             const total = (data.maxMinutes || 5) * 60000,
               quiet = () =>
                 !!ctx && Date.now() - lastChunk > 900 && ctx.currentTime > playEnd + 0.3;
@@ -939,6 +1068,10 @@ export default function VoiceFriend({
                     if (id !== turn || !ctx) return;
                     const b = await ctx.decodePCMInBase64(chunk, 24000, 1);
                     if (id === turn && ctx) {
+                      const ch = b.getChannelData(0);
+                      let sum = 0;
+                      for (let k = 0; k < ch.length; k += 8) sum += ch[k] * ch[k];
+                      bumpLevel(Math.sqrt(sum / Math.max(1, ch.length / 8)));
                       queue.enqueueBuffer(b);
                       playEnd = Math.max(playEnd, ctx.currentTime) + b.duration;
                       playEndAt = Math.max(playEndAt, Date.now()) + b.duration * 1000;
@@ -956,10 +1089,13 @@ export default function VoiceFriend({
               note('p', sc.outputTranscription.text);
               setCaption((c) => (c + sc.outputTranscription.text).slice(-220));
             }
-            if (sc.turnComplete)
+            if (sc.turnComplete) {
+              const waitMs = Math.max(200, playEndAt - Date.now() + 250);
               setTimeout(() => {
-                if (alive) setPhase((p) => (p === 'speaking' ? 'listening' : p));
-              }, 400);
+                if (alive && id === turn)
+                  setPhase((p) => (p === 'speaking' ? 'listening' : p));
+              }, waitMs);
+            }
           }
           if (m.toolCall) {
             const responses = await Promise.all(
@@ -1144,17 +1280,21 @@ export default function VoiceFriend({
   const status =
     phase === 'connecting'
       ? t('voice.calling')
-      : phase === 'speaking'
-        ? t('voice.speaking')
-        : phase === 'saving'
-          ? t('voice.saving')
-          : phase === 'listening'
-            ? muted
-              ? t('voice.muted')
-              : t('voice.listening')
-            : phase === 'ended'
-              ? t('voice.ended')
-              : '';
+      : phase === 'reconnecting'
+        ? t('voice.reconnecting')
+        : phase === 'processing'
+          ? t('voice.processing')
+          : phase === 'speaking'
+            ? t('voice.speaking')
+            : phase === 'saving'
+              ? t('voice.saving')
+              : phase === 'muted' || (phase === 'listening' && muted)
+                ? t('voice.muted')
+                : phase === 'listening'
+                  ? t('voice.listening')
+                  : phase === 'ended'
+                    ? t('voice.ended')
+                    : '';
   const compact = paused || left != null;
   const packPicker = (rich = false) => {
     const p = MINUTE_PACKS.find((x) => x.id === pack)!;
@@ -1230,7 +1370,10 @@ export default function VoiceFriend({
       </>
     );
   };
-  const scale = pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.12] });
+  const scale = Animated.add(
+    pulse.interpolate({ inputRange: [0, 1], outputRange: [1, 1.09] }),
+    audioLevel.interpolate({ inputRange: [0, 1], outputRange: [0, 0.06] })
+  );
   if (car) return null;
   return (
     <Modal
@@ -1339,7 +1482,13 @@ export default function VoiceFriend({
             <Animated.View style={[st.ring, compact && st.ringSmall, { transform: [{ scale }] }]} />
             <ConnectingWave
               active={
-                !paused && (phase === 'connecting' || phase === 'speaking' || phase === 'saving')
+                !paused &&
+                !muted &&
+                (phase === 'connecting' ||
+                  phase === 'processing' ||
+                  phase === 'reconnecting' ||
+                  phase === 'speaking' ||
+                  phase === 'saving')
               }
             />
           </TouchableOpacity>

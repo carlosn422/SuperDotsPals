@@ -31,6 +31,8 @@ export const en = {
   'voice.dropped': 'The call dropped. Check your connection and try again.',
   'voice.calling': 'Calling your pal…',
   'voice.speaking': 'Speaking',
+  'voice.processing': 'Thinking…',
+  'voice.reconnecting': 'Reconnecting…',
   'voice.saving': 'Saving to your diary…',
   'voice.muted': 'Muted',
   'voice.listening': 'Listening',

@@ -12,7 +12,9 @@ final class CarPlayController: NSObject {
   /// Read from the JS thread.
   nonisolated(unsafe) static var isConnected = false
 
-  private static let callStates = ["connecting", "listening", "speaking", "saving", "ended"]
+  private static let callStates = [
+    "connecting", "listening", "processing", "speaking", "muted", "reconnecting", "saving", "ended",
+  ]
 
   private var interface: CPInterfaceController?
   private var host: UIView?
@@ -185,17 +187,22 @@ final class CarPlayController: NSObject {
       completion: { _, _ in })
   }
 
-  /// Like ChatGPT in the car: the status on top, a big orb with moving lines, End and Mute in the corners.
+  /// Like ChatGPT in the car: the status on top, a full-size animated orb, End and Mute in the corners.
   private func voiceTemplate() -> CPVoiceControlTemplate {
     let states = Self.callStates.map { id -> CPVoiceControlState in
       let image: UIImage? =
         switch id {
-        case "speaking": Self.orbTalking
+        case "connecting": Self.orbConnecting
         case "listening": Self.orbListening
+        case "processing", "saving": Self.orbProcessing
+        case "speaking": Self.orbTalking
+        case "muted": Self.orbMuted
+        case "reconnecting": Self.orbReconnecting
         case "ended": nil
         default: Self.orbStill
         }
-      return CPVoiceControlState(identifier: id, titleVariants: [text(id)], image: image, repeats: true)
+      let repeats = id != "muted" && id != "ended"
+      return CPVoiceControlState(identifier: id, titleVariants: [text(id)], image: image, repeats: repeats)
     }
     let template = CPVoiceControlTemplate(voiceControlStates: states)
     if #available(iOS 26.4, *) {
@@ -237,19 +244,31 @@ final class CarPlayController: NSObject {
   private static let waveHeights: [CGFloat] = [0.45, 0.7, 1, 0.8, 0.55, 0.9, 0.6]
   private static let waveColor = UIColor(red: 0x3A / 255, green: 0xA9 / 255, blue: 0xA1 / 255, alpha: 1)
 
-  /// White sound bars on a teal orb (the app icon's gradient), for Talk and the call screen.
-  /// 150 points is the largest image CarPlay shows on the call screen.
-  private static func orbFrame(_ scales: [CGFloat]) -> UIImage {
+  /// White sound bars on a high-contrast teal orb rendered at explicit @3x (450x450 px for 150x150 pt).
+  /// CarPlay template restriction: Apple's CPVoiceControlState clamps voice indicator artwork to a
+  /// maximum of 150x150 pt across all vehicle displays (including large portrait screens such as the
+  /// RAM 1500 Limited). We fill the entire 150pt bounds with zero wasted transparent padding and draw
+  /// the luminous ring stroke inside the bounds so nothing clips in daylight or nighttime modes.
+  private static func orbFrame(
+    _ scales: [CGFloat],
+    ringAlpha: CGFloat = 0.55,
+    ringWidth: CGFloat = 3.5,
+    topColor: UIColor = UIColor(red: 0x5C / 255, green: 0xBA / 255, blue: 0xA3 / 255, alpha: 1),
+    bottomColor: UIColor = UIColor(red: 0x20 / 255, green: 0x58 / 255, blue: 0x78 / 255, alpha: 1),
+    muted: Bool = false
+  ) -> UIImage {
     let side: CGFloat = 150
     let size = CGSize(width: side, height: side)
-    return UIGraphicsImageRenderer(size: size).image { ctx in
-      let path = UIBezierPath(ovalIn: CGRect(origin: .zero, size: size))
+    let format = UIGraphicsImageRendererFormat()
+    format.scale = 3.0
+    format.opaque = false
+    return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
+      let inset = ringWidth / 2 + 1
+      let orbRect = CGRect(x: inset, y: inset, width: side - inset * 2, height: side - inset * 2)
+      let path = UIBezierPath(ovalIn: orbRect)
       ctx.cgContext.saveGState()
       path.addClip()
-      let colors = [
-        UIColor(red: 0x5C / 255, green: 0xBA / 255, blue: 0xA3 / 255, alpha: 1).cgColor,
-        UIColor(red: 0x27 / 255, green: 0x62 / 255, blue: 0x7F / 255, alpha: 1).cgColor,
-      ]
+      let colors = [topColor.cgColor, bottomColor.cgColor]
       if let gradient = CGGradient(
         colorsSpace: CGColorSpaceCreateDeviceRGB(), colors: colors as CFArray, locations: [0, 1])
       {
@@ -257,20 +276,71 @@ final class CarPlayController: NSObject {
           gradient, start: .zero, end: CGPoint(x: side, y: side), options: [])
       }
       ctx.cgContext.restoreGState()
-      let barWidth: CGFloat = 9, gap: CGFloat = 6, maxHeight: CGFloat = 72
+      // High-contrast luminous outer ring kept strictly inside the 150pt bounds.
+      UIColor.white.withAlphaComponent(ringAlpha).setStroke()
+      path.lineWidth = ringWidth
+      path.stroke()
+      if muted {
+        let config = UIImage.SymbolConfiguration(pointSize: 48, weight: .bold)
+        if let glyph = UIImage(systemName: "mic.slash.fill", withConfiguration: config)?
+          .withTintColor(.white, renderingMode: .alwaysOriginal)
+        {
+          glyph.draw(
+            at: CGPoint(
+              x: (side - glyph.size.width) / 2, y: (side - glyph.size.height) / 2))
+        }
+        return
+      }
+      let barWidth: CGFloat = 9.5, gap: CGFloat = 6, maxHeight: CGFloat = 76
       let total = CGFloat(waveHeights.count) * barWidth + CGFloat(waveHeights.count - 1) * gap
       for (i, h) in waveHeights.enumerated() {
         let height = maxHeight * h * scales[i]
         let rect = CGRect(
           x: (side - total) / 2 + CGFloat(i) * (barWidth + gap), y: (side - height) / 2,
           width: barWidth, height: height)
-        UIColor.white.withAlphaComponent(0.75 + 0.25 * h).setFill()
+        UIColor.white.withAlphaComponent(0.82 + 0.18 * h).setFill()
         UIBezierPath(roundedRect: rect, cornerRadius: barWidth / 2).fill()
       }
     }
   }
 
   private static let orbStill = orbFrame(waveHeights.map { _ in 1 })
+
+  /// Slow, continuous breathing pulse while connecting so the ring never appears frozen or cut off.
+  private static let orbConnecting: UIImage = {
+    let count = 24
+    let frames = (0..<count).map { f -> UIImage in
+      let phase = CGFloat(0.5 * (1 - cos(2 * Double.pi * Double(f) / Double(count))))
+      let s = 0.55 + 0.25 * phase
+      return orbFrame(waveHeights.map { _ in s }, ringAlpha: 0.35 + 0.5 * phase, ringWidth: 3.5 + 1.5 * phase)
+    }
+    return UIImage.animatedImage(with: frames, duration: 2.0) ?? orbStill
+  }()
+
+  /// Clearly visible active listening pulse with responsive outer ring.
+  private static let orbListening: UIImage = {
+    let count = 24
+    let frames = (0..<count).map { f -> UIImage in
+      let phase = CGFloat(0.5 * (1 - cos(2 * Double.pi * Double(f) / Double(count))))
+      let s = 0.78 + 0.22 * phase
+      return orbFrame(waveHeights.map { _ in s }, ringAlpha: 0.5 + 0.45 * phase, ringWidth: 4.0 + 1.5 * phase)
+    }
+    return UIImage.animatedImage(with: frames, duration: 1.6) ?? orbStill
+  }()
+
+  /// Subtle continuous traveling wave while processing a response or saving.
+  private static let orbProcessing: UIImage = {
+    let count = 24
+    let frames = (0..<count).map { f -> UIImage in
+      let base = 2 * Double.pi * Double(f) / Double(count)
+      let scales = waveHeights.indices.map { i -> CGFloat in
+        let wave = 0.5 * (1 - cos(base - Double(i) * 0.65))
+        return 0.45 + 0.45 * CGFloat(wave)
+      }
+      return orbFrame(scales, ringAlpha: 0.65, ringWidth: 3.5)
+    }
+    return UIImage.animatedImage(with: frames, duration: 1.8) ?? orbStill
+  }()
 
   /// Each bar rises and falls over 840 ms, 110 ms after the one before; the loop is 1.5 s.
   private static let waveScales: [[CGFloat]] = (0..<30).map { f in
@@ -283,17 +353,34 @@ final class CarPlayController: NSObject {
     }
   }
   private static let orbTalking: UIImage = {
-    let frames = waveScales.map { orbFrame($0) }
+    let frames = waveScales.map { orbFrame($0, ringAlpha: 0.85, ringWidth: 4.5) }
     return UIImage.animatedImage(with: frames, duration: 1.5) ?? orbStill
   }()
-  /// A slow, gentle pulse while the pal listens.
-  private static let orbListening: UIImage = {
-    let count = 24
+
+  /// Static, clearly identifiable muted indicator.
+  private static let orbMuted: UIImage = orbFrame(
+    waveHeights.map { _ in 0.4 },
+    ringAlpha: 0.4,
+    ringWidth: 3.5,
+    topColor: UIColor(red: 0x62 / 255, green: 0x74 / 255, blue: 0x82 / 255, alpha: 1),
+    bottomColor: UIColor(red: 0x3A / 255, green: 0x48 / 255, blue: 0x54 / 255, alpha: 1),
+    muted: true
+  )
+
+  /// Persistent connection feedback while reconnecting over cellular/Bluetooth.
+  private static let orbReconnecting: UIImage = {
+    let count = 20
     let frames = (0..<count).map { f -> UIImage in
-      let s = 0.85 + 0.15 * CGFloat(0.5 * (1 - cos(2 * Double.pi * Double(f) / Double(count))))
-      return orbFrame(waveHeights.map { _ in s })
+      let phase = CGFloat(0.5 * (1 - cos(2 * Double.pi * Double(f) / Double(count))))
+      return orbFrame(
+        waveHeights.map { _ in 0.4 + 0.3 * phase },
+        ringAlpha: 0.35 + 0.55 * phase,
+        ringWidth: 4.0,
+        topColor: UIColor(red: 0xE6 / 255, green: 0xA2 / 255, blue: 0x45 / 255, alpha: 1),
+        bottomColor: UIColor(red: 0x8F / 255, green: 0x5B / 255, blue: 0x20 / 255, alpha: 1)
+      )
     }
-    return UIImage.animatedImage(with: frames, duration: 2.4) ?? orbStill
+    return UIImage.animatedImage(with: frames, duration: 1.4) ?? orbStill
   }()
 
   /// Drawn as a bitmap so CarPlay keeps the red instead of tinting a symbol.
@@ -317,18 +404,20 @@ final class CarPlayController: NSObject {
   func update(phase next: String, message: String?) {
     guard let interface else { return }
     switch next {
-    case "connecting", "listening", "speaking", "saving":
+    case "connecting", "listening", "processing", "speaking", "muted", "reconnecting", "saving":
       if phase == nil {
         guard !awaitingStart else { return }
         closing?.cancel()
-        muted = false
+        muted = next == "muted"
         if voice == nil, interface.templates.count > 1 {
           // Close Voice or Language if open, so settings can't change during the call.
           interface.popToRootTemplate(animated: false) { _, _ in }
         }
         setPhase(next)
         if voice == nil { presentVoice(next) } else { show(next) }
-      } else {
+      } else if phase != next {
+        muted = next == "muted"
+        muteButton?.title = text(muted ? "unmute" : "mute")
         setPhase(next)
         show(next)
       }
@@ -364,8 +453,10 @@ final class CarPlayController: NSObject {
     guard #available(iOS 26.4, *), voice == nil, let interface else { return }
     let template = voiceTemplate()
     voice = template
-    interface.presentTemplate(template, animated: true) { _, _ in
-      template.activateVoiceControlState(withIdentifier: state)
+    interface.presentTemplate(template, animated: true) { [weak self] _, _ in
+      guard let self, self.voice === template else { return }
+      // Activate the latest authoritative phase so fast transitions never revert to an earlier state.
+      template.activateVoiceControlState(withIdentifier: self.phase ?? state)
     }
   }
 

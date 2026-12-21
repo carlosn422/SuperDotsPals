@@ -33,6 +33,8 @@ export const es: Strings = {
   'voice.dropped': 'Se cortó la llamada. Revisa tu conexión e inténtalo de nuevo.',
   'voice.calling': 'Llamando a tu pal…',
   'voice.speaking': 'Hablando',
+  'voice.processing': 'Pensando…',
+  'voice.reconnecting': 'Reconectando…',
   'voice.saving': 'Guardando en tu diario…',
   'voice.muted': 'Silenciado',
   'voice.listening': 'Escuchando',
