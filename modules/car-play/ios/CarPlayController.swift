@@ -189,15 +189,16 @@ final class CarPlayController: NSObject {
 
   /// Like ChatGPT in the car: the status on top, a full-size animated orb, End and Mute in the corners.
   private func voiceTemplate() -> CPVoiceControlTemplate {
+    let processingOrb = Self.makeOrbProcessing()
     let states = Self.callStates.map { id -> CPVoiceControlState in
       let image: UIImage? =
         switch id {
-        case "connecting": Self.orbConnecting
-        case "listening": Self.orbListening
-        case "processing", "saving": Self.orbProcessing
-        case "speaking": Self.orbTalking
+        case "connecting": Self.makeOrbConnecting()
+        case "listening": Self.makeOrbListening()
+        case "processing", "saving": processingOrb
+        case "speaking": Self.makeOrbTalking()
         case "muted": Self.orbMuted
-        case "reconnecting": Self.orbReconnecting
+        case "reconnecting": Self.makeOrbReconnecting()
         case "ended": nil
         default: Self.orbStill
         }
@@ -244,11 +245,12 @@ final class CarPlayController: NSObject {
   private static let waveHeights: [CGFloat] = [0.45, 0.7, 1, 0.8, 0.55, 0.9, 0.6]
   private static let waveColor = UIColor(red: 0x3A / 255, green: 0xA9 / 255, blue: 0xA1 / 255, alpha: 1)
 
-  /// White sound bars on a high-contrast teal orb rendered at explicit @3x (450x450 px for 150x150 pt).
+  /// White sound bars on a high-contrast teal orb rendered at @2x (300x300 px for 150x150 pt).
   /// CarPlay template restriction: Apple's CPVoiceControlState clamps voice indicator artwork to a
   /// maximum of 150x150 pt across all vehicle displays (including large portrait screens such as the
   /// RAM 1500 Limited). We fill the entire 150pt bounds with zero wasted transparent padding and draw
   /// the luminous ring stroke inside the bounds so nothing clips in daylight or nighttime modes.
+  /// Animated sequences are built per call rather than held in static storage so frames are freed on hang-up.
   private static func orbFrame(
     _ scales: [CGFloat],
     ringAlpha: CGFloat = 0.55,
@@ -260,7 +262,7 @@ final class CarPlayController: NSObject {
     let side: CGFloat = 150
     let size = CGSize(width: side, height: side)
     let format = UIGraphicsImageRendererFormat()
-    format.scale = 3.0
+    format.scale = 2.0
     format.opaque = false
     return UIGraphicsImageRenderer(size: size, format: format).image { ctx in
       let inset = ringWidth / 2 + 1
@@ -307,30 +309,30 @@ final class CarPlayController: NSObject {
   private static let orbStill = orbFrame(waveHeights.map { _ in 1 })
 
   /// Slow, continuous breathing pulse while connecting so the ring never appears frozen or cut off.
-  private static let orbConnecting: UIImage = {
-    let count = 24
+  private static func makeOrbConnecting() -> UIImage {
+    let count = 12
     let frames = (0..<count).map { f -> UIImage in
       let phase = CGFloat(0.5 * (1 - cos(2 * Double.pi * Double(f) / Double(count))))
       let s = 0.55 + 0.25 * phase
       return orbFrame(waveHeights.map { _ in s }, ringAlpha: 0.35 + 0.5 * phase, ringWidth: 3.5 + 1.5 * phase)
     }
     return UIImage.animatedImage(with: frames, duration: 2.0) ?? orbStill
-  }()
+  }
 
   /// Clearly visible active listening pulse with responsive outer ring.
-  private static let orbListening: UIImage = {
-    let count = 24
+  private static func makeOrbListening() -> UIImage {
+    let count = 12
     let frames = (0..<count).map { f -> UIImage in
       let phase = CGFloat(0.5 * (1 - cos(2 * Double.pi * Double(f) / Double(count))))
       let s = 0.78 + 0.22 * phase
       return orbFrame(waveHeights.map { _ in s }, ringAlpha: 0.5 + 0.45 * phase, ringWidth: 4.0 + 1.5 * phase)
     }
     return UIImage.animatedImage(with: frames, duration: 1.6) ?? orbStill
-  }()
+  }
 
   /// Subtle continuous traveling wave while processing a response or saving.
-  private static let orbProcessing: UIImage = {
-    let count = 24
+  private static func makeOrbProcessing() -> UIImage {
+    let count = 12
     let frames = (0..<count).map { f -> UIImage in
       let base = 2 * Double.pi * Double(f) / Double(count)
       let scales = waveHeights.indices.map { i -> CGFloat in
@@ -340,11 +342,11 @@ final class CarPlayController: NSObject {
       return orbFrame(scales, ringAlpha: 0.65, ringWidth: 3.5)
     }
     return UIImage.animatedImage(with: frames, duration: 1.8) ?? orbStill
-  }()
+  }
 
   /// Each bar rises and falls over 840 ms, 110 ms after the one before; the loop is 1.5 s.
-  private static let waveScales: [[CGFloat]] = (0..<30).map { f in
-    let t = Double(f) * 1500 / 30
+  private static let waveScales: [[CGFloat]] = (0..<18).map { f in
+    let t = Double(f) * 1500 / 18
     return waveHeights.indices.map { i -> CGFloat in
       let local = t - Double(i) * 110
       guard local >= 0, local < 840 else { return 0.3 }
@@ -352,10 +354,10 @@ final class CarPlayController: NSObject {
       return 0.3 + 0.7 * CGFloat(0.5 * (1 - cos(Double.pi * x)))
     }
   }
-  private static let orbTalking: UIImage = {
+  private static func makeOrbTalking() -> UIImage {
     let frames = waveScales.map { orbFrame($0, ringAlpha: 0.85, ringWidth: 4.5) }
     return UIImage.animatedImage(with: frames, duration: 1.5) ?? orbStill
-  }()
+  }
 
   /// Static, clearly identifiable muted indicator.
   private static let orbMuted: UIImage = orbFrame(
@@ -368,8 +370,8 @@ final class CarPlayController: NSObject {
   )
 
   /// Persistent connection feedback while reconnecting over cellular/Bluetooth.
-  private static let orbReconnecting: UIImage = {
-    let count = 20
+  private static func makeOrbReconnecting() -> UIImage {
+    let count = 12
     let frames = (0..<count).map { f -> UIImage in
       let phase = CGFloat(0.5 * (1 - cos(2 * Double.pi * Double(f) / Double(count))))
       return orbFrame(
@@ -381,7 +383,7 @@ final class CarPlayController: NSObject {
       )
     }
     return UIImage.animatedImage(with: frames, duration: 1.4) ?? orbStill
-  }()
+  }
 
   /// Drawn as a bitmap so CarPlay keeps the red instead of tinting a symbol.
   private static let hangUpIcon: UIImage = {
