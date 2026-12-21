@@ -463,12 +463,13 @@ function LimitHero({
           : tr('socialHrv.categoryAllAppsOther', { count: groupCount })
         : `${apps.length} ${apps.length === 1 ? 'app' : 'apps'}`;
   return (
-    <View
-      style={{ gap: 12 }}
-      accessible
-      accessibilityLabel={`${tr('socialHrv.dailySummary')}, ${formatMins(used)} used. ${enabled ? tr('socialHrv.trackingOn') : tr('socialHrv.trackingPaused')}. Daily limit ${limit ? formatMins(limit) : tr('socialHrv.noLimit')}. ${selectionSummary}.`}
-    >
-      <View style={[st.row, { justifyContent: 'space-between', flexWrap: 'wrap' }]}>
+    <View style={{ gap: 12 }}>
+      <View
+        style={{ gap: 12 }}
+        accessible
+        accessibilityLabel={`${tr('socialHrv.dailySummary')}, ${formatMins(used)} used. ${enabled ? tr('socialHrv.trackingOn') : tr('socialHrv.trackingPaused')}. Daily limit ${limit ? formatMins(limit) : tr('socialHrv.noLimit')}. ${selectionSummary}.`}
+      >
+        <View style={[st.row, { justifyContent: 'space-between', flexWrap: 'wrap' }]}>
         <Text style={st.heading}>{tr('socialHrv.dailySummary')}</Text>
         <View
           style={{
@@ -536,6 +537,7 @@ function LimitHero({
             {limit ? Math.round(p * 100) + '%' : tr('socialHrv.noLimit')}
           </Text>
         </View>
+      </View>
       </View>
       <View
         style={{
