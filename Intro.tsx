@@ -1880,7 +1880,7 @@ export function Plans({
   const trialOn = !!trial;
   const toggleTrial = (on: boolean) => {
     void Haptics.selectionAsync().catch(() => {});
-    if (on && plans.includes('annual')) setPlan('annual');
+    if (on && plans.includes('annual') && trialOf('annual')) setPlan('annual');
     else if (!on && plans.includes('monthly')) setPlan('monthly');
   };
   async function buy() {
@@ -2068,7 +2068,7 @@ export function Plans({
               )
             ) : null}
 
-            {plans.includes('annual') && plans.includes('monthly') ? (
+            {plans.includes('annual') && plans.includes('monthly') && !!trialOf('annual') ? (
               <View style={s.trialToggleCard}>
                 <View style={{ flex: 1, gap: 2 }}>
                   <Text style={s.trialToggleTitle}>{tr('intro.enableFreeTrialToggle')}</Text>
