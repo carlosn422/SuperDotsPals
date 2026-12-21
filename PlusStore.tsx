@@ -11,6 +11,7 @@ import { publishWidgetPlus } from './WidgetBridge';
 import { Alert, Platform } from 'react-native';
 import Purchases, { CustomerInfo, PurchasesPackage } from 'react-native-purchases';
 import { supabase } from './supabase';
+import { FEATURE_FLAGS } from './FeatureFlags';
 import { t as tr } from './i18n';
 
 const RC_KEY = Platform.OS === 'ios' ? process.env.EXPO_PUBLIC_REVENUECAT_IOS_KEY || '' : '';
@@ -129,7 +130,9 @@ export const PLAN_FEATURES = (): {
   { label: tr('plusStore.tableTalkTime'), free: false, plus: tr('plusStore.table15MinMonth') },
   { label: tr('plusStore.tableCheckInsBasicHistory'), free: true, plus: true },
   { label: tr('plusStore.tableWatchAppComplications'), free: true, plus: true },
-  { label: tr('plusStore.tableFamilyWatches'), free: '1', plus: tr('plusStore.tableUpTo4') },
+  ...(FEATURE_FLAGS.childMoodProfiles
+    ? [{ label: tr('plusStore.tableFamilyWatches'), free: '1', plus: tr('plusStore.tableUpTo4') }]
+    : []),
   {
     label: tr('plusStore.tableScreenTimeStress'),
     free: tr('plusStore.table7DaysFree'),

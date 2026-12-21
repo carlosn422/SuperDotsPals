@@ -23,6 +23,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { supabase } from './supabase';
+import { FEATURE_FLAGS } from './FeatureFlags';
 import { APP_THEME as T, CARD_EDGE } from './MoodMascot';
 import { useReduceMotion } from './CircleComponents';
 import { usePlus } from './PlusStore';
@@ -2614,13 +2615,13 @@ function ChildScreen({
           onRemoved();
         }}
       />
-      {inline && child.profile_user_id ? (
+      {FEATURE_FLAGS.childMoodProfiles && inline && child.profile_user_id ? (
         <KidMoodCard
           profileId={child.profile_user_id}
           name={shortProfileName(child.name)}
           onSignal={onSignal ? () => onSignal(child.profile_user_id!) : undefined}
           onChat={onChat ? () => onChat(child.profile_user_id!) : undefined}
-          onLocation={() => setLocOpen(true)}
+          onLocation={FEATURE_FLAGS.childLocationTracking ? () => setLocOpen(true) : undefined}
         />
       ) : null}
       <View ref={breakRef} collapsable={false} />
@@ -3168,12 +3169,16 @@ function ChildScreen({
                           ],
                         ]
                       : []),
-                    [
-                      'watch',
-                      '#8A63D2',
-                      tr('familyScreenBreak.appleWatch'),
-                      () => setWatchOpen(true),
-                    ],
+                    ...(FEATURE_FLAGS.childMoodProfiles
+                      ? [
+                          [
+                            'watch',
+                            '#8A63D2',
+                            tr('familyScreenBreak.appleWatch'),
+                            () => setWatchOpen(true),
+                          ],
+                        ]
+                      : []),
                     [
                       'create',
                       '#2E9A6B',
@@ -3232,7 +3237,7 @@ function ChildScreen({
           </ScrollView>
         </Modal>
       ) : null}
-      {inline && child.profile_user_id ? (
+      {FEATURE_FLAGS.childLocationTracking && inline && child.profile_user_id ? (
         <Modal
           visible={locOpen}
           animationType="slide"
@@ -3263,7 +3268,7 @@ function ChildScreen({
           </ScrollView>
         </Modal>
       ) : null}
-      {inline ? (
+      {FEATURE_FLAGS.childMoodProfiles && inline ? (
         <Modal
           visible={watchOpen}
           animationType="slide"
@@ -3299,12 +3304,14 @@ function ChildScreen({
             </Text>
             <Ionicons name="chevron-forward" size={18} color={T.muted} />
           </TouchableOpacity>
-          <MemberWatch
-            child={child}
-            children={children}
-            onChanged={onChanged}
-            onRemoved={onRemoved}
-          />
+          {FEATURE_FLAGS.childMoodProfiles ? (
+            <MemberWatch
+              child={child}
+              children={children}
+              onChanged={onChanged}
+              onRemoved={onRemoved}
+            />
+          ) : null}
         </>
       )}
       {inline ? (

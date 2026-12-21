@@ -22,7 +22,6 @@
           "UIInterfaceOrientationLandscapeRight"
         ],
         "NSHealthUpdateUsageDescription": "MoodPals reads your health data for wellness insights and does not write to Apple Health.",
-        "NSLocationWhenInUseUsageDescription": "MoodPals shows your family watch's last location on a map. The iPhone app does not use your own location.",
         "CFBundleLocalizations": [
           "en",
           "es"

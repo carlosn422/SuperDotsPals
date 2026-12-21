@@ -93,7 +93,16 @@ import { t as tr, t, locale, useLang, getLangSetting, LANGUAGES, type StringKey 
 import Svg, { Rect, Defs, LinearGradient, Stop } from 'react-native-svg';
 
 type Tab =
-  'Today' | 'Circle' | 'Watches' | 'Actions' | 'Trends' | 'Health' | 'Settings' | 'People' | 'Pal';
+  | 'Today'
+  | 'Circle'
+  | 'Watches'
+  | 'Actions'
+  | 'ScreenTime'
+  | 'Trends'
+  | 'Health'
+  | 'Settings'
+  | 'People'
+  | 'Pal';
 type Period = 'Day' | 'Week' | 'Month' | 'Year';
 const C = {
   ink: APP_THEME.ink,
@@ -115,7 +124,7 @@ const HEALTH_MOOD_KEY = 'mood.healthRefreshAt';
 const tabs: { name: Tab }[] = [
   { name: 'Today' },
   { name: 'Health' },
-  { name: 'Actions' },
+  { name: 'ScreenTime' },
   { name: 'People' },
   { name: 'Pal' },
 ];
@@ -123,16 +132,16 @@ type MorePage = 'Settings';
 const TAB_META: Record<string, { label: StringKey; icon: string }> = {
   Today: { label: 'tab.today', icon: 'home' },
   Health: { label: 'tab.health', icon: 'heart' },
-  Actions: { label: 'tab.habits', icon: 'checkmark-circle' },
+  ScreenTime: { label: 'tab.screenTime', icon: 'hourglass' },
   People: { label: 'tab.people', icon: 'people' },
   Pal: { label: 'tab.pal', icon: 'chatbubbles' },
 };
 // Floating bar: four tabs around a quick-log button. My Pal opens from the chat bar above it.
-const NAV: (Tab | '+')[] = ['Today', 'Health', '+', 'Actions', 'People'];
+const NAV: (Tab | '+')[] = ['Today', 'Health', '+', 'ScreenTime', 'People'];
 const GLOW: Record<string, string> = {
   Today: '#FFE6A3',
   Health: '#DCD3FF',
-  Actions: '#CDEFD9',
+  ScreenTime: '#CDEFD9',
   People: '#FFD9E2',
   Pal: '#E9D9FF',
   Settings: '#E3E6EE',
@@ -547,12 +556,12 @@ function AppContent({
   const [healthTrends, setHealthTrends] = useState(false);
   const [moreScreen, setMoreScreen] = useState<MorePage | null>(null);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [peopleView, setPeopleView] = useState<'circle' | 'family'>('circle');
+  const [screenTimeView, setScreenTimeView] = useState<'mine' | 'family'>('mine');
   const [palView, setPalView] = useState<'chat' | 'history' | null>(null),
     [palVersion, setPalVersion] = useState(0);
   const palScroll = useRef<ScrollView>(null);
   // Tabs mount the first time they (or a neighbor) are shown, so start-up doesn't build every page at once.
-  const [seen, setSeen] = useState<Set<string>>(() => new Set(['Today', 'Actions']));
+  const [seen, setSeen] = useState<Set<string>>(() => new Set(['Today', 'ScreenTime']));
   useEffect(() => {
     const order = [...tabs.map((t) => t.name as string)];
     const i = order.indexOf(tab);
@@ -624,20 +633,34 @@ function AppContent({
       else showPaywall('reflections');
       return;
     }
-    if (view === 'history') {
-      setBuddyTyping(false);
-      setPalView(view);
-      setPalVersion((v) => v + 1);
-      palScroll.current?.scrollTo({ y: 0, animated: false });
-      go('Pal');
+    if (view === 'social') {
+      setScreenTimeView('mine');
+      go('ScreenTime');
       return;
     }
     setBuddyTyping(false);
-    if (view === 'spiritual') setSpiritualCheckin(undefined);
     setActionDetail(null);
-    setActionView(view);
-    setActionVersion((v) => v + 1);
-    actionScroll.current?.scrollTo({ y: 0, animated: false });
+    if (view === 'checkin') {
+      setQuickAction('checkin');
+      setQuickOpen(true);
+      return;
+    }
+    if (view === 'breathing') {
+      setQuickAction('breathe');
+      setQuickOpen(true);
+      return;
+    }
+    if (view === 'history') {
+      setQuickAction('diary');
+      setQuickOpen(true);
+      return;
+    }
+    if (view === 'spiritual') {
+      setQuickVerse(undefined);
+      setQuickAction('verse');
+      setQuickOpen(true);
+      return;
+    }
   };
   const lang = useLang(),
     langSetting = getLangSetting();
@@ -1080,19 +1103,22 @@ function AppContent({
     return () => clearInterval(id);
   }, [breathing]);
   const go = (t: Tab) => {
-    if (tab === 'People' && peopleView === 'circle' && t !== 'People' && t !== 'Circle')
-      setCircleReset((n) => n + 1);
+    if (tab === 'People' && t !== 'People' && t !== 'Circle') setCircleReset((n) => n + 1);
     setPeriod('Day');
     setSettingsPage('main');
     setWatchesPage('main');
     if (t === 'Watches') {
       setFamilyTarget(null);
-      setPeopleView('family');
-      t = 'People';
+      setScreenTimeView('family');
+      t = 'ScreenTime';
+    } else if (t === 'Actions') {
+      t = 'Today';
     } else if (t === 'Circle') {
-      setPeopleView('circle');
       t = 'People';
-    } else if (t === 'Trends') t = 'Health';
+    } else if (t === 'Trends') {
+      setHealthTrends(true);
+      t = 'Health';
+    }
     if (t === 'Settings') {
       setMoreScreen(t);
       return;
@@ -1110,21 +1136,22 @@ function AppContent({
   };
   // Tapping the tab you're already on returns it to its main screen, scrolled to the top.
   const resetTab = (t: Tab) => {
-    if (t === 'Today') todayScroll.current?.scrollTo({ y: 0, animated: true });
-    else if (t === 'Actions') {
-      setActionView(null);
+    if (t === 'Today') {
       setActionDetail(null);
-      actionScroll.current?.scrollTo({ y: 0, animated: true });
+      todayScroll.current?.scrollTo({ y: 0, animated: true });
+    } else if (t === 'ScreenTime') {
+      if (screenTimeView === 'mine') {
+        actionScroll.current?.scrollTo({ y: 0, animated: true });
+      } else {
+        setWatchesPage('main');
+        setFamilyTarget(null);
+        setWatchesReset((n) => n + 1);
+        watchesScroll.current?.scrollTo({ y: 0, animated: true });
+      }
     } else if (t === 'Pal') {
       setPalView(null);
       palScroll.current?.scrollTo({ y: 0, animated: true });
-    } else if (t === 'People' && peopleView === 'circle') setCircleReset((n) => n + 1);
-    else if (t === 'People') {
-      setWatchesPage('main');
-      setFamilyTarget(null);
-      setWatchesReset((n) => n + 1);
-      watchesScroll.current?.scrollTo({ y: 0, animated: true });
-    }
+    } else if (t === 'People') setCircleReset((n) => n + 1);
   };
   const onPageSettled = (event: NativeSyntheticEvent<NativeScrollEvent>) => {
     const index = Math.max(
@@ -1420,7 +1447,7 @@ function AppContent({
           ref={pager}
           horizontal
           pagingEnabled
-          scrollEnabled={!chartScrubbing && !(tab === 'People' && peopleView === 'family')}
+          scrollEnabled={!chartScrubbing && !(tab === 'ScreenTime' && screenTimeView === 'family')}
           bounces={false}
           showsHorizontalScrollIndicator={false}
           scrollEventThrottle={16}
@@ -1485,8 +1512,8 @@ function AppContent({
                     screenCard={
                       <SocialHrvTodayCard
                         onOpen={() => {
-                          go('Actions');
-                          openAction('social');
+                          setScreenTimeView('mine');
+                          go('ScreenTime');
                         }}
                       />
                     }
@@ -1495,32 +1522,12 @@ function AppContent({
                     water={water}
                     caffeine={coffee}
                     mood={mood}
-                    onCheckin={() => {
-                      go('Actions');
-                      openAction('checkin');
-                    }}
-                    onBreathing={() => {
-                      go('Actions');
-                      openAction('breathing');
-                    }}
-                    onChat={() => {
-                      go('Actions');
-                      openAction('chat');
-                    }}
-                    onActions={() => {
-                      go('Actions');
-                      setActionView(null);
-                      setActionDetail('water');
-                    }}
-                    onCaffeine={() => {
-                      go('Actions');
-                      setActionView(null);
-                      setActionDetail('caffeine');
-                    }}
-                    onJournal={() => {
-                      go('Actions');
-                      openAction('history');
-                    }}
+                    onCheckin={() => openAction('checkin')}
+                    onBreathing={() => openAction('breathing')}
+                    onChat={() => openAction('chat')}
+                    onActions={() => setActionDetail('water')}
+                    onCaffeine={() => setActionDetail('caffeine')}
+                    onJournal={() => openAction('history')}
                     onAddWater={(d) => quickAddHabit('water', d)}
                     onAddCaffeine={(d) => quickAddHabit('caffeine', d)}
                     addingWater={quickAdding.water}
@@ -1562,170 +1569,28 @@ function AppContent({
               </ScrollView>
             </LazyPage>
           </View>
-          <View key="Actions" style={{ width: pageWidth, flex: 1 }}>
-            <LazyPage mount={seen.has('Actions')} active={!moreScreen && tab === 'Actions'}>
-              <ScrollView
-                automaticallyAdjustKeyboardInsets
-                ref={actionScroll}
-                scrollEventThrottle={16}
-                onScroll={pageScroll('Actions')}
-                style={{ flex: 1 }}
-                contentContainerStyle={[s.scroll, { paddingTop: topH + 12 }]}
-                showsVerticalScrollIndicator={false}
-                keyboardShouldPersistTaps="handled"
-              >
-                {actionView ? (
-                  <TouchableOpacity
-                    onPress={() => {
-                      setActionView(null);
-                      setActionDetail(null);
-                      actionScroll.current?.scrollTo({ y: 0, animated: true });
-                    }}
-                    style={{
-                      flexDirection: 'row',
-                      alignItems: 'center',
-                      gap: 8,
-                      paddingVertical: 9,
-                    }}
-                  >
-                    <Ionicons name="arrow-back" size={20} color={colors.accent} />
-                    <Text style={{ color: colors.accent, fontWeight: '800' }}>
-                      {t('tab.habits')}
-                    </Text>
-                  </TouchableOpacity>
-                ) : null}
-                {actionView === 'spiritual' ? (
-                  <SpiritualReading key={actionVersion} initialCheckin={spiritualCheckin} />
-                ) : actionView === 'social' ? (
-                  <SocialHrvScreen key={actionVersion} />
-                ) : actionView === 'breathing' ? (
-                  <BreathingStudio
-                    key={actionVersion}
-                    onDone={() => {
-                      setActionView(null);
-                      actionScroll.current?.scrollTo({ y: 0, animated: true });
-                    }}
-                  />
-                ) : actionView ? (
-                  <WellnessCompanion
-                    key={actionVersion}
-                    onShareWithCircle={(m) => {
-                      const cm = CIRCLE_MOODS.find((x) => x.toLowerCase() === m.toLowerCase());
-                      if (cm) setCircleSheet([{ name: 'share', mood: cm }]);
-                    }}
-                    initialView={actionView as 'checkin' | 'chat' | 'history'}
-                    initialTyping={buddyTyping}
-                    companion={shownMood}
-                    onMoodSaved={saveMood}
-                    onWizardNavigate={() =>
-                      actionScroll.current?.scrollTo({ y: 0, animated: false })
-                    }
-                    onCheckinDone={() => {
-                      setActionView(null);
-                      go('Today');
-                    }}
-                    onOpenInsights={() => {
-                      setActionView(null);
-                      go('Trends');
-                    }}
-                    onFindVerse={(selectedMood, answers) => {
-                      setSpiritualCheckin({ mood: selectedMood, answers });
-                      setActionView('spiritual');
-                      setActionVersion((v) => v + 1);
-                      actionScroll.current?.scrollTo({ y: 0, animated: false });
-                    }}
-                    onAction={(a) => {
-                      if (a === 'breathing') openAction('breathing');
-                      else if (a === 'water') void quickAddHabit('water', 8);
-                      else if (a === 'trends') {
-                        setActionView(null);
-                        go('Trends');
-                      } else {
-                        setActionView(null);
-                        go('Settings');
-                        setSettingsPage('notifications');
-                      }
-                    }}
-                    color={colors.accent}
-                  />
-                ) : (
-                  <WellnessActions
-                    onOpenKid={
-                      isGuest
-                        ? undefined
-                        : (id, start) => {
-                            go('Watches');
-                            setFamilyTarget({ childId: id, start, at: Date.now() });
-                          }
-                    }
-                    onAddKid={() => {
-                      go('Watches');
-                      setFamilyTarget({ add: true, at: Date.now() });
-                    }}
-                    checkinMood={mood}
-                    checkinAt={moodAt}
-                    companion={shownMood}
-                    accent={colors.accent}
-                    water={water}
-                    caffeine={coffee}
-                    onCaffeine={() => {
-                      setActionView(null);
-                      setActionDetail('caffeine');
-                      actionScroll.current?.scrollTo({ y: 0, animated: true });
-                    }}
-                    onWater={() => {
-                      setActionView(null);
-                      setActionDetail('water');
-                      actionScroll.current?.scrollTo({ y: 0, animated: true });
-                    }}
-                    onChat={() => openAction('chat')}
-                    onMood={() => openAction('checkin')}
-                    onJournal={() => openAction('history')}
-                    onBreathing={() => openAction('breathing')}
-                    onSocial={() => openAction('social')}
-                    onAddWater={(d) => quickAddHabit('water', d)}
-                    onAddCaffeine={(d) => quickAddHabit('caffeine', d)}
-                    addingWater={quickAdding.water}
-                    addingCaffeine={quickAdding.caffeine}
-                  />
-                )}
-              </ScrollView>
-              <DrinkDetail
-                kind={actionDetail}
-                onClose={() => {
-                  setActionDetail(null);
-                  void loadDrinks();
-                }}
-                onSaved={(habit, n) => {
-                  if (habit === 'water') setWater(n);
-                  else setCoffee(n);
-                }}
-                onAskAI={() => openAction('chat')}
-              />
-            </LazyPage>
-          </View>
-          <View key="People" style={{ width: pageWidth, flex: 1, paddingTop: topH }}>
+          <View key="ScreenTime" style={{ width: pageWidth, flex: 1, paddingTop: topH }}>
             <View style={s.seg} accessibilityRole="tablist">
               {(
                 [
-                  ['circle', t('nav.circle'), 'people'],
-                  ['family', t('nav.family'), 'home'],
+                  ['mine', t('nav.myScreenTime'), 'hourglass'],
+                  ['family', t('nav.familyScreenTime'), 'people'],
                 ] as const
               ).map(([k, label, icon]) => {
-                const on = peopleView === k;
+                const on = screenTimeView === k;
                 return (
                   <Pressable
                     key={k}
                     accessibilityRole="tab"
                     accessibilityState={{ selected: on }}
-                    accessibilityLabel={
-                      k === 'circle' && circleUnread > 0
-                        ? t('nav.unread', { label, n: circleUnread })
-                        : label
-                    }
-                    onPress={() =>
-                      on ? resetTab('People') : go(k === 'circle' ? 'Circle' : 'Watches')
-                    }
+                    accessibilityLabel={label}
+                    onPress={() => {
+                      if (on) resetTab('ScreenTime');
+                      else {
+                        setWatchesPage('main');
+                        setScreenTimeView(k);
+                      }
+                    }}
                     style={[s.segItem, on && s.segOn]}
                   >
                     <Ionicons
@@ -1733,64 +1598,39 @@ function AppContent({
                       size={17}
                       color={on ? NAV_TEAL_DARK : NAV_GREY}
                     />
-                    <Text style={[s.segText, { color: on ? NAV_TEAL_DARK : NAV_GREY }]}>
+                    <Text
+                      style={[s.segText, { color: on ? NAV_TEAL_DARK : NAV_GREY }]}
+                      numberOfLines={1}
+                    >
                       {label}
                     </Text>
-                    {k === 'circle' && circleUnread > 0 ? (
-                      <View style={s.segBadge}>
-                        <Text style={s.navBadgeText}>
-                          {circleUnread > 99 ? '99+' : circleUnread}
-                        </Text>
-                      </View>
-                    ) : null}
                   </Pressable>
                 );
               })}
             </View>
-            <View
-              style={{
-                flex: 1,
-                display: peopleView === 'circle' ? 'flex' : 'none',
-                paddingBottom: 68 + Math.max(insets.bottom - 8, 8) + 16,
-              }}
-            >
+            <View style={{ flex: 1, display: screenTimeView === 'mine' ? 'flex' : 'none' }}>
               <LazyPage
-                mount={seen.has('People')}
-                active={!moreScreen && tab === 'People' && peopleView === 'circle'}
+                mount={seen.has('ScreenTime')}
+                active={!moreScreen && tab === 'ScreenTime' && screenTimeView === 'mine'}
               >
-                {isGuest ? (
-                  <ScrollView
-                    automaticallyAdjustKeyboardInsets
-                    scrollEventThrottle={16}
-                    onScroll={pageScroll('People')}
-                    style={{ flex: 1 }}
-                    contentContainerStyle={s.scroll}
-                    showsVerticalScrollIndicator={false}
-                    keyboardShouldPersistTaps="handled"
-                  >
-                    <AccountRequired
-                      accent={colors.accent}
-                      onCreate={() => {
-                        go('Settings');
-                        setSettingsPage('account');
-                      }}
-                    />
-                  </ScrollView>
-                ) : (
-                  <CircleNavigator
-                    onExit={() => go('Today')}
-                    mood={mood}
-                    contentStyle={[s.scroll, { paddingBottom: 16 }]}
-                    resetKey={circleReset}
-                    onInvite={() => setCircleSheet([{ name: 'invite' }])}
-                  />
-                )}
+                <ScrollView
+                  automaticallyAdjustKeyboardInsets
+                  ref={actionScroll}
+                  scrollEventThrottle={16}
+                  onScroll={pageScroll('ScreenTime')}
+                  style={{ flex: 1 }}
+                  contentContainerStyle={[s.scroll, { paddingTop: 12 }]}
+                  showsVerticalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  <SocialHrvScreen />
+                </ScrollView>
               </LazyPage>
             </View>
-            <View style={{ flex: 1, display: peopleView === 'family' ? 'flex' : 'none' }}>
+            <View style={{ flex: 1, display: screenTimeView === 'family' ? 'flex' : 'none' }}>
               <LazyPage
-                mount={seen.has('People')}
-                active={!moreScreen && tab === 'People' && peopleView === 'family'}
+                mount={seen.has('ScreenTime')}
+                active={!moreScreen && tab === 'ScreenTime' && screenTimeView === 'family'}
               >
                 <ChartScrubContext.Provider value={setChartScrubbing}>
                   <ScrollView
@@ -1799,7 +1639,7 @@ function AppContent({
                     ref={watchesScroll}
                     onScroll={(e) => {
                       watchesY.current = e.nativeEvent.contentOffset.y;
-                      pageScroll('People')(e);
+                      pageScroll('ScreenTime')(e);
                     }}
                     scrollEventThrottle={16}
                     scrollEnabled={!chartScrubbing}
@@ -1821,8 +1661,8 @@ function AppContent({
                         embedded
                         focused={
                           !moreScreen &&
-                          tab === 'People' &&
-                          peopleView === 'family' &&
+                          tab === 'ScreenTime' &&
+                          screenTimeView === 'family' &&
                           watchesPage === 'main'
                         }
                         onChat={(id) => setCircleSheet([{ name: 'chat', id }])}
@@ -1847,7 +1687,9 @@ function AppContent({
                         onAddWatch={() => setWatchesReset((n) => n + 1)}
                         footer={
                           <ConnectedDevices
-                            focused={tab === 'People' && peopleView === 'family' && !moreScreen}
+                            focused={
+                              tab === 'ScreenTime' && screenTimeView === 'family' && !moreScreen
+                            }
                             onOpenThemes={() => setWatchesPage('themes')}
                             onCreateAccount={() => {
                               go('Settings');
@@ -1869,6 +1711,45 @@ function AppContent({
                 </ChartScrubContext.Provider>
               </LazyPage>
             </View>
+          </View>
+          <View
+            key="People"
+            style={{
+              width: pageWidth,
+              flex: 1,
+              paddingTop: topH + 8,
+              paddingBottom: 68 + Math.max(insets.bottom - 8, 8) + 16,
+            }}
+          >
+            <LazyPage mount={seen.has('People')} active={!moreScreen && tab === 'People'}>
+              {isGuest ? (
+                <ScrollView
+                  automaticallyAdjustKeyboardInsets
+                  scrollEventThrottle={16}
+                  onScroll={pageScroll('People')}
+                  style={{ flex: 1 }}
+                  contentContainerStyle={s.scroll}
+                  showsVerticalScrollIndicator={false}
+                  keyboardShouldPersistTaps="handled"
+                >
+                  <AccountRequired
+                    accent={colors.accent}
+                    onCreate={() => {
+                      go('Settings');
+                      setSettingsPage('account');
+                    }}
+                  />
+                </ScrollView>
+              ) : (
+                <CircleNavigator
+                  onExit={() => go('Today')}
+                  mood={mood}
+                  contentStyle={[s.scroll, { paddingBottom: 16 }]}
+                  resetKey={circleReset}
+                  onInvite={() => setCircleSheet([{ name: 'invite' }])}
+                />
+              )}
+            </LazyPage>
           </View>
           <View key="Pal" style={{ width: pageWidth, flex: 1 }}>
             <LazyPage mount={seen.has('Pal')} active={!moreScreen && tab === 'Pal'}>
@@ -2287,6 +2168,31 @@ function AppContent({
             }}
           />
         ) : null}
+        {quickOpen && quickAction === 'diary' ? (
+          <WellnessCompanion
+            companion={shownMood}
+            color={colors.accent}
+            initialView="history"
+            onMoodSaved={saveMood}
+            onCheckinDone={closeQuick}
+            onOpenInsights={() => {
+              closeQuick();
+              go('Trends');
+            }}
+            onAction={(a) => {
+              if (a === 'breathing') setQuickAction('breathe');
+              else if (a === 'water') setQuickAction('water');
+              else if (a === 'trends') {
+                closeQuick();
+                go('Trends');
+              } else {
+                closeQuick();
+                go('Settings');
+                setSettingsPage('notifications');
+              }
+            }}
+          />
+        ) : null}
         {quickOpen && quickAction === 'verse' ? (
           <SpiritualReading initialCheckin={quickVerse} />
         ) : null}
@@ -2329,6 +2235,18 @@ function AppContent({
           )
         ) : null}
       </QuickLog>
+      <DrinkDetail
+        kind={actionDetail}
+        onClose={() => {
+          setActionDetail(null);
+          void loadDrinks();
+        }}
+        onSaved={(habit, n) => {
+          if (habit === 'water') setWater(n);
+          else setCoffee(n);
+        }}
+        onAskAI={() => openAction('chat')}
+      />
       <KindnessCelebrationHost friendCount={circleStore.friends.length} />
       <VoiceFriend visible={moreCall} onClose={() => setMoreCall(false)} companion={shownMood} />
       <SideMenu
@@ -2745,7 +2663,15 @@ function ChatBar({ onChat, onCall }: { onChat: () => void; onCall: () => void })
   );
 }
 type QuickAction =
-  'checkin' | 'water' | 'caffeine' | 'breathe' | 'screen' | 'signal' | 'share' | 'verse';
+  | 'checkin'
+  | 'diary'
+  | 'water'
+  | 'caffeine'
+  | 'breathe'
+  | 'screen'
+  | 'signal'
+  | 'share'
+  | 'verse';
 const QUICK: [
   k: QuickAction,
   icon: React.ComponentProps<typeof Ionicons>['name'],
@@ -2753,11 +2679,11 @@ const QUICK: [
   color: string,
 ][] = [
   ['checkin', 'heart-outline', 'quick.checkin', '#8A63D2'],
+  ['diary', 'book-outline', 'quick.diary', '#E88787'],
   ['water', 'water', 'quick.water', '#5DA8CF'],
   ['caffeine', 'cafe', 'quick.caffeine', '#B48A66'],
   ['breathe', 'leaf', 'quick.breathe', '#4FA39A'],
   ['screen', 'timer-outline', 'quick.screen', '#5B8DEF'],
-  ['signal', 'chatbubble-outline', 'quick.signal', '#E88787'],
 ];
 // After a drink is added the sheet stays open while the cup fills, then closes.
 function QuickDrinkAction({
@@ -2904,6 +2830,7 @@ function QuickLog({
         : '';
   const full =
     action === 'checkin' ||
+    action === 'diary' ||
     action === 'breathe' ||
     action === 'screen' ||
     action === 'signal' ||

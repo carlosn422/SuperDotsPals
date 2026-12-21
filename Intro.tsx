@@ -23,6 +23,7 @@ import * as Notifications from 'expo-notifications';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { supabase } from './supabase';
+import { FEATURE_FLAGS } from './FeatureFlags';
 import SuperdotMascot from './SuperdotMascot';
 import { appleAvailable, linkApple, signInWithApple } from './AppleAuth';
 import { playClip, saveVoicePal, voicePal, type VoicePalId } from './VoiceFriend';
@@ -95,38 +96,24 @@ const FEEL: Opt[] = [
 const WANT: Opt[] = [
   {
     id: 'stress',
-    label: 'See where my stress comes from',
+    label: 'Understand my health',
     k: 'intro.wantStressSource',
     icon: 'heart',
     color: C.pink,
   },
   {
     id: 'scroll',
-    label: 'Less doom scrolling',
+    label: 'Improve my screen habits',
     k: 'intro.wantLessScroll',
     icon: 'timer',
     color: C.lilac,
   },
   {
     id: 'kids',
-    label: 'Healthy screen time for my children',
+    label: 'Manage family screen time',
     k: 'intro.wantKidsHealthyScreen',
     icon: 'people',
     color: C.teal,
-  },
-  {
-    id: 'diary',
-    label: 'Talk out my day (Voice Diary)',
-    k: 'intro.wantVoiceDiary',
-    icon: 'mic',
-    color: C.peach,
-  },
-  {
-    id: 'circle',
-    label: 'Support from people I love',
-    k: 'intro.wantCircleSupport',
-    icon: 'chatbubbles',
-    color: C.sky,
   },
 ];
 const HELPS: {
@@ -506,15 +493,17 @@ export default function Intro({
   onEmail?: () => void;
 }) {
   useLang();
-  const steps = signedIn
-    ? ALL.filter((x) => x !== 'welcome' && x !== 'splash')
-    : ALL.filter((x) => !AFTER.includes(x));
   const [d, setD] = useState<Saved | null>(null),
     [busy, setBusy] = useState(false),
     [appleOk, setAppleOk] = useState(false),
     [edit, setEdit] = useState<GoalKey | null>(null),
     [page, setPage] = useState(0),
     [other, setOther] = useState(false);
+  const baseSteps = signedIn
+    ? ALL.filter((x) => x !== 'welcome' && x !== 'splash')
+    : ALL.filter((x) => !AFTER.includes(x));
+  // Request Apple Health permission only when the user chose "Understand my health".
+  const steps = baseSteps.filter((x) => x !== 'health' || !!d?.want.includes('stress'));
   const fade = useRef(new Animated.Value(1)).current;
   const { width, height } = useWindowDimensions();
   const reduce = useReduceMotion();
@@ -1852,7 +1841,9 @@ const PERKS: { icon: Ion; color: string; text: StringKey }[] = [
   { icon: 'call', color: C.mint, text: 'intro.featureTalkTime' },
   { icon: 'timer', color: C.lilac, text: 'intro.featureScreenLimits' },
   { icon: 'stats-chart', color: C.sky, text: 'intro.featureTrends' },
-  { icon: 'watch', color: C.peach, text: 'intro.featureFamilyWatches' },
+  ...(FEATURE_FLAGS.childMoodProfiles
+    ? [{ icon: 'watch' as Ion, color: C.peach, text: 'intro.featureFamilyWatches' as StringKey }]
+    : []),
   { icon: 'sparkles', color: C.pink, text: 'intro.featureAiReflections' },
 ];
 // The plans after onboarding and in the app; the X (top left) closes on the free plan.

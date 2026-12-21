@@ -253,11 +253,14 @@ final class WatchThemeSync: ObservableObject {
         Task { await reportLocation(force: true) }
     }
 
+    /// Recoverable flag: child watch location tracking is deprecated.
+    static let childLocationTrackingEnabled = false
+
     private var lastLocationReport: Date?
 
     /// Family watches share where they are with their owner when the app opens or a mood is set.
     func reportLocation(force: Bool = false) async {
-        guard moodOnly, connected else { return }
+        guard Self.childLocationTrackingEnabled, moodOnly, connected else { return }
         if !force, let last = lastLocationReport, Date().timeIntervalSince(last) < 300 { return }
         lastLocationReport = Date()
         guard let location = await WatchLocation.shared.current() else { return }
@@ -270,7 +273,7 @@ final class WatchThemeSync: ObservableObject {
 
     /// Answers a parent's "where are you?" request (sent when they open this kid's profile) with a fresh location.
     func answerLocationRequest() async {
-        guard moodOnly, connected else { return }
+        guard Self.childLocationTrackingEnabled, moodOnly, connected else { return }
         guard let data = try? await rpc("family_watch_location_requested", [:]),
               (try? JSONSerialization.jsonObject(with: data, options: [.fragmentsAllowed])) as? Bool == true else { return }
         await reportLocation(force: true)
