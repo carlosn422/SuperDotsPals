@@ -1914,7 +1914,11 @@ export function Plans({
           setPlan(p);
           void Haptics.selectionAsync().catch(() => {});
         }}
-        style={[s.planCardV2, fullWidth && { flex: 0, width: '100%' }, on && s.planOn]}
+        style={[
+          s.planCardV2,
+          fullWidth ? { width: '100%' } : { flex: 1 },
+          on && s.planOn,
+        ]}
       >
         {p === 'annual' || p === 'weekly' ? (
           <View style={s.popular}>
@@ -2308,7 +2312,6 @@ const s = StyleSheet.create({
     shadowOffset: { width: 0, height: 4 },
   },
   planCardV2: {
-    flex: 1,
     backgroundColor: '#fff',
     borderRadius: 22,
     padding: 14,
