@@ -18,6 +18,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import Ionicons from '@expo/vector-icons/Ionicons';
 import { usePlus } from './PlusStore';
 import { supabase } from './supabase';
+import { FEATURE_FLAGS } from './FeatureFlags';
 import { FamilyWatchEditor, onFamilyChildrenChanged } from './FamilyScreenBreak';
 import { MASCOT_PREVIEW_FRAMES } from './MascotPreviewAssets';
 import { requireOptionalNativeModule } from 'expo';
@@ -121,13 +122,16 @@ export default function FamilyWatches({
   reloadKey: number;
   onAdd?: () => void;
 }) {
-  const { profiles, slots, loading, error, load } = useFamilyProfiles();
+  const { profiles, slots, loading, error, load } = useFamilyProfiles(
+    FEATURE_FLAGS.childMoodProfiles
+  );
   const { isPlus, showPaywall } = usePlus();
   const [managing, setManaging] = useState<FamilyProfile | null>(null),
     [notice, setNotice] = useState('');
   useEffect(() => {
-    if (reloadKey) void load();
+    if (FEATURE_FLAGS.childMoodProfiles && reloadKey) void load();
   }, [reloadKey, load]);
+  if (!FEATURE_FLAGS.childMoodProfiles) return null;
   const full = profiles.length >= slots;
   return (
     <View style={{ gap: 10 }}>
@@ -599,6 +603,7 @@ export function FamilyLocation({
   const [loc, setLoc] = useState<WatchLocation | null | undefined>(undefined);
   const [fresh, setFresh] = useState<'idle' | 'updating' | 'done' | 'missed'>('idle');
   useEffect(() => {
+    if (!FEATURE_FLAGS.childLocationTracking) return;
     let live = true;
     void supabase.rpc('family_watch_location', { p_profile: profileId }).then(({ data, error }) => {
       if (live) setLoc(error ? null : ((data as WatchLocation[]) || [])[0] || null);
@@ -609,7 +614,7 @@ export function FamilyLocation({
   }, [profileId, tick]);
   // Opening the profile asks the kid's watch for a new GPS point. The watch answers while its app is open; the last spot stays until then.
   useEffect(() => {
-    if (!requestFresh) return;
+    if (!FEATURE_FLAGS.childLocationTracking || !requestFresh) return;
     let live = true,
       timer: ReturnType<typeof setTimeout> | undefined;
     const askedAt = Date.now();
@@ -645,7 +650,7 @@ export function FamilyLocation({
       if (timer) clearTimeout(timer);
     };
   }, [profileId, requestFresh]);
-  if (loc === undefined) return null;
+  if (!FEATURE_FLAGS.childLocationTracking || loc === undefined) return null;
   const note =
     fresh === 'updating'
       ? tr('familyWatches.askingWatchForSpot', { name })
@@ -808,12 +813,13 @@ const FACE_TINTS = ['#E4F6EA', '#EAF1FF', '#FFF1DC', '#F4EBFF'],
 
 /** Today: one row of round kid faces with their latest mood pal. Tap one to open that kid in Family. */
 export function FamilyFaces({ onOpen }: { onOpen: (childId: string) => void }) {
-  const { profiles } = useFamilyProfiles();
+  const { profiles } = useFamilyProfiles(FEATURE_FLAGS.childMoodProfiles);
   const isNew = useFamilyMoodSeen();
   const [kids, setKids] = useState<{ id: string; name: string; profile_user_id: string | null }[]>(
     []
   );
   useEffect(() => {
+    if (!FEATURE_FLAGS.childMoodProfiles) return;
     const fetch = () => {
       void supabase
         .from('family_children')
@@ -834,7 +840,7 @@ export function FamilyFaces({ onOpen }: { onOpen: (childId: string) => void }) {
       sub.remove();
     };
   }, []);
-  if (!kids.length) return null;
+  if (!FEATURE_FLAGS.childMoodProfiles || !kids.length) return null;
   return (
     <View style={[styles.card, { paddingVertical: 14, gap: 10 }]}>
       <Text
@@ -941,6 +947,7 @@ export function KidMoodCard({
     return () => sub.remove();
   }, []);
   useEffect(() => {
+    if (!FEATURE_FLAGS.childMoodProfiles) return;
     let live = true;
     void supabase
       .rpc('family_profile_moods', { p_profile: profileId, p_limit: 1 })
@@ -953,6 +960,7 @@ export function KidMoodCard({
       live = false;
     };
   }, [profileId, tick]);
+  if (!FEATURE_FLAGS.childMoodProfiles) return null;
   const action = (icon: any, label: string, color: string, tint: string, fn?: () => void) =>
     fn ? (
       <TouchableOpacity
@@ -1014,7 +1022,9 @@ export function KidMoodCard({
         {action('heart', tr('familyWatches.signal'), '#E0567B', '#FDE8EE', onSignal)}
         {action('chatbubble-ellipses', tr('familyWatches.chat'), '#6953CA', '#F1EEFB', onChat)}
         {action('timer', tr('familyWatches.screenBreak'), '#2E9A6B', '#E4F6EA', onScreenBreak)}
-        {action('location', tr('familyWatches.location'), '#5B8DEF', '#EAF1FF', onLocation)}
+        {FEATURE_FLAGS.childLocationTracking
+          ? action('location', tr('familyWatches.location'), '#5B8DEF', '#EAF1FF', onLocation)
+          : null}
       </View>
     </View>
   );

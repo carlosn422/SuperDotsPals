@@ -90,14 +90,11 @@ export const DOTS = [
   },
 ] as const;
 
-type GoalId = 'stress' | 'sleep' | 'water' | 'social' | 'move' | 'mindful';
+type GoalId = 'stress' | 'social' | 'family' | 'sleep' | 'water' | 'move' | 'mindful';
 const GOALS: { id: GoalId; label: string; pal: string }[] = [
-  { id: 'stress', label: 'Feel less stressed', pal: 'calm' },
-  { id: 'sleep', label: 'Sleep better', pal: 'tired' },
-  { id: 'water', label: 'Drink more water', pal: 'joy' },
-  { id: 'social', label: 'Less social media', pal: 'fear' },
-  { id: 'move', label: 'Move more', pal: 'joy' },
-  { id: 'mindful', label: 'Be more mindful', pal: 'calm' },
+  { id: 'stress', label: 'Understand my health', pal: 'calm' },
+  { id: 'social', label: 'Improve my screen habits', pal: 'fear' },
+  { id: 'family', label: 'Manage family screen time', pal: 'joy' },
 ];
 const MOODS = [
   { mood: 'Joyful', pal: 'joy' },
@@ -454,7 +451,7 @@ export default function Onboarding({
   onCancel?: () => void;
 }) {
   const [i, setI] = useState(0),
-    [goals, setGoals] = useState<GoalId[]>(editing ? [] : ['water', 'social']),
+    [goals, setGoals] = useState<GoalId[]>([]),
     [t, setT] = useState<Targets>(DEFAULT_TARGETS);
   const [voice, setVoice] = useState<VoicePalId>('maya');
   const [mood, setMood] = useState<number | null>(null),
@@ -528,8 +525,16 @@ export default function Onboarding({
 
   const steps = useMemo<Step[]>(() => {
     const has = (g: GoalId) => goals.includes(g);
-    // New accounts get a short setup (water, social media, Apple Health); the rest has defaults and is editable later.
-    if (!editing) return ['welcome', 'water', 'socialNow', 'socialGoal', 'health', 'voice', 'plan'];
+    // New accounts pick from three optional goals; permissions are only requested for selected goals.
+    if (!editing)
+      return [
+        'welcome',
+        'goals',
+        ...(has('social') ? ['socialNow' as const, 'socialGoal' as const] : []),
+        ...(has('stress') ? ['health' as const] : []),
+        'voice',
+        'plan',
+      ];
     return [
       'welcome',
       'goals',
@@ -538,8 +543,7 @@ export default function Onboarding({
       ...(has('sleep') ? ['sleep' as const] : []),
       ...(has('move') ? ['move' as const] : []),
       ...(has('mindful') || has('stress') ? ['mindful' as const] : []),
-      ...(editing ? [] : ['feeling' as const]),
-      'health',
+      ...(has('stress') ? ['health' as const] : []),
       'voice',
       'reminders',
       'plan',

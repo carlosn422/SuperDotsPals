@@ -20,7 +20,10 @@ export type CarPlayConfig = {
     | 'language'
     | 'connecting'
     | 'listening'
+    | 'processing'
     | 'speaking'
+    | 'muted'
+    | 'reconnecting'
     | 'saving'
     | 'ended'
     | 'end'
@@ -29,7 +32,16 @@ export type CarPlayConfig = {
   >;
 };
 export type CarCallPhase =
-  'connecting' | 'listening' | 'speaking' | 'saving' | 'ended' | 'error' | 'idle';
+  | 'idle'
+  | 'connecting'
+  | 'listening'
+  | 'processing'
+  | 'speaking'
+  | 'muted'
+  | 'reconnecting'
+  | 'saving'
+  | 'ended'
+  | 'error';
 
 type CarPlayModule = {
   ready(): boolean;

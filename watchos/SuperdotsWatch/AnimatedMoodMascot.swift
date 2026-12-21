@@ -17,6 +17,7 @@ struct AnimatedMoodMascot: View {
         switch emotion {
         case "joy": return 300
         case "disgust": return 192
+        case "fear": return 193
         default: return 240
         }
     }
@@ -24,9 +25,10 @@ struct AnimatedMoodMascot: View {
     private let frameCount = 36
 
     private var emotion: String { MoodArt.emotion(mood) }
+    private func assetPrefix(for emotion: String) -> String { emotion == "fear" ? "fear_v2" : emotion }
 
     private func frame(_ index: Int) -> UIImage? {
-        UIImage(named: String(format: "%@_frame_%03d", emotion, index))
+        UIImage(named: String(format: "%@_frame_%03d", assetPrefix(for: emotion), index))
     }
 
     var body: some View {
@@ -57,13 +59,13 @@ struct AnimatedMoodMascot: View {
         }
         .onChange(of: emotion) { _, next in
             lastEmotion = next
-            lastImage = UIImage(named: "\(next)_frame_000")
+            lastImage = UIImage(named: "\(assetPrefix(for: next))_frame_000")
         }
         .onAppear {
             lastEmotion = emotion
             lastImage = frame(0)
             if lastImage == nil {
-                NSLog("[WatchMascot] Missing bundled asset: %@_frame_000", emotion)
+                NSLog("[WatchMascot] Missing bundled asset: %@_frame_000", assetPrefix(for: emotion))
             } else {
                 NSLog("[WatchMascot] Local frames available for %@", emotion)
             }

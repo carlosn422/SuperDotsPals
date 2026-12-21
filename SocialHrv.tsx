@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import {
   ActivityIndicator,
+  Alert,
   AppState,
   StyleSheet,
   Text,
@@ -10,7 +11,7 @@ import {
 import Ionicons from '@expo/vector-icons/Ionicons';
 import Svg, { Circle } from 'react-native-svg';
 import { supabase } from './supabase';
-import { APP_THEME as T, CARD_EDGE } from './MoodMascot';
+import MoodMascot, { APP_THEME as T, CARD_EDGE } from './MoodMascot';
 import { useStress } from './StressDashboard';
 import { requestScreenTimeAccess } from './modules/watch-link/screenBreak';
 import {
@@ -160,6 +161,17 @@ export function SocialHrvScreen() {
     try {
       await requestScreenTimeAccess();
     } catch {}
+    refresh();
+    const updated = getSocialState();
+    if (updated?.authorized && updated.apps.length + updated.groupCount === 0) {
+      // Keep an inline loading skeleton visible while Apple's FamilyActivityPicker loads categories.
+      setBusy('pick');
+      try {
+        const n = await pickTrackedApps();
+        if (n && !updated.enabled && (await canTrack()))
+          configureSocialTrack(true, updated.limitMinutes);
+      } catch {}
+    }
     setBusy('');
     refresh();
   }
@@ -207,29 +219,89 @@ export function SocialHrvScreen() {
         <Text accessibilityRole="header" style={st.title}>
           {tr('socialHrv.screenTimeAndStress')}
         </Text>
-        <Text style={st.sub}>{tr('socialHrv.understandHabits')}</Text>
+        <Text style={st.sub}>
+          {state.authorized && chosen > 0
+            ? `${tr('socialHrv.today')} · ${state.enabled ? tr('socialHrv.trackingOn') : tr('socialHrv.trackingPaused')}`
+            : tr('socialHrv.understandHabits')}
+        </Text>
       </View>
       {!plus && ent ? <TrialNote ent={ent} onUpgrade={() => showPaywall('screenTime')} /> : null}
       {error ? <Text style={[st.sub, { color: '#C2573F' }]}>{error}</Text> : null}
       {!state.authorized ? (
-        <View style={st.card}>
-          <Text style={st.rowTitle}>{tr('socialHrv.allowScreenTimeAccess')}</Text>
-          <Text style={st.sub}>{tr('socialHrv.screenTimeExplanation')}</Text>
+        <View style={[st.card, { alignItems: 'center', paddingVertical: 22, gap: 16 }]}>
+          <View style={st.mascotHalo}>
+            <MoodMascot mood="disgust" size={116} />
+          </View>
+          <View style={{ alignItems: 'center', gap: 6, paddingHorizontal: 8 }}>
+            <Text style={st.permTitle}>{tr('socialHrv.trackTitle')}</Text>
+            <Text style={st.permSub}>{tr('socialHrv.trackSubtitle')}</Text>
+          </View>
+          <View style={{ alignSelf: 'stretch', gap: 12, paddingTop: 4 }}>
+            {(
+              [
+                ['pulse', tr('socialHrv.featInsightsTitle'), tr('socialHrv.featInsightsDesc')],
+                [
+                  'happy-outline',
+                  tr('socialHrv.featCorrelationTitle'),
+                  tr('socialHrv.featCorrelationDesc'),
+                ],
+                ['timer-outline', tr('socialHrv.featBreaksTitle'), tr('socialHrv.featBreaksDesc')],
+              ] as const
+            ).map(([icon, title, desc]) => (
+              <View key={title} style={st.featRow}>
+                <View style={st.featBadge}>
+                  <Ionicons name={icon} size={20} color="#7C5CBF" />
+                </View>
+                <View style={{ flex: 1, gap: 2 }}>
+                  <Text style={st.rowTitle}>{title}</Text>
+                  <Text style={st.sub}>{desc}</Text>
+                </View>
+              </View>
+            ))}
+          </View>
           <TouchableOpacity
             accessibilityRole="button"
             disabled={!!busy}
             onPress={() => void allow()}
-            style={st.cta}
+            style={[st.cta, { alignSelf: 'stretch', marginTop: 4 }]}
           >
             {busy === 'auth' ? (
               <ActivityIndicator color="#fff" />
             ) : (
-              <Text style={st.ctaText}>{tr('socialHrv.allowScreenTimeAccessBtn')}</Text>
+              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
+                <Ionicons name="lock-closed" size={16} color="#fff" />
+                <Text style={st.ctaText}>{tr('socialHrv.allowScreenTimeAccessBtn')}</Text>
+              </View>
             )}
           </TouchableOpacity>
+          <TouchableOpacity
+            accessibilityRole="button"
+            onPress={() =>
+              Alert.alert(tr('socialHrv.privacyAlertTitle'), tr('socialHrv.privacyAlertBody'))
+            }
+            style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}
+          >
+            <Text style={[st.sub, { color: '#6D6580' }]}>{tr('socialHrv.privacyLink')}</Text>
+          </TouchableOpacity>
+        </View>
+      ) : busy === 'pick' && !chosen ? (
+        <View style={[st.card, { gap: 14, paddingVertical: 20 }]}>
+          <View style={st.row}>
+            <ActivityIndicator color="#7C5CBF" />
+            <Text style={st.rowTitle}>{tr('socialHrv.loadingCategories')}</Text>
+          </View>
+          {[0.85, 0.7, 0.6].map((w, i) => (
+            <View key={i} style={st.skeletonRow}>
+              <View style={st.skeletonIcon} />
+              <View style={{ flex: 1, gap: 6 }}>
+                <View style={[st.skeletonBar, { width: `${w * 100}%` }]} />
+                <View style={[st.skeletonBar, { width: `${w * 60}%`, height: 10 }]} />
+              </View>
+            </View>
+          ))}
         </View>
       ) : !chosen ? (
-        <View style={st.card}>
+        <View style={[st.card, { gap: 14 }]}>
           <Text style={st.rowTitle}>{tr('socialHrv.chooseAppsToTrack')}</Text>
           <Text style={st.sub}>{tr('socialHrv.chooseAppsHint')}</Text>
           <TouchableOpacity
@@ -251,13 +323,15 @@ export function SocialHrvScreen() {
             <LimitHero
               limit={state.limitMinutes}
               used={ownerMinutesOn(byDay)}
-              chosen={chosen}
+              apps={state.apps}
+              groupCount={state.groupCount}
               enabled={state.enabled}
+              onSetLimit={() => setLimitSheet(true)}
             />
             <View style={st.tileCard}>
               <Tile
                 icon="apps-outline"
-                color="#5B8DEF"
+                color="#7C5CBF"
                 label={tr('socialHrv.editApps')}
                 busy={busy === 'pick'}
                 disabled={!!busy}
@@ -265,7 +339,7 @@ export function SocialHrvScreen() {
               />
               <Tile
                 icon="time-outline"
-                color="#7B6CF6"
+                color="#7C5CBF"
                 label={tr('socialHrv.setLimit')}
                 disabled={!state.enabled || !!busy}
                 onPress={() => setLimitSheet(true)}
@@ -299,7 +373,13 @@ export function SocialHrvScreen() {
             }
           />
           <UsageChart byDay={byDay} marks={marks} points={points} />
-          <TopApps insights={insights} marks={marks} />
+          <TopApps
+            insights={insights}
+            marks={marks}
+            limitMinutes={state.limitMinutes}
+            onEditApps={() => void pick()}
+            busy={busy === 'pick'}
+          />
           <Text style={st.note}>
             {(state.limitMinutes
               ? chosen === 1
@@ -357,27 +437,40 @@ function TrialNote({ ent, onUpgrade }: { ent: Entitlement; onUpgrade: () => void
 function LimitHero({
   limit,
   used,
-  chosen,
+  apps,
+  groupCount,
   enabled,
+  onSetLimit,
 }: {
   limit: number;
   used: number;
-  chosen: number;
+  apps: number[];
+  groupCount: number;
   enabled: boolean;
+  onSetLimit: () => void;
 }) {
-  const size = 88,
-    r = 37,
+  const size = 86,
+    r = 36,
     c = 2 * Math.PI * r,
     p = limit ? Math.min(1, Math.max(0, used / limit)) : 0;
   const reached = enabled && limit > 0 && used >= limit;
+  const selectionSummary =
+    groupCount > 0 && apps.length > 0
+      ? `${groupCount === 1 ? tr('socialHrv.categoryAllAppsOne') : tr('socialHrv.categoryAllAppsOther', { count: groupCount })} · ${apps.length} ${apps.length === 1 ? 'app' : 'apps'}`
+      : groupCount > 0
+        ? groupCount === 1
+          ? tr('socialHrv.categoryAllAppsOne')
+          : tr('socialHrv.categoryAllAppsOther', { count: groupCount })
+        : `${apps.length} ${apps.length === 1 ? 'app' : 'apps'}`;
   return (
-    <View
-      style={{ gap: 12 }}
-      accessible
-      accessibilityLabel={`Today, ${formatMins(used)} used. ${enabled ? tr('socialHrv.trackingOn') : tr('socialHrv.trackingPaused')}. Daily limit ${limit ? formatMins(limit) : 'off'}. ${chosen} tracked apps.`}
-    >
-      <View style={[st.row, { justifyContent: 'space-between', flexWrap: 'wrap' }]}>
-        <Text style={st.heading}>{tr('socialHrv.today')}</Text>
+    <View style={{ gap: 12 }}>
+      <View
+        style={{ gap: 12 }}
+        accessible
+        accessibilityLabel={`${tr('socialHrv.dailySummary')}, ${formatMins(used)} used. ${enabled ? tr('socialHrv.trackingOn') : tr('socialHrv.trackingPaused')}. Daily limit ${limit ? formatMins(limit) : tr('socialHrv.noLimit')}. ${selectionSummary}.`}
+      >
+        <View style={[st.row, { justifyContent: 'space-between', flexWrap: 'wrap' }]}>
+        <Text style={st.heading}>{tr('socialHrv.dailySummary')}</Text>
         <View
           style={{
             flexDirection: 'row',
@@ -386,7 +479,7 @@ function LimitHero({
             borderRadius: 14,
             paddingHorizontal: 10,
             paddingVertical: 5,
-            backgroundColor: enabled ? '#E7F4EC' : '#F2F0F5',
+            backgroundColor: enabled ? '#EFE9FA' : '#F2EFF7',
           }}
         >
           <View
@@ -394,10 +487,10 @@ function LimitHero({
               width: 7,
               height: 7,
               borderRadius: 4,
-              backgroundColor: enabled ? '#3E9B74' : T.muted,
+              backgroundColor: enabled ? '#7C5CBF' : '#9A94A8',
             }}
           />
-          <Text style={{ fontSize: 12, fontWeight: '800', color: enabled ? '#287A55' : T.muted }}>
+          <Text style={{ fontSize: 12, fontWeight: '800', color: enabled ? '#5B3FA0' : '#6D6580' }}>
             {enabled ? tr('socialHrv.trackingOn') : tr('socialHrv.paused')}
           </Text>
         </View>
@@ -406,9 +499,14 @@ function LimitHero({
         <View style={{ flex: 1, minWidth: 0, gap: 4 }}>
           <Text style={st.heroValue}>{formatMins(used)}</Text>
           <Text style={st.heroLabel}>{tr('socialHrv.screenTimeUsed')}</Text>
-          <Text style={[st.sub, { marginTop: 4 }]}>
-            {chosen} tracked {chosen === 1 ? 'app' : 'apps'}
-          </Text>
+          <View style={[st.row, { flexWrap: 'wrap', marginTop: 4, gap: 6 }]}>
+            <View style={st.selectionPill}>
+              <View style={st.selectionDot} />
+              <Text style={st.selectionPillText} numberOfLines={1}>
+                {selectionSummary}
+              </Text>
+            </View>
+          </View>
         </View>
         <View style={{ width: size, height: size, alignItems: 'center', justifyContent: 'center' }}>
           <Svg width={size} height={size} style={StyleSheet.absoluteFill}>
@@ -416,7 +514,7 @@ function LimitHero({
               cx={size / 2}
               cy={size / 2}
               r={r}
-              stroke="#E9E5F0"
+              stroke="#E9E5F2"
               strokeWidth={7}
               fill="none"
             />
@@ -425,7 +523,7 @@ function LimitHero({
                 cx={size / 2}
                 cy={size / 2}
                 r={r}
-                stroke={reached ? '#C95F79' : '#8A63D2'}
+                stroke={reached ? '#C95F79' : '#7C5CBF'}
                 strokeWidth={7}
                 fill="none"
                 strokeLinecap="round"
@@ -434,34 +532,51 @@ function LimitHero({
               />
             ) : null}
           </Svg>
-          <Ionicons name="phone-portrait-outline" size={23} color="#8A63D2" />
+          <Ionicons name="phone-portrait-outline" size={22} color="#7C5CBF" />
           <Text style={st.ringLabel}>
             {limit ? Math.round(p * 100) + '%' : tr('socialHrv.noLimit')}
           </Text>
         </View>
+      </View>
       </View>
       <View
         style={{
           flexDirection: 'row',
           alignItems: 'center',
           justifyContent: 'space-between',
-          gap: 8,
+          gap: 10,
           paddingHorizontal: 2,
         }}
       >
-        <View style={{ flex: 1, gap: 3 }}>
+        <View style={{ flex: 1, gap: 4 }}>
           <Text style={st.heroLabel}>{tr('socialHrv.dailyLimit')}</Text>
-          <Text style={st.rowTitle}>{limit ? formatMins(limit) : tr('socialHrv.notSet')}</Text>
+          <View style={st.row}>
+            {limit ? (
+              <Text style={st.rowTitle}>{formatMins(limit)}</Text>
+            ) : (
+              <View style={st.inactivePill}>
+                <Text style={st.inactivePillText}>{tr('socialHrv.notSet')}</Text>
+              </View>
+            )}
+            {enabled && limit > 0 ? (
+              <Text style={[st.sub, { color: reached ? '#B55365' : T.muted }]}>
+                ·{' '}
+                {reached
+                  ? tr('socialHrv.limitReached')
+                  : tr('socialHrv.remaining', { time: formatMins(Math.max(0, limit - used)) })}
+              </Text>
+            ) : null}
+          </View>
         </View>
-        {enabled && limit > 0 ? (
-          <Text
-            style={[st.sub, { flex: 1, textAlign: 'right', color: reached ? '#B55365' : T.muted }]}
-          >
-            {reached
-              ? tr('socialHrv.limitReached')
-              : tr('socialHrv.remaining', { time: formatMins(Math.max(0, limit - used)) })}
-          </Text>
-        ) : null}
+        <TouchableOpacity
+          accessibilityRole="button"
+          accessibilityLabel={tr('socialHrv.setDailyLimit')}
+          disabled={!enabled}
+          onPress={onSetLimit}
+          style={[st.inlinePillBtn, !enabled && { opacity: 0.45 }]}
+        >
+          <Text style={st.inlinePillBtnText}>{tr('socialHrv.setDailyLimit')}</Text>
+        </TouchableOpacity>
       </View>
     </View>
   );
@@ -515,9 +630,15 @@ function Tile({
 function TopApps({
   insights,
   marks,
+  limitMinutes,
+  onEditApps,
+  busy,
 }: {
   insights: ReturnType<typeof appInsights>;
   marks: SocialMark[];
+  limitMinutes: number;
+  onEditApps: () => void;
+  busy?: boolean;
 }) {
   const [open, setOpen] = useState<number | null>(null);
   const first = marks.reduce((m, x) => Math.min(m, x.at), Date.now());
@@ -533,7 +654,7 @@ function TopApps({
     <View style={st.card}>
       <View style={{ gap: 3 }}>
         <Text accessibilityRole="header" style={st.heading}>
-          {tr('socialHrv.topApps')}
+          {tr('socialHrv.trackedAppsCategories')}
         </Text>
         <Text style={st.sub}>Last {LOOKBACK_DAYS} days</Text>
       </View>
@@ -551,6 +672,9 @@ function TopApps({
               style={[st.appRow, n === 0 && { borderTopWidth: 0 }]}
             >
               <View style={st.row}>
+                <View style={st.checkBadge}>
+                  <Ionicons name="checkmark" size={14} color="#fff" />
+                </View>
                 <AppName app={i.app} />
                 <Text style={st.rowTitle}>{formatMins(i.todayMinutes)}</Text>
                 <Ionicons
@@ -561,6 +685,7 @@ function TopApps({
               </View>
               <Text style={st.sub}>
                 {formatMins(avg)} daily avg · today {formatMins(i.todayMinutes)}
+                {limitMinutes ? ` · ${formatMins(limitMinutes)} limit` : ''}
               </Text>
               <View style={st.track}>
                 <View style={[st.fill, { width: `${Math.max(4, (avg / top) * 100)}%` }]} />
@@ -598,6 +723,18 @@ function TopApps({
           );
         })
       )}
+      <TouchableOpacity
+        accessibilityRole="button"
+        disabled={busy}
+        onPress={onEditApps}
+        style={st.outlineBtn}
+      >
+        {busy ? (
+          <ActivityIndicator color="#2A1E3D" />
+        ) : (
+          <Text style={st.outlineBtnText}>{tr('socialHrv.editAppsAndLimits')}</Text>
+        )}
+      </TouchableOpacity>
     </View>
   );
 }
@@ -637,13 +774,12 @@ function UsageChart({
   points: ReturnType<typeof useStress>['points'];
 }) {
   const H = 150;
-  const [period, setPeriod] = useState<UsagePeriod>('week'),
-    [who, setWho] = useState<string | undefined>(undefined);
+  const [period, setPeriod] = useState<UsagePeriod>('week');
   const [mode, setMode] = useState<'time' | 'stress'>('time'),
     [width, setWidth] = useState(0),
     [picked, setPicked] = useState<number | null>(null);
-  const people = usePeople();
-  const shown = who === undefined ? people : people.filter((p) => p.key === who);
+  // My Screen Time shows strictly personal metrics (no family member filter pills).
+  const shown: Person[] = [{ key: OWNER, name: 'You', color: '#7C5CBF' }];
   const buckets = useMemo(() => usageBuckets(byDay, points, period), [byDay, points, period]);
   const n = buckets.length,
     sel = Math.min(n - 1, picked ?? n - 1),
@@ -694,9 +830,12 @@ function UsageChart({
   return (
     <View style={st.card}>
       <View style={st.row}>
-        <Text accessibilityRole="header" style={[st.heading, { flex: 1, fontSize: 18 }]}>
-          {tr('socialHrv.trends')}
-        </Text>
+        <View style={{ flex: 1, gap: 2 }}>
+          <Text accessibilityRole="header" style={[st.heading, { fontSize: 18 }]}>
+            {tr('socialHrv.trends')}
+          </Text>
+          <Text style={st.sub}>{tr('socialHrv.screenTimeVsStress')}</Text>
+        </View>
         <View style={st.segment}>
           {(['time', 'stress'] as const).map((m) => (
             <TouchableOpacity
@@ -706,7 +845,7 @@ function UsageChart({
               onPress={() => setMode(m)}
               style={[st.segItem, mode === m && st.segOn]}
             >
-              <Text style={[st.segText, mode === m && { color: T.primary }]}>
+              <Text style={[st.segText, mode === m && { color: '#2A1E3D' }]}>
                 {m === 'time' ? tr('socialHrv.time') : tr('socialHrv.stress')}
               </Text>
             </TouchableOpacity>
@@ -726,39 +865,10 @@ function UsageChart({
               period === p.key && st.segOn,
             ]}
           >
-            <Text style={[st.segText, period === p.key && { color: T.primary }]}>{p.label}</Text>
+            <Text style={[st.segText, period === p.key && { color: '#2A1E3D' }]}>{p.label}</Text>
           </TouchableOpacity>
         ))}
       </View>
-      {mode === 'time' && people.length > 1 ? (
-        <View style={[st.row, { flexWrap: 'wrap' }]}>
-          {[{ key: undefined as string | undefined, name: 'All', color: T.ink }, ...people].map(
-            (p) => {
-              const on = who === p.key;
-              return (
-                <TouchableOpacity
-                  key={p.key ?? 'all'}
-                  accessibilityRole="button"
-                  accessibilityState={{ selected: on }}
-                  onPress={() => setWho(p.key)}
-                  style={[
-                    st.chip,
-                    on && {
-                      backgroundColor: p.key ? p.color : T.ink,
-                      borderColor: p.key ? p.color : T.ink,
-                    },
-                  ]}
-                >
-                  {p.key ? (
-                    <View style={[st.dot, { backgroundColor: on ? '#fff' : p.color }]} />
-                  ) : null}
-                  <Text style={[st.chipText, on && { color: '#fff' }]}>{p.name}</Text>
-                </TouchableOpacity>
-              );
-            }
-          )}
-        </View>
-      ) : null}
       {period === 'day' ? (
         <View style={{ gap: 10, paddingTop: 6 }}>
           {mode === 'stress' ? (
@@ -908,23 +1018,11 @@ function UsageChart({
         </Text>
         <Text style={st.sub}>
           {mode === 'time'
-            ? tr('socialHrv.timeInTrackedAppsDetail', { time: formatMins(total) }) +
-              (who === undefined ? '' : ' · ' + (people.find((p) => p.key === who)?.name ?? ''))
+            ? tr('socialHrv.timeInTrackedAppsDetail', { time: formatMins(total) })
             : b.stress !== null
               ? tr('socialHrv.avgStressShort', { score: b.stress })
               : tr('socialHrv.noHrvReading')}
         </Text>
-        {mode === 'time' && who === undefined && period !== 'day'
-          ? people
-              .filter((p) => b.byWho[p.key])
-              .map((p) => (
-                <View key={p.key} style={st.row}>
-                  <View style={[st.dot, { backgroundColor: p.color }]} />
-                  <Text style={[st.body, { flex: 1 }]}>{p.name}</Text>
-                  <Text style={st.minutes}>{formatMins(b.byWho[p.key])}</Text>
-                </View>
-              ))
-          : null}
         {mode === 'time' && apps.length ? (
           <Text style={[st.kickerSmall, { marginTop: 4 }]}>{tr('socialHrv.topApps')}</Text>
         ) : null}
@@ -1073,9 +1171,79 @@ const st = StyleSheet.create({
     borderColor: '#D9CCFA',
   },
   plusTag: { color: T.primary, fontWeight: '900', fontSize: 12 },
-  card: { backgroundColor: T.surface, borderRadius: 24, padding: 15, gap: 12, ...CARD_EDGE },
+  card: { backgroundColor: T.surface, borderRadius: 22, padding: 18, gap: 14, ...CARD_EDGE },
+  mascotHalo: {
+    width: 136,
+    height: 136,
+    borderRadius: 68,
+    backgroundColor: '#F3EEFC',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  permTitle: { fontSize: 22, fontWeight: '900', color: T.ink, textAlign: 'center' },
+  permSub: { fontSize: 14, fontWeight: '500', color: T.muted, lineHeight: 20, textAlign: 'center' },
+  featRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  featBadge: {
+    width: 42,
+    height: 42,
+    borderRadius: 13,
+    backgroundColor: '#EFE9FA',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  skeletonRow: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  skeletonIcon: { width: 38, height: 38, borderRadius: 12, backgroundColor: '#EFEBF6' },
+  skeletonBar: { height: 14, borderRadius: 7, backgroundColor: '#EFEBF6' },
+  selectionPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    backgroundColor: '#EFE9FA',
+    borderRadius: 14,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+    maxWidth: '100%',
+  },
+  selectionDot: { width: 7, height: 7, borderRadius: 4, backgroundColor: '#7C5CBF' },
+  selectionPillText: { fontSize: 12, fontWeight: '800', color: '#5B3FA0', flexShrink: 1 },
+  inactivePill: {
+    backgroundColor: '#F2EFF7',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+  },
+  inactivePillText: { fontSize: 12, fontWeight: '800', color: '#6D6580' },
+  inlinePillBtn: {
+    minHeight: 44,
+    paddingHorizontal: 14,
+    borderRadius: 14,
+    backgroundColor: '#EFE9FA',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  inlinePillBtnText: { fontSize: 13, fontWeight: '800', color: '#2A1E3D' },
+  checkBadge: {
+    width: 24,
+    height: 24,
+    borderRadius: 7,
+    backgroundColor: '#2A1E3D',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  outlineBtn: {
+    minHeight: 44,
+    borderRadius: 16,
+    borderWidth: 1,
+    borderColor: '#E3DDF0',
+    backgroundColor: '#FAF9FC',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingHorizontal: 16,
+    marginTop: 4,
+  },
+  outlineBtnText: { fontSize: 14, fontWeight: '800', color: '#2A1E3D' },
   row: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  appRow: { gap: 4, paddingVertical: 8, borderTopWidth: 1, borderTopColor: T.border },
+  appRow: { gap: 5, paddingVertical: 10, minHeight: 44, borderTopWidth: 1, borderTopColor: T.border },
   minutes: { fontSize: 13, fontWeight: '800', color: T.muted },
   axis: { fontSize: 11, fontWeight: '700', color: T.muted },
   hero: {
@@ -1107,12 +1275,12 @@ const st = StyleSheet.create({
     paddingVertical: 3,
   },
   tileText: { fontSize: 12, fontWeight: '800', color: T.ink, textAlign: 'center' },
-  segment: { flexDirection: 'row', backgroundColor: '#F1EFF5', borderRadius: 16, padding: 3 },
+  segment: { flexDirection: 'row', backgroundColor: '#ECE8F4', borderRadius: 16, padding: 3 },
   segItem: {
     paddingHorizontal: 12,
     paddingVertical: 8,
     borderRadius: 13,
-    minHeight: 34,
+    minHeight: 44,
     justifyContent: 'center',
   },
   segOn: {
@@ -1171,16 +1339,12 @@ const st = StyleSheet.create({
     letterSpacing: 0.5,
   },
   cta: {
-    backgroundColor: T.primary,
+    backgroundColor: '#2A1E3D',
     borderRadius: 26,
-    minHeight: 50,
+    minHeight: 52,
     alignItems: 'center',
     justifyContent: 'center',
     paddingHorizontal: 18,
-    shadowColor: 'rgba(30,20,60,0.3)',
-    shadowOpacity: 1,
-    shadowRadius: 0,
-    shadowOffset: { width: 0, height: 4 },
   },
   ctaText: { color: '#fff', fontSize: 16, fontWeight: '900' },
 });

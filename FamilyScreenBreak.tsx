@@ -23,6 +23,7 @@ import Ionicons from '@expo/vector-icons/Ionicons';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import * as Haptics from 'expo-haptics';
 import { supabase } from './supabase';
+import { FEATURE_FLAGS } from './FeatureFlags';
 import { APP_THEME as T, CARD_EDGE } from './MoodMascot';
 import { useReduceMotion } from './CircleComponents';
 import { usePlus } from './PlusStore';
@@ -1822,12 +1823,14 @@ function StartTimerSheet({
   const family = useFamilyDevices(!!device);
   const [state] = useBreakState();
   const { isPlus, showPaywall } = usePlus();
+  const [pickedDeviceId, setPickedDeviceId] = useState<string | null>(null);
   const [child, setChild] = useState<string | null>(null),
     [minutes, setMinutes] = useState(30),
     [busy, setBusy] = useState(false),
     [error, setError] = useState('');
   useEffect(() => {
     if (!device) return;
+    setPickedDeviceId(device.id);
     setChild(null);
     setError('');
     void AsyncStorage.getItem(LAST_MINUTES_KEY).then((v) => {
@@ -1836,16 +1839,41 @@ function StartTimerSheet({
     });
   }, [device?.id]);
   if (!device) return null;
+  const phoneDevice: FamilyDevice = {
+    id: PHONE,
+    name: tr('familyScreenBreak.thisIPhone'),
+    device_type: 'iphone',
+    status: 'active',
+    auth_status: state?.authorized ? 'approved' : 'unknown',
+    auth_kind: null,
+    selection_count: state?.selectionCount || 0,
+    restricted: !!state?.manualLock,
+    last_sync_at: null,
+    recovery_code: '',
+    created_at: '',
+  };
+  const allDevices = [phoneDevice, ...family.devices.filter((d) => d.status === 'active')];
+  const switchableDevices = allDevices.filter(
+    (d) =>
+      d.id === device.id ||
+      (d.auth_status === 'approved' && d.selection_count > 0 && !family.offline.includes(d.id))
+  );
+  const pickedAvailable = switchableDevices.find((d) => d.id === pickedDeviceId);
+  const pickedUnavailable =
+    !!pickedDeviceId && pickedDeviceId !== device.id && !pickedAvailable;
+  const activeDevice =
+    pickedAvailable ||
+    (pickedUnavailable ? allDevices.find((d) => d.id === pickedDeviceId) || device : device);
   const now = Date.now(),
     phone = state?.session?.status === 'active' ? state.session.childId : undefined;
-  const onPhone = device.id === PHONE,
+  const onPhone = activeDevice.id === PHONE,
     phoneRun = onPhone && state?.session?.status === 'active' ? state.session : undefined;
   const session = onPhone
     ? phoneRun
       ? { child_id: phoneRun.childId, deadline_at: new Date(phoneRun.deadline).toISOString() }
       : undefined
     : family.sessions.find(
-        (x) => x.family_device_id === device.id && Date.parse(x.deadline_at) > now
+        (x) => x.family_device_id === activeDevice.id && Date.parse(x.deadline_at) > now
       );
   const busyElsewhere = (id: string) => id === phone || !!deviceInUse(id, family, now);
   const sel =
@@ -1853,7 +1881,7 @@ function StartTimerSheet({
   const who = (id: string) =>
     members.find((c) => c.id === id)?.name || tr('familyScreenBreak.someoneFallback');
   const start = async () => {
-    if (!sel || busy) return;
+    if (!sel || busy || pickedUnavailable) return;
     setBusy(true);
     setError('');
     try {
@@ -1865,7 +1893,7 @@ function StartTimerSheet({
         }
         void syncScreenBreak(isPlus);
       } else
-        await deviceCommand(device.id, 'START_SESSION', {
+        await deviceCommand(activeDevice.id, 'START_SESSION', {
           minutes,
           child: sel,
           replace: !!session,
@@ -1882,16 +1910,39 @@ function StartTimerSheet({
   const content = (
     <>
       <Text style={st.sheetTitle} numberOfLines={1}>
-        Start timer on {device.name}
+        Start timer on {activeDevice.name}
       </Text>
-      {inline && onChangeDevice ? (
+      {switchableDevices.length > 1 || pickedUnavailable ? (
+        <View style={st.chips}>
+          {switchableDevices.map((d) => {
+            const on = !pickedUnavailable && d.id === activeDevice.id;
+            return (
+              <TouchableOpacity
+                key={d.id}
+                accessibilityRole="button"
+                accessibilityState={{ selected: on }}
+                disabled={busy}
+                onPress={() => setPickedDeviceId(d.id)}
+                style={[st.chip, on && st.chipOn, { flexDirection: 'row', alignItems: 'center', gap: 6 }]}
+              >
+                <Ionicons
+                  name={d.device_type === 'ipad' ? 'tablet-portrait-outline' : 'phone-portrait-outline'}
+                  size={15}
+                  color={on ? '#fff' : '#2A1E3D'}
+                />
+                <Text style={[st.chipText, on && { color: '#fff' }]}>{d.name}</Text>
+              </TouchableOpacity>
+            );
+          })}
+        </View>
+      ) : inline && onChangeDevice ? (
         <TouchableOpacity
           accessibilityRole="button"
           disabled={busy}
           onPress={onChangeDevice}
-          style={{ padding: 8 }}
+          style={{ minHeight: 44, justifyContent: 'center', paddingHorizontal: 12 }}
         >
-          <Text style={{ color: T.primary, fontWeight: '800' }}>
+          <Text style={{ color: '#2A1E3D', fontWeight: '800' }}>
             {tr('familyScreenBreak.changeDevice')}
           </Text>
         </TouchableOpacity>
@@ -1913,9 +1964,13 @@ function StartTimerSheet({
       <DurationRing minutes={minutes} onChange={setMinutes} min={5} max={180} />
       <TouchableOpacity
         accessibilityRole="button"
-        disabled={busy || !sel}
+        disabled={busy || !sel || pickedUnavailable}
         onPress={() => void start()}
-        style={[st.cta, { alignSelf: 'stretch' }, (busy || !sel) && { opacity: 0.5 }]}
+        style={[
+          st.cta,
+          { alignSelf: 'stretch' },
+          (busy || !sel || pickedUnavailable) && { opacity: 0.5 },
+        ]}
       >
         {busy ? (
           <ActivityIndicator color="#fff" />
@@ -2048,13 +2103,17 @@ export function QuickFamilyBreak({ onDone, onSetup }: { onDone: () => void; onSe
             </View>
             <View style={{ flex: 1, gap: 3 }}>
               <Text style={st.rowTitle}>{d.name}</Text>
-              <Text style={st.sub}>
-                {ready(d)
-                  ? d.id === family.defaultId
+              {ready(d) ? (
+                <Text style={st.sub}>
+                  {d.id === family.defaultId
                     ? tr('familyScreenBreak.defaultDevice')
-                    : tr('familyScreenBreak.readyStatus')
-                  : tr('familyScreenBreak.finishSetupInFamily')}
-              </Text>
+                    : tr('familyScreenBreak.readyStatus')}
+                </Text>
+              ) : (
+                <Text style={{ fontSize: 13, fontWeight: '800', color: '#7C5CBF' }}>
+                  {tr('socialHrv.finishSetupCta')}
+                </Text>
+              )}
             </View>
             <Ionicons name="chevron-forward" size={18} color={T.muted} />
           </TouchableOpacity>
@@ -2614,13 +2673,13 @@ function ChildScreen({
           onRemoved();
         }}
       />
-      {inline && child.profile_user_id ? (
+      {FEATURE_FLAGS.childMoodProfiles && inline && child.profile_user_id ? (
         <KidMoodCard
           profileId={child.profile_user_id}
           name={shortProfileName(child.name)}
           onSignal={onSignal ? () => onSignal(child.profile_user_id!) : undefined}
           onChat={onChat ? () => onChat(child.profile_user_id!) : undefined}
-          onLocation={() => setLocOpen(true)}
+          onLocation={FEATURE_FLAGS.childLocationTracking ? () => setLocOpen(true) : undefined}
         />
       ) : null}
       <View ref={breakRef} collapsable={false} />
@@ -3168,12 +3227,16 @@ function ChildScreen({
                           ],
                         ]
                       : []),
-                    [
-                      'watch',
-                      '#8A63D2',
-                      tr('familyScreenBreak.appleWatch'),
-                      () => setWatchOpen(true),
-                    ],
+                    ...(FEATURE_FLAGS.childMoodProfiles
+                      ? [
+                          [
+                            'watch',
+                            '#8A63D2',
+                            tr('familyScreenBreak.appleWatch'),
+                            () => setWatchOpen(true),
+                          ],
+                        ]
+                      : []),
                     [
                       'create',
                       '#2E9A6B',
@@ -3232,7 +3295,7 @@ function ChildScreen({
           </ScrollView>
         </Modal>
       ) : null}
-      {inline && child.profile_user_id ? (
+      {FEATURE_FLAGS.childLocationTracking && inline && child.profile_user_id ? (
         <Modal
           visible={locOpen}
           animationType="slide"
@@ -3263,7 +3326,7 @@ function ChildScreen({
           </ScrollView>
         </Modal>
       ) : null}
-      {inline ? (
+      {FEATURE_FLAGS.childMoodProfiles && inline ? (
         <Modal
           visible={watchOpen}
           animationType="slide"
@@ -3299,12 +3362,14 @@ function ChildScreen({
             </Text>
             <Ionicons name="chevron-forward" size={18} color={T.muted} />
           </TouchableOpacity>
-          <MemberWatch
-            child={child}
-            children={children}
-            onChanged={onChanged}
-            onRemoved={onRemoved}
-          />
+          {FEATURE_FLAGS.childMoodProfiles ? (
+            <MemberWatch
+              child={child}
+              children={children}
+              onChanged={onChanged}
+              onRemoved={onRemoved}
+            />
+          ) : null}
         </>
       )}
       {inline ? (
@@ -5803,10 +5868,10 @@ const st = StyleSheet.create({
     backgroundColor: '#fff',
   },
   cta: {
-    backgroundColor: T.primary,
+    backgroundColor: '#2A1E3D',
     borderRadius: 26,
-    minHeight: 54,
-    paddingVertical: 15,
+    minHeight: 52,
+    paddingVertical: 14,
     paddingHorizontal: 18,
     alignItems: 'center',
     justifyContent: 'center',
@@ -5830,12 +5895,12 @@ const st = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: 6,
-    borderRadius: 16,
-    borderWidth: 2,
-    borderColor: '#E3E9F2',
+    borderRadius: 18,
+    borderWidth: 1,
+    borderColor: '#E3DDF0',
     backgroundColor: '#fff',
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    paddingHorizontal: 14,
+    minHeight: 44,
     maxWidth: '100%',
   },
   startBig: {
@@ -5860,11 +5925,12 @@ const st = StyleSheet.create({
   chip: {
     borderRadius: 18,
     paddingHorizontal: 14,
-    paddingVertical: 9,
-    backgroundColor: T.primarySoft,
+    minHeight: 44,
+    justifyContent: 'center',
+    backgroundColor: '#EFE9FA',
   },
-  chipOn: { backgroundColor: T.primary },
-  chipText: { fontSize: 14, fontWeight: '800', color: T.primary },
+  chipOn: { backgroundColor: '#2A1E3D' },
+  chipText: { fontSize: 14, fontWeight: '800', color: '#2A1E3D' },
   step: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   setupStatus: {
     gap: 12,

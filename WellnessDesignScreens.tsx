@@ -1129,6 +1129,7 @@ export function WellnessHealth({
   return (
     <View style={s.page}>
       <HealthOverview onPermissions={onPermissions} onTrends={onTrends} trendsOpen={trendsOpen} />
+      <Text style={[s.body, { paddingHorizontal: 6 }]}>{tr('health.wellnessEstimateNote')}</Text>
     </View>
   );
 }
