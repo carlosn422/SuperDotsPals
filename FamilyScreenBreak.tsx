@@ -1889,9 +1889,9 @@ function StartTimerSheet({
       }
     });
     void supabase.auth
-      .getUser()
+      .getSession()
       .then(async ({ data }) => {
-        const uid = data?.user?.id;
+        const uid = data?.session?.user?.id;
         if (!active) return;
         if (!uid) {
           setRoutineStorageKey(null);
@@ -1968,11 +1968,24 @@ function StartTimerSheet({
     members.find((c) => c.id === id)?.name || tr('familyScreenBreak.someoneFallback');
   const activePresetObj = BREAK_PRESETS.find((p) => p.id === preset);
   const saveRoutine = async () => {
-    if (!routinePrompt || !routineStorageKey) {
+    if (!routinePrompt) {
       onClose();
       return;
     }
     try {
+      let key = routineStorageKey;
+      if (!key) {
+        const { data } = await supabase.auth.getSession();
+        const uid = data?.session?.user?.id;
+        if (uid) {
+          key = `${ROUTINE_STORAGE_KEY}.${uid}`;
+          setRoutineStorageKey(key);
+        }
+      }
+      if (!key) {
+        onClose();
+        return;
+      }
       const entry: SavedBreakRoutine = {
         id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
         deviceId: routinePrompt.deviceId,
@@ -1983,10 +1996,10 @@ function StartTimerSheet({
         days: routineDays,
         savedAt: new Date().toISOString(),
       };
-      const existingRaw = await AsyncStorage.getItem(routineStorageKey);
+      const existingRaw = await AsyncStorage.getItem(key);
       const existing: SavedBreakRoutine[] = existingRaw ? JSON.parse(existingRaw) : [];
       const next = [entry, ...existing];
-      await AsyncStorage.setItem(routineStorageKey, JSON.stringify(next));
+      await AsyncStorage.setItem(key, JSON.stringify(next));
       setSavedRoutines(next);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch {}
