@@ -1852,16 +1852,18 @@ function StartTimerSheet({
     recovery_code: '',
     created_at: '',
   };
-  const switchableDevices = [
-    phoneDevice,
-    ...family.devices.filter((d) => d.status === 'active'),
-  ].filter(
+  const allDevices = [phoneDevice, ...family.devices.filter((d) => d.status === 'active')];
+  const switchableDevices = allDevices.filter(
     (d) =>
       d.id === device.id ||
       (d.auth_status === 'approved' && d.selection_count > 0 && !family.offline.includes(d.id))
   );
+  const pickedAvailable = switchableDevices.find((d) => d.id === pickedDeviceId);
+  const pickedUnavailable =
+    !!pickedDeviceId && pickedDeviceId !== device.id && !pickedAvailable;
   const activeDevice =
-    switchableDevices.find((d) => d.id === pickedDeviceId) || device;
+    pickedAvailable ||
+    (pickedUnavailable ? allDevices.find((d) => d.id === pickedDeviceId) || device : device);
   const now = Date.now(),
     phone = state?.session?.status === 'active' ? state.session.childId : undefined;
   const onPhone = activeDevice.id === PHONE,
@@ -1879,7 +1881,7 @@ function StartTimerSheet({
   const who = (id: string) =>
     members.find((c) => c.id === id)?.name || tr('familyScreenBreak.someoneFallback');
   const start = async () => {
-    if (!sel || busy) return;
+    if (!sel || busy || pickedUnavailable) return;
     setBusy(true);
     setError('');
     try {
@@ -1910,10 +1912,10 @@ function StartTimerSheet({
       <Text style={st.sheetTitle} numberOfLines={1}>
         Start timer on {activeDevice.name}
       </Text>
-      {switchableDevices.length > 1 ? (
+      {switchableDevices.length > 1 || pickedUnavailable ? (
         <View style={st.chips}>
           {switchableDevices.map((d) => {
-            const on = d.id === activeDevice.id;
+            const on = !pickedUnavailable && d.id === activeDevice.id;
             return (
               <TouchableOpacity
                 key={d.id}
@@ -1962,9 +1964,13 @@ function StartTimerSheet({
       <DurationRing minutes={minutes} onChange={setMinutes} min={5} max={180} />
       <TouchableOpacity
         accessibilityRole="button"
-        disabled={busy || !sel}
+        disabled={busy || !sel || pickedUnavailable}
         onPress={() => void start()}
-        style={[st.cta, { alignSelf: 'stretch' }, (busy || !sel) && { opacity: 0.5 }]}
+        style={[
+          st.cta,
+          { alignSelf: 'stretch' },
+          (busy || !sel || pickedUnavailable) && { opacity: 0.5 },
+        ]}
       >
         {busy ? (
           <ActivityIndicator color="#fff" />
