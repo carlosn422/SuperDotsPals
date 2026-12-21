@@ -1542,6 +1542,7 @@ export const es: Strings = {
   'familyScreenBreak.makeRoutineSub':
     'Quienes usan horarios tienen 2.5× más probabilidad de mantener el hábito.',
   'familyScreenBreak.saveDailyRoutine': 'Guardar rutina diaria',
+  'familyScreenBreak.savedRoutines': 'Rutinas guardadas',
   'familyScreenBreak.keepOneTimeBreak': 'Ahora no — solo esta vez',
   'familyScreenBreak.offlineBadge': 'Sin conexión',
   'familyScreenBreak.setupBadge': 'Configurar',

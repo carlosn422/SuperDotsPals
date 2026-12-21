@@ -1827,6 +1827,16 @@ const BREAK_PRESETS: {
 ];
 const ROUTINE_STORAGE_KEY = 'moodpals.savedBreakRoutines.v1';
 const WEEKDAY_LABELS = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'] as const;
+type SavedBreakRoutine = {
+  id: string;
+  deviceId?: string;
+  deviceName: string;
+  presetId?: 'homework' | 'bedtime' | 'metime' | null;
+  presetLabel: string;
+  minutes: number;
+  days: string[];
+  savedAt: string;
+};
 
 /** Starting a timer from a device card: tactile device cards, visual presets, circular dial, and optional routine nudge. */
 function StartTimerSheet({
@@ -1853,11 +1863,14 @@ function StartTimerSheet({
     [busy, setBusy] = useState(false),
     [error, setError] = useState(''),
     [routinePrompt, setRoutinePrompt] = useState<{
+      deviceId: string;
       deviceName: string;
+      presetId: 'homework' | 'bedtime' | 'metime' | null;
       presetLabel: string;
       minutes: number;
     } | null>(null),
-    [routineDays, setRoutineDays] = useState<string[]>(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']);
+    [routineDays, setRoutineDays] = useState<string[]>(['Mon', 'Tue', 'Wed', 'Thu', 'Fri']),
+    [savedRoutines, setSavedRoutines] = useState<SavedBreakRoutine[]>([]);
   useEffect(() => {
     if (!device) return;
     setPickedDeviceId(device.id);
@@ -1873,6 +1886,13 @@ function StartTimerSheet({
         setPreset(match ? match.id : null);
       }
     });
+    void AsyncStorage.getItem(ROUTINE_STORAGE_KEY)
+      .then((raw) => {
+        if (!raw) return setSavedRoutines([]);
+        const parsed = JSON.parse(raw);
+        if (Array.isArray(parsed)) setSavedRoutines(parsed.slice(0, 8));
+      })
+      .catch(() => {});
   }, [device?.id]);
   if (!device) return null;
   const phoneDevice: FamilyDevice = {
@@ -1919,19 +1939,38 @@ function StartTimerSheet({
   const saveRoutine = async () => {
     if (!routinePrompt) return;
     try {
-      const existingRaw = await AsyncStorage.getItem(ROUTINE_STORAGE_KEY);
-      const existing = existingRaw ? (JSON.parse(existingRaw) as any[]) : [];
-      existing.unshift({
+      const entry: SavedBreakRoutine = {
+        id: `${Date.now()}`,
+        deviceId: routinePrompt.deviceId,
         deviceName: routinePrompt.deviceName,
+        presetId: routinePrompt.presetId,
         presetLabel: routinePrompt.presetLabel,
         minutes: routinePrompt.minutes,
         days: routineDays,
         savedAt: new Date().toISOString(),
-      });
-      await AsyncStorage.setItem(ROUTINE_STORAGE_KEY, JSON.stringify(existing.slice(0, 12)));
+      };
+      const existingRaw = await AsyncStorage.getItem(ROUTINE_STORAGE_KEY);
+      const existing: SavedBreakRoutine[] = existingRaw ? JSON.parse(existingRaw) : [];
+      const next = [entry, ...existing].slice(0, 8);
+      await AsyncStorage.setItem(ROUTINE_STORAGE_KEY, JSON.stringify(next));
+      setSavedRoutines(next);
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success).catch(() => {});
     } catch {}
     onClose();
+  };
+  const removeRoutine = (id: string) => {
+    const next = savedRoutines.filter((r) => r.id !== id);
+    setSavedRoutines(next);
+    void AsyncStorage.setItem(ROUTINE_STORAGE_KEY, JSON.stringify(next)).catch(() => {});
+  };
+  const applyRoutine = (r: SavedBreakRoutine) => {
+    setMinutes(r.minutes);
+    const match = BREAK_PRESETS.find((p) => p.id === r.presetId || p.minutes === r.minutes);
+    setPreset(match ? match.id : null);
+    if (r.deviceId && switchableDevices.some((d) => d.id === r.deviceId)) {
+      setPickedDeviceId(r.deviceId);
+    }
+    void Haptics.selectionAsync().catch(() => {});
   };
   const start = async () => {
     if (!sel || busy || pickedUnavailable) return;
@@ -1954,7 +1993,9 @@ function StartTimerSheet({
       void AsyncStorage.setItem(LAST_MINUTES_KEY, String(minutes));
       void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light).catch(() => {});
       setRoutinePrompt({
+        deviceId: activeDevice.id,
         deviceName: activeDevice.name,
+        presetId: preset,
         presetLabel: activePresetObj
           ? tr(activePresetObj.labelKey)
           : tr('familyScreenBreak.screenBreakLabel'),
@@ -2105,6 +2146,59 @@ function StartTimerSheet({
           />
         ))}
       </View>
+      {savedRoutines.length > 0 ? (
+        <View style={{ alignSelf: 'stretch', gap: 6 }}>
+          <Text style={{ fontSize: 11, fontWeight: '800', color: '#5D556E' }}>
+            {tr('familyScreenBreak.savedRoutines')}
+          </Text>
+          <ScrollView
+            horizontal
+            showsHorizontalScrollIndicator={false}
+            contentContainerStyle={{ gap: 8 }}
+          >
+            {savedRoutines.map((r) => (
+              <View
+                key={r.id || r.savedAt}
+                style={{
+                  flexDirection: 'row',
+                  alignItems: 'center',
+                  backgroundColor: '#EBF9F3',
+                  borderRadius: 14,
+                  borderWidth: 1,
+                  borderColor: '#CDEBDD',
+                  paddingLeft: 10,
+                  paddingRight: 4,
+                  minHeight: 36,
+                  gap: 6,
+                }}
+              >
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  onPress={() => applyRoutine(r)}
+                  style={{ flexDirection: 'row', alignItems: 'center', gap: 5, paddingVertical: 6 }}
+                >
+                  <Ionicons name="repeat" size={14} color="#2F9E8F" />
+                  <Text style={{ fontSize: 12, fontWeight: '800', color: '#2A1E3D' }}>
+                    {r.presetLabel} · {r.minutes}m
+                  </Text>
+                  <Text style={{ fontSize: 11, fontWeight: '700', color: '#5D556E' }}>
+                    ({r.days.slice(0, 3).join('/')})
+                  </Text>
+                </TouchableOpacity>
+                <TouchableOpacity
+                  accessibilityRole="button"
+                  accessibilityLabel={tr('common.close')}
+                  onPress={() => removeRoutine(r.id)}
+                  hitSlop={8}
+                  style={{ padding: 4 }}
+                >
+                  <Ionicons name="close" size={14} color="#5D556E" />
+                </TouchableOpacity>
+              </View>
+            ))}
+          </ScrollView>
+        </View>
+      ) : null}
       <View style={st.hubPresetRow}>
         {BREAK_PRESETS.map((p) => {
           const on = preset === p.id && minutes === p.minutes;

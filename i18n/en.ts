@@ -1520,6 +1520,7 @@ export const en = {
   'familyScreenBreak.makeRoutineSub':
     'People with schedules are 2.5× more likely to stay calm and on track.',
   'familyScreenBreak.saveDailyRoutine': 'Save Daily Routine',
+  'familyScreenBreak.savedRoutines': 'Saved routines',
   'familyScreenBreak.keepOneTimeBreak': 'Not now — keep as one-time break',
   'familyScreenBreak.offlineBadge': 'Offline',
   'familyScreenBreak.setupBadge': 'Setup',
