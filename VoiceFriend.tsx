@@ -893,17 +893,21 @@ export default function VoiceFriend({
                   // high-energy speech reliably indicates user barge-in (<300ms interruption response).
                   if (car && rms > 0.048) {
                     bargeInFrames++;
-                    preroll.push(pcm.slice());
-                    if (preroll.length > 4) preroll.shift();
                     if (bargeInFrames >= 2) {
                       bargeInFrames = 0;
                       interruptRef.current();
                       lastLoud = Date.now();
+                      // Fall through to immediately stream preroll + current pcm so the server
+                      // receives the interruption speech before another reply chunk can close the gate.
+                    } else {
+                      preroll.push(pcm.slice());
+                      if (preroll.length > 4) preroll.shift();
+                      return;
                     }
                   } else {
                     bargeInFrames = 0;
+                    return;
                   }
-                  return;
                 }
                 bargeInFrames = 0;
                 bumpLevel(rms);
