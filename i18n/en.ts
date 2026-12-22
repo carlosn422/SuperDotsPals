@@ -104,7 +104,7 @@ export const en = {
   'tab.today': 'Today',
   'tab.health': 'Health',
   'tab.habits': 'Habits',
-  'tab.screenTime': 'Screen Time',
+  'tab.screenTime': 'Timers',
   'tab.people': 'People',
   'tab.pal': 'My Pal',
   'health.wellnessEstimateNote':

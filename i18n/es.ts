@@ -106,7 +106,7 @@ export const es: Strings = {
   'tab.today': 'Hoy',
   'tab.health': 'Salud',
   'tab.habits': 'Hábitos',
-  'tab.screenTime': 'Pantalla',
+  'tab.screenTime': 'Timers',
   'tab.people': 'Personas',
   'tab.pal': 'Mi Pal',
   'health.wellnessEstimateNote':
