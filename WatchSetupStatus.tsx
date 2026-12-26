@@ -173,6 +173,21 @@ export function WatchSetupCard({
         )}
       </View>
     );
+  // Single source of truth: once a Watch is already linked to this account, never show contradictory "Not Connected" instructions.
+  if (linked === true)
+    return (
+      <View style={[st.card, st.linkedCard]}>
+        {head(
+          tr('watchSetupStatus.appleWatchReady'),
+          tr('watchSetupStatus.readyAndLinked'),
+          icon('checkmark-circle', '#23966A', '#E3F7EE'),
+          <View style={st.autoSyncPill}>
+            <View style={st.autoSyncDot} />
+            <Text style={st.autoSyncText}>{tr('watchSetupStatus.autoSyncBadge')}</Text>
+          </View>
+        )}
+      </View>
+    );
   if (setup === 'ready')
     return (
       <View style={st.card}>
@@ -271,6 +286,31 @@ const st = StyleSheet.create({
     shadowOpacity: 1,
     shadowRadius: 0,
     shadowOffset: { width: 0, height: 4 },
+  },
+  linkedCard: {
+    backgroundColor: '#F7FCF9',
+    borderColor: '#CDEBDD',
+    shadowColor: '#CDEBDD',
+  },
+  autoSyncPill: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    backgroundColor: '#E3F7EE',
+    borderRadius: 12,
+    paddingHorizontal: 10,
+    paddingVertical: 5,
+  },
+  autoSyncDot: {
+    width: 7,
+    height: 7,
+    borderRadius: 4,
+    backgroundColor: '#23966A',
+  },
+  autoSyncText: {
+    fontSize: 12,
+    fontWeight: '800',
+    color: '#1F7A57',
   },
   row: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   icon: { width: 50, height: 50, borderRadius: 25, alignItems: 'center', justifyContent: 'center' },

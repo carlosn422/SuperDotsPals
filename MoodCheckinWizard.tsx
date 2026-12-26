@@ -10,6 +10,7 @@ import {
   Switch,
 } from 'react-native';
 import { supabase } from './supabase';
+import Ionicons from '@expo/vector-icons/Ionicons';
 import SuperdotMascot from './SuperdotMascot';
 import CheckinComplete from './CheckinComplete';
 import { t as tr } from './i18n';
@@ -173,18 +174,33 @@ export default function MoodCheckinWizard({
   const primary = (label: string, onPress: () => void, disabled = false) => (
     <TouchableOpacity
       accessibilityRole="button"
+      accessibilityState={{ disabled: disabled || busy || loadingQuestions }}
       disabled={disabled || busy || loadingQuestions}
       onPress={onPress}
       style={{
-        backgroundColor: color,
-        paddingVertical: 14,
-        paddingHorizontal: 16,
-        borderRadius: 13,
+        backgroundColor: disabled ? '#EFE9FA' : '#2F9E8F',
+        paddingVertical: 15,
+        paddingHorizontal: 18,
+        borderRadius: 24,
+        minHeight: 52,
         alignItems: 'center',
-        opacity: disabled || busy ? 0.55 : 1,
+        justifyContent: 'center',
+        shadowColor: disabled ? 'transparent' : '#22756A',
+        shadowOpacity: disabled ? 0 : 1,
+        shadowRadius: 0,
+        shadowOffset: { width: 0, height: 4 },
+        opacity: busy ? 0.7 : 1,
       }}
     >
-      <Text style={{ color: '#fff', fontWeight: '800', fontSize: 14 }}>{label}</Text>
+      <Text
+        style={{
+          color: disabled ? '#5D556E' : '#FFFFFF',
+          fontWeight: '800',
+          fontSize: 15,
+        }}
+      >
+        {label}
+      </Text>
     </TouchableOpacity>
   );
   const secondary = (label: string, onPress: () => void) => (
@@ -287,29 +303,38 @@ export default function MoodCheckinWizard({
             {tr('moodCheckinWizard.chooseMoodHint')}
           </Text>
           <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8 }}>
-            {moods.map((m) => (
-              <TouchableOpacity
-                key={m}
-                accessibilityRole="radio"
-                accessibilityState={{ selected: mood === m }}
-                onPress={() => setMood(m)}
-                style={{
-                  width: '48.7%',
-                  alignItems: 'center',
-                  borderWidth: mood === m ? 1.5 : 1,
-                  borderColor: mood === m ? color : '#EEEAF3',
-                  borderRadius: 22,
-                  backgroundColor: mood === m ? '#EEE8FF' : '#FBF9FF',
-                  paddingVertical: 13,
-                  gap: 7,
-                }}
-              >
-                <SuperdotMascot id={m} size={96} preview />
-                <Text style={{ fontWeight: '800', fontSize: 15, color: '#26165C' }}>
-                  {moodLabel(m)}
-                </Text>
-              </TouchableOpacity>
-            ))}
+            {moods.map((m) => {
+              const picked = mood === m;
+              return (
+                <TouchableOpacity
+                  key={m}
+                  accessibilityRole="radio"
+                  accessibilityState={{ selected: picked }}
+                  onPress={() => setMood(m)}
+                  style={{
+                    width: '48.7%',
+                    alignItems: 'center',
+                    borderWidth: picked ? 2 : 1.5,
+                    borderColor: picked ? '#2F9E8F' : '#E5EFEA',
+                    borderRadius: 22,
+                    backgroundColor: picked ? '#EBF9F3' : '#FBFDFC',
+                    paddingVertical: 13,
+                    gap: 7,
+                    position: 'relative',
+                  }}
+                >
+                  {picked ? (
+                    <View style={{ position: 'absolute', top: 10, right: 10 }}>
+                      <Ionicons name="checkmark-circle" size={20} color="#2F9E8F" />
+                    </View>
+                  ) : null}
+                  <SuperdotMascot id={m} size={96} preview />
+                  <Text style={{ fontWeight: '800', fontSize: 15, color: '#26165C' }}>
+                    {moodLabel(m)}
+                  </Text>
+                </TouchableOpacity>
+              );
+            })}
           </View>
           {mood ? (
             <View
@@ -318,23 +343,47 @@ export default function MoodCheckinWizard({
                 alignItems: 'center',
                 padding: 9,
                 gap: 10,
-                backgroundColor: '#F8F6FC',
-                borderRadius: 13,
+                backgroundColor: '#F4FAF6',
+                borderRadius: 14,
+                borderWidth: 1,
+                borderColor: '#D9EFE4',
               }}
             >
               <SuperdotMascot id={mood} size={44} />
               <View style={{ flex: 1 }}>
-                <Text style={{ fontWeight: '800', color: '#332655', fontSize: 13 }}>
+                <Text style={{ fontWeight: '800', color: '#2A1E3D', fontSize: 13 }}>
                   {moodLabel(mood)}
                 </Text>
-                <Text style={{ fontSize: 11, color: '#817892' }}>
+                <Text style={{ fontSize: 12, color: '#5D556E' }}>
                   {tr('moodCheckinWizard.moodPalReflects')}
                 </Text>
               </View>
             </View>
           ) : null}
-          {primary(tr('moodCheckinWizard.saveMood'), () => void save(false), !mood)}
-          {mood ? secondary(tr('moodCheckinWizard.addDetails'), () => changeStep(1)) : null}
+          {primary(
+            mood
+              ? tr('moodCheckinWizard.feelMoodContinue', { mood: moodLabel(mood) })
+              : tr('moodCheckinWizard.tapMoodToContinue'),
+            () => changeStep(1),
+            !mood
+          )}
+          {mood ? (
+            <TouchableOpacity
+              accessibilityRole="button"
+              disabled={busy}
+              onPress={() => void save(false)}
+              style={{
+                minHeight: 44,
+                alignItems: 'center',
+                justifyContent: 'center',
+                paddingHorizontal: 12,
+              }}
+            >
+              <Text style={{ color: '#5D556E', fontWeight: '800', fontSize: 13 }}>
+                {tr('moodCheckinWizard.quickSaveMoodNow', { mood: moodLabel(mood) })}
+              </Text>
+            </TouchableOpacity>
+          ) : null}
         </View>
       ) : null}
       {step === 1 ? (
